@@ -125,6 +125,8 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
       skippedInStep.current = false;
     }
     setState(next);
+    // A list opened from the tour's ☰ card would cover the next card's target.
+    setDrawer(false);
     if (next.finished) {
       track({ kind: "tutorial_finished", sessionId, replay: isReplay.current });
       leave();
@@ -224,14 +226,11 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
         ) : (
           <div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col px-4 py-6">
             {shown.map((turn, index) =>
+              // The answer fades in when it arrives (the practice Turn's own class), the participant's message does not.
               index < answered ? (
-                <div key={turn.id} className="tutorial-appear">
-                  <Turn turn={turn} status={null} tryNext={tryNext} optionTarget={recording.press.option} practice answerTarget={index === answered - 1} />
-                </div>
+                <Turn key={turn.id} turn={turn} status={null} tryNext={tryNext} optionTarget={recording.press.option} practice answerTarget={index === answered - 1} />
               ) : (
-                <div key={turn.id}>
-                  <Turn turn={{ ...turn, blocks: [] }} status="Working…" practice />
-                </div>
+                <Turn key={turn.id} turn={{ ...turn, blocks: [] }} status="Working…" practice />
               ),
             )}
           </div>
@@ -251,9 +250,9 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
       {!state.finished &&
         (appearing ? (
           // The conversation stays lit while the answer arrives, and its look card follows in the same place.
-          <Spotlight key="answering" target="column-conversation" card={card} onMissing={skipStep} mode="look" />
+          <Spotlight key="answering" target="column-conversation" card={card} onMissing={skipStep} mode="look" beside="column-conversation" />
         ) : (
-          <Spotlight key={`${state.step}.${state.part}.${part.target}`} target={part.target} card={card} onMissing={skipStep} mode={isLook(part) ? "look" : "press"} prefer={DASHBOARD_TARGETS.has(part.target) || part.target === "column-dashboard" ? "side" : undefined} />
+          <Spotlight key={`${state.step}.${state.part}.${part.target}`} target={part.target} card={card} onMissing={skipStep} mode={isLook(part) ? "look" : "press"} beside={DASHBOARD_TARGETS.has(part.target) ? "column-dashboard" : part.target === "answer" ? "column-conversation" : undefined} />
         ))}
     </>
   );

@@ -56,7 +56,8 @@ describe("the practice page", () => {
 describe("the practice page's pacing (polish spec)", () => {
   it("lights the conversation while an answer arrives, fades the answer in, and keeps its Dashboard width to itself", () => {
     const source = read("components/tutorial/TutorialWorkspace.tsx");
-    for (const piece of ['key="answering" target="column-conversation"', "tutorial-appear", "answerTarget={index === answered - 1}", "shownPart(currentPart(state, narrow)", "isLook(part)", "dashboardWidth(layout.right.width, dragged)", 'side === "right" ? setDragged(width)', 'prefer={DASHBOARD_TARGETS.has(part.target)']) expect(source).toContain(piece);
+    for (const piece of ['key="answering" target="column-conversation"', "answerTarget={index === answered - 1}", "shownPart(currentPart(state, narrow)", "isLook(part)", "dashboardWidth(layout.right.width, dragged)", 'side === "right" ? setDragged(width)', "beside={", "setDrawer(false)"]) expect(source).toContain(piece);
+    expect(source).not.toContain('className="tutorial-appear"'); // on the answer alone, so the participant's own message does not blink
     expect(source).not.toContain('target="centre"');
   });
 

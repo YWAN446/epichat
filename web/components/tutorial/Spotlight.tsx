@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ARROW_SIZE, CARD_WIDTH, TARGET_WAIT_MS, arrowAt, cardPosition, dimPanels, holeRect, scrollToCentre, selectorFor, type Rect } from "@/lib/tutorial/spotlight";
+import { ARROW_SIZE, CARD_WIDTH, TARGET_WAIT_MS, arrowAt, cardPosition, clipTo, dimPanels, holeRect, scrollToCentre, selectorFor, withoutFooter, type Rect } from "@/lib/tutorial/spotlight";
 import type { Target } from "@/lib/tutorial/steps";
 import { StepCard, type StepCardProps } from "./StepCard";
 
@@ -12,11 +12,11 @@ type Props = {
   onMissing: () => void;
   /** A press card points at its target with an arrow and a pulsing ring; a look card only rings what it shows. */
   mode: "press" | "look";
-  /** "side": the card goes to the left of its target when there is room (Dashboard targets). */
-  prefer?: "side";
+  /** The column the target lives in: the card goes beside that whole column when there is room. */
+  beside?: Exclude<Target, "centre">;
 };
 
-type Measured = { rect: Rect | null; missing: boolean; viewport: { width: number; height: number }; card: { width: number; height: number } };
+type Measured = { rect: Rect | null; beside: Rect | null; missing: boolean; viewport: { width: number; height: number }; card: { width: number; height: number } };
 
 /** Light enough that the screen behind stays readable; the ring and the card carry the emphasis. */
 const DIM = "fixed z-40 bg-ink/20";
@@ -25,11 +25,13 @@ const MEASURE_MS = 200;
 const RESCROLL_MS = 1000;
 /** A look card puts its target in place only while the screen settles; after that the participant scrolls freely to read it. */
 const LOOK_SETTLE_MS = 800;
-const START: Measured = { rect: null, missing: false, viewport: { width: 0, height: 0 }, card: { width: CARD_WIDTH, height: 200 } };
+const START: Measured = { rect: null, beside: null, missing: false, viewport: { width: 0, height: 0 }, card: { width: CARD_WIDTH, height: 200 } };
 
 const sameRect = (a: Rect | null, b: Rect | null) => a === b || (a !== null && b !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height);
 const same = (a: Measured, b: Measured) =>
-  sameRect(a.rect, b.rect) && a.missing === b.missing && a.viewport.width === b.viewport.width && a.viewport.height === b.viewport.height && a.card.width === b.card.width && a.card.height === b.card.height;
+  sameRect(a.rect, b.rect) && sameRect(a.beside, b.beside) && a.missing === b.missing && a.viewport.width === b.viewport.width && a.viewport.height === b.viewport.height && a.card.width === b.card.width && a.card.height === b.card.height;
+
+const toRect = (box: DOMRect): Rect => ({ top: box.top, left: box.left, width: box.width, height: box.height });
 
 /** The nearest ancestor that scrolls up and down: the conversation column or the Dashboard. */
 function scrollParent(element: HTMLElement): HTMLElement | null {
@@ -46,7 +48,7 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
  * target is scrolled into view, and after two seconds without one the card offers Next. Mount it with a key per card,
  * so each card starts its own search. The ring's pulse and the arrow's bob are CSS, off under reduced motion.
  */
-export function Spotlight({ target, card, onMissing, mode, prefer }: Props) {
+export function Spotlight({ target, card, onMissing, mode, beside }: Props) {
   const [measured, setMeasured] = useState<Measured>(START);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -67,20 +69,27 @@ export function Spotlight({ target, card, onMissing, mode, prefer }: Props) {
           // A press target is brought back into view whenever it leaves it (an answer can push it away), at most once a second.
           // Only its own column is scrolled; the page itself must stay where it is.
           const column = scrollParent(element);
-          const may = mode === "press" ? Date.now() - scrolledAt > RESCROLL_MS : Date.now() - started < LOOK_SETTLE_MS;
-          if (column && may) {
-            const frame = column.getBoundingClientRect();
-            const delta = scrollToCentre({ top: box.top, left: box.left, width: box.width, height: box.height }, { top: frame.top, left: frame.left, width: frame.width, height: frame.height });
+          rect = toRect(box);
+          if (column) {
+            // The conversation's footer is stuck over the column's bottom: what is under it is not in view. A target in the footer itself never needs scrolling.
+            const footer = column.querySelector<HTMLElement>(":scope > footer");
+            const inFooter = footer?.contains(element) ?? false;
+            const whole = toRect(column.getBoundingClientRect());
+            const frame = footer && !inFooter ? withoutFooter(whole, footer.offsetHeight) : whole;
+            const may = mode === "press" ? Date.now() - scrolledAt > RESCROLL_MS : Date.now() - started < LOOK_SETTLE_MS;
+            const delta = may && !inFooter ? scrollToCentre(rect, frame) : 0;
             if (delta !== 0) {
               scrolledAt = Date.now();
               column.scrollTop += delta;
             }
+            // Only what shows inside its own column is lit, never the header or footer around it.
+            rect = clipTo(rect, frame);
           }
           if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
-          rect = { top: box.top, left: box.left, width: box.width, height: box.height };
         }
       }
-      const next: Measured = { rect, missing, viewport, card: size };
+      const besideBox = beside ? document.querySelector<HTMLElement>(selectorFor(beside))?.getBoundingClientRect() : undefined;
+      const next: Measured = { rect, beside: besideBox && besideBox.width > 0 ? toRect(besideBox) : null, missing, viewport, card: size };
       setMeasured((old) => (same(old, next) ? old : next));
     };
     const first = window.requestAnimationFrame(measure);
@@ -95,13 +104,13 @@ export function Spotlight({ target, card, onMissing, mode, prefer }: Props) {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
-  }, [target, mode]);
+  }, [target, mode, beside]);
 
-  const { rect, missing, viewport, card: size } = measured;
+  const { rect, beside: column, missing, viewport, card: size } = measured;
   const whole: Rect = { top: 0, left: 0, width: viewport.width, height: viewport.height };
   const panels = rect === null ? [whole] : dimPanels(rect, viewport);
   const hole = rect === null ? null : holeRect(rect, viewport);
-  const at = rect === null ? { top: Math.max(0, (viewport.height - size.height) / 2), left: Math.max(0, (viewport.width - size.width) / 2), side: "corner" as const } : cardPosition(rect, size, viewport, prefer);
+  const at = rect === null ? { top: Math.max(0, (viewport.height - size.height) / 2), left: Math.max(0, (viewport.width - size.width) / 2), side: "corner" as const } : cardPosition(rect, size, viewport, column);
   const arrow = hole && mode === "press" ? arrowAt(hole, at.side, viewport) : null;
   const shown: StepCardProps = missing && !card.primary ? { ...card, primary: { label: "Next", onPress: onMissing } } : card;
 

@@ -28,7 +28,7 @@ export function Turn({ turn, status, onActivityExpand, onExport, tryNext, option
   return (
     <article className="py-4">
       <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">{turn.userText}</p>
-      <div className="mt-4" data-tutorial={answerTarget ? "answer" : undefined}>
+      <div className={practice && status === null ? "mt-4 tutorial-appear" : "mt-4"} data-tutorial={answerTarget ? "answer" : undefined}>
         <ActivityLine blocks={turn.blocks} status={status} onExpand={onActivityExpand} />
         <TurnBlocks blocks={turn.blocks} onExport={onExport} turnId={turn.id} tryNext={tryNext} optionTarget={optionTarget} practice={practice} />
         {turn.notice && (

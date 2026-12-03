@@ -62,6 +62,9 @@ describe("the practice hooks in the workspace components (tutorial spec)", () =>
     const turn = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(Turn, { turn: { id: "t1", userText: "go", blocks: [runBlock], notice: null }, status: null, ...props }));
     expect(turn({ answerTarget: true }).match(/data-tutorial="answer"/g)).toHaveLength(1);
     expect(turn({})).not.toContain('data-tutorial="answer"');
+    expect(turn({ practice: true })).toMatch(/class="mt-4 tutorial-appear"/);
+    expect(turn({ practice: true, status: "Working…" })).not.toContain("tutorial-appear");
+    expect(turn({})).not.toContain("tutorial-appear");
   });
 
   it("passes the option target down a turn to its latest run", () => {

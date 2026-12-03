@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { StepCard } from "@/components/tutorial/StepCard";
-import { ARROW_SIZE, CARD_GAP, CARD_WIDTH, HOLE_PAD, TARGET_WAIT_MS, arrowAt, cardPosition, dashboardWidth, dimPanels, holeRect, scrollToCentre, selectorFor } from "@/lib/tutorial/spotlight";
+import { ARROW_SIZE, CARD_GAP, CARD_WIDTH, HOLE_PAD, TARGET_WAIT_MS, arrowAt, cardPosition, clipTo, dashboardWidth, dimPanels, holeRect, scrollToCentre, selectorFor, withoutFooter } from "@/lib/tutorial/spotlight";
 
 const VIEW = { width: 1280, height: 720 };
 const inside = (rect: { top: number; left: number; width: number; height: number }, view = VIEW) => rect.left >= 0 && rect.top >= 0 && rect.left + rect.width <= view.width && rect.top + rect.height <= view.height;
@@ -67,14 +67,36 @@ describe("the spotlight's geometry", () => {
 describe("the spotlight's pointing (polish spec)", () => {
   const card = { width: CARD_WIDTH, height: 180 };
 
-  it("puts a Dashboard card to the left of its target, so it never covers what is under it", () => {
-    const button = { top: 300, left: 820, width: 90, height: 24 }; // the Incidence button, chart below it
+  it("puts a Dashboard card beside the whole Dashboard column, so it never covers anything in it (final review)", () => {
+    const dashboard = { top: 50, left: 800, width: 480, height: 670 };
+    const button = { top: 300, left: 1050, width: 90, height: 24 }; // the Incidence pill, well inside the column, chart below it
     expect(cardPosition(button, card, VIEW).side).toBe("below");
-    const beside = cardPosition(button, card, VIEW, "side");
+    const beside = cardPosition(button, card, VIEW, dashboard);
     expect(beside.side).toBe("left");
-    expect(beside.left + CARD_WIDTH).toBeLessThanOrEqual(button.left - HOLE_PAD);
-    const narrow = { width: 700, height: 720 }; // no room on the left: falls back to the usual order
-    expect(cardPosition({ top: 300, left: 250, width: 90, height: 24 }, card, narrow, "side").side).toBe("below");
+    expect(beside.left + CARD_WIDTH).toBeLessThanOrEqual(dashboard.left - HOLE_PAD);
+    expect(beside.top).toBe(300);
+    const narrow = { width: 700, height: 720 }; // no room on either side of the column: the usual order
+    expect(cardPosition({ top: 300, left: 250, width: 90, height: 24 }, card, narrow, { top: 50, left: 200, width: 500, height: 670 }).side).toBe("below");
+  });
+
+  it("puts an answer's card beside the conversation, not over the replies under it (final review)", () => {
+    const conversation = { top: 50, left: 0, width: 790, height: 670 }; // list folded: no room on the left
+    const answer = { top: 120, left: 40, width: 700, height: 300 };
+    expect(cardPosition(answer, card, VIEW).side).toBe("below");
+    const beside = cardPosition(answer, card, VIEW, conversation);
+    expect(beside.side).toBe("right");
+    expect(beside.left).toBeGreaterThanOrEqual(790 + HOLE_PAD);
+  });
+
+  it("keeps the lit area inside the target's own column, and leaves room for a sticky footer (final review)", () => {
+    const column = { top: 50, left: 260, width: 540, height: 670 };
+    expect(clipTo({ top: -400, left: 300, width: 460, height: 2000 }, column)).toEqual({ top: 50, left: 300, width: 460, height: 670 });
+    expect(clipTo({ top: 100, left: 300, width: 460, height: 40 }, column)).toEqual({ top: 100, left: 300, width: 460, height: 40 });
+    const away = { top: 900, left: 300, width: 460, height: 40 };
+    expect(clipTo(away, column)).toBe(away); // scrolled right out: left as it is, the screen's edge clips it
+    expect(withoutFooter(column, 200)).toEqual({ top: 50, left: 260, width: 540, height: 470 });
+    expect(scrollToCentre({ top: 600, left: 300, width: 200, height: 30 }, withoutFooter(column, 200))).not.toBe(0); // under the footer: moved
+    expect(scrollToCentre({ top: 600, left: 300, width: 200, height: 30 }, column)).toBe(0);
   });
 
   it("says which side the card took, and falls back to a corner", () => {

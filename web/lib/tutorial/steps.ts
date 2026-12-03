@@ -127,7 +127,7 @@ export const STEPS: Step[] = [
     number: 6,
     parts: [
       { target: "option", text: "Try a what-if. This adds a vaccination campaign and runs again.", completes: { type: "option" }, showTurns: 4, press: "option" },
-      look("panel-runs-section", "Both runs are here now, side by side, so you can compare them."),
+      look("panel-runs-section", "Both runs are here now, one above the other, so you can compare them."),
     ],
   },
   {

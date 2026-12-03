@@ -29,6 +29,20 @@ export function holeRect(target: Rect, viewport: Size): Rect | null {
   return x1 <= x0 || y1 <= y0 ? null : { top: y0, left: x0, width: x1 - x0, height: y1 - y0 };
 }
 
+/** A target cut down to what shows inside its scrolling column; a target scrolled right out of it is left as it is. */
+export function clipTo(target: Rect, column: Rect): Rect {
+  const top = Math.max(target.top, column.top);
+  const left = Math.max(target.left, column.left);
+  const bottom = Math.min(target.top + target.height, column.top + column.height);
+  const right = Math.min(target.left + target.width, column.left + column.width);
+  return bottom <= top || right <= left ? target : { top, left, width: right - left, height: bottom - top };
+}
+
+/** The part of a scrolling column that a footer stuck to its bottom does not cover. */
+export function withoutFooter(column: Rect, footerHeight: number): Rect {
+  return { ...column, height: Math.max(0, column.height - footerHeight) };
+}
+
 /** The four dim panels around a target: the viewport, minus the lit area. A target off the screen leaves no hole. */
 export function dimPanels(target: Rect, viewport: Size): Rect[] {
   const { width: W, height: H } = viewport;
@@ -50,10 +64,11 @@ export type Side = "below" | "above" | "left" | "right" | "corner";
 
 /**
  * Where the card goes: below the target when it fits, else above, else to its left, else to its right; failing all,
- * the bottom right corner. Always fully on screen. With "side" the left is tried first: a card for something in the
- * Dashboard sits over the conversation, never over what is under its target.
+ * the bottom right corner. Always fully on screen. Given the column the target lives in, the card first tries the
+ * left and then the right of that whole column: a card for something in the Dashboard sits over the conversation,
+ * never over what is beside or under its target.
  */
-export function cardPosition(target: Rect, card: Size, viewport: Size, prefer?: "side"): { top: number; left: number; side: Side } {
+export function cardPosition(target: Rect, card: Size, viewport: Size, beside?: Rect | null): { top: number; left: number; side: Side } {
   const { width: W, height: H } = viewport;
   const maxLeft = Math.max(0, W - card.width - EDGE);
   const maxTop = Math.max(0, H - card.height - EDGE);
@@ -61,14 +76,19 @@ export function cardPosition(target: Rect, card: Size, viewport: Size, prefer?: 
   const top = clamp(target.top, Math.min(EDGE, maxTop), maxTop);
   const bottom = target.top + target.height + HOLE_PAD;
   const right = target.left + target.width + HOLE_PAD;
-  const beside = { top, left: target.left - HOLE_PAD - CARD_GAP - card.width, side: "left" as Side };
   const usual = [
     { top: bottom + CARD_GAP, left, side: "below" as Side },
     { top: target.top - HOLE_PAD - CARD_GAP - card.height, left, side: "above" as Side },
-    beside,
+    { top, left: target.left - HOLE_PAD - CARD_GAP - card.width, side: "left" as Side },
     { top, left: right + CARD_GAP, side: "right" as Side },
   ];
-  const candidates = prefer === "side" ? [beside, ...usual] : usual;
+  const outside = beside
+    ? [
+        { top, left: beside.left - HOLE_PAD - CARD_GAP - card.width, side: "left" as Side },
+        { top, left: beside.left + beside.width + HOLE_PAD + CARD_GAP, side: "right" as Side },
+      ]
+    : [];
+  const candidates = [...outside, ...usual];
   const fits = (at: { top: number; left: number }) => at.top >= 0 && at.left >= 0 && at.top + card.height <= H && at.left + card.width <= W;
   return candidates.find(fits) ?? { top: maxTop, left: maxLeft, side: "corner" };
 }
