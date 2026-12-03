@@ -114,15 +114,15 @@ export function WorkspaceShell({ header, sidebar, panel, children, drawerOpen, s
     <div className="flex h-dvh flex-col">
       {header}
       <div className="relative flex min-h-0 flex-1">
-        <aside aria-label="Conversations" style={leftStyle} className={`${drawerOpen ? "flex" : "hidden"} ${layout.left.open ? "xl:flex" : "xl:hidden"} ${DRAWER}`}>
+        <aside aria-label="Conversations" data-tutorial="column-list" style={leftStyle} className={`${drawerOpen ? "flex" : "hidden"} ${layout.left.open ? "xl:flex" : "xl:hidden"} ${DRAWER}`}>
           {sidebar}
         </aside>
         {layout.left.open && <Handle side="left" width={widthOf("left")} label="Resize the conversations column" onDrag={onDrag} onDrop={onDrop} />}
-        <main ref={columnRef} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <main ref={columnRef} data-tutorial="column-conversation" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           {children}
         </main>
         {layout.right.open && <Handle side="right" width={widthOf("right")} label="Resize the dashboard column" onDrag={onDrag} onDrop={onDrop} />}
-        <aside aria-label="Dashboard" style={rightStyle} className={`${sheetOpen ? "flex" : "hidden"} ${layout.right.open ? "lg:flex" : "lg:hidden"} ${SHEET}`}>
+        <aside aria-label="Dashboard" data-tutorial="column-dashboard" style={rightStyle} className={`${sheetOpen ? "flex" : "hidden"} ${layout.right.open ? "lg:flex" : "lg:hidden"} ${SHEET}`}>
           {panel}
         </aside>
         {overlay && <button type="button" aria-label="Close" onClick={onClose} className={`absolute inset-0 z-10 bg-ink/20 ${drawerOpen ? "xl:hidden" : "lg:hidden"}`} />}

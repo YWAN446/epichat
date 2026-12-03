@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CARD_WIDTH, TARGET_WAIT_MS, cardPosition, dimPanels, scrollToCentre, selectorFor, type Rect } from "@/lib/tutorial/spotlight";
+import { ARROW_SIZE, CARD_WIDTH, TARGET_WAIT_MS, arrowAt, cardPosition, dimPanels, holeRect, scrollToCentre, selectorFor, type Rect } from "@/lib/tutorial/spotlight";
 import type { Target } from "@/lib/tutorial/steps";
 import { StepCard, type StepCardProps } from "./StepCard";
 
@@ -10,14 +10,21 @@ type Props = {
   card: StepCardProps;
   /** Offered on the card when the target cannot be found, so nobody is stuck. */
   onMissing: () => void;
+  /** A press card points at its target with an arrow and a pulsing ring; a look card only rings what it shows. */
+  mode: "press" | "look";
+  /** "side": the card goes to the left of its target when there is room (Dashboard targets). */
+  prefer?: "side";
 };
 
 type Measured = { rect: Rect | null; missing: boolean; viewport: { width: number; height: number }; card: { width: number; height: number } };
 
-const DIM = "fixed z-40 bg-ink/45";
+/** Light enough that the screen behind stays readable; the ring and the card carry the emphasis. */
+const DIM = "fixed z-40 bg-ink/20";
 /** How often the target is measured: it moves when a section opens, a turn appears, or the window changes. */
 const MEASURE_MS = 200;
 const RESCROLL_MS = 1000;
+/** A look card puts its target in place only while the screen settles; after that the participant scrolls freely to read it. */
+const LOOK_SETTLE_MS = 800;
 const START: Measured = { rect: null, missing: false, viewport: { width: 0, height: 0 }, card: { width: CARD_WIDTH, height: 200 } };
 
 const sameRect = (a: Rect | null, b: Rect | null) => a === b || (a !== null && b !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height);
@@ -35,10 +42,11 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
 
 /**
  * The tutorial's dimming: everything but the target is covered by four panels that swallow presses; the target shows
- * through the hole and stays pressable. A "centre" card dims the whole screen. The target is scrolled into view, and
- * after two seconds without one the card offers Next. Mount it with a key per card, so each card starts its own search.
+ * through the hole, ringed in the accent colour, and stays pressable. A "centre" card dims the whole screen. The
+ * target is scrolled into view, and after two seconds without one the card offers Next. Mount it with a key per card,
+ * so each card starts its own search. The ring's pulse and the arrow's bob are CSS, off under reduced motion.
  */
-export function Spotlight({ target, card, onMissing }: Props) {
+export function Spotlight({ target, card, onMissing, mode, prefer }: Props) {
   const [measured, setMeasured] = useState<Measured>(START);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -56,10 +64,11 @@ export function Spotlight({ target, card, onMissing }: Props) {
         const box = element?.getBoundingClientRect();
         if (!element || !box || (box.width === 0 && box.height === 0)) missing = Date.now() - started >= TARGET_WAIT_MS;
         else {
-          // Brought back into view whenever it leaves it (an answer can push it away), at most once a second.
+          // A press target is brought back into view whenever it leaves it (an answer can push it away), at most once a second.
           // Only its own column is scrolled; the page itself must stay where it is.
           const column = scrollParent(element);
-          if (column && Date.now() - scrolledAt > RESCROLL_MS) {
+          const may = mode === "press" ? Date.now() - scrolledAt > RESCROLL_MS : Date.now() - started < LOOK_SETTLE_MS;
+          if (column && may) {
             const frame = column.getBoundingClientRect();
             const delta = scrollToCentre({ top: box.top, left: box.left, width: box.width, height: box.height }, { top: frame.top, left: frame.left, width: frame.width, height: frame.height });
             if (delta !== 0) {
@@ -86,12 +95,14 @@ export function Spotlight({ target, card, onMissing }: Props) {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
-  }, [target]);
+  }, [target, mode]);
 
   const { rect, missing, viewport, card: size } = measured;
   const whole: Rect = { top: 0, left: 0, width: viewport.width, height: viewport.height };
   const panels = rect === null ? [whole] : dimPanels(rect, viewport);
-  const at = rect === null ? { top: Math.max(0, (viewport.height - size.height) / 2), left: Math.max(0, (viewport.width - size.width) / 2) } : cardPosition(rect, size, viewport);
+  const hole = rect === null ? null : holeRect(rect, viewport);
+  const at = rect === null ? { top: Math.max(0, (viewport.height - size.height) / 2), left: Math.max(0, (viewport.width - size.width) / 2), side: "corner" as const } : cardPosition(rect, size, viewport, prefer);
+  const arrow = hole && mode === "press" ? arrowAt(hole, at.side, viewport) : null;
   const shown: StepCardProps = missing && !card.primary ? { ...card, primary: { label: "Next", onPress: onMissing } } : card;
 
   return (
@@ -99,6 +110,14 @@ export function Spotlight({ target, card, onMissing }: Props) {
       {panels.map((panel, index) => (
         <div key={index} aria-hidden="true" className={DIM} style={{ top: panel.top, left: panel.left, width: panel.width, height: panel.height }} />
       ))}
+      {hole && <div aria-hidden="true" className={`tutorial-ring pointer-events-none fixed z-40 rounded-lg border-2 border-accent${mode === "press" ? " tutorial-pulse" : ""}`} style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }} />}
+      {arrow && (
+        <div aria-hidden="true" className="pointer-events-none fixed z-50 text-accent" style={{ top: arrow.top, left: arrow.left, width: ARROW_SIZE, height: ARROW_SIZE, transform: `rotate(${arrow.rotate}deg)` }}>
+          <svg viewBox="0 0 24 24" width={ARROW_SIZE} height={ARROW_SIZE} className="tutorial-arrow">
+            <path d="M12 2 3.5 13H9v9h6v-9h5.5Z" fill="currentColor" stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+        </div>
+      )}
       {/* Out of sight until the first measurement, so the card never flashes at the corner. */}
       <StepCard {...shown} cardRef={cardRef} style={{ top: at.top, left: at.left, visibility: viewport.width === 0 ? "hidden" : "visible" }} />
     </>

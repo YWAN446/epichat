@@ -14,7 +14,8 @@ import type { ProfileFields } from "@/lib/profile/schema";
 import { INITIAL, advance, completedStep, currentPart, skip, type TutorialState } from "@/lib/tutorial/machine";
 import type { Recording } from "@/lib/tutorial/recording";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/tutorial/session";
-import type { TutorialAction } from "@/lib/tutorial/steps";
+import { dashboardWidth } from "@/lib/tutorial/spotlight";
+import { DASHBOARD_TARGETS, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
 import { ChatHeader } from "../ChatHeader";
 import { Composer } from "../Composer";
 import { DetailsPanel } from "../panel/DetailsPanel";
@@ -62,6 +63,8 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
   /** Turns whose answer has appeared; the newest shown turn waits a moment for its answer. */
   const [answered, setAnswered] = useState(0);
   const [drawer, setDrawer] = useState(false);
+  /** The Dashboard's width as dragged here; the tutorial's own, never saved to the chat's layout. */
+  const [dragged, setDragged] = useState<number | null>(null);
   const isReplay = useRef(replay);
   const skippedInStep = useRef(false);
   const booted = useRef(false);
@@ -103,7 +106,8 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
   const shown = useMemo(() => recording.turns.slice(0, state.turnsShown), [recording, state.turnsShown]);
   const settled = useMemo(() => recording.turns.slice(0, Math.min(answered, state.turnsShown)), [recording, answered, state.turnsShown]);
   const artifacts = useMemo(() => deriveArtifacts(settled), [settled]);
-  const part = currentPart(state, narrow);
+  // A tour card whose column is folded behind its button points at the button.
+  const part = shownPart(currentPart(state, narrow), { listFolded: !(leftColumn && layout.left.open) && !drawer, dashboardFolded: narrow && !state.sheetOpen });
   const pressText = part.press ? recording.press[part.press] : undefined;
 
   function leave() {
@@ -142,12 +146,13 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
   const card: StepCardProps = appearing
     ? // The next card waits for the answer: its target may not be there yet, and a press would be lost.
       { step: state.step, text: "The assistant is answering…", onEnd: end }
-    : state.step === 0
+    : state.step === 0 && state.part === 0
       ? { step: 0, text: part.text, onEnd: end, endLabel: "Skip the tutorial", primary: { label: "Start", onPress: () => did({ type: "start" }) } }
       : part.completes.type === "finish"
         ? { step: state.step, text: part.text, onEnd: end, primary: { label: "Start my own conversation", onPress: () => did({ type: "finish" }) } }
-        : part.completes.type === "next"
-          ? { step: state.step, text: part.text, onSkip: skipStep, onEnd: end, primary: { label: "Next", onPress: () => did({ type: "next" }) } }
+        : isLook(part)
+          ? // A look only waits for Next, so it has no Skip step.
+            { step: state.step, text: part.text, onEnd: end, primary: { label: "Next", onPress: () => did({ type: "next" }) } }
           : { step: state.step, text: part.text, onSkip: skipStep, onEnd: end };
 
   const stage = lastStage(settled);
@@ -206,8 +211,9 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
         onClose={() => setDrawer(false)}
         columnRef={column}
         // The Dashboard is what the tutorial is about: its column stays open here even if it was collapsed in the chat.
-        layout={{ left: layout.left, right: { ...layout.right, open: true } }}
-        onResize={(side: Side, width: number) => layoutStore.resize(side, width)}
+        // It is also wider here than in the chat: the tutorial shows a lot in it.
+        layout={{ left: layout.left, right: { open: true, width: dashboardWidth(layout.right.width, dragged) } }}
+        onResize={(side: Side, width: number) => (side === "right" ? setDragged(width) : layoutStore.resize(side, width))}
       >
         {state.turnsShown === 0 ? (
           <div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col px-4 py-6">
@@ -219,9 +225,13 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
           <div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col px-4 py-6">
             {shown.map((turn, index) =>
               index < answered ? (
-                <Turn key={turn.id} turn={turn} status={null} tryNext={tryNext} optionTarget={recording.press.option} practice />
+                <div key={turn.id} className="tutorial-appear">
+                  <Turn turn={turn} status={null} tryNext={tryNext} optionTarget={recording.press.option} practice answerTarget={index === answered - 1} />
+                </div>
               ) : (
-                <Turn key={turn.id} turn={{ ...turn, blocks: [] }} status="Working…" practice />
+                <div key={turn.id}>
+                  <Turn turn={{ ...turn, blocks: [] }} status="Working…" practice />
+                </div>
               ),
             )}
           </div>
@@ -238,7 +248,13 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
           </footer>
         )}
       </WorkspaceShell>
-      {!state.finished && (appearing ? <Spotlight key="answering" target="centre" card={card} onMissing={skipStep} /> : <Spotlight key={`${state.step}.${state.part}.${part.target}`} target={part.target} card={card} onMissing={skipStep} />)}
+      {!state.finished &&
+        (appearing ? (
+          // The conversation stays lit while the answer arrives, and its look card follows in the same place.
+          <Spotlight key="answering" target="column-conversation" card={card} onMissing={skipStep} mode="look" />
+        ) : (
+          <Spotlight key={`${state.step}.${state.part}.${part.target}`} target={part.target} card={card} onMissing={skipStep} mode={isLook(part) ? "look" : "press"} prefer={DASHBOARD_TARGETS.has(part.target) || part.target === "column-dashboard" ? "side" : undefined} />
+        ))}
     </>
   );
 }

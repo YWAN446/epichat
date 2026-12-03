@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { StepCard } from "@/components/tutorial/StepCard";
-import { CARD_GAP, CARD_WIDTH, HOLE_PAD, TARGET_WAIT_MS, cardPosition, dimPanels, scrollToCentre, selectorFor } from "@/lib/tutorial/spotlight";
+import { ARROW_SIZE, CARD_GAP, CARD_WIDTH, HOLE_PAD, TARGET_WAIT_MS, arrowAt, cardPosition, dashboardWidth, dimPanels, holeRect, scrollToCentre, selectorFor } from "@/lib/tutorial/spotlight";
 
 const VIEW = { width: 1280, height: 720 };
 const inside = (rect: { top: number; left: number; width: number; height: number }, view = VIEW) => rect.left >= 0 && rect.top >= 0 && rect.left + rect.width <= view.width && rect.top + rect.height <= view.height;
@@ -64,6 +64,88 @@ describe("the spotlight's geometry", () => {
   });
 });
 
+describe("the spotlight's pointing (polish spec)", () => {
+  const card = { width: CARD_WIDTH, height: 180 };
+
+  it("puts a Dashboard card to the left of its target, so it never covers what is under it", () => {
+    const button = { top: 300, left: 820, width: 90, height: 24 }; // the Incidence button, chart below it
+    expect(cardPosition(button, card, VIEW).side).toBe("below");
+    const beside = cardPosition(button, card, VIEW, "side");
+    expect(beside.side).toBe("left");
+    expect(beside.left + CARD_WIDTH).toBeLessThanOrEqual(button.left - HOLE_PAD);
+    const narrow = { width: 700, height: 720 }; // no room on the left: falls back to the usual order
+    expect(cardPosition({ top: 300, left: 250, width: 90, height: 24 }, card, narrow, "side").side).toBe("below");
+  });
+
+  it("says which side the card took, and falls back to a corner", () => {
+    expect(cardPosition({ top: 660, left: 400, width: 200, height: 40 }, card, VIEW).side).toBe("above");
+    expect(cardPosition({ top: 60, left: 0, width: 250, height: 660 }, card, VIEW).side).toBe("right");
+    const whole = cardPosition({ top: 0, left: 0, width: 1280, height: 720 }, card, VIEW);
+    expect(whole.side).toBe("corner");
+    expect(whole.top + card.height).toBeLessThanOrEqual(720);
+    expect(whole.left + card.width).toBeLessThanOrEqual(1280);
+    expect(whole.top).toBeGreaterThan(360);
+  });
+
+  it("gives the lit area, clipped to the screen, and none for a target off it", () => {
+    expect(holeRect({ top: 100, left: 900, width: 200, height: 40 }, VIEW)).toEqual({ top: 100 - HOLE_PAD, left: 900 - HOLE_PAD, width: 200 + 2 * HOLE_PAD, height: 40 + 2 * HOLE_PAD });
+    expect(holeRect({ top: -50, left: 1200, width: 200, height: 100 }, VIEW)).toEqual({ top: 0, left: 1200 - HOLE_PAD, width: 80 + HOLE_PAD, height: 50 + HOLE_PAD });
+    expect(holeRect({ top: 2000, left: 100, width: 40, height: 40 }, VIEW)).toBeNull();
+  });
+
+  it("puts the arrow in the gap between the card and the target, pointing at the target", () => {
+    expect(CARD_GAP).toBeGreaterThanOrEqual(ARROW_SIZE + 4);
+    const hole = { top: 100, left: 400, width: 200, height: 40 };
+    expect(arrowAt(hole, "below", VIEW)).toEqual({ top: 140 + (CARD_GAP - ARROW_SIZE) / 2, left: 500 - ARROW_SIZE / 2, rotate: 0 });
+    expect(arrowAt(hole, "above", VIEW)).toEqual({ top: 100 - (CARD_GAP + ARROW_SIZE) / 2, left: 500 - ARROW_SIZE / 2, rotate: 180 });
+    expect(arrowAt(hole, "left", VIEW)).toEqual({ top: 120 - ARROW_SIZE / 2, left: 400 - (CARD_GAP + ARROW_SIZE) / 2, rotate: 90 });
+    expect(arrowAt(hole, "right", VIEW)).toEqual({ top: 120 - ARROW_SIZE / 2, left: 600 + (CARD_GAP - ARROW_SIZE) / 2, rotate: 270 });
+    expect(arrowAt(hole, "corner", VIEW)).toBeNull();
+    const edge = arrowAt({ top: 100, left: 1270, width: 10, height: 40 }, "below", VIEW)!;
+    expect(edge.left + ARROW_SIZE).toBeLessThanOrEqual(1280);
+  });
+
+  it("shows the top of a target taller than its column, not its middle", () => {
+    const column = { top: 60, left: 300, width: 500, height: 640 };
+    expect(scrollToCentre({ top: 400, left: 310, width: 480, height: 1500 }, column)).toBe(340);
+    expect(scrollToCentre({ top: 60, left: 310, width: 480, height: 1500 }, column)).toBe(0);
+  });
+
+  it("finds the Profile's contents by id, and keeps the tutorial's Dashboard at least 480 px wide", () => {
+    expect(selectorFor("panel-profile")).toBe("#panel-profile");
+    expect(selectorFor("column-list")).toBe('[data-tutorial="column-list"]');
+    expect(dashboardWidth(384, null)).toBe(480);
+    expect(dashboardWidth(560, null)).toBe(560);
+    expect(dashboardWidth(384, 300)).toBe(300); // dragged in the tutorial: theirs to choose
+  });
+
+  it("is light enough to read through, and still when the browser asks for less motion", () => {
+    const spotlight = readFileSync("components/tutorial/Spotlight.tsx", "utf8");
+    expect(spotlight).toContain("bg-ink/20");
+    expect(spotlight).not.toContain("bg-ink/45");
+    for (const piece of ["tutorial-ring", "tutorial-pulse", "tutorial-arrow"]) expect(spotlight).toContain(piece);
+    const css = readFileSync("app/globals.css", "utf8");
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    for (const piece of [".tutorial-pulse", ".tutorial-arrow", ".tutorial-appear"]) expect(motion).toContain(piece);
+    expect(css.slice(0, css.indexOf("@media (prefers-reduced-motion: no-preference)"))).not.toMatch(/\.tutorial-(pulse|arrow|appear)[^{]*\{[^}]*animation/);
+  });
+});
+
+describe("the step card's colours (polish spec)", () => {
+  it("has a coloured band for the step, an outlined Skip step and a coloured way out", () => {
+    const html = renderToStaticMarkup(createElement(StepCard, { step: 5, text: "Switch the chart.", onSkip: () => {}, onEnd: () => {} }));
+    expect(html).toMatch(/bg-accent[^"]*text-white[^"]*"[^>]*>Step 5 of 10</);
+    expect(html).toMatch(/border-accent[^"]*text-accent[^"]*"[^>]*>Skip step</);
+    expect(html).toMatch(/text-accent[^"]*"[^>]*>End tutorial</);
+  });
+
+  it("a look card offers Next and the way out, and no Skip step", () => {
+    const html = renderToStaticMarkup(createElement(StepCard, { step: 2, text: "The setup so far.", onEnd: () => {}, primary: { label: "Next", onPress: () => {} } }));
+    for (const piece of [">Next<", "End tutorial", "Step 2 of 10"]) expect(html).toContain(piece);
+    expect(html).not.toContain("Skip step");
+  });
+});
+
 describe("the step card", () => {
   it("names the step and always offers a way out", () => {
     const html = renderToStaticMarkup(createElement(StepCard, { step: 5, text: "Switch the chart.", onSkip: () => {}, onEnd: () => {} }));
@@ -71,7 +153,7 @@ describe("the step card", () => {
   });
 
   it("has no step count or Skip step on the first and last cards, and shows their main button", () => {
-    const first = renderToStaticMarkup(createElement(StepCard, { step: 0, text: "A 3-minute practice run.", onEnd: () => {}, endLabel: "Skip the tutorial", primary: { label: "Start", onPress: () => {} } }));
+    const first = renderToStaticMarkup(createElement(StepCard, { step: 0, text: "A 5-minute practice run.", onEnd: () => {}, endLabel: "Skip the tutorial", primary: { label: "Start", onPress: () => {} } }));
     expect(first).not.toContain("Step 0 of 10");
     expect(first).not.toContain("Skip step");
     for (const piece of [">Start<", "Skip the tutorial"]) expect(first).toContain(piece);

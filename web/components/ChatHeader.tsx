@@ -23,7 +23,7 @@ export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuO
   return (
     <header className="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 py-2">
-        <button type="button" onClick={onMenu} aria-expanded={menuOpen} aria-label="Conversations" className={ICON}>
+        <button type="button" data-tutorial="menu-button" onClick={onMenu} aria-expanded={menuOpen} aria-label="Conversations" className={ICON}>
           ☰
         </button>
         <Brand />
