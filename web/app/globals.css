@@ -48,3 +48,14 @@
 .prose-epichat strong { font-weight: 600; }
 .prose-epichat table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.9375rem; }
 .prose-epichat th, .prose-epichat td { border-bottom: 1px solid var(--color-line); padding: 0.4rem 0.9rem 0.4rem 0; text-align: left; vertical-align: top; }
+
+/* The tutorial: a ring around what a card points at, an arrow towards it, and the recorded answer's arrival. */
+.tutorial-ring { box-shadow: 0 0 0 4px var(--color-accent-wash); }
+@keyframes tutorial-ring-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--color-accent-wash); } 50% { box-shadow: 0 0 0 9px var(--color-accent-wash); } }
+@keyframes tutorial-arrow-bob { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-4px); } }
+@keyframes tutorial-answer-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .tutorial-pulse { animation: tutorial-ring-pulse 1.6s ease-in-out infinite; }
+  .tutorial-arrow { animation: tutorial-arrow-bob 1s ease-in-out infinite; }
+  .tutorial-appear { animation: tutorial-answer-appear 0.25s ease-out; }
+}

@@ -20,13 +20,15 @@ type Props = {
   /** The tutorial's practice run: the Try next option to mark, and no report downloads. */
   optionTarget?: string;
   practice?: boolean;
+  /** The tutorial: this turn's answer is what the current card shows. */
+  answerTarget?: boolean;
 };
 
-export function Turn({ turn, status, onActivityExpand, onExport, tryNext, optionTarget, practice }: Props) {
+export function Turn({ turn, status, onActivityExpand, onExport, tryNext, optionTarget, practice, answerTarget }: Props) {
   return (
     <article className="py-4">
       <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">{turn.userText}</p>
-      <div className="mt-4">
+      <div className={practice && status === null ? "mt-4 tutorial-appear" : "mt-4"} data-tutorial={answerTarget ? "answer" : undefined}>
         <ActivityLine blocks={turn.blocks} status={status} onExpand={onActivityExpand} />
         <TurnBlocks blocks={turn.blocks} onExport={onExport} turnId={turn.id} tryNext={tryNext} optionTarget={optionTarget} practice={practice} />
         {turn.notice && (

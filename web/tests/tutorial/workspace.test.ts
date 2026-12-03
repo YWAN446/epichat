@@ -30,9 +30,10 @@ describe("the practice page", () => {
   it("opens on the start card over the normal start page, with typing off", () => {
     const html = renderToStaticMarkup(createElement(TutorialWorkspace, { recording: loadRecording()!, profile: EMPTY_PROFILE, diseases: [], replay: false, entry: "first_visit", contactEmail: "" }));
     for (const piece of [
-      "A 3-minute practice run.", "Nothing here is sent or saved.", ">Start<", "Skip the tutorial",
+      "A 5-minute practice run.", "Nothing here is sent or saved.", ">Start<", "Skip the tutorial",
       "Which infectious disease scenario would you like to explore today?", "Practice run", 'aria-label="Dashboard"', "This conversation",
       'placeholder="Typing is off in the practice run."', 'data-tutorial="example"',
+      'data-tutorial="column-list"', 'data-tutorial="column-conversation"', 'data-tutorial="column-dashboard"', "--column:480px",
     ]) expect(html).toContain(piece);
     for (const gone of [">Share<", "Sign out", 'aria-expanded="true" aria-controls="panel-'] ) expect(html).not.toContain(gone);
   });
@@ -49,6 +50,19 @@ describe("the practice page", () => {
       "practice=", "advance(", "skip(", "completedStep(", "currentPart(", "saveProgress(", "loadProgress(", "clearProgress(",
       'kind: "tutorial_started"', 'kind: "tutorial_step"', 'kind: "tutorial_finished"', 'kind: "tutorial_ended"', "prefers-reduced-motion", "Typing is off in the practice run.", 'useColumn("right")', 'router.push("/chat?from=tutorial")', "saveProgress(INITIAL, isReplay.current)", "The assistant is answering…",
     ]) expect(source).toContain(piece);
+  });
+});
+
+describe("the practice page's pacing (polish spec)", () => {
+  it("lights the conversation while an answer arrives, fades the answer in, and keeps its Dashboard width to itself", () => {
+    const source = read("components/tutorial/TutorialWorkspace.tsx");
+    for (const piece of ['key="answering" target="column-conversation"', "answerTarget={index === answered - 1}", "shownPart(currentPart(state, narrow)", "isLook(part)", "dashboardWidth(layout.right.width, dragged)", 'side === "right" ? setDragged(width)', "beside={", "setDrawer(false)"]) expect(source).toContain(piece);
+    expect(source).not.toContain('className="tutorial-appear"'); // on the answer alone, so the participant's own message does not blink
+    expect(source).not.toContain('target="centre"');
+  });
+
+  it("drops progress saved by the earlier set of cards", () => {
+    expect(KEY).toBe("epichat.tutorial.2");
   });
 });
 

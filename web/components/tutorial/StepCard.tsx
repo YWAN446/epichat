@@ -14,12 +14,13 @@ export type StepCardProps = {
   primary?: { label: string; onPress: () => void };
 };
 
-const QUIET = "rounded-full px-2.5 py-1 text-xs font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline";
+const OUTLINE = "rounded-full border border-accent px-3 py-1 text-xs font-semibold text-accent hover:bg-accent-wash";
+const WAY_OUT = "rounded-full px-2.5 py-1 text-xs font-medium text-accent underline-offset-2 hover:text-accent-deep hover:underline";
 
-/** One tutorial card: what to do, the step count, and always a way out. */
+/** One tutorial card: a coloured band with the step count, what to do, and always a way out. */
 export function StepCard({ step, text, onSkip, onEnd, endLabel = "End tutorial", primary, style, cardRef }: StepCardProps & { style?: CSSProperties; cardRef?: Ref<HTMLDivElement> }) {
   const textId = useId();
-  const counted = step > 0 && step < TUTORIAL_LAST_STEP;
+  const band = step === 0 ? "Practice run" : step < TUTORIAL_LAST_STEP ? `Step ${step} of ${TUTORIAL_LAST_STEP}` : "Finished";
   return (
     <div
       ref={cardRef}
@@ -28,24 +29,24 @@ export function StepCard({ step, text, onSkip, onEnd, endLabel = "End tutorial",
       aria-describedby={textId}
       tabIndex={-1}
       style={{ width: CARD_WIDTH, maxWidth: "calc(100vw - 16px)", ...style }}
-      className="fixed z-50 rounded-xl border border-accent bg-surface p-4 text-sm shadow-lg focus:outline-none"
+      className="fixed z-50 overflow-hidden rounded-xl border-2 border-accent bg-surface text-sm shadow-xl focus:outline-none"
     >
-      {counted && <p className="mb-1 text-xs font-semibold tracking-wide text-accent uppercase">{`Step ${step} of ${TUTORIAL_LAST_STEP}`}</p>}
-      <p id={textId} aria-live="polite" className="text-ink">
+      <p className="bg-accent px-4 py-1.5 text-xs font-semibold tracking-wide text-white uppercase">{band}</p>
+      <p id={textId} aria-live="polite" className="px-4 pt-3 text-ink">
         {text}
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1 px-4 pt-3 pb-4">
         {primary && (
           <button type="button" onClick={primary.onPress} className="mr-1 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white hover:bg-accent-deep">
             {primary.label}
           </button>
         )}
         {onSkip && (
-          <button type="button" onClick={onSkip} className={QUIET}>
+          <button type="button" onClick={onSkip} className={OUTLINE}>
             Skip step
           </button>
         )}
-        <button type="button" onClick={onEnd} className={QUIET}>
+        <button type="button" onClick={onEnd} className={WAY_OUT}>
           {endLabel}
         </button>
       </div>

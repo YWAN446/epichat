@@ -1,7 +1,8 @@
 /** The tutorial's progress, kept for the browser tab so a reload resumes where the participant was. Storage may be missing or blocked; then nothing is kept. */
 import { restore, type TutorialState } from "./machine";
 
-export const KEY = "epichat.tutorial";
+/** Versioned: progress saved by an earlier set of cards would point at the wrong one. */
+export const KEY = "epichat.tutorial.2";
 
 function storage(): Storage | null {
   try {

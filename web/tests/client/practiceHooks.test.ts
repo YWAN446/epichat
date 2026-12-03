@@ -55,6 +55,16 @@ describe("the practice hooks in the workspace components (tutorial spec)", () =>
     expect(summary({})).not.toContain("data-tutorial");
     const header = renderToStaticMarkup(createElement(ChatHeader, { busy: false, onShare: () => {}, canShare: false, onMenu: () => {}, onDashboard: () => {}, menuOpen: false, dashboardOpen: false, unseen: false }));
     expect(header).toContain('data-tutorial="dashboard-button"');
+    expect(header).toContain('data-tutorial="menu-button"');
+    // polish spec: what the look cards show
+    for (const id of ["panel-scenario-section", "panel-data-section", "panel-parameters-section", "panel-runs-section"]) expect(panel()).toContain(`data-tutorial="${id}"`);
+    expect(panel()).toContain('data-tutorial="chart"');
+    const turn = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(Turn, { turn: { id: "t1", userText: "go", blocks: [runBlock], notice: null }, status: null, ...props }));
+    expect(turn({ answerTarget: true }).match(/data-tutorial="answer"/g)).toHaveLength(1);
+    expect(turn({})).not.toContain('data-tutorial="answer"');
+    expect(turn({ practice: true })).toMatch(/class="mt-4 tutorial-appear"/);
+    expect(turn({ practice: true, status: "Working…" })).not.toContain("tutorial-appear");
+    expect(turn({})).not.toContain("tutorial-appear");
   });
 
   it("passes the option target down a turn to its latest run", () => {
