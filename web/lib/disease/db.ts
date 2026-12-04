@@ -45,6 +45,8 @@ export type DiseaseEntry = {
   key: string;
   display_name: string;
   aliases: string[];
+  /** How the model only approximates this disease's spread (dengue, cholera, tuberculosis); the assistant states it. */
+  model_note?: string;
   summaries: Record<string, ParameterSummary | null>;
   flat: Record<string, FlatParam | null>;
 };

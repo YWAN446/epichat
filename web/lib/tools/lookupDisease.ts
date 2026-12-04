@@ -17,6 +17,6 @@ export async function lookupDisease(input: LookupDiseaseArgs, _deps: ToolDeps): 
     const summary = entry.summaries[p];
     if (summary) parameters[p] = summary;
   }
-  const body = { canonical_name: canonical ?? input.disease_name.toLowerCase(), display_name: entry.display_name, parameters };
+  const body = { canonical_name: canonical ?? input.disease_name.toLowerCase(), display_name: entry.display_name, ...(entry.model_note ? { model_note: entry.model_note } : {}), parameters };
   return { content: JSON.stringify(body), payload: { kind: "disease", ...body } };
 }

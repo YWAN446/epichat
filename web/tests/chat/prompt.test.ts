@@ -135,3 +135,10 @@ describe("the round-1 rules (spec 2026-11-21)", () => {
     expect(SYSTEM_PROMPT).not.toContain("Population 2 million (user's choice)");
   });
 });
+
+describe("disease scope (2026-12-04)", () => {
+  it("declines a disease that is not infectious and states a model note", () => {
+    expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
+    expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");
+  });
+});

@@ -29,3 +29,17 @@ describe("lookup_disease", () => {
     expect(out.payload).toBeUndefined();
   });
 });
+
+describe("lookup_disease model note (disease scope, 2026-12-04)", () => {
+  it("says how the model only approximates dengue, cholera and tuberculosis", async () => {
+    for (const [name, word] of [["dengue", "mosquito"], ["cholera", "water"], ["tb", "latent"]] as const) {
+      const out = await lookupDisease({ disease_name: name }, makeDeps());
+      expect(JSON.parse(out.content).model_note).toContain(word);
+      expect((out.payload as { model_note?: string }).model_note).toContain(word);
+    }
+  });
+
+  it("carries no note for a disease the model fits", async () => {
+    expect(JSON.parse((await lookupDisease({ disease_name: "measles" }, makeDeps())).content)).not.toHaveProperty("model_note");
+  });
+});

@@ -2264,6 +2264,7 @@
     "dengue fever",
     "breakbone fever"
    ],
+   "model_note": "Dengue spreads through Aedes mosquitoes, not directly from person to person. EpiChat has no mosquito population: it approximates dengue as person-to-person spread at the R0 given, so it cannot represent mosquito control, rainfall and temperature, or the four serotypes.",
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2697,6 +2698,7 @@
    "aliases": [
     "vibrio cholerae"
    ],
+   "model_note": "Cholera spreads mainly through contaminated water and food. EpiChat has no water reservoir: it approximates cholera as person-to-person spread at the R0 given, so it cannot represent water, sanitation and hygiene measures, or many people infected from one water source.",
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2845,6 +2847,7 @@
     "tb",
     "mycobacterium tuberculosis"
    ],
+   "model_note": "Tuberculosis infection can stay latent for years, most infected people never develop active disease, and an untreated case is infectious for months. EpiChat's models give every infected person one latent period and one infectious period, so they cannot represent latent infection, reactivation or treatment courses: read a run as a rough illustration.",
    "summaries": {
     "r0": {
      "status": "ok",

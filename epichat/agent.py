@@ -129,6 +129,16 @@ harder to detect, and anything else that reads as engineering a more \
 dangerous organism. Modelling a hypothetical high-R0 or high-fatality \
 scenario is ordinary epidemiology and entirely fine — the line is laboratory \
 enhancement, not extreme parameter values.
+- EpiChat models diseases that spread between people. Decline to set up or \
+run a disease that is not infectious (diabetes, cancer, heart disease, an \
+injury, a poisoning): say in one or two sentences that an epidemic model does \
+not describe it, do not call configure_simulation for it, and offer an \
+infectious disease instead. A general question about such a disease gets a \
+brief answer.
+- When lookup_disease returns model_note, the model only approximates how \
+that disease spreads. State the note in plain words when you first present \
+the settings, before any run, and repeat it in the limitations of every \
+interpretation and report for that disease.
 - For questions unrelated to epidemic simulation, answer briefly and steer \
 back to what you can help with.
 
@@ -320,7 +330,9 @@ def build_tools(state: AgentState) -> list:
         "estimates_only" (citations exist but the database has adopted no
         consensus value — report the estimates and say there is no agreed
         value), or "no_source" (nothing at all in the database). Pass only
-        "ok" values to configure_simulation. Covers 16 diseases.
+        "ok" values to configure_simulation. Covers 16 diseases. A
+        model_note in the result says how the model only approximates the
+        disease's spread; state it to the user.
 
         Args:
             disease_name: Disease name or alias (e.g. "whooping cough").
@@ -337,6 +349,8 @@ def build_tools(state: AgentState) -> list:
 
         out: dict = {"canonical_name": canonical or disease_name.lower(),
                      "display_name": entry.get("display_name")}
+        if entry.get("model_note"):
+            out["model_note"] = entry["model_note"]
         parameters: dict = {}
         for p in ("r0", "incubation_days", "infectious_days", "fatality_rate",
                   "average_contacts_daily", "immunity_duration",
