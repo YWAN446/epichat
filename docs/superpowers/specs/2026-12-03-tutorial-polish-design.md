@@ -67,7 +67,7 @@ Where a column is folded away (list below 1280 px, Dashboard below 1024 px) the 
 
 Existing press texts stay, trimmed only where the look now carries the explanation (step 2's press card keeps its Dashboard introduction, shortened, since the tour has introduced it). The start card says "A 5-minute practice run".
 
-Look cards show **Next** and **End tutorial**, no "Skip step" (Next is the skip). "Skip step" on a press card does the press and lands on its look.
+Look cards show **Next** and **End tutorial**, no "Skip step" (Next is the skip). "Skip step" on a press card does everything left in the step and shows the next step's first card (changed 2026-12-03 after the owner's test: landing on the look did not feel like skipping). A card whose target is missing from the screen still gives way one card at a time.
 
 ### The answer appearing
 

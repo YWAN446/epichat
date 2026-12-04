@@ -77,9 +77,17 @@ export function advance(state: TutorialState, action: TutorialAction, narrow: bo
   return next;
 }
 
-/** Skip step: the current part's own action, applied for the participant. */
-export function skip(state: TutorialState, narrow: boolean): TutorialState {
+/** The current card's own action, applied for the participant: for a card whose target is not on the screen. */
+export function skipPart(state: TutorialState, narrow: boolean): TutorialState {
   return advance(state, currentPart(state, narrow).completes, narrow);
+}
+
+/** Skip step: everything left in the step is applied for the participant, and the next step's first card follows. */
+export function skip(state: TutorialState, narrow: boolean): TutorialState {
+  let next = state;
+  // Each pass completes a part, or opens the Dashboard's sheet on a narrow screen: at most two passes per part.
+  for (let pass = 0; pass <= 2 * STEPS[state.step].parts.length && next.step === state.step && !next.finished; pass++) next = skipPart(next, narrow);
+  return next;
 }
 
 /** The number of the step that a change just completed, for the log; null when the step is still going. */

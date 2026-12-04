@@ -11,7 +11,7 @@ import { lastRecap, lastStage, lastSuggestions } from "@/lib/client/turn";
 import type { TutorialEntry } from "@/lib/enums";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
-import { INITIAL, advance, completedStep, currentPart, skip, type TutorialState } from "@/lib/tutorial/machine";
+import { INITIAL, advance, completedStep, currentPart, skip, skipPart, type TutorialState } from "@/lib/tutorial/machine";
 import type { Recording } from "@/lib/tutorial/recording";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/tutorial/session";
 import { dashboardWidth } from "@/lib/tutorial/spotlight";
@@ -140,6 +140,10 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
   function skipStep() {
     if (!appearing) settle(skip(state, narrow), "skipped");
   }
+  /** A card whose target is not on the screen gives way to the next card. */
+  function skipCard() {
+    if (!appearing) settle(skipPart(state, narrow), "skipped");
+  }
   function end() {
     track({ kind: "tutorial_ended", sessionId, replay: isReplay.current, step: state.step });
     leave();
@@ -250,9 +254,9 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
       {!state.finished &&
         (appearing ? (
           // The conversation stays lit while the answer arrives, and its look card follows in the same place.
-          <Spotlight key="answering" target="column-conversation" card={card} onMissing={skipStep} mode="look" beside="column-conversation" />
+          <Spotlight key="answering" target="column-conversation" card={card} onMissing={skipCard} mode="look" beside="column-conversation" />
         ) : (
-          <Spotlight key={`${state.step}.${state.part}.${part.target}`} target={part.target} card={card} onMissing={skipStep} mode={isLook(part) ? "look" : "press"} beside={DASHBOARD_TARGETS.has(part.target) ? "column-dashboard" : part.target === "answer" ? "column-conversation" : undefined} />
+          <Spotlight key={`${state.step}.${state.part}.${part.target}`} target={part.target} card={card} onMissing={skipCard} mode={isLook(part) ? "look" : "press"} beside={DASHBOARD_TARGETS.has(part.target) ? "column-dashboard" : part.target === "answer" ? "column-conversation" : undefined} />
         ))}
     </>
   );
