@@ -53,10 +53,12 @@ type Props = {
   diseases: DiseaseOption[];
   /** The one-time offer of the first-use tutorial on the start page, for a participant who has conversations but has never seen it. */
   tutorialOffer: boolean;
+  /** A researcher's account: the header links to the researcher view. */
+  researcher?: boolean;
 };
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
-export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer }: Props) {
+export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
   const sessionId = useSessionId();
@@ -328,6 +330,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           menuOpen={leftColumn ? layout.left.open : drawer}
           dashboardOpen={panelVisible}
           unseen={unseen}
+          researcher={researcher}
         />
       }
       sidebar={

@@ -35,7 +35,7 @@ describe("renderHtml", () => {
     expect(html.match(/<path /g)).toHaveLength(2);
     expect(html).toContain("<li>Run 2 beats run 1</li>");
     expect(html).toContain("<dt>Country</dt><dd>Kenya</dd>");
-    expect(html).toContain('<p class="note">Run 3, no vaccine&#39;s curve is not available.</p>');
+    expect(html).toContain('<p class="note">Run 3&#39;s curve is not available.</p>');
     expect(html).not.toContain("<script");
     expect(html).not.toContain("href=");
   });

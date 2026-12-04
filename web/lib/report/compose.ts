@@ -9,7 +9,9 @@ import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, type SimParams } from "@/lib/sim/params";
+import { headline } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
+import { seedRanAs } from "@/lib/sim/units";
 import { configView } from "@/lib/tools/configView";
 import { populationView } from "@/lib/tools/population";
 import type { DiseasePayload, Scenario } from "@/lib/tools/types";
@@ -27,7 +29,6 @@ export type ComposeInput = {
   conversationTitle: string;
 };
 
-type Intervention = { type?: string; coverage?: number; capacity?: number };
 
 function diseaseName(scenario: Scenario, literature: DiseasePayload | null): string {
   if (literature && scenario.disease && literature.canonical_name === scenario.disease) return literature.display_name;
@@ -46,49 +47,12 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   return `${name}${where}${model}${years}`;
 }
 
-function intervention(run: ReportRun, type: string): Intervention | undefined {
-  return (run.effectiveParams.interventions as Intervention[] | undefined)?.find((i) => i.type === type);
-}
-
-/** A day-0 vaccine is stored as initial immunity (spec 6.1); the label reads it as coverage. */
-function immunity(run: ReportRun): number | undefined {
-  const frac = run.effectiveParams.disease?.initial_immune_frac ?? 0;
-  return frac > 0 ? frac : undefined;
-}
-
-/** "Run 1", then "Run 2, vaccine coverage 90%" when something a reader cares about changed from the previous run; numbered as the Runs section numbers them (round-1 spec 8). */
+/** "Run 1", "Run 3": numbered as the Runs section numbers them (round-1 spec 8). What differs between runs is in "What was modelled" (owner's test 2026-12-04: a label that named a change for one run and not the other read as uneven). */
 export function runLabels(runs: ReportRun[]): string[] {
-  return runs.map((run, i) => {
-    const base = `Run ${run.index}`;
-    if (i === 0) return base;
-    const prev = runs[i - 1];
-    const changes: string[] = [];
-    const cov = intervention(run, "vaccine")?.coverage ?? immunity(run);
-    const prevCov = intervention(prev, "vaccine")?.coverage ?? immunity(prev);
-    if (typeof cov === "number" && cov !== prevCov) changes.push(`vaccine coverage ${formatQuantity(cov, "fraction")}`);
-    else if (cov === undefined && typeof prevCov === "number") changes.push("no vaccine");
-    const cap = intervention(run, "treatment")?.capacity;
-    const prevCap = intervention(prev, "treatment")?.capacity;
-    if (typeof cap === "number" && cap !== prevCap) changes.push(`treatment capacity ${commaInt(cap)} people a day`);
-    else if (cap === undefined && typeof prevCap === "number") changes.push("no treatment");
-    // follow-up spec 4 and 5: the variation between people and the behaviour response, the two limits on spread
-    const cv = run.effectiveParams.disease?.rel_sus_cv ?? 0;
-    const prevCv = prev.effectiveParams.disease?.rel_sus_cv ?? 0;
-    if (cv !== prevCv) changes.push(cv > 0 ? `variation CV ${fmtValue(cv)}` : "no variation");
-    const response = intervention(run, "behavior_response");
-    const prevResponse = intervention(prev, "behavior_response");
-    if (response && !prevResponse) changes.push("behaviour response");
-    else if (!response && prevResponse) changes.push("no behaviour response");
-    const r0 = pyRound(approxR0(run.effectiveParams), 1);
-    if (r0 !== pyRound(approxR0(prev.effectiveParams), 1)) changes.push(`R₀ ${r0}`);
-    if (run.effectiveParams.run.n_agents !== prev.effectiveParams.run.n_agents) changes.push(`${commaInt(run.effectiveParams.run.n_agents)} agents`);
-    const mode = run.stats.solver;                                    // "Rerun as agents" changes nothing else (spec 2026-11-20)
-    if (mode && prev.stats.solver && mode !== prev.stats.solver) changes.push(mode === "abm" ? "as agents" : "as a compartmental model");
-    return changes.length > 0 ? `${base}, ${changes.join(", ")}` : base;
-  });
+  return runs.map((run) => `Run ${run.index}`);
 }
 
-const attackRate = (run: ReportRun): string => `${pyRound((run.statsAgents.total_infected / (run.statsAgents.n_agents || 1)) * 100, 1).toFixed(1)}%`;
+const attackRatePct = (run: ReportRun): number => pyRound((run.statsAgents.total_infected / (run.statsAgents.n_agents || 1)) * 100, 1);
 
 const curveKey = (run: ReportRun): "n_infectious" | "n_infected" => (run.series?.n_infectious ? "n_infectious" : "n_infected");
 const curve = (run: ReportRun): number[] | undefined => run.series?.[curveKey(run)];
@@ -130,10 +94,16 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       kind: "table",
       caption: "Results by run",
       columns: ["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths", ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], `Day ${run.stats.peak_day}`, commaInt(run.stats.peak_infections), attackRate(run), commaInt(run.stats.total_deaths ?? 0),
+      rows: runs.map((run, i) => [labels[i], ...headline(run.stats, attackRatePct(run)).cells.map(({ value, range }) => (range ? `${value} (${range})` : value)),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
+  // owner's test 2026-12-04: a run with replicates is reported by their means
+  const averaged = runs.filter((run) => run.stats.replicate_summary);
+  if (averaged.length > 0) {
+    const whose = andList(averaged.map((run) => `Run ${run.index}`));
+    blocks.push({ kind: "note", text: `${whose}: each number is the mean over the run's replicates, with the lowest and highest in brackets. The figure draws the middle replicate.` });
+  }
   const drawn = runs.flatMap((run, i) => (hasCurve(run) ? [{ run, line: figureLine(labels[i], run.series!.day, curve(run)!, band(run)) }] : []));
   const lines = drawn.map((d) => d.line);
   const caption = figureCaption(drawn.filter((d) => d.line.band).map((d) => d.run));
@@ -221,7 +191,13 @@ function appendix(runs: ReportRun[], labels: string[], literature: DiseasePayloa
   if (runs.length > 0) {
     // follow-up spec 8.5: the Parameters section's rows (core, and whatever a run changed from the defaults), not a fixed list of paths
     const table = parameterTable(runs.map((run) => run.effectiveParams));
-    blocks.push({ kind: "table", caption: "Effective parameters", columns: ["Parameter", ...labels], rows: table.map((row) => [row.label, ...row.values.map((value) => value ?? "—")]) });
+    // owner's test 2026-12-04: initial cases that ran as something else (fewer than one agent, say) are shown as what ran
+    const ran = runs.map((run) => seedRanAs(run.effectiveParams, run.popScale));
+    const shown = (label: string, value: string | null, k: number): string => {
+      const as = label === "Initial infections" && value !== null ? ran[k] : null;
+      return as ? `${value} asked; ran as ${commaInt(as.agents)} ${as.agents === 1 ? "agent" : "agents"}, about ${commaInt(as.people)} people` : (value ?? "—");
+    };
+    blocks.push({ kind: "table", caption: "Effective parameters", columns: ["Parameter", ...labels], rows: table.map((row) => [row.label, ...row.values.map((value, k) => shown(row.label, value, k))]) });
     const repairs = runs.flatMap((run, i) => run.repairs.map((r) => [labels[i], String(r.attempt), r.error, (r.changes ?? []).map((c) => `${c.field}: ${fmtValue(c.from)} → ${fmtValue(c.to)}`).join("; ")]));
     if (repairs.length > 0) blocks.push({ kind: "table", caption: "Repairs", columns: ["Run", "Attempt", "Error", "Changes"], rows: repairs });
   }

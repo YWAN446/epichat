@@ -1,3 +1,4 @@
+import { isResearcher } from "@/lib/config";
 import { redirect } from "next/navigation";
 import { Chat } from "@/components/Chat";
 import { SessionProvider } from "@/components/SessionProvider";
@@ -41,6 +42,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
         initialProfile={participant.profile?.fields ?? EMPTY_PROFILE}
         diseases={diseaseOptions()}
         tutorialOffer={tutorial === "offer"}
+        researcher={isResearcher(participant.settings, participant.user.email)}
       />
     </SessionProvider>
   );

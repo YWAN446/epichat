@@ -11,6 +11,14 @@ describe("the header", () => {
     expect(header).not.toContain("xl:hidden");
   });
 
+  it("links a researcher's account to the researcher view, and nobody else's (owner's test 2026-12-04)", () => {
+    const header = read("components/ChatHeader.tsx");
+    expect(header).toContain('{researcher && <Link href="/admin"');
+    expect(header).toContain(">Researcher view<");
+    for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx"]) expect(read(page)).toContain("researcher={isResearcher(participant.settings, participant.user.email)}");
+    expect(read("app/admin/page.tsx")).toContain("if (!isResearcher(participant.settings, participant.user.email)) notFound();");
+  });
+
   it("names the right column Dashboard everywhere the shell labels it", () => {
     const shell = read("components/WorkspaceShell.tsx");
     expect(shell).toContain('aria-label="Dashboard"');

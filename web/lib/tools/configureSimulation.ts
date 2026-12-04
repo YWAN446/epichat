@@ -6,7 +6,7 @@ import { InterventionSchema, FitSchema, R0UnreachableError, approxR0, isV1Vaccin
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { agentYears, popScaleFor, scalingPopulation, toAgentUnits } from "@/lib/sim/units";
+import { agentYears, popScaleFor, scalingPopulation, smallSeed, toAgentUnits } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { applyAdvanced } from "./advanced";
 import { REFERENCE_TARGETS, chosenReference, type ChosenReference } from "./chosenReference";
@@ -462,10 +462,12 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
   const agentCodes = (a: typeof advice) => a.reasons.map((r) => r.code).filter((c) => (AGENT_CODES as readonly string[]).includes(c));
   const earlier = before ? agentCodes(recommendSolver(inAgents(before))) : null;
   const solver = { chosen: params.run.solver, ...advice, new_reasons: earlier ? agentCodes(advice).filter((c) => !earlier.includes(c)) : [] };
+  // owner's test 2026-12-04: initial cases below one agent, and the ways to run them, for EpiChat to ask before running
+  const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);
   const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
-    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...started }),
+    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...started }),
     payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)) },
   };
 }

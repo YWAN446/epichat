@@ -28,15 +28,15 @@ describe("composeReport", () => {
     const table = results.blocks[0];
     expect(table).toMatchObject({ kind: "table", columns: ["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths"] });
     if (table.kind !== "table") throw new Error("table");
-    expect(table.rows.map((r) => r[0])).toEqual(["Run 1", "Run 2, vaccine coverage 90%", "Run 3, no vaccine"]);
+    expect(table.rows.map((r) => r[0])).toEqual(["Run 1", "Run 2", "Run 3"]);
     expect(table.rows[0].slice(1)).toEqual(["Day 40", "900", "40.0%", "12"]);
     expect(table.rows[1].slice(1)).toEqual(["Day 55", "300", "12.5%", "3"]);
     const figure = results.blocks[1];
     expect(figure).toMatchObject({ kind: "figure", id: "infected", xLabel: "Day", yLabel: "People infected" });
     if (figure.kind !== "figure") throw new Error("figure");
-    expect(figure.lines.map((l) => l.label)).toEqual(["Run 1", "Run 2, vaccine coverage 90%"]);
+    expect(figure.lines.map((l) => l.label)).toEqual(["Run 1", "Run 2"]);
     expect(figure.lines[0].x.at(-1)).toBe(365);
-    expect(results.blocks[2]).toEqual({ kind: "note", text: "Run 3, no vaccine's curve is not available." });
+    expect(results.blocks[2]).toEqual({ kind: "note", text: "Run 3's curve is not available." });
   });
 
   it("writes the narrative sections as paragraphs and bullets", () => {
@@ -71,7 +71,7 @@ describe("composeReport", () => {
   it("lists the decisions, the appendix tables, and the software", () => {
     expect(section("decisions").blocks).toEqual([{ kind: "bullets", items: ["Measles in Kenya, SIR model, one year", "UN demographics applied"] }]);
     const appendix = section("appendix");
-    expect(appendix.blocks[0]).toMatchObject({ kind: "table", caption: "Effective parameters", columns: ["Parameter", "Run 1", "Run 2, vaccine coverage 90%", "Run 3, no vaccine"] });
+    expect(appendix.blocks[0]).toMatchObject({ kind: "table", caption: "Effective parameters", columns: ["Parameter", "Run 1", "Run 2", "Run 3"] });
     if (appendix.blocks[0].kind !== "table") throw new Error("table");
     expect(appendix.blocks[0].rows.find((r) => r[0] === "Agents")).toEqual(["Agents", "10,000", "10,000", "10,000"]);
     expect(appendix.blocks[0].rows.map((r) => r[0])).not.toContain("run.n_agents");
@@ -130,77 +130,34 @@ describe("composeReport", () => {
     expect(plain.columns).not.toContain("Doses");
   });
 
-  it("labels use panel numbers (round-1 spec 8)", () => {
+  it("labels runs by their panel numbers and nothing else (round-1 spec 8; owner's test 2026-12-04)", () => {
     const [a, b] = FIXTURE.runs;
-    expect(runLabels([{ ...a, index: 4 }, { ...b, index: 6 }])).toEqual(["Run 4", "Run 6, vaccine coverage 90%"]);
+    expect(runLabels([{ ...a, index: 4 }, { ...b, index: 6 }])).toEqual(["Run 4", "Run 6"]);
+    expect(runLabels(FIXTURE.runs)).toEqual(["Run 1", "Run 2", "Run 3"]);
   });
 
-  it("report label says people a day (round-1 spec 3)", () => {
+  it("reports a run with replicates by their means, with the range, and says so (owner's test 2026-12-04)", () => {
+    const spread = (mean: number, min: number, max: number) => ({ mean, min, max });
+    const summary = { n: 5, peak_day: spread(42, 38, 47), peak_infections: spread(950, 800, 1100), total_infected: spread(4100, 3900, 4300), total_deaths: spread(12, 12, 12), attack_rate_pct: spread(41, 39, 43) };
+    const [first, second] = FIXTURE.runs;
+    const results = composeReport({ ...FIXTURE, runs: [{ ...first, stats: { ...first.stats, replicate_summary: summary } }, second] }, NOW).sections.find((s) => s.id === "results")!;
+    const table = results.blocks[0];
+    if (table.kind !== "table") throw new Error("table");
+    expect(table.rows[0].slice(1, 5)).toEqual(["Day 42 (38 to 47)", "950 (800 to 1,100)", "41.0% (39.0% to 43.0%)", "12"]);
+    expect(table.rows[1].slice(1, 5)).toEqual(["Day 55", "300", "12.5%", "3"]);
+    expect(results.blocks[1]).toEqual({ kind: "note", text: "Run 1: each number is the mean over the run's replicates, with the lowest and highest in brackets. The figure draws the middle replicate." });
+    expect(doc.sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "note" && b.text.includes("mean over"))).toBe(false);
+  });
+
+  it("shows initial cases that ran as one agent as what ran (owner's test 2026-12-04)", () => {
     const base = FIXTURE.runs[0];
-    const treated = { ...base, effectiveParams: { ...base.effectiveParams, interventions: [...base.effectiveParams.interventions, { type: "treatment", capacity: 300 } as never] } };
-    expect(runLabels(numbered([base, treated]))[1]).toBe("Run 2, treatment capacity 300 people a day");
-  });
-
-  it("labels runs by what changed from the previous one", () => {
-    expect(runLabels(FIXTURE.runs)).toEqual(["Run 1", "Run 2, vaccine coverage 90%", "Run 3, no vaccine"]);
-    expect(runLabels([FIXTURE.runs[0]])).toEqual(["Run 1"]);
-    expect(runLabels(numbered([FIXTURE.runs[0], FIXTURE.runs[0]]))).toEqual(["Run 1", "Run 2"]);
-    const as = (solver: "abm" | "ode") => ({ ...FIXTURE.runs[0], stats: { ...FIXTURE.runs[0].stats, solver } });
-    expect(runLabels(numbered([as("ode"), as("abm"), as("abm"), as("ode")]))).toEqual(["Run 1", "Run 2, as agents", "Run 3", "Run 4, as a compartmental model"]);
-    expect(runLabels(numbered([FIXTURE.runs[0], as("abm")]))).toEqual(["Run 1", "Run 2"]);       // a run stored without its mode names no change
-  });
-});
-
-describe("the solver in the report", () => {
-  it("says how each covered run ran, once when they agree, and nothing when no run recorded it", () => {
-    const modelled = (runs: typeof FIXTURE.runs) => {
-      const rows = composeReport({ ...FIXTURE, runs }, NOW).sections.find((s) => s.id === "modelled")!.blocks[0];
-      if (rows.kind !== "keyValues") throw new Error("kv");
-      return rows.items;
-    };
-    const last = FIXTURE.runs.length - 1;
-    const allAbm = FIXTURE.runs.map((r) => ({ ...r, stats: { ...r.stats, solver: "abm" as const } }));
-    expect(modelled(allAbm)).toContainEqual(["Ran as", "agents (simulated people)"]);
-    // live test 2026-11-21: runs that ran differently each say how, rather than the latest run speaking for all of them
-    const ode = allAbm.map((r, i) => (i === last ? { ...r, stats: { ...r.stats, solver: "ode" as const } } : r));
-    expect(modelled(ode)).toContainEqual(["Ran as", "Run 1: agents (simulated people); Run 2: agents (simulated people); Run 3: a compartmental model"]);
-    const onlyLast = FIXTURE.runs.map((r, i) => (i === last ? { ...r, stats: { ...r.stats, solver: "abm" as const } } : r));
-    expect(modelled(onlyLast)).toContainEqual(["Ran as", "Run 1: —; Run 2: —; Run 3: agents (simulated people)"]);
-    expect(modelled(FIXTURE.runs).map(([label]) => label)).not.toContain("Ran as");
-  });
-});
-
-describe("the fit in the report (Part 2, 7.7)", () => {
-  it("adds a Fitted to row after the R0 rows when the latest run was fitted, and nothing otherwise", () => {
-    const fit = { target: "attack_rate", wanted: 0.3, achieved: 0.31, lever: "disease.beta", value: 9.5, runs: 4 };
-    const runs = FIXTURE.runs.map((r, i) => (i === FIXTURE.runs.length - 1 ? { ...r, stats: { ...r.stats, fit } } : r));
-    const rows = composeReport({ ...FIXTURE, runs }, NOW).sections.find((s) => s.id === "modelled")!.blocks[0];
-    if (rows.kind !== "keyValues") throw new Error("kv");
-    const labels = rows.items.map(([label]) => label);
-    expect(labels.indexOf("Fitted to")).toBe(labels.indexOf("R\u2080 (approx.)") + 1);
-    expect(rows.items).toContainEqual(["Fitted to", "attack rate 30% (reached 31% in 4 runs)"]);
-    const peak = { target: "peak_day", wanted: 60, achieved: 58, lever: "network.network_beta", value: 1.3, runs: 3 };
-    const peakRuns = FIXTURE.runs.map((r, i) => (i === 0 ? { ...r, stats: { ...r.stats, fit: peak } } : r));
-    const peakRows = composeReport({ ...FIXTURE, runs: peakRuns }, NOW).sections.find((s) => s.id === "modelled")!.blocks[0];
-    if (peakRows.kind !== "keyValues") throw new Error("kv");
-    expect(peakRows.items.map(([label]) => label)).not.toContain("Fitted to");                    // only the latest run's fit is the report's
-    const plain = composeReport(FIXTURE, NOW).sections.find((s) => s.id === "modelled")!.blocks[0];
-    if (plain.kind !== "keyValues") throw new Error("kv");
-    expect(plain.items.map(([label]) => label)).not.toContain("Fitted to");
-  });
-});
-
-describe("run labels and the limits on spread (follow-up spec 4 and 5)", () => {
-  it("names a run by the variation or the response it gained or lost", () => {
-    const base = FIXTURE.runs[0];
-    const withCv = { ...base, effectiveParams: { ...base.effectiveParams, disease: { ...base.effectiveParams.disease, rel_sus_cv: 1 } } };
-    const response = { type: "behavior_response", coverage: null, start_day: 0, end_day: null, efficacy: 1, kind: "routine", leaky: true, age_min: null, age_max: null, protection_days: null,
-      capacity: null, delay_days: 0, rel_trans_treated: 1, symptomatic_only: false, scale: 0.5, shift: 0, layer: "all", half_prevalence: 0.01, memory_days: 7 } as (typeof base.effectiveParams.interventions)[number];
-    const withResponse = { ...base, effectiveParams: { ...base.effectiveParams, interventions: [response] } };
-    expect(runLabels(numbered([base, withCv]))).toEqual(["Run 1", "Run 2, variation CV 1"]);
-    expect(runLabels(numbered([withCv, base]))).toEqual(["Run 1", "Run 2, no variation"]);
-    expect(runLabels(numbered([base, withResponse]))).toEqual(["Run 1", "Run 2, behaviour response"]);
-    expect(runLabels(numbered([withResponse, base]))).toEqual(["Run 1", "Run 2, no behaviour response"]);
+    const seeded = (solver: "abm" | "ode") => ({ ...base, popScale: 1170, effectiveParams: { ...base.effectiveParams, disease: { ...base.effectiveParams.disease, seed: { mode: "count" as const, value: 20, day: 0 } }, run: { ...base.effectiveParams.run, solver } } });
+    const table = composeReport({ ...FIXTURE, runs: numbered([base, seeded("abm"), seeded("ode")]) }, NOW).sections.find((s) => s.id === "appendix")!.blocks[0];
+    if (table.kind !== "table") throw new Error("table");
+    const row = table.rows.find((r) => r[0] === "Initial infections")!;
+    expect(row[2]).toBe("20 people asked; ran as 1 agent, about 1,170 people");
+    expect(row[3]).toBe("20 people");                                   // a compartmental run starts with exactly the people asked
+    expect(row[1]).not.toContain("ran as");
   });
 });
 

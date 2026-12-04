@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateParams, type SimParams } from "@/lib/sim/params";
-import { capacityAgents, leverToPeople, popScaleFor, scalingPopulation, seedAgents, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
+import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, seedRanAs, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
 import type { Area } from "@/lib/tools/types";
 
 function v2(body: Record<string, unknown>): SimParams {
@@ -93,5 +93,43 @@ describe("leverToPeople", () => {
     expect(leverToPeople(share, 200)).toEqual(share);
     expect(leverToPeople({ "disease.seed.value": 0.0005 }, 200, "fraction")).toEqual({ "disease.seed.value": 0.0005 });
     expect(leverToPeople({ "disease.seed.mode": "count", "disease.seed.value": 25 }, 200, "fraction")).toEqual({ "disease.seed.mode": "count", "disease.seed.value": 5000 });
+  });
+});
+
+describe("initial cases below one agent (owner's test 2026-12-04)", () => {
+  const seeded = (value: number, run: Record<string, unknown> = {}, day = 0) => v2({ disease: { model: "sir", seed: { mode: "count", value, day } }, run: { n_agents: 47_000, ...run } });
+  const SCALE = 55_000_000 / 47_000;                              // about 1,170 people an agent
+
+  it("a compartmental run takes a day-0 count as its exact share of the population, and gives the count back", () => {
+    const ode = seeded(20, { solver: "ode" });
+    expect(odeSeedShare(ode, SCALE)).toBeCloseTo(20 / 55_000_000, 15);
+    const sent = toAgentUnits(ode, SCALE);
+    expect(sent.disease.seed).toMatchObject({ mode: "fraction", day: 0 });
+    expect(sent.disease.seed.value * 47_000 * SCALE).toBeCloseTo(20, 6);
+    expect(toPeopleUnits(sent, SCALE, ode).disease.seed).toMatchObject({ mode: "count", value: 20 });
+    expect(odeSeedShare(seeded(20), SCALE)).toBeNull();                                  // agents, or no mode yet
+    expect(odeSeedShare(seeded(20, { solver: "abm" }), SCALE)).toBeNull();
+    expect(odeSeedShare(seeded(20, { solver: "ode" }, 30), SCALE)).toBeNull();           // a later seeding is delivered in whole agents
+    expect(odeSeedShare(seeded(400, { solver: "ode", n_agents: 10_000 }), 200)).toBeNull();   // two whole agents: exact as it is
+    expect(toAgentUnits(seeded(400, { solver: "ode", n_agents: 10_000 }), 200).disease.seed).toMatchObject({ mode: "count", value: 2 });
+  });
+
+  it("names the ways to run a count below one agent, or null when there is nothing to ask", () => {
+    const cap = 500_000;
+    expect(smallSeed(seeded(20), SCALE, false, cap)).toEqual({ asked: 20, one_agent_people: 1170, compartmental_exact: true, agents_for_exact: null });   // 2.75 million agents would be needed
+    expect(smallSeed(seeded(20, { n_agents: 10_000 }), 200, false, cap)).toEqual({ asked: 20, one_agent_people: 200, compartmental_exact: true, agents_for_exact: 100_000 });
+    expect(smallSeed(seeded(20, { n_agents: 10_000, n_replicates: 5, sim_dur_years: 2 }), 200, false, cap)?.agents_for_exact).toBeNull();   // 100,000 × 2 × 5 is over the cap
+    expect(smallSeed(seeded(20), SCALE, true, cap)?.compartmental_exact).toBe(false);    // the scenario needs agents
+    expect(smallSeed(seeded(20, {}, 30), SCALE, false, cap)?.compartmental_exact).toBe(false);
+    expect(smallSeed(seeded(20, { solver: "ode" }), SCALE, false, cap)).toBeNull();
+    expect(smallSeed(seeded(1170 * 3), SCALE, false, cap)).toBeNull();
+    expect(smallSeed(v2({ disease: { model: "sir" }, run: { n_agents: 47_000 } }), SCALE, false, cap)).toBeNull();   // a share
+  });
+
+  it("says what a count ran as when that is not the people asked", () => {
+    expect(seedRanAs(seeded(20), SCALE)).toEqual({ agents: 1, people: 1170 });
+    expect(seedRanAs(seeded(7000, { n_agents: 10_000 }), 5000)).toEqual({ agents: 1, people: 5000 });
+    expect(seedRanAs(seeded(1000, { n_agents: 10_000 }), 200)).toBeNull();
+    expect(seedRanAs(seeded(20, { solver: "ode" }), SCALE)).toBeNull();
   });
 });

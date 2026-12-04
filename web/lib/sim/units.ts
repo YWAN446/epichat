@@ -21,6 +21,53 @@ export function seedAgents(people: number, popScale: number, nAgents: number): n
   return Math.min(nAgents, Math.max(1, Math.round(people / popScale)));
 }
 
+/**
+ * Owner's test 2026-12-04: a compartmental run can start with a fraction of an agent, so a day-0 count of people that is not a
+ * whole number of agents is passed as its exact share of the population; null when the count runs as agents or is exact already.
+ */
+export function odeSeedShare(p: SimParams, popScale: number): number | null {
+  const seed = p.disease.seed;
+  if (p.run.solver !== "ode" || seed.mode !== "count" || seed.day !== 0) return null;
+  if (Math.round(seedAgents(seed.value, popScale, p.run.n_agents) * popScale) === seed.value) return null;
+  const share = seed.value / (p.run.n_agents * popScale);
+  return share > 0 && share < 1 ? share : null;
+}
+
+/**
+ * What a count of initial cases ran as, when that is not the people asked: fewer than one agent, or a rounding to whole agents
+ * that moves it by more than a tenth. Null for a share, a compartmental run's exact count, and a count that ran as asked.
+ */
+export function seedRanAs(p: SimParams, popScale: number): { agents: number; people: number } | null {
+  const seed = p.disease.seed;
+  if (seed.mode !== "count" || odeSeedShare(p, popScale) !== null) return null;
+  const agents = seedAgents(seed.value, popScale, p.run.n_agents);
+  const people = Math.round(agents * popScale);
+  return seed.value < popScale || Math.abs(people - seed.value) > 0.1 * seed.value ? { agents, people } : null;
+}
+
+/** The largest number of agents the schema takes (run.n_agents in the registry). */
+const MAX_AGENTS = 1_000_000;
+
+/** Initial cases that are fewer than one agent stands for, and the ways to run them (owner's test 2026-12-04). */
+export type SmallSeed = {
+  asked: number;
+  /** The people one agent stands for: what the run would start with as agents. */
+  one_agent_people: number;
+  /** A compartmental model can start with exactly the people asked (the scenario does not need agents, and the seeding is on day 0). */
+  compartmental_exact: boolean;
+  /** The agents at which one agent is the people asked, when that fits the schema and the compute cap; otherwise null. */
+  agents_for_exact: number | null;
+};
+
+/** Null unless the scenario's initial cases are a count below one agent that would run as agents. */
+export function smallSeed(p: SimParams, popScale: number, agentsRequired: boolean, maxAgentYears: number): SmallSeed | null {
+  const seed = p.disease.seed;
+  if (seed.mode !== "count" || seed.value >= popScale || odeSeedShare(p, popScale) !== null) return null;
+  const needed = Math.ceil((p.run.n_agents * popScale) / seed.value);
+  const fits = needed <= MAX_AGENTS && needed * p.run.sim_dur_years * p.run.n_replicates <= maxAgentYears;
+  return { asked: seed.value, one_agent_people: Math.round(popScale), compartmental_exact: !agentsRequired && seed.day === 0, agents_for_exact: fits ? needed : null };
+}
+
 /** People treated a day as agents a day: floored so the run treats at most the people asked, and at least one (the schema's capacity is a whole number of at least 1). */
 export function capacityAgents(peoplePerDay: number, popScale: number): number {
   return Math.max(1, Math.floor(peoplePerDay / popScale));
@@ -41,7 +88,9 @@ function revalidated(body: SimParams): SimParams {
 export function toAgentUnits(p: SimParams, popScale: number): SimParams {
   const n = p.run.n_agents;
   const body = structuredClone(p);
-  if (body.disease.seed.mode === "count") body.disease.seed.value = seedAgents(body.disease.seed.value, popScale, n);
+  const share = odeSeedShare(p, popScale);
+  if (share !== null) body.disease.seed = { ...body.disease.seed, mode: "fraction", value: share };
+  else if (body.disease.seed.mode === "count") body.disease.seed.value = seedAgents(body.disease.seed.value, popScale, n);
   body.interventions = body.interventions.map((i) => (i.type === "treatment" && i.capacity !== null ? { ...i, capacity: capacityAgents(i.capacity, popScale) } : i));
   if (body.run.fit && body.run.fit.target === "peak_infections") body.run.fit = { ...body.run.fit, value: seedAgents(body.run.fit.value, popScale, n) };
   return revalidated(body);
@@ -58,7 +107,9 @@ export function toPeopleUnits(p: SimParams, popScale: number, configured?: SimPa
   const n = p.run.n_agents;
   const body = structuredClone(p);
   const seed = configured?.disease.seed;
-  if (body.disease.seed.mode === "count") {
+  // a compartmental run's count went as a share (odeSeedShare): the run started with the people the user gave
+  if (configured && seed && body.disease.seed.mode === "fraction" && odeSeedShare(configured, popScale) !== null) body.disease.seed = { ...body.disease.seed, mode: "count", value: seed.value };
+  else if (body.disease.seed.mode === "count") {
     const agents = body.disease.seed.value;
     body.disease.seed.value = seed?.mode === "count" && seedAgents(seed.value, popScale, n) === agents ? seed.value : people(agents);
   }

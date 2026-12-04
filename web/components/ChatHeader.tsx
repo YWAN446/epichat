@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Brand } from "@/components/Brand";
 
 const QUIET = "rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink";
@@ -16,10 +17,12 @@ type Props = {
   dashboardOpen: boolean;
   /** Something new arrived in the dashboard while it was closed. */
   unseen: boolean;
+  /** The account is a researcher's: a link to the researcher view, which other accounts cannot open. */
+  researcher?: boolean;
 };
 
 /** The full-width bar: the conversations toggle, the brand, Share, and the Dashboard toggle. The toggles open overlays on narrow screens and collapse columns on wide ones. */
-export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen }: Props) {
+export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, researcher }: Props) {
   return (
     <header className="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 py-2">
@@ -28,6 +31,7 @@ export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuO
         </button>
         <Brand />
         <nav aria-label="Chat" className="ml-auto flex items-center gap-1">
+          {researcher && <Link href="/admin" className={QUIET}>Researcher view</Link>}
           {canShare && <button type="button" onClick={onShare} disabled={busy} className={QUIET}>Share</button>}
           <button type="button" data-tutorial="dashboard-button" onClick={onDashboard} aria-expanded={dashboardOpen} aria-label="Dashboard" className={ICON}>
             <span>Dashboard</span>
