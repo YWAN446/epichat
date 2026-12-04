@@ -307,11 +307,12 @@ export function describeField(key: string, value: unknown): { label: string; val
     const label = `${LEVER_NAMES[fitted[1]] ?? words(fitted[1])} fitted to ${FIT_TARGET_LABELS[fitted[2]] ?? words(fitted[2]).toLowerCase()}`;
     return { label, value: fitted[1] === "behavior_response" ? `${plain(Number(value) * 100)}%` : fmtValue(value) };      // the response's scale is a share
   }
-  const chosen = /^ref:(\w+)$/.exec(key);
+  const chosen = /^(?:ref|web):(\w+)$/.exec(key);
   if (chosen) {
-    // follow-up spec 9.4: a literature reference the participant chose, its value in the unit it was applied in
+    // follow-up spec 9.4: a literature reference the participant chose, its value in the unit it was applied in;
+    // disease scope: for a disease outside the database, a web value the participant confirmed
     const unit = REFERENCE_UNITS[chosen[1]];
-    return { label: `${parameterLabel(chosen[1])} (literature)`, value: unit && typeof value === "number" ? formatQuantity(value, unit) : fmtValue(value) };
+    return { label: `${parameterLabel(chosen[1])} (${key.startsWith("web:") ? "web source" : "literature"})`, value: unit && typeof value === "number" ? formatQuantity(value, unit) : fmtValue(value) };
   }
   const spec = FIELDS[key];
   if (!spec) return { label: words(key), value: fmtValue(value) };

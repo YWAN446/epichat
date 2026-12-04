@@ -5,12 +5,15 @@ import type { ToolDeps, ToolOutcome } from "./types";
 export const LookupDiseaseInput = z.strictObject({ disease_name: z.string() });
 export type LookupDiseaseArgs = z.infer<typeof LookupDiseaseInput>;
 
+/** What to do with a disease the database does not cover (disease scope, 2026-12-04); the web app's addition to the Python message. */
+export const OUTSIDE_DATABASE = "If it spreads between people, follow \"A disease outside the database\": offer the user to give the values or to have you search the web for them, and configure nothing until they choose. If it is not infectious, decline.";
+
 /** Ported from epichat/agent.py lookup_disease; the summaries come pre-computed from Python. */
 export async function lookupDisease(input: LookupDiseaseArgs, _deps: ToolDeps): Promise<ToolOutcome> {
   const canonical = detectDisease(input.disease_name);
   const entry = canonical ? lookup(canonical) : lookup(input.disease_name);
   if (!entry) {
-    return { content: `UNKNOWN DISEASE: '${input.disease_name}'. Known diseases: ${knownDiseases().join(", ")}` };
+    return { content: `UNKNOWN DISEASE: '${input.disease_name}'. Known diseases: ${knownDiseases().join(", ")}. ${OUTSIDE_DATABASE}` };
   }
   const parameters: Record<string, ParameterSummary> = {};
   for (const p of PARAMETERS) {

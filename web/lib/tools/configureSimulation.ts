@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
-import { detectDisease } from "@/lib/disease/db";
+import { detectDisease, lookup, type ParameterName } from "@/lib/disease/db";
 import { InterventionSchema, FitSchema, R0UnreachableError, approxR0, isV1Vaccine, recalibrateBeta, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
@@ -9,7 +9,7 @@ import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
 import { agentYears, popScaleFor, scalingPopulation, smallSeed, toAgentUnits } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { applyAdvanced } from "./advanced";
-import { REFERENCE_TARGETS, chosenReference, type ChosenReference } from "./chosenReference";
+import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference } from "./chosenReference";
 import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
@@ -45,6 +45,7 @@ export const ConfigureSimulationInput = z.strictObject({
   remove_interventions: opt(z.array(z.string())),
   fit: z.record(z.string(), z.unknown()).nullable().optional(),
   use_reference: opt(z.strictObject({ parameter: z.string(), index: z.number(), disease: opt(z.string()), value: opt(z.number()) })),
+  web_values: opt(z.array(z.strictObject({ parameter: z.string(), value: z.number(), source_title: z.string(), source_url: z.string(), year: opt(z.number()) }))),
   advanced: opt(z.record(z.string(), z.unknown())),
   start_new_scenario: opt(z.boolean()),
   solver: opt(z.enum(["abm", "ode"])),
@@ -54,6 +55,9 @@ export const ConfigureSimulationInput = z.strictObject({
 export type ConfigureSimulationArgs = z.infer<typeof ConfigureSimulationInput>;
 
 type Obj = Record<string, unknown>;
+/** A value for a disease outside the database, found on the web and confirmed by the user, in the simulation's unit. */
+type WebValue = { parameter: ParameterName; value: number; title: string; url: string; year?: number };
+export const WEB_VALUE_DESCRIPTION = "Found by web search and confirmed by the user";
 type DurationField = "dur_inf_days" | "dur_exp_days" | "dur_immune_days";
 const DURATION_FIELDS: [DurationName, DurationField][] = [["dur_inf", "dur_inf_days"], ["dur_exp", "dur_exp_days"], ["dur_immune", "dur_immune_days"]];
 /** A relative change of R0 above this is worth a warning. */
@@ -238,8 +242,44 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
       ...(e.country ? { country: e.country } : {}), ...(e.notes ? { notes: e.notes } : {}),
     };
   }
-  // an R0 from the field or from a chosen reference is applied the same way
-  const r0Target = given(input.r0) ? input.r0 : chosen?.parameter === "r0" ? chosen.value : undefined;
+  // Disease scope (2026-12-04): for a disease the database does not cover, values found on the web that the user confirmed, each
+  // with its source. They are applied as the fields would be and recorded as cited sources; a refusal writes nothing.
+  const webValues: WebValue[] = [];
+  if (given(input.web_values) && input.web_values.length > 0) {
+    const key = scenario.disease;
+    if (!key) return errorOutcome("CONFIG ERROR: web_values needs the disease; pass disease in the same call.");
+    if (lookup(key)) return errorOutcome(`CONFIG ERROR: ${key} is in the database; use the values lookup_disease gives or the Data section's reference list. web_values is for a disease the database does not cover.`);
+    const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
+    const model = String(patch["disease.model"] ?? disease.model ?? "sir");
+    const net = String(patch["network.network_type"] ?? network.network_type ?? "random");
+    for (const entry of input.web_values) {
+      const { parameter, value } = entry;
+      if (!isParameter(parameter)) return errorOutcome(`CONFIG ERROR: web_values: unknown parameter ${JSON.stringify(parameter)}; it is one of ${Object.keys(REFERENCE_TARGETS).join(", ")}.`);
+      if (webValues.some((w) => w.parameter === parameter)) return errorOutcome(`CONFIG ERROR: web_values gives ${parameter} twice; pass the one the user confirmed.`);
+      const title = entry.source_title.trim();
+      const url = entry.source_url.trim();
+      if (!title || !/^https?:\/\/\S+$/.test(url)) return errorOutcome(`CONFIG ERROR: web_values: ${parameter} needs the source's title and its address (http or https).`);
+      if (!Number.isFinite(value) || value < 0) return errorOutcome(`CONFIG ERROR: web_values: ${parameter} is not a usable number.`);
+      if ((parameter === "fatality_rate" || parameter === "asymptomatic_fraction") && value > 1) return errorOutcome(`CONFIG ERROR: web_values: ${parameter} is a fraction of 1 (2% is 0.02), not ${value}.`);
+      const target = REFERENCE_TARGETS[parameter];
+      const beside = target.field !== null && given((input as Record<string, unknown>)[target.field]) ? target.field : Object.hasOwn(patch, target.path) ? `advanced["${target.path}"]` : chosen?.parameter === parameter ? "use_reference" : null;
+      if (beside) return errorOutcome(`CONFIG ERROR: pass one of ${beside} and web_values for ${parameter}, not both.`);
+      if (target.models && !target.models.includes(model)) return errorOutcome(`CONFIG ERROR: web_values: the ${model} model ${target.lacking}.`);
+      if (parameter === "average_contacts_daily" && net !== "random") return errorOutcome(`CONFIG ERROR: web_values: contacts per day is a parameter of the random network; the ${net.replace(/_/g, "-")} network takes its contacts from its matrix or its layers.`);
+      const applies = parameter === "average_contacts_daily" ? Math.round(value) : value;
+      if (parameter === "incubation_days") disease.dur_exp = durationFor(disease.dur_exp as Duration | null | undefined, applies, "dur_exp", scenario.disease);
+      else if (parameter === "infectious_days") disease.dur_inf = durationFor(disease.dur_inf as Duration | null | undefined, applies, "dur_inf", scenario.disease);
+      else if (parameter === "immunity_duration") disease.dur_immune = durationFor(disease.dur_immune as Duration | null | undefined, applies, "dur_immune", scenario.disease);
+      else if (parameter === "fatality_rate") disease.p_death = applies;
+      else if (parameter === "asymptomatic_fraction") disease.p_asymp = applies;
+      else if (parameter === "average_contacts_daily") network.n_contacts = applies;
+      webValues.push({ parameter, value: applies, title, url, ...(given(entry.year) ? { year: entry.year } : {}) });
+    }
+    applied.web_values = webValues.map(({ parameter, value, title, year }) => ({ parameter, value, source: title, ...(year !== undefined ? { year } : {}) }));
+  }
+  // an R0 from the field, from a chosen reference or from a confirmed web value is applied the same way
+  const webR0 = webValues.find((w) => w.parameter === "r0")?.value;
+  const r0Target = given(input.r0) ? input.r0 : chosen?.parameter === "r0" ? chosen.value : webR0;
 
   let interventions = [...((base.interventions as Obj[] | undefined) ?? [])];
   if (given(input.vaccine_coverage) || given(input.vaccine_start_day)) {
@@ -443,8 +483,13 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
     const e = chosen.estimate;
     const link = referenceHref(e);
     const field = `ref:${chosen.parameter}`;
-    scenario.dataSources = scenario.dataSources.filter((f) => f.field !== field);
+    scenario.dataSources = scenario.dataSources.filter((f) => f.field !== field && f.field !== `web:${chosen.parameter}`);
     scenario.dataSources.push({ field, value: chosen.value, citation: `${e.title}${e.year !== undefined ? ` (${e.year})` : ""}.${link ? ` ${link}` : ""}`, description: "Chosen from the literature table", alternatives: [] });
+  }
+  for (const w of webValues) {
+    // recorded like a chosen reference, under web: instead of ref:, replacing any earlier source for the same parameter
+    scenario.dataSources = scenario.dataSources.filter((f) => f.field !== `ref:${w.parameter}` && f.field !== `web:${w.parameter}`);
+    scenario.dataSources.push({ field: `web:${w.parameter}`, value: w.value, citation: `${w.title}${w.year !== undefined ? ` (${w.year})` : ""}. ${w.url}`, description: WEB_VALUE_DESCRIPTION, alternatives: [] });
   }
   pruneReferences(scenario);                                          // a reference is cited only while its value stands
   const changed: PathChange[] = before ? changedPaths(before as unknown as Obj, params as unknown as Obj) : [];

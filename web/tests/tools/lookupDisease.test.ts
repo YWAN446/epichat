@@ -24,7 +24,7 @@ describe("lookup_disease", () => {
 
   it("lists the known diseases for an unknown name", async () => {
     const out = await lookupDisease({ disease_name: "unicorn fever" }, makeDeps());
-    expect(out.content).toBe("UNKNOWN DISEASE: 'unicorn fever'. Known diseases: measles, covid19, mumps, rubella, varicella, pertussis, influenza, meningococcal, hepatitis_a, ebola, dengue, rsv, cholera, polio, tuberculosis, mpox");
+    expect(out.content).toBe("UNKNOWN DISEASE: 'unicorn fever'. Known diseases: measles, covid19, mumps, rubella, varicella, pertussis, influenza, meningococcal, hepatitis_a, ebola, dengue, rsv, cholera, polio, tuberculosis, mpox. If it spreads between people, follow \"A disease outside the database\": offer the user to give the values or to have you search the web for them, and configure nothing until they choose. If it is not infectious, decline.");
     expect(out.isError).toBeUndefined();
     expect(out.payload).toBeUndefined();
   });

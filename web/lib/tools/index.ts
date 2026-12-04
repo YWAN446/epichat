@@ -69,6 +69,16 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
           required: ["parameter", "index"],
           additionalProperties: false,
         },
+        web_values: {
+          type: ["array", "null"],
+          description: "Only for a disease the database does not cover, and only after the user confirmed the values you found with web_search: each value with its source. parameter is the database name (r0, incubation_days, infectious_days, fatality_rate, average_contacts_daily, immunity_duration, asymptomatic_fraction); value is in the simulation's unit (days; a fraction of 1 for fatality_rate and asymptomatic_fraction). Pass disease and the model in the same call. The tool applies each value and records its source for the Data section and the report; a CONFIG ERROR says what to change.",
+          items: {
+            type: "object",
+            properties: { parameter: { type: "string" }, value: { type: "number" }, source_title: { type: "string", description: "The title of the page or paper." }, source_url: { type: "string", description: "Its address." }, year: { type: ["integer", "null"], description: "The year it was published." } },
+            required: ["parameter", "value", "source_title", "source_url"],
+            additionalProperties: false,
+          },
+        },
         advanced: {
           type: ["object", "null"],
           description: 'Any other parameter by its registry path, for example {"disease.dur_inf.dist": "gamma", "disease.dur_inf.sd_days": 2.4} or {"run.n_replicates": 5}. Applied with the fields above and validated once; a CONFIG ERROR names the path. Interventions are not set here.',

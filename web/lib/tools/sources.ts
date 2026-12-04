@@ -85,7 +85,7 @@ export function referenceNotes(p: SimParams, scenario: Scenario): Record<string,
   const flat = flattenParams(p as unknown as Record<string, unknown>);
   const notes: Record<string, string> = {};
   for (const source of scenario.dataSources) {
-    if (!source.field.startsWith("ref:") || typeof source.value !== "number") continue;
+    if (!isChosenReference(source.field) || typeof source.value !== "number") continue;
     const name = source.field.slice(4);
     if (!Object.hasOwn(REFERENCE_TARGETS, name)) continue;
     const path = REFERENCE_TARGETS[name as keyof typeof REFERENCE_TARGETS].path;
@@ -98,8 +98,13 @@ export function referenceNotes(p: SimParams, scenario: Scenario): Record<string,
   return notes;
 }
 
-/** A data source that is a chosen literature reference, not fetched data: it does not ground a scenario in real data. */
-export const isChosenReference = (field: string): boolean => field.startsWith("ref:");
+/**
+ * A data source that is a chosen literature reference (ref:<parameter>) or, for a disease outside the database, a web value the
+ * user confirmed (web:<parameter>), not fetched data: it does not ground a scenario in real data. Both prefixes are four characters.
+ */
+export function isChosenReference(field: string): boolean {
+  return field.startsWith("ref:") || field.startsWith("web:");
+}
 
 /**
  * Review of the follow-up's phase D: a chosen reference stays among the data sources only while its value stands. One the user
