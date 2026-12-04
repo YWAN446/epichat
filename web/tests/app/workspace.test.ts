@@ -137,7 +137,7 @@ describe("the reply in the middle column", () => {
 
   it("draws the run's tiles and curve, fetching a replayed series through the loader", () => {
     const summary = read("components/RunSummary.tsx");
-    for (const piece of ["Peak day", "Peak infections", "Attack rate", "Disease deaths", "loadSeries(", "initialSeriesState(", "Series unavailable.", 'view="infected"']) expect(summary).toContain(piece);
+    for (const piece of ["headline(payload.stats", "replicateNote(", "loadSeries(", "initialSeriesState(", "Series unavailable.", 'view="infected"']) expect(summary).toContain(piece);
     const chart = read("components/Chart.tsx");
     for (const piece of ["<svg", "viewBox", "seriesFor(", "thinPoints(", "niceTicks(", "linePath(", "nearestIndex(", "onPointerMove", "Series unavailable."]) expect(chart).toContain(piece);
     expect(existsSync("components/Chart.tsx")).toBe(true);

@@ -1,3 +1,4 @@
+import { isResearcher } from "@/lib/config";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { Chat, type DisplayTurn } from "@/components/Chat";
@@ -45,6 +46,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         initialProfile={participant.profile?.fields ?? EMPTY_PROFILE}
         diseases={diseaseOptions()}
         tutorialOffer={false}
+        researcher={isResearcher(participant.settings, participant.user.email)}
       />
     </SessionProvider>
   );

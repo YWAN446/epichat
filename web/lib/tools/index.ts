@@ -148,9 +148,14 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "run_simulation",
     description:
-      "Run the configured Starsim simulation and return the results.\n\nOnly call this after the configuration is complete and the user has\nconfirmed they want to run. Results are scaled to the real\npopulation when demographics were fetched. The result plot is shown\nto the user automatically. The result's diagnostics carry levers: a patch of\nparameter paths, or interventions (entries for configure_simulation's\ninterventions field), or both, often with a label, a ready reply.",
+      "Run the configured Starsim simulation and return the results.\n\nOnly call this after the configuration is complete and the user has\nconfirmed they want to run. Results are scaled to the real\npopulation when demographics were fetched. The result plot is shown\nto the user automatically. The result's diagnostics carry levers: a patch of\nparameter paths, or interventions (entries for configure_simulation's\ninterventions field), or both, often with a label, a ready reply.\n\nWhen the initial cases are fewer than one agent stands for and the run would be as agents, the result is not_run with small_seed: ask the user as it says.",
     eager_input_streaming: true,
-    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+    input_schema: {
+      type: "object",
+      properties: { accept_one_agent_seed: { type: "boolean", description: "True once the user has chosen to keep agents and start with one agent, in answer to a not_run result; pass it on later runs too while configure_simulation still reports small_seed." } },
+      required: [],
+      additionalProperties: false,
+    },
   },
   {
     name: "write_report",

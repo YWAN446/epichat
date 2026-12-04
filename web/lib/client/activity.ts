@@ -41,6 +41,7 @@ export function summarizeActivity(blocks: Block[]): string {
       else if (block.name === "lookup_disease") pieces.push({ text: `Looked up ${payload.kind === "disease" ? payload.display_name : "the disease"}` });
       else if (block.name === "configure_simulation") pieces.push({ text: payload.kind === "config" && payload.new_scenario ? "Started a new scenario" : "Configured the simulation" });
       else if (block.name.startsWith("fetch_")) bump("fetch");
+      else if (block.name === "run_simulation" && payload.kind !== "run") pieces.push({ text: "Asked before running" });      // held for the user's choice (initial cases below one agent)
       else if (block.name === "run_simulation") pieces.push({ text: `Ran the simulation${payload.kind === "run" ? `, ${formatDuration(payload.duration_ms)}` : ""}` });
       else if (block.name === "write_report") pieces.push({ text: payload.kind === "report" ? `Wrote the report, version ${payload.version}` : "Wrote the report" });
       else if (block.name === "remember") pieces.push({ text: payload.kind === "memory" ? `Remembered: ${payload.text}` : "Remembered" });

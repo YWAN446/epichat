@@ -5,15 +5,32 @@ import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import type { SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
-import { recommendSolver } from "@/lib/sim/solver";
-import { capacityAgents, leverToPeople, popScaleFor, scalingPopulation, seedAgents, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
+import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
+import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, type SmallSeed } from "@/lib/sim/units";
+import { headlineStats, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
 import { errorOutcome, paramWarnings, runNotes } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
 import type { RunCompare, RunPayload, ToolDeps, ToolOutcome } from "./types";
 
-export const RunSimulationInput = z.strictObject({});
+export const RunSimulationInput = z.strictObject({
+  /** The user chose to keep agents although the initial cases are fewer than one agent stands for. */
+  accept_one_agent_seed: z.boolean().nullish(),
+});
+
+/** What run_simulation answers instead of running, until the user has chosen how to run initial cases below one agent. */
+export const SMALL_SEED_ASK =
+  "Not run. The initial cases are fewer than one agent stands for, so a run as agents would start with one agent (one_agent_people people), not the cases asked. Ask the user which they want, offering as suggested replies only the ways small_seed allows: a compartmental model that starts with exactly the cases asked (compartmental_exact), more agents so that one agent is the cases asked (agents_for_exact, when not null), or keeping agents and starting with one agent. Run only after they choose: for the last, call run_simulation with accept_one_agent_seed true.";
+/** What the activity log shows for it. */
+export const SMALL_SEED_HELD = "Not run yet: the initial cases are fewer than one agent stands for, so EpiChat asks how to run them.";
+
+/** The small seed that holds a run_simulation call back until the user has chosen, or null when the call runs. */
+export function seedHold(scenario: ToolDeps["scenario"], input: unknown, maxAgentYears: number): SmallSeed | null {
+  if (!scenario.params || (input as RunSimulationArgs | null)?.accept_one_agent_seed === true) return null;
+  const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
+  return smallSeed(scenario.params, popScale, agentsRequired(scenario.params), maxAgentYears);
+}
 export type RunSimulationArgs = z.infer<typeof RunSimulationInput>;
 
 type Obj = Record<string, unknown>;
@@ -28,8 +45,12 @@ const DISEASE_NAME_MAX = 80;
 export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale: number): RunCompare {
   const prevN = previous.statsAgents.n_agents || previous.effectiveParams.run.n_agents;
   const curN = result.stats_agents.n_agents || result.effective_params.run.n_agents;
-  const before = (key: keyof RunCompare["stats_delta"]) => (key === "peak_day" ? previous.statsAgents.peak_day : Math.round((previous.statsAgents[key] * popScale * curN) / prevN));
-  const delta = (key: keyof RunCompare["stats_delta"]) => result.stats[key] - before(key);
+  // owner's test 2026-12-04: a run with replicates is compared by its means; a stored summary is in people at that run's scale
+  const then = previous.stats?.replicate_summary;
+  const prevAgents = (key: keyof RunCompare["stats_delta"]) => (then ? (key === "peak_day" ? then.peak_day.mean : then[key].mean / (previous.popScale || 1)) : previous.statsAgents[key]);
+  const before = (key: keyof RunCompare["stats_delta"]) => (key === "peak_day" ? prevAgents(key) : Math.round((prevAgents(key) * popScale * curN) / prevN));
+  const now = headlineStats(result.stats);
+  const delta = (key: keyof RunCompare["stats_delta"]) => now[key] - before(key);
   return {
     previous_run_id: previous.id,
     changed: changedPaths(previous.effectiveParams as unknown as Obj, result.effective_params as unknown as Obj),
@@ -53,9 +74,14 @@ function inPeople(result: SimResult, popScale: number, configured: SimParams): S
   const series = mergeBands(result.series, result.replicates?.bands);
   // final review 1: a peak-size fit reports the people asked for and the people reached, not agents
   const fit = result.stats.fit;
-  const stats = fit && fit.target === "peak_infections"
+  const fitted = fit && fit.target === "peak_infections"
     ? { ...result.stats, fit: { ...fit, wanted: configured.run.fit?.value ?? Math.round(fit.wanted * popScale), achieved: Math.round(fit.achieved * popScale) } }
     : result.stats;
+  // owner's test 2026-12-04: the headline numbers of a run with replicates are their means, kept with the stats
+  const summary = summarizeReplicates(result.replicates?.stats, result.population);
+  // review 2026-12-04: a compartmental run's exact seed is a fraction of an agent, which the service counts as 0 seeds
+  const exact = odeSeedShare(configured, popScale) !== null ? { seeds_day0: configured.disease.seed.value, seeds: configured.disease.seed.value } : {};
+  const stats = { ...fitted, ...exact, ...(summary ? { replicate_summary: summary } : {}) };
   return { ...result, stats, series, effective_params: effective, ...(diagnostics ? { diagnostics } : {}) };
 }
 
@@ -63,7 +89,9 @@ function inPeople(result: SimResult, popScale: number, configured: SimParams): S
 export function countNotes(params: SimParams, popScale: number): string[] {
   const notes: string[] = [];
   const seed = params.disease.seed;
-  if (seed.mode === "count" && seed.value < popScale) {
+  if (odeSeedShare(params, popScale) !== null) {
+    // a compartmental run starts with exactly the people asked
+  } else if (seed.mode === "count" && seed.value < popScale) {
     notes.push(`${commaInt(seed.value)} initial cases is less than one agent at this run size; the run seeds 1 agent, about ${commaInt(Math.round(popScale))} people. More agents give a smaller seed.`);
   } else if (seed.mode === "count") {
     // final review: a count that rounding moves by more than a tenth is said too
@@ -84,13 +112,16 @@ export function countNotes(params: SimParams, popScale: number): string[] {
 }
 
 /** Ported from epichat/agent.py run_simulation; the executor is the simulation service, which also answers the diagnostics of spec 10. */
-export async function runSimulation(_input: RunSimulationArgs, deps: ToolDeps): Promise<ToolOutcome> {
+export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;
   if (!scenario.params) return errorOutcome("Call configure_simulation first to establish the simulation before running.");
   // The first run records its mode (spec 2026-11-20): running with the recommendation on screen accepts it, so a later change never
   // switches the mode silently
   // round-1 spec 3: the people the scenario holds are agents for the service and the solver rule
   const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
+  // owner's test 2026-12-04: initial cases below one agent are the user's call before anything runs
+  const small = seedHold(scenario, input, deps.limits.maxAgentYears);
+  if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: SMALL_SEED_HELD } };
   if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(toAgentUnits(scenario.params, popScale)).recommended } };
   const params = scenario.params;
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
@@ -123,6 +154,9 @@ export async function runSimulation(_input: RunSimulationArgs, deps: ToolDeps): 
   const n = agents.n_agents || params.run.n_agents || 1;
   // Agent counts: the scaled total over the real population is the same ratio.
   const attack_rate_pct = pyRound((agents.total_infected / n) * 100, 1);
+  // what the assistant reads: a run with replicates by its means
+  const summary = result.stats.replicate_summary;
+  const told = { stats: headlineStats(result.stats), attack_rate_pct: summary ? summary.attack_rate_pct.mean : attack_rate_pct };
   const pop_scale = pyRound(popScale, 2);
   const run_size = { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, popScale);
@@ -166,7 +200,7 @@ export async function runSimulation(_input: RunSimulationArgs, deps: ToolDeps): 
   };
   return {
     content: JSON.stringify({
-      stats: result.stats, attack_rate_pct, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
+      ...told, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
       warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}), ...(replicates ? { replicates } : {}),
     }),
     payload,

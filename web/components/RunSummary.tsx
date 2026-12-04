@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Series } from "@/lib/client/chart";
 import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
-import { commaInt } from "@/lib/sim/pyformat";
+import { headline, replicateNote } from "@/lib/sim/headline";
 import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
 
@@ -24,23 +24,23 @@ export function useRunSeries(payload: RunPayload): Series | null | "loading" {
   return state;
 }
 
-/** Peak day, peak infections, attack rate, deaths. */
+/** Peak day, peak infections, attack rate, deaths: of the run, or the means over its replicates with the lowest and highest. */
 export function StatTiles({ payload }: { payload: RunPayload }) {
-  const tiles: [string, string][] = [
-    ["Peak day", `Day ${payload.stats.peak_day}`],
-    ["Peak infections", commaInt(payload.stats.peak_infections)],
-    ["Attack rate", `${payload.attack_rate_pct.toFixed(1)}%`],
-    ["Disease deaths", commaInt(payload.stats.total_deaths ?? 0)],
-  ];
+  // a run with replicates shows their means and ranges; one stored before the summary was is summarised from its payload
+  const { replicates, cells } = headline(payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population });
   return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {tiles.map(([label, value]) => (
-        <div key={label} className="rounded-lg bg-paper-2 px-3 py-2">
-          <dt className="text-xs text-ink-faint">{label}</dt>
-          <dd className="font-mono text-base font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {cells.map(({ label, value, range }) => (
+          <div key={label} className="rounded-lg bg-paper-2 px-3 py-2">
+            <dt className="text-xs text-ink-faint">{label}</dt>
+            <dd className="font-mono text-base font-semibold">{value}</dd>
+            {range && <dd className="font-mono text-xs text-ink-faint">{range}</dd>}
+          </div>
+        ))}
+      </dl>
+      {replicates !== null && <p className="mt-1.5 text-xs text-ink-faint">{replicateNote(replicates)}</p>}
+    </div>
   );
 }
 

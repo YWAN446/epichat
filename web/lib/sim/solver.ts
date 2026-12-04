@@ -37,6 +37,11 @@ function requiredCodes(p: SimParams): string[] {
   return REQUIRED_CODES.filter((code) => fired[code]);
 }
 
+/** The scenario needs agents: the service runs it as agents whatever mode is chosen. */
+export function agentsRequired(p: SimParams): boolean {
+  return requiredCodes(p).length > 0;
+}
+
 /** The root below 1 of s = exp(-R0 (1 - s)), 1 when R0 <= 1: the same loop as the Python. */
 export function escapeRoot(r0: number): number {
   if (r0 <= 1) return 1.0;
