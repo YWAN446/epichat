@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { resolved, type ResolvedField } from "@/lib/data/types";
 import { unLocationId } from "@/lib/data/unWpp";
+import { US_STATE_AGES, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
 import { CONTACT_PAIRS, approxR0, recalibrateBeta, validateParams } from "@/lib/sim/params";
 import { commaInt, pyRound } from "@/lib/sim/pyformat";
@@ -88,6 +89,16 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
         applied.contact_matrix = `prem_2021:${iso3}`;
         fields.push(resolved("contact_matrix", `prem_2021:${iso3}`, BUNDLED_MATRICES));
       }
+    }
+    // Place data: a US state keeps its own ages (the Census's) when its country's data is fetched; the contacts stay national
+    const own = scenario.area?.source.kind === "table" && (scenario.area.countryIso3 ?? iso3).toUpperCase() === iso3 ? stateShares(iso3, scenario.area.name) : null;
+    if (own) {
+      [demographics.age_pct_under18, demographics.age_pct_18_64, demographics.age_pct_over65] = own;
+      demographics.age_source = "shares";
+      const ages = { "0-17": own[0], "18-64": own[1], "65+": own[2] };
+      applied.age_structure_pct = ages;
+      applied.age_source = "us_census_state";
+      fields = [...fields.filter((f) => f.field !== "age_distribution_pct"), resolved("age_distribution_pct", ages, US_STATE_AGES)];
     }
     demographics.country = iso3;
     const validated = validateParams(base);

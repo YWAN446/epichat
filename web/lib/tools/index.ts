@@ -88,7 +88,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         solver: { type: ["string", "null"], enum: ["abm", "ode", null], description: "How the scenario runs: abm (agents, simulated individual people) or ode (a compartmental model). Set it when the user picks a mode; a scenario that needs agents runs as agents whatever is set. The result's solver block says what is recommended and why." },
         area: {
           type: ["object", "null"],
-          description: "An area smaller than the country (a county, state or city) and its population. Give the population the user stated, or one you found with web_search together with source_title and source_url. Ages, contacts and vaccination coverage stay the country's. After a run, setting or changing the area starts a new scenario with the same settings.",
+          description: "An area smaller than the country (a county, state or city). Pass the name alone first, with country_iso3: a first-level unit (a state, county or province) takes its population, with its source and year, from the bundled place data, and a US state its own ages too. A CONFIG ERROR says when the area is not in the table (a city, a district): then give the population the user stated, or one you found with web_search together with source_title and source_url. A population the user stated always stays theirs. Contacts and vaccination coverage stay the country's, and so do the ages outside the US states. After a run, setting or changing the area starts a new scenario with the same settings.",
           properties: {
             name: { type: "string", description: "The area's name, e.g. \"Nairobi County\"." },
             population: { type: ["integer", "null"], description: "The area's population in people." },

@@ -1,0 +1,415 @@
+{
+ "version": 1,
+ "year": 2023,
+ "source": "US Census Bureau, Population Estimates Program (Vintage 2023); via starsim_data",
+ "states": {
+  "Alabama": {
+   "shares": [
+    22.1,
+    59.6,
+    18.3
+   ],
+   "population": 5108468
+  },
+  "Alaska": {
+   "shares": [
+    23.9,
+    61.7,
+    14.4
+   ],
+   "population": 733406
+  },
+  "Arizona": {
+   "shares": [
+    21.3,
+    59.4,
+    19.3
+   ],
+   "population": 7431344
+  },
+  "Arkansas": {
+   "shares": [
+    23.0,
+    59.0,
+    18.0
+   ],
+   "population": 3067732
+  },
+  "California": {
+   "shares": [
+    21.7,
+    62.1,
+    16.2
+   ],
+   "population": 38965193
+  },
+  "Colorado": {
+   "shares": [
+    20.7,
+    63.3,
+    16.0
+   ],
+   "population": 5877610
+  },
+  "Connecticut": {
+   "shares": [
+    20.0,
+    60.9,
+    19.1
+   ],
+   "population": 3617176
+  },
+  "Delaware": {
+   "shares": [
+    20.5,
+    58.2,
+    21.3
+   ],
+   "population": 1031890
+  },
+  "District of Columbia": {
+   "shares": [
+    18.6,
+    68.3,
+    13.1
+   ],
+   "population": 678972
+  },
+  "Florida": {
+   "shares": [
+    19.4,
+    58.9,
+    21.7
+   ],
+   "population": 22610726
+  },
+  "Georgia": {
+   "shares": [
+    23.0,
+    61.6,
+    15.4
+   ],
+   "population": 11029227
+  },
+  "Hawaii": {
+   "shares": [
+    20.5,
+    58.4,
+    21.1
+   ],
+   "population": 1435138
+  },
+  "Idaho": {
+   "shares": [
+    23.8,
+    58.8,
+    17.4
+   ],
+   "population": 1964726
+  },
+  "Illinois": {
+   "shares": [
+    21.6,
+    60.8,
+    17.6
+   ],
+   "population": 12549689
+  },
+  "Indiana": {
+   "shares": [
+    23.1,
+    59.7,
+    17.2
+   ],
+   "population": 6862199
+  },
+  "Iowa": {
+   "shares": [
+    22.8,
+    58.6,
+    18.6
+   ],
+   "population": 3207004
+  },
+  "Kansas": {
+   "shares": [
+    23.6,
+    58.9,
+    17.5
+   ],
+   "population": 2940546
+  },
+  "Kentucky": {
+   "shares": [
+    22.5,
+    59.7,
+    17.8
+   ],
+   "population": 4526154
+  },
+  "Louisiana": {
+   "shares": [
+    23.3,
+    59.3,
+    17.4
+   ],
+   "population": 4573749
+  },
+  "Maine": {
+   "shares": [
+    17.8,
+    59.2,
+    23.0
+   ],
+   "population": 1395722
+  },
+  "Maryland": {
+   "shares": [
+    22.0,
+    60.7,
+    17.3
+   ],
+   "population": 6180253
+  },
+  "Massachusetts": {
+   "shares": [
+    19.2,
+    62.3,
+    18.5
+   ],
+   "population": 7001399
+  },
+  "Michigan": {
+   "shares": [
+    21.0,
+    59.8,
+    19.2
+   ],
+   "population": 10037261
+  },
+  "Minnesota": {
+   "shares": [
+    22.7,
+    59.5,
+    17.8
+   ],
+   "population": 5737915
+  },
+  "Mississippi": {
+   "shares": [
+    23.1,
+    59.3,
+    17.6
+   ],
+   "population": 2939690
+  },
+  "Missouri": {
+   "shares": [
+    22.2,
+    59.5,
+    18.3
+   ],
+   "population": 6196156
+  },
+  "Montana": {
+   "shares": [
+    20.8,
+    58.7,
+    20.5
+   ],
+   "population": 1132812
+  },
+  "Nebraska": {
+   "shares": [
+    24.3,
+    58.5,
+    17.2
+   ],
+   "population": 1978379
+  },
+  "Nevada": {
+   "shares": [
+    21.5,
+    61.1,
+    17.4
+   ],
+   "population": 3194176
+  },
+  "New Hampshire": {
+   "shares": [
+    18.0,
+    61.2,
+    20.8
+   ],
+   "population": 1402054
+  },
+  "New Jersey": {
+   "shares": [
+    21.6,
+    60.7,
+    17.7
+   ],
+   "population": 9290841
+  },
+  "New Mexico": {
+   "shares": [
+    21.3,
+    58.9,
+    19.8
+   ],
+   "population": 2114371
+  },
+  "New York": {
+   "shares": [
+    20.2,
+    61.2,
+    18.6
+   ],
+   "population": 19571216
+  },
+  "North Carolina": {
+   "shares": [
+    21.6,
+    60.8,
+    17.6
+   ],
+   "population": 10835491
+  },
+  "North Dakota": {
+   "shares": [
+    23.6,
+    59.4,
+    17.0
+   ],
+   "population": 783926
+  },
+  "Ohio": {
+   "shares": [
+    21.9,
+    59.4,
+    18.7
+   ],
+   "population": 11785935
+  },
+  "Oklahoma": {
+   "shares": [
+    23.8,
+    59.6,
+    16.6
+   ],
+   "population": 4053824
+  },
+  "Oregon": {
+   "shares": [
+    19.6,
+    60.8,
+    19.6
+   ],
+   "population": 4233358
+  },
+  "Pennsylvania": {
+   "shares": [
+    20.3,
+    59.7,
+    20.0
+   ],
+   "population": 12961683
+  },
+  "Rhode Island": {
+   "shares": [
+    18.6,
+    62.1,
+    19.3
+   ],
+   "population": 1095962
+  },
+  "South Carolina": {
+   "shares": [
+    21.3,
+    59.4,
+    19.3
+   ],
+   "population": 5373555
+  },
+  "South Dakota": {
+   "shares": [
+    24.1,
+    57.5,
+    18.4
+   ],
+   "population": 919318
+  },
+  "Tennessee": {
+   "shares": [
+    22.0,
+    60.6,
+    17.4
+   ],
+   "population": 7126489
+  },
+  "Texas": {
+   "shares": [
+    24.8,
+    61.5,
+    13.7
+   ],
+   "population": 30503301
+  },
+  "Utah": {
+   "shares": [
+    27.3,
+    60.5,
+    12.2
+   ],
+   "population": 3417734
+  },
+  "Vermont": {
+   "shares": [
+    17.7,
+    60.2,
+    22.1
+   ],
+   "population": 647464
+  },
+  "Virginia": {
+   "shares": [
+    21.6,
+    61.2,
+    17.2
+   ],
+   "population": 8715698
+  },
+  "Washington": {
+   "shares": [
+    21.1,
+    61.8,
+    17.1
+   ],
+   "population": 7812880
+  },
+  "West Virginia": {
+   "shares": [
+    19.9,
+    58.6,
+    21.5
+   ],
+   "population": 1770071
+  },
+  "Wisconsin": {
+   "shares": [
+    21.1,
+    59.8,
+    19.1
+   ],
+   "population": 5910955
+  },
+  "Wyoming": {
+   "shares": [
+    22.2,
+    58.6,
+    19.2
+   ],
+   "population": 584057
+  }
+ }
+}

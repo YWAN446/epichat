@@ -5,6 +5,7 @@
  * registry default, or else the user.
  */
 import { detectDisease, lookup, type DiseaseEntry } from "@/lib/disease/db";
+import { isStateAges } from "@/lib/data/adminUnits";
 import { countryDemographics } from "@/lib/data/countryDemographics";
 import { CONTACT_PAIRS, DEFAULT_BETA, approxR0, type SimParams } from "@/lib/sim/params";
 import { flattenParams } from "@/lib/sim/paths";
@@ -49,6 +50,8 @@ export function near(a: unknown, b: unknown): boolean {
 const sourceValue = (scenario: Scenario, field: string) => scenario.dataSources.find((f) => f.field === field)?.value;
 const ages = (scenario: Scenario) => sourceValue(scenario, "age_distribution_pct") as Record<string, number> | undefined;
 const bundledAges = (scenario: Scenario) => scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation.includes("bundled") ?? false;
+/** The ages are a US state's own (place data), applied as shares. */
+const stateAges = (scenario: Scenario) => isStateAges(scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation ?? "");
 /** The nine matrix cells fetch_demographics applied from the bundled Prem table, when it did. */
 const bundledContacts = (scenario: Scenario): number[] | undefined => {
   const source = sourceValue(scenario, "contact_matrix");
@@ -65,7 +68,7 @@ const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
   "demographics.age_pct_18_64": (s) => ages(s)?.["18-64"],
   "demographics.age_pct_over65": (s) => ages(s)?.["65+"],
   "network.network_type": (s) => (ages(s) === undefined ? undefined : "age_structured"),
-  "demographics.age_source": (s) => (bundledAges(s) ? "un_wpp" : undefined),
+  "demographics.age_source": (s) => (bundledAges(s) ? (stateAges(s) ? "shares" : "un_wpp") : undefined),
   "network.household_size": (s) => sourceValue(s, "household_size"),
   "network.contacts_source": (s) => sourceValue(s, "contact_matrix"),
   ...Object.fromEntries(CONTACT_PAIRS.map((pair, i) => [`network.contacts.${pair}`, (s: Scenario) => bundledContacts(s)?.[i]])),

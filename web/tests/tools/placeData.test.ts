@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+
+import { US_STATE_AGES, findUnit, unitKey } from "@/lib/data/adminUnits";
+import { nationalNote } from "@/lib/client/format";
+import { approxR0 } from "@/lib/sim/params";
+import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
+import { configureSimulation } from "@/lib/tools/configureSimulation";
+import { BUNDLED_PYRAMID, fetchDemographics } from "@/lib/tools/fetchDemographics";
+import { populationView } from "@/lib/tools/population";
+import { scenarioSources } from "@/lib/tools/sources";
+import { makeDeps, rf } from "./helpers";
+
+const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
+const applied = (out: { content: string }) => (JSON.parse(out.content) as { applied: Record<string, unknown> }).applied;
+const ages = (deps: ReturnType<typeof makeDeps>) => deps.scenario.dataSources.find((f) => f.field === "age_distribution_pct");
+const USA = [rf("total_population", 345_000_000, "UN WPP 2024"), rf("birth_rate", 11, "UN WPP 2024"), rf("death_rate", 9, "UN WPP 2024")];
+
+describe("place data from Starsim (2026-12-04)", () => {
+  it("finds a first-level unit by name, whatever its accents and kind words, and never by the part after a comma", () => {
+    expect(unitKey("Nairobi County")).toBe("nairobi");
+    expect(unitKey("Île-de-France")).toBe("ile de france");
+    expect(findUnit("Nairobi County", "KEN").unit).toMatchObject({ name: "Nairobi", code: "KE047", population: 5143866, year: 2020, iso3: "KEN", shares: null });
+    expect(findUnit("Nairobi County, Kenya", "KEN").unit?.name).toBe("Nairobi");
+    expect(findUnit("Maharashtra", "IND").unit?.name).toBe("Mahārāshtra");
+    expect(findUnit("Atlanta, Georgia", "USA").unit).toBeNull();
+    expect(findUnit("New York City", "USA").unit).toBeNull();
+    expect(findUnit("Atlantis", "KEN")).toEqual({ unit: null, reason: "none" });
+    // with no country, only a name one country has
+    expect(findUnit("Nairobi", null).unit?.iso3).toBe("KEN");
+    const northern = findUnit("Northern", null);
+    expect(northern.unit).toBeNull();
+    expect(northern).toMatchObject({ reason: "several" });
+  });
+
+  it("gives a US state the Census's population and ages", () => {
+    const georgia = findUnit("Georgia", "USA").unit!;
+    expect(georgia).toMatchObject({ population: 11029227, year: 2023, shares: [23, 61.6, 15.4] });
+    expect(georgia.title).toContain("US Census Bureau 2023");
+  });
+
+  it("sets a unit's population from the table, with its source and year, from the name alone", async () => {
+    const deps = makeDeps();
+    const out = await run(deps, { disease: "measles", country_iso3: "KEN", area: { name: "Nairobi County" } });
+    expect(out.isError, out.content).toBeFalsy();
+    expect(deps.scenario.area).toEqual({ name: "Nairobi", population: 5143866, countryIso3: "KEN", source: { kind: "table", title: "WorldPop 2020, UN-adjusted; from Starsim's place data", year: 2020, code: "KE047" } });
+    expect(applied(out).area).toEqual({ name: "Nairobi", population: 5143866, source: "WorldPop 2020, UN-adjusted; from Starsim's place data", year: 2020 });
+    const view = populationView(deps.scenario)!;
+    expect(view).toMatchObject({ value: 5143866, place: "Nairobi, Kenya", national: false, url: null });
+    expect(view.origin).toContain("WorldPop 2020");
+    expect(nationalNote(view, "KEN")).toContain("Ages, contact patterns and vaccination coverage are Kenya's");
+    expect(ages(deps)).toBeUndefined();
+  });
+
+  it("names the country from the unit when none is set", async () => {
+    const deps = makeDeps();
+    const out = await run(deps, { disease: "measles", area: { name: "Nairobi" } });
+    expect(out.isError, out.content).toBeFalsy();
+    expect(deps.scenario.countryIso3).toBe("KEN");
+    expect(applied(out).country).toBe("KEN");
+  });
+
+  it("keeps a number the user stated, and lets the table replace one found on the web", async () => {
+    const user = makeDeps();
+    const stated = await run(user, { disease: "measles", country_iso3: "KEN", area: { name: "Nairobi", population: 4_400_000 } });
+    expect(user.scenario.area).toMatchObject({ population: 4_400_000, source: { kind: "user" } });
+    expect(applied(stated).area).toMatchObject({ table_population: 5143866, table_year: 2020 });
+    const web = makeDeps();
+    const found = await run(web, { disease: "measles", country_iso3: "KEN", area: { name: "Nairobi", population: 4_397_073, source_title: "A census page", source_url: "https://example.org/census" } });
+    expect(web.scenario.area).toMatchObject({ population: 5143866, source: { kind: "table" } });
+    expect(applied(found).area).toMatchObject({ web_figure_not_used: 4_397_073 });
+  });
+
+  it("says why an area without a population is not in the table, and still takes a web figure for it", async () => {
+    const deps = makeDeps();
+    const city = await run(deps, { disease: "measles", country_iso3: "USA", area: { name: "Atlanta" } });
+    expect(city.isError).toBe(true);
+    expect(city.content).toContain("Atlanta is not among United States of America's first-level units");
+    expect(city.content).toContain("web_search");
+    const several = await run(makeDeps(), { disease: "measles", area: { name: "Northern" } });
+    expect(several.content).toContain("pass country_iso3");
+    const out = await run(deps, { disease: "measles", country_iso3: "USA", area: { name: "Atlanta", population: 529_101, source_title: "Social Explorer", source_url: "https://example.org/atlanta" } });
+    expect(out.isError, out.content).toBeFalsy();
+    expect(deps.scenario.area).toMatchObject({ name: "Atlanta", population: 529_101, source: { kind: "web" } });
+  });
+
+  it("runs a US state with its own ages, and says so", async () => {
+    const deps = makeDeps();
+    const out = await run(deps, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    expect(out.isError, out.content).toBeFalsy();
+    const g = deps.scenario.params!.demographics;
+    expect([g.age_pct_under18, g.age_pct_18_64, g.age_pct_over65, g.age_source]).toEqual([23, 61.6, 15.4, "shares"]);
+    expect(applied(out)).toMatchObject({ age_source: "us_census_state", age_structure_pct: { "0-17": 23, "18-64": 61.6, "65+": 15.4 } });
+    expect(ages(deps)).toMatchObject({ citation: US_STATE_AGES, value: { "0-17": 23, "18-64": 61.6, "65+": 15.4 } });
+    const view = populationView(deps.scenario)!;
+    expect(view.ownAges).toBe(true);
+    expect(nationalNote(view, "USA")).toBe("The ages are the area's own; contact patterns and vaccination coverage are United States of America's national figures.");
+    const sources = scenarioSources(deps.scenario, "");
+    expect(sources["demographics.age_pct_under18"]).toBe("fetch");
+    expect(sources["demographics.age_source"]).toBe("fetch");
+  });
+
+  it("keeps the state's ages when the country's data is fetched, and holds R0", async () => {
+    const deps = makeDeps({ unWpp: USA });
+    await run(deps, { disease: "measles", country_iso3: "USA", r0: 12, area: { name: "Georgia" } });
+    const out = await fetchDemographics({ country_iso3: "USA" }, deps);
+    expect(out.isError, out.content).toBeFalsy();
+    const g = deps.scenario.params!.demographics;
+    expect([g.age_pct_under18, g.age_pct_over65, g.age_source]).toEqual([23, 15.4, "shares"]);
+    expect(ages(deps)?.citation).toBe(US_STATE_AGES);
+    expect(deps.scenario.params!.network.network_type).toBe("age_structured");
+    expect(approxR0(deps.scenario.params!)).toBeCloseTo(12, 1);
+    expect(deps.scenario.area?.population).toBe(11029227);
+  });
+
+  it("goes back to the country's ages when the state is left", async () => {
+    const fetched = makeDeps({ unWpp: USA });
+    await run(fetched, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    await fetchDemographics({ country_iso3: "USA" }, fetched);
+    const cleared = await run(fetched, { clear_area: true });
+    expect(cleared.isError, cleared.content).toBeFalsy();
+    expect(fetched.scenario.params!.demographics.age_source).toBe("un_wpp");
+    expect(ages(fetched)?.citation).toBe(BUNDLED_PYRAMID);
+    expect(fetched.scenario.params!.demographics.age_pct_under18).not.toBe(23);
+    // without fetched data, the default ages
+    const bare = makeDeps();
+    await run(bare, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    await run(bare, { clear_area: true });
+    expect(bare.scenario.params!.demographics).toMatchObject({ age_source: "default", age_pct_under18: null });
+    expect(ages(bare)).toBeUndefined();
+    // from one state to another, the new state's ages
+    const moved = makeDeps();
+    await run(moved, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    await run(moved, { area: { name: "Florida" } });
+    expect(moved.scenario.params!.demographics.age_pct_over65).toBeGreaterThan(18);
+  });
+
+  it("tells the assistant to try the table first", () => {
+    expect(SYSTEM_PROMPT).toContain("call configure_simulation with the area's name alone (and country_iso3) first");
+    expect(SYSTEM_PROMPT).toContain("for a US state from the table the ages are the state's own");
+  });
+});
