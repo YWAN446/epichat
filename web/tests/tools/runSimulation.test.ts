@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { SimSuccess } from "@/lib/sim/client";
 import { validateParams } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
-import { compareRuns, runSimulation } from "@/lib/tools/runSimulation";
+import { SMALL_SEED_HELD, compareRuns, runSimulation, seedHold } from "@/lib/tools/runSimulation";
 import { makeDeps, params, rf } from "./helpers";
 
 const STATS = { peak_infections: 900, peak_day: 40, total_infected: 6000, total_deaths: 12, n_agents: 50000, sim_days: 366 };
@@ -284,7 +284,9 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
     const held = await runSimulation({}, deps);
     expect(deps.sent).toHaveLength(0);
     expect(held.isError).toBeFalsy();
-    expect(held.payload).toBeUndefined();
+    expect(held.payload).toEqual({ kind: "tool_error", message: SMALL_SEED_HELD });      // what the activity log shows; not an error
+    expect(seedHold(deps.scenario, {}, 500_000)).not.toBeNull();
+    expect(seedHold(deps.scenario, { accept_one_agent_seed: true }, 500_000)).toBeNull();
     expect(JSON.parse(held.content)).toMatchObject({ not_run: true, small_seed: { asked: 20, one_agent_people: 5000, compartmental_exact: true, agents_for_exact: null } });
     const out = await runSimulation({ accept_one_agent_seed: true }, deps);
     expect((deps.sent[0] as { disease: { seed: { value: number } } }).disease.seed.value).toBe(1);
@@ -299,6 +301,16 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
     expect(sent.mode).toBe("fraction");
     expect(sent.value).toBeCloseTo(20 / 50_000_000, 15);
     expect(JSON.parse(out.content).count_notes).toEqual([]);
+    expect(JSON.parse(out.content).stats).toMatchObject({ seeds_day0: 20, seeds: 20 });       // not the 0 agents the service counts (review)
+  });
+
+  it("choosing a compartmental model does not change the run-mode advice (review 2026-12-04)", async () => {
+    const reasons = async (solver?: "ode") => {
+      const deps = makeDeps({ simulate: success() });
+      deps.scenario.totalPopulation = 50_000_000;
+      return JSON.parse((await configureSimulation({ n_agents: 10000, seed_count: 15_000, ...(solver ? { solver } : {}) } as never, deps)).content).solver.reasons;
+    };
+    expect(await reasons("ode")).toEqual(await reasons());
   });
 
   it("configure_simulation says when the initial cases are below one agent, and how they could run", async () => {

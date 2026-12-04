@@ -4,6 +4,7 @@
  * at the boundary: toAgentUnits on the way to the service and the solver rule, toPeopleUnits and leverToPeople on the way back.
  */
 import { validateParams, type SimParams } from "@/lib/sim/params";
+import { agentsRequired } from "@/lib/sim/solver";
 import type { Scenario } from "@/lib/tools/types";
 
 /** The area's population when an area is set, otherwise the country's total, otherwise none. */
@@ -24,10 +25,12 @@ export function seedAgents(people: number, popScale: number, nAgents: number): n
 /**
  * Owner's test 2026-12-04: a compartmental run can start with a fraction of an agent, so a day-0 count of people that is not a
  * whole number of agents is passed as its exact share of the population; null when the count runs as agents or is exact already.
+ * The run-mode rule reads the scenario without its mode (see configure_simulation), so choosing a mode never changes its advice.
  */
 export function odeSeedShare(p: SimParams, popScale: number): number | null {
   const seed = p.disease.seed;
-  if (p.run.solver !== "ode" || seed.mode !== "count" || seed.day !== 0) return null;
+  // a scenario that needs agents runs as agents even when a compartmental model was chosen (review, 2026-12-04)
+  if (p.run.solver !== "ode" || agentsRequired(p) || seed.mode !== "count" || seed.day !== 0) return null;
   if (Math.round(seedAgents(seed.value, popScale, p.run.n_agents) * popScale) === seed.value) return null;
   const share = seed.value / (p.run.n_agents * popScale);
   return share > 0 && share < 1 ? share : null;

@@ -152,7 +152,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
     eager_input_streaming: true,
     input_schema: {
       type: "object",
-      properties: { accept_one_agent_seed: { type: "boolean", description: "True only after the user chose to keep agents and start with one agent, in answer to a not_run result." } },
+      properties: { accept_one_agent_seed: { type: "boolean", description: "True once the user has chosen to keep agents and start with one agent, in answer to a not_run result; pass it on later runs too while configure_simulation still reports small_seed." } },
       required: [],
       additionalProperties: false,
     },

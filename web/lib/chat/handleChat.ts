@@ -5,6 +5,7 @@
  * write everything with finish_turn, answer done or discard, and record usage
  * in `finally`. Never throws, even if `emit` does.
  */
+import { seedHold } from "@/lib/tools/runSimulation";
 import Anthropic from "@anthropic-ai/sdk";
 import type { Settings } from "@/lib/config";
 import type { Adapters } from "@/lib/data/types";
@@ -278,7 +279,8 @@ export async function handleChat(
     switch (event.type) {
       case "tool_use":
         // The stage is "run" while the simulation runs; a call that cannot run (no params) never gets there.
-        if (event.name === "run_simulation" && scenario.params) advance(true);
+        // nor does one held back for the user to choose how initial cases below one agent run
+        if (event.name === "run_simulation" && scenario.params && !seedHold(scenario, event.input, deps.settings.simMaxAgentYears)) advance(true);
         break;
       case "tool_result":
         advance();

@@ -109,7 +109,12 @@ describe("initial cases below one agent (owner's test 2026-12-04)", () => {
     expect(toPeopleUnits(sent, SCALE, ode).disease.seed).toMatchObject({ mode: "count", value: 20 });
     expect(odeSeedShare(seeded(20), SCALE)).toBeNull();                                  // agents, or no mode yet
     expect(odeSeedShare(seeded(20, { solver: "abm" }), SCALE)).toBeNull();
-    expect(odeSeedShare(seeded(20, { solver: "ode" }, 30), SCALE)).toBeNull();           // a later seeding is delivered in whole agents
+    expect(odeSeedShare(seeded(20, { solver: "ode" }, 30), SCALE)).toBeNull();
+    // a scenario that needs agents runs as agents whatever was chosen (review): it is asked about, and shown as one agent
+    const hybrid = v2({ disease: { model: "sir", seed: { mode: "count", value: 20, day: 0 } }, network: { network_type: "hybrid" }, run: { n_agents: 47_000, solver: "ode" } });
+    expect(odeSeedShare(hybrid, SCALE)).toBeNull();
+    expect(smallSeed(hybrid, SCALE, true, 500_000)).toMatchObject({ asked: 20, compartmental_exact: false });
+    expect(seedRanAs(hybrid, SCALE)).toEqual({ agents: 1, people: 1170 });           // a later seeding is delivered in whole agents
     expect(odeSeedShare(seeded(400, { solver: "ode", n_agents: 10_000 }), 200)).toBeNull();   // two whole agents: exact as it is
     expect(toAgentUnits(seeded(400, { solver: "ode", n_agents: 10_000 }), 200).disease.seed).toMatchObject({ mode: "count", value: 2 });
   });

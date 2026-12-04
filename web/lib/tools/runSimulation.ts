@@ -5,8 +5,8 @@ import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import type { SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
-import { recommendSolver } from "@/lib/sim/solver";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
+import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
+import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, type SmallSeed } from "@/lib/sim/units";
 import { headlineStats, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
@@ -22,6 +22,15 @@ export const RunSimulationInput = z.strictObject({
 /** What run_simulation answers instead of running, until the user has chosen how to run initial cases below one agent. */
 export const SMALL_SEED_ASK =
   "Not run. The initial cases are fewer than one agent stands for, so a run as agents would start with one agent (one_agent_people people), not the cases asked. Ask the user which they want, offering as suggested replies only the ways small_seed allows: a compartmental model that starts with exactly the cases asked (compartmental_exact), more agents so that one agent is the cases asked (agents_for_exact, when not null), or keeping agents and starting with one agent. Run only after they choose: for the last, call run_simulation with accept_one_agent_seed true.";
+/** What the activity log shows for it. */
+export const SMALL_SEED_HELD = "Not run yet: the initial cases are fewer than one agent stands for, so EpiChat asks how to run them.";
+
+/** The small seed that holds a run_simulation call back until the user has chosen, or null when the call runs. */
+export function seedHold(scenario: ToolDeps["scenario"], input: unknown, maxAgentYears: number): SmallSeed | null {
+  if (!scenario.params || (input as RunSimulationArgs | null)?.accept_one_agent_seed === true) return null;
+  const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
+  return smallSeed(scenario.params, popScale, agentsRequired(scenario.params), maxAgentYears);
+}
 export type RunSimulationArgs = z.infer<typeof RunSimulationInput>;
 
 type Obj = Record<string, unknown>;
@@ -70,7 +79,9 @@ function inPeople(result: SimResult, popScale: number, configured: SimParams): S
     : result.stats;
   // owner's test 2026-12-04: the headline numbers of a run with replicates are their means, kept with the stats
   const summary = summarizeReplicates(result.replicates?.stats, result.population);
-  const stats = summary ? { ...fitted, replicate_summary: summary } : fitted;
+  // review 2026-12-04: a compartmental run's exact seed is a fraction of an agent, which the service counts as 0 seeds
+  const exact = odeSeedShare(configured, popScale) !== null ? { seeds_day0: configured.disease.seed.value, seeds: configured.disease.seed.value } : {};
+  const stats = { ...fitted, ...exact, ...(summary ? { replicate_summary: summary } : {}) };
   return { ...result, stats, series, effective_params: effective, ...(diagnostics ? { diagnostics } : {}) };
 }
 
@@ -109,8 +120,8 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // round-1 spec 3: the people the scenario holds are agents for the service and the solver rule
   const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
   // owner's test 2026-12-04: initial cases below one agent are the user's call before anything runs
-  const small = smallSeed(scenario.params, popScale, recommendSolver(toAgentUnits(scenario.params, popScale)).required, deps.limits.maxAgentYears);
-  if (small && input.accept_one_agent_seed !== true) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }) };
+  const small = seedHold(scenario, input, deps.limits.maxAgentYears);
+  if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: SMALL_SEED_HELD } };
   if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(toAgentUnits(scenario.params, popScale)).recommended } };
   const params = scenario.params;
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;

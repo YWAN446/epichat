@@ -26,7 +26,7 @@ describe("system prompt", () => {
     for (const phrase of ["stats.solver", "stats.r0_model", "has no replicates", "exact for an ODE run"]) expect(SYSTEM_PROMPT).toContain(phrase);
     for (const phrase of ["pilot", "measured R0", "r0_calibration", "r0_measured", "calibrate_r0", "0 to 60"]) expect(SYSTEM_PROMPT).not.toContain(phrase);
     // the seed default of 2026-10-14: 0.05% of the agents, seed_count below 10,000 agents
-    for (const phrase of ["0.05% of the agents", "pass seed_count (at least 5)"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    for (const phrase of ["0.05% of the agents", "pass a seed_count worth at least five agents"]) expect(SYSTEM_PROMPT).toContain(phrase);
     expect(SYSTEM_PROMPT).not.toContain("expected at a high R0 with the default seeding");
     for (const phrase of ["schools closed", "illustrative assumption", "fitted", "remove_interventions", "stats.fit"]) expect(SYSTEM_PROMPT).toContain(phrase);
     expect(SYSTEM_PROMPT.indexOf("## Interventions")).toBeLessThan(SYSTEM_PROMPT.indexOf("## Contact networks"));

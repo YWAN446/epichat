@@ -457,7 +457,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
   // The run mode (spec 2026-11-20): what the rule recommends and why, and which reasons for agents this change added, so EpiChat
   // knows whether to ask, and whether to ask again after a compartmental choice
   // round-1 spec 3: the rule counts seed agents, so it reads the scenario at the run's scale
-  const inAgents = (p: SimParams) => toAgentUnits(p, popScaleFor(scalingPopulation(scenario), p.run.n_agents));
+  // without the chosen mode: a compartmental run's exact seed share (odeSeedShare) is not a count of seeds for the rule
+  const inAgents = (p: SimParams) => toAgentUnits({ ...p, run: { ...p.run, solver: null } }, popScaleFor(scalingPopulation(scenario), p.run.n_agents));
   const advice = recommendSolver(inAgents(params));
   const agentCodes = (a: typeof advice) => a.reasons.map((r) => r.code).filter((c) => (AGENT_CODES as readonly string[]).includes(c));
   const earlier = before ? agentCodes(recommendSolver(inAgents(before))) : null;

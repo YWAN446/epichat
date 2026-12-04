@@ -29,6 +29,8 @@ describe("summarizeActivity", () => {
       run(108000),
     ];
     expect(summarizeActivity(blocks)).toBe("Looked up Measles · Started a new scenario · Fetched 3 data sources · Ran the simulation, 1.8 min");
+    // a run held back for the user's choice (initial cases below one agent) did not run
+    expect(summarizeActivity([tool("run_simulation", { kind: "tool_error", message: "Not run yet" })])).toBe("Asked before running");
     expect(summarizeActivity([{ kind: "web_search", query: "a" }, { kind: "web_search", query: "b" }, { kind: "web_fetch", url: "https://x", title: "X" }])).toBe("Searched the web (2) · Read 1 page");
     expect(summarizeActivity([tool("configure_simulation", { kind: "config", applied: {}, approx_r0: 2, warnings: [], new_scenario: false, config: { disease: null, disease_type: "sir", country: null, n_agents: 1, sim_dur_years: 1, dur_inf: 8, dur_exp: null, interventions: [] } }), tool("fetch_demographics", { kind: "data", source: "un_wpp", iso3: "KEN", applied: {}, citations: [] })])).toBe("Configured the simulation · Fetched 1 data source");
     expect(summarizeActivity([run(0, false)])).toBe("⚠ Simulation failed");
