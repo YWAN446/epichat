@@ -45,7 +45,7 @@ describe("the ways into the tutorial", () => {
 
   it("shows the offer card on the start page only when asked to", () => {
     const withOffer = welcome({ offer: { onTake: () => {}, onDecline: () => {} } });
-    for (const piece of ["New: a 5-minute practice run that shows what the Dashboard does.", ">Take the tutorial<", ">Not now<"]) expect(withOffer).toContain(piece);
+    for (const piece of ["First time here, or want a refresher? Take a 5-minute tour.", ">Take the tutorial<", ">Not now<"]) expect(withOffer).toContain(piece);
     expect(withOffer.indexOf("Take the tutorial")).toBeLessThan(withOffer.indexOf("Which infectious disease scenario"));
     expect(welcome({})).not.toContain("Take the tutorial");
   });

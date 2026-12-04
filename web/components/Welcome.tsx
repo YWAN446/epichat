@@ -25,7 +25,7 @@ export function Welcome({ disabled, contactEmail, error, onPick, target, offer, 
     <section aria-labelledby="welcome-heading" className="flex flex-1 flex-col justify-center">
       {offer && (
         <div className="mb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl border border-accent bg-accent-wash px-4 py-3 text-sm">
-          <p className="text-ink">New: a 5-minute practice run that shows what the Dashboard does.</p>
+          <p className="text-ink">First time here, or want a refresher? Take a 5-minute tour.</p>
           <div className="flex gap-2">
             <button type="button" onClick={offer.onTake} className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-accent-deep">
               Take the tutorial
