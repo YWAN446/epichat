@@ -139,3 +139,78 @@ describe("place data from Starsim (2026-12-04)", () => {
     expect(SYSTEM_PROMPT).toContain("for a US state from the table the ages are the state's own");
   });
 });
+
+describe("review of the place data (2026-12-04)", () => {
+  it("reads a name the most exact way first, and never takes a city for its state", () => {
+    expect(findUnit("Washington, D.C.", "USA").unit).toBeNull();
+    expect(findUnit("New York, NY", "USA").unit).toBeNull();
+    expect(findUnit("New York, New York", "USA").unit).toBeNull();
+    expect(findUnit("Columbia", "USA").unit).toBeNull();
+    expect(findUnit("District of Columbia", "USA").unit?.name).toBe("District of Columbia");
+    expect(findUnit("Georgia, USA", "USA").unit?.name).toBe("Georgia");
+    expect(findUnit("State of Georgia", "USA").unit?.name).toBe("Georgia");
+    expect(findUnit("Washington State", "USA").unit?.name).toBe("Washington");
+    expect(findUnit("Moscow", "RUS").unit?.name).toBe("Moscow");
+    expect(findUnit("Moscow Oblast", "RUS").unit?.name).toBe("Moscow Oblast");
+    expect(findUnit("Lagos", "NGA").unit?.name).toBe(findUnit("Lagos State", "NGA").unit?.name);
+    // with no country, a country's own name is not guessed at
+    for (const name of ["Georgia", "Mexico", "Luxembourg", "Panama"]) expect(findUnit(name, null).unit).toBeNull();
+  });
+
+  it("leaves out the rows that are wrong upstream", () => {
+    expect(findUnit("Guangzhou", "CHN").unit).toBeNull();
+    expect(findUnit("Madeira", "PRT")).toEqual({ unit: null, reason: "none" });
+  });
+
+  it("keeps a state's ages when the user corrects its population", async () => {
+    const deps = makeDeps();
+    await run(deps, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    const out = await run(deps, { area: { name: "State of Georgia", population: 10_900_000 } });
+    expect(out.isError, out.content).toBeFalsy();
+    expect(deps.scenario.area).toMatchObject({ name: "Georgia", population: 10_900_000, source: { kind: "user" } });
+    expect(deps.scenario.params!.demographics).toMatchObject({ age_pct_under18: 23, age_source: "shares" });
+    expect(ages(deps)?.citation).toBe(US_STATE_AGES);
+  });
+
+  it("gives the ages one source after a fetch for another country", async () => {
+    const deps = makeDeps({ unWpp: [rf("total_population", 3_700_000, "UN WPP 2024"), rf("birth_rate", 12, "UN WPP 2024"), rf("death_rate", 12, "UN WPP 2024")] });
+    await run(deps, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    await fetchDemographics({ country_iso3: "GEO" }, deps);
+    const entries = deps.scenario.dataSources.filter((f) => f.field === "age_distribution_pct");
+    expect(entries).toHaveLength(1);
+    expect(entries[0].citation).toBe(BUNDLED_PYRAMID);
+    expect(deps.scenario.area).toBeNull();
+    expect(scenarioSources(deps.scenario, "")["demographics.age_pct_under18"]).toBe("fetch");
+  });
+
+  it("does not bring another country's ages when the country changes", async () => {
+    const deps = makeDeps({ unWpp: USA });
+    await run(deps, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    await fetchDemographics({ country_iso3: "USA" }, deps);
+    await run(deps, { country_iso3: "KEN" });
+    expect(deps.scenario.area).toBeNull();
+    expect(deps.scenario.params!.demographics).toMatchObject({ age_source: "default", age_pct_under18: null });
+    expect(ages(deps)).toBeUndefined();
+  });
+
+  it("treats ages set by hand as the user's: before a state, and after one", async () => {
+    const after = makeDeps();
+    await run(after, { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    await run(after, { advanced: { "demographics.age_pct_under18": 30, "demographics.age_pct_18_64": 60, "demographics.age_pct_over65": 10 } });
+    expect(ages(after)).toBeUndefined();
+    expect(populationView(after.scenario)!.ownAges).toBeUndefined();
+    await run(after, { clear_area: true });
+    expect(after.scenario.params!.demographics).toMatchObject({ age_pct_under18: 30, age_source: "shares" });
+    const before = makeDeps();
+    await run(before, { disease: "measles", country_iso3: "USA", advanced: { "demographics.age_pct_under18": 30, "demographics.age_pct_18_64": 60, "demographics.age_pct_over65": 10 } });
+    await run(before, { area: { name: "Georgia" } });
+    expect(before.scenario.params!.demographics.age_pct_under18).toBe(30);
+    await run(before, { clear_area: true });
+    expect(before.scenario.params!.demographics).toMatchObject({ age_pct_under18: 30, age_source: "shares" });
+  });
+
+  it("says a population below 1 is the problem, not the unit", async () => {
+    const out = await run(makeDeps(), { disease: "measles", country_iso3: "USA", area: { name: "Georgia", population: 0 } });
+    expect(out.content).toContain("population must be at least 1");
+  });
+});

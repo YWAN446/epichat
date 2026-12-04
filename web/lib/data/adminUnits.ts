@@ -4,6 +4,7 @@
  * Starsim's `ss.data` (the starsim_data package); the web app only reads the files.
  */
 import UNITS_FILE from "@/data/admin_units.json";
+import NAMES from "@/data/country_names.json";
 import STATES_FILE from "@/data/us_state_ages.json";
 
 type UnitRow = { name: string; code: string; population: number };
@@ -31,11 +32,14 @@ export type AdminUnit = {
 /** Words that say what kind of unit a name is, not which one: "Nairobi County" is the unit "Nairobi". "City" is not one of them: New York City is not New York. */
 const KINDS = new Set(["county", "state", "province", "region", "district", "governorate", "prefecture", "department", "oblast", "territory", "canton", "of", "the"]);
 
-/** A name without accents, case, punctuation or the words that only say what kind of unit it is. */
+const words = (name: string): string[] => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** A name without accents, case or punctuation. */
+export const fullKey = (name: string): string => words(name).join(" ");
+/** The same without the words that only say what kind of unit it is ("Nairobi County" and "State of Georgia" are "nairobi" and "georgia"). */
 export function unitKey(name: string): string {
-  const words = name.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  const kept = words.filter((word) => !KINDS.has(word));
-  return (kept.length > 0 ? kept : words).join(" ");
+  const all = words(name);
+  const kept = all.filter((word) => !KINDS.has(word));
+  return (kept.length > 0 ? kept : all).join(" ");
 }
 
 function unitOf(iso3: string, row: UnitRow): AdminUnit {
@@ -46,31 +50,58 @@ function unitOf(iso3: string, row: UnitRow): AdminUnit {
     : { name: row.name, code: row.code, iso3, population: row.population, year: UNITS.year, title: UNITS_TITLE, shares: null };
 }
 
-function within(iso3: string, key: string): AdminUnit[] {
-  return (UNITS.countries[iso3] ?? []).filter((row) => unitKey(row.name) === key).map((row) => unitOf(iso3, row));
+/**
+ * The units of one country a name stands for, the most exact reading first (review of the place data): the name as the table
+ * writes it ("Moscow" is Moscow, "Moscow Oblast" the oblast); the name without its kind words ("Nairobi County", "State of
+ * Georgia"); and a table name that is the name asked followed by its kind ("Lagos" for "Lagos State"). A table name that only
+ * contains the name asked is not a match: "Columbia" is not the District of Columbia.
+ */
+function within(iso3: string, name: string): AdminUnit[] {
+  const rows = UNITS.countries[iso3] ?? [];
+  const asked = fullKey(name);
+  const bare = unitKey(name);
+  const steps: ((row: UnitRow) => boolean)[] = [
+    (row) => fullKey(row.name) === asked,
+    (row) => bare !== asked && fullKey(row.name) === bare,
+    (row) => unitKey(row.name) === bare && fullKey(row.name).startsWith(`${bare} `),
+  ];
+  for (const step of steps) {
+    const found = rows.filter(step);
+    if (found.length > 0) return found.map((row) => unitOf(iso3, row));
+  }
+  return [];
 }
+
+const COUNTRY_NAMES = NAMES as Record<string, string>;
+/** How a country may be written after a comma: its name, its code, and the short forms people use. */
+const SHORT: Record<string, string[]> = { USA: ["us", "u s", "usa", "u s a", "united states", "america"], GBR: ["uk", "u k", "united kingdom", "britain", "great britain"] };
+const isCountry = (text: string, iso3: string): boolean => {
+  const key = fullKey(text);
+  return key === iso3.toLowerCase() || key === fullKey(COUNTRY_NAMES[iso3] ?? "") || (SHORT[iso3] ?? []).includes(key);
+};
+const COUNTRY_KEYS = new Set(Object.values(COUNTRY_NAMES).map(fullKey));
 
 export type UnitSearch = { unit: AdminUnit } | { unit: null; reason: "none" | "several"; countries?: string[] };
 
 /**
  * The first-level unit a name stands for: in the country given, or, with no country, in the one country that has a unit of that
- * name. "Nairobi County, Kenya" is tried whole and then as "Nairobi County"; the part after a comma is never matched by itself,
- * so "Atlanta, Georgia" is not Georgia.
+ * name. "Nairobi County, Kenya" is read as "Nairobi County" because what follows the comma is the country; "Washington, D.C."
+ * and "New York, NY" are cities and are left alone. With no country, a name that is itself a country's (Georgia, Mexico,
+ * Luxembourg) is not guessed at.
  */
 export function findUnit(name: string, iso3: string | null): UnitSearch {
-  const keys = [...new Set([unitKey(name), unitKey(name.split(",")[0])])].filter(Boolean);
-  for (const key of keys) {
-    if (iso3) {
-      const found = within(iso3.toUpperCase(), key);
-      if (found.length === 1) return { unit: found[0] };
-      if (found.length > 1) return { unit: null, reason: "several" };
-      continue;
-    }
-    const everywhere = Object.keys(UNITS.countries).flatMap((country) => within(country, key));
-    if (everywhere.length === 1) return { unit: everywhere[0] };
-    if (everywhere.length > 1) return { unit: null, reason: "several", countries: [...new Set(everywhere.map((u) => u.iso3))].sort() };
+  const country = iso3 ? iso3.toUpperCase() : null;
+  const comma = name.indexOf(",");
+  const asked = country && comma > 0 && isCountry(name.slice(comma + 1), country) ? name.slice(0, comma) : name;
+  if (!fullKey(asked)) return { unit: null, reason: "none" };
+  if (country) {
+    const found = within(country, asked);
+    return found.length === 1 ? { unit: found[0] } : { unit: null, reason: found.length > 1 ? "several" : "none" };
   }
-  return { unit: null, reason: "none" };
+  if (COUNTRY_KEYS.has(fullKey(asked))) return { unit: null, reason: "none" };
+  const everywhere = Object.keys(UNITS.countries).flatMap((c) => within(c, asked));
+  if (everywhere.length === 1) return { unit: everywhere[0] };
+  return everywhere.length > 1 ? { unit: null, reason: "several", countries: [...new Set(everywhere.map((u) => u.iso3))].sort() } : { unit: null, reason: "none" };
 }
 
 /** Whether the bundled table has units for the country at all. */

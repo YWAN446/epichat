@@ -171,10 +171,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
         applied.country = unit.iso3;
       }
     } else {
-      if (stated === null || stated < 1) {
+      if (stated !== null && stated < 1) return errorOutcome(`CONFIG ERROR: ${name}'s population must be at least 1.`);
+      if (stated === null) {
         const country = iso3 ? countryName(iso3) : null;
         const why = search.unit === null && search.reason === "several"
-          ? (search.countries ? `Several countries have a unit named ${name} (${search.countries.join(", ")}): pass country_iso3 with the area.` : `${country} has more than one unit that reads as ${name}: use the unit's full name.`)
+          ? (search.countries ? `Several countries have a unit named ${name} (${search.countries.join(", ")}): pass country_iso3 with the area.` : `${country} has more than one unit that reads as ${name}, and the table cannot tell them apart.`)
           : !iso3 ? `No country's first-level units include ${name}; pass country_iso3 if it is one, since the table is searched by country.`
             : hasUnits(iso3) ? `${name} is not among ${country}'s first-level units (its states, counties or provinces): the bundled table has no cities or smaller districts.`
               : `The bundled table has no units for ${country}.`;
@@ -184,8 +185,14 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
         const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country";
         return errorOutcome(`CONFIG ERROR: ${name}'s population (${commaInt(stated)}) is larger than ${country}'s (${commaInt(scenario.totalPopulation)}).`);
       }
-      nextArea = { name, population: stated, countryIso3: iso3, source: url ? { kind: "web", title: input.area.source_title?.trim() || name, url } : { kind: "user" } };
-      applied.area = { name, population: stated, ...(nextArea.source.kind === "web" ? { source: nextArea.source.title } : {}), ...(search.unit ? { table_population: search.unit.population, table_year: search.unit.year } : {}) };
+      // a unit the user gave their own number for keeps the table's name, so a US state keeps its ages
+      const named = search.unit ? search.unit.name : name;
+      nextArea = { name: named, population: stated, countryIso3: iso3 ?? search.unit?.iso3 ?? null, source: url ? { kind: "web", title: input.area.source_title?.trim() || name, url } : { kind: "user" } };
+      if (search.unit && !iso3) {
+        (base.demographics as Obj).country = search.unit.iso3;
+        applied.country = search.unit.iso3;
+      }
+      applied.area = { name: named, population: stated, ...(nextArea.source.kind === "web" ? { source: nextArea.source.title } : {}), ...(search.unit ? { table_population: search.unit.population, table_year: search.unit.year } : {}) };
     }
   }
   const areaChanged = (nextArea?.name ?? null) !== (scenario.area?.name ?? null) || (nextArea?.population ?? null) !== (scenario.area?.population ?? null);
@@ -412,12 +419,18 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   // when its data was fetched, or to the default. Ages the same call sets by hand stay.
   const agesByHand = given(input.advanced) && Object.keys(input.advanced).some((k) => k.startsWith("demographics.age_"));
   const hadStateAges = scenario.dataSources.some((f) => f.field === "age_distribution_pct" && isStateAges(f.citation));
-  const ownShares = nextArea?.source.kind === "table" ? stateShares(nextArea.countryIso3, nextArea.name) : null;
-  let agesNow: "state" | "country" | "default" | null = null;
-  if (areaChanged && !agesByHand) {
+  const ownShares = nextArea ? stateShares(nextArea.countryIso3, nextArea.name) : null;
+  let agesNow: "state" | "country" | "default" | "hand" | null = null;
+  // review of the place data: shares the user set by hand are theirs; a state neither replaces them nor, when it is left, resets them
+  const handShares = !hadStateAges && before?.demographics.age_source === "shares";
+  if (agesByHand) {
+    if (hadStateAges) agesNow = "hand";
+  } else if ((areaChanged || (hadStateAges && !ownShares)) && !handShares) {
     const g = base.demographics as Obj;
     const country = String(g.country ?? "") || null;
-    const countryShares = country && scenario.dataSources.some((f) => f.field === "total_population" || f.field === "birth_rate") ? sharesOf(country, Number(g.demographics_year ?? 2024)) : null;
+    // the country's own ages again only when it is the country whose data was fetched: a change of country leaves no other country's figures behind
+    const sameCountry = country !== null && scenario.countryIso3 !== null && scenario.countryIso3.toUpperCase() === country.toUpperCase();
+    const countryShares = country && sameCountry && scenario.dataSources.some((f) => f.field === "total_population" || f.field === "birth_rate") ? sharesOf(country, Number(g.demographics_year ?? 2024)) : null;
     if (ownShares) {
       [g.age_pct_under18, g.age_pct_18_64, g.age_pct_over65] = ownShares;
       g.age_source = "shares";
@@ -536,6 +549,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     const ages = { "0-17": g.age_pct_under18, "18-64": g.age_pct_18_64, "65+": g.age_pct_over65 };
     if (agesNow === "state") scenario.dataSources.push(resolved("age_distribution_pct", ages, US_STATE_AGES));
     else if (agesNow === "country") scenario.dataSources.push(resolved("age_distribution_pct", ages, BUNDLED_PYRAMID));
+    // "hand" and "default": no source; the ages are the user's or the default
   }
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);

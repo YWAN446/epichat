@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT))
 
 UNITS_SOURCE = "WorldPop 2020 (1 km, UN-adjusted), summed within each unit; boundaries from UNOCHA COD-AB and geoBoundaries; via starsim_data"
 UNITS_YEAR = 2020
+# Rows that are wrong upstream (starsim_data 2.2.2): China's Guangdong is named "Guangzhou Province", after its capital city.
+WRONG_ROWS = {("CHN", "Guangzhou Province")}
 AGES_SOURCE = "US Census Bureau, Population Estimates Program (Vintage 2023); via starsim_data"
 
 
@@ -54,7 +56,9 @@ def admin_units_payload() -> dict:
         if any("has no population" in str(w.message) for w in caught):
             continue                                                 # some units' populations would be a guess by area: leave the country out
         units = [{"name": str(name), "code": str(code), "population": int(round(float(pop)))}
-                 for name, code, pop in zip(g["names"], g["codes"], g["pop"]) if float(pop) >= 1]
+                 for name, code, pop in zip(g["names"], g["codes"], g["pop"]) if float(pop) >= 1 and (iso3, str(name)) not in WRONG_ROWS]
+        if any("Ã" in u["name"] for u in units):
+            continue                                                 # the names are mis-encoded upstream (Portugal in starsim_data 2.2.2)
         if units:
             by_country[iso3] = sorted(units, key=lambda u: u["name"])
     return {"version": 1, "level": 1, "year": UNITS_YEAR, "source": UNITS_SOURCE, "countries": by_country}

@@ -91,7 +91,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
       }
     }
     // Place data: a US state keeps its own ages (the Census's) when its country's data is fetched; the contacts stay national
-    const own = scenario.area?.source.kind === "table" && (scenario.area.countryIso3 ?? iso3).toUpperCase() === iso3 ? stateShares(iso3, scenario.area.name) : null;
+    const own = scenario.area && (scenario.area.countryIso3 ?? iso3).toUpperCase() === iso3 ? stateShares(iso3, scenario.area.name) : null;
     if (own) {
       [demographics.age_pct_under18, demographics.age_pct_18_64, demographics.age_pct_over65] = own;
       demographics.age_source = "shares";
@@ -132,6 +132,8 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     if (scenario.area && scenario.totalPopulation && scenario.area.population > scenario.totalPopulation) {
       warnings.push(`${scenario.area.name}'s population (${commaInt(scenario.area.population)}) is larger than ${countryName(iso3)}'s (${commaInt(scenario.totalPopulation)}); check the figure.`);
     }
+    // review of the place data: the ages have one source, the one this fetch applied (a state's entry does not outlive a fetch for another country)
+    if (fields.some((f) => f.field === "age_distribution_pct")) scenario.dataSources = scenario.dataSources.filter((f) => f.field !== "age_distribution_pct");
     const citations = recordSources(scenario, fields);
     pruneReferences(scenario);                                        // a fetch can change what a chosen reference stood on (the network, say)
     const approx_r0 = pyRound(approxR0(params), 2);

@@ -26,3 +26,11 @@ def test_us_state_ages_table():
         assert state["population"] > 500_000
     units = {u["name"] for u in json.loads((DATA / "admin_units.json").read_text(encoding="utf-8"))["countries"]["USA"]}
     assert set(states) <= units                                      # every state with ages is a unit the lookup can find
+
+
+def test_rows_wrong_upstream_are_left_out():
+    countries = json.loads((DATA / "admin_units.json").read_text(encoding="utf-8"))["countries"]
+    names = [u["name"] for units in countries.values() for u in units]
+    assert not any("Ã" in name for name in names)                    # mis-encoded names (Portugal in starsim_data 2.2.2)
+    assert "PRT" not in countries
+    assert "Guangzhou Province" not in {u["name"] for u in countries["CHN"]}
