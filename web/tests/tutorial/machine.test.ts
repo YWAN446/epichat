@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { INITIAL, advance, completedStep, currentPart, restore, skip, type TutorialState } from "@/lib/tutorial/machine";
+import { INITIAL, advance, completedStep, currentPart, restore, skip, skipPart, type TutorialState } from "@/lib/tutorial/machine";
 import { DASHBOARD_TARGETS, OPEN_DASHBOARD_TEXT, STEPS, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
 
 /** The completing action of every part, in order. */
@@ -98,13 +98,27 @@ describe("the tutorial's state machine", () => {
     expect([...shown].sort((a, b) => a - b)).toEqual(shown);
   });
 
-  it("lands on the look after a press, whether the press was done or skipped", () => {
+  it("lands on the look after a press that was done", () => {
     const atScenario = at(2);
     const done = advance(atScenario, openSection("scenario"), false);
     expect(done).toMatchObject({ step: 2, part: 1 });
     expect(currentPart(done, false)).toMatchObject({ target: "panel-scenario-section", completes: { type: "next" } });
-    expect(skip(atScenario, false)).toEqual(done);
+    expect(skipPart(atScenario, false)).toEqual(done); // a target that is missing gives up one card only
     expect(advance(done, { type: "next" }, false)).toMatchObject({ step: 3, part: 0 });
+  });
+
+  it("Skip step goes straight to the next step, with everything the step would have shown", () => {
+    expect(skip(at(2), false)).toEqual(at(3));
+    expect(skip(at(3), false)).toEqual(at(4)); // both presses of the step and their looks
+    expect(skip(at(3, 2), false)).toEqual(at(4));
+    expect(skip(at(9), false)).toMatchObject({ step: 10, part: 0, tab: "profile", finished: false });
+    // A narrow screen: the Dashboard button is pressed for the participant too, and the sheet is closed for the next reply.
+    const narrowThree = skip(at(2, 0, true), true);
+    expect(narrowThree).toEqual(at(3));
+    expect(skip(narrowThree, true)).toEqual(at(4));
+    expect(skip(at(3), false)).toMatchObject({ turnsShown: 2, open: { scenario: true, data: true } });
+    const end = run(WALK);
+    expect(skip(end, false)).toBe(end);
   });
 
   it("ignores a press that is not the current step's action", () => {
