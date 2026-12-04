@@ -316,6 +316,15 @@ export async function handleChat(
       maxPauseContinuations: deps.settings.maxPauseContinuations,
       executeTool: runTool,
       onEvent,
+      onWebResults: (results) => {
+        // disease scope: the addresses a confirmed web value may cite; the newest 300 are kept
+        for (const hit of results) if (!scenario.webSources.some((source) => source.url === hit.url)) scenario.webSources.push({ title: hit.title, url: hit.url, kind: "search" });
+        const searched = scenario.webSources.filter((source) => source.kind === "search");
+        if (searched.length > 300) {
+          const drop = new Set(searched.slice(0, searched.length - 300));
+          scenario.webSources = scenario.webSources.filter((source) => !drop.has(source));
+        }
+      },
       apiCalls,
       signal,
       now: deps.now,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
-import { detectDisease, lookup, type ParameterName } from "@/lib/disease/db";
+import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
 import { InterventionSchema, FitSchema, R0UnreachableError, approxR0, isV1Vaccine, recalibrateBeta, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
@@ -14,7 +14,7 @@ import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
 import { errorOutcome, given, paramWarnings, upsertIntervention } from "./shared";
-import { near, pruneReferences, referenceNotes, scenarioReferences, scenarioSources } from "./sources";
+import { chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
 import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
 
@@ -109,12 +109,14 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
  */
 export async function configureSimulation(input: ConfigureSimulationArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const diseaseBefore = deps.scenario.disease;
-  const outcome = await configure(input, deps);
+  // the pages this conversation's searches returned or fetched, read before a new scenario clears them
+  const seen = deps.scenario.webSources.map((source) => source.url);
+  const outcome = await configure(input, deps, seen);
   if (outcome.isError && input.start_new_scenario !== true) deps.scenario.disease = diseaseBefore;
   return outcome;
 }
 
-async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promise<ToolOutcome> {
+async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[]): Promise<ToolOutcome> {
   if (given(input.seed_fraction) && given(input.seed_count)) return errorOutcome("CONFIG ERROR: seed_fraction and seed_count are mutually exclusive; pass one of them.");
   const newScenario = input.start_new_scenario === true;
   if (newScenario) {
@@ -157,7 +159,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
   const areaChanged = (nextArea?.name ?? null) !== (scenario.area?.name ?? null) || (nextArea?.population ?? null) !== (scenario.area?.population ?? null);
 
   if (given(input.disease)) {
-    scenario.disease = detectDisease(input.disease) ?? input.disease.toLowerCase();
+    scenario.disease = resolveDisease(input.disease).key ?? input.disease.trim().toLowerCase();
     applied.disease = scenario.disease;
   }
   const model = given(input.model) ? input.model : input.disease_type;
@@ -259,6 +261,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
       const title = entry.source_title.trim();
       const url = entry.source_url.trim();
       if (!title || !/^https?:\/\/\S+$/.test(url)) return errorOutcome(`CONFIG ERROR: web_values: ${parameter} needs the source's title and its address (http or https).`);
+      // the address is one a search of this conversation returned or the assistant fetched: not proof the value is on the page, but the page is real
+      if (!seen.some((address) => sameUrl(address, url))) return errorOutcome(`CONFIG ERROR: web_values: ${url} is not a page your web searches returned or you fetched in this conversation. Cite the page the value came from, exactly as the search gave its address, or fetch it with web_fetch first.`);
       if (!Number.isFinite(value) || value < 0) return errorOutcome(`CONFIG ERROR: web_values: ${parameter} is not a usable number.`);
       if ((parameter === "fatality_rate" || parameter === "asymptomatic_fraction") && value > 1) return errorOutcome(`CONFIG ERROR: web_values: ${parameter} is a fraction of 1 (2% is 0.02), not ${value}.`);
       const target = REFERENCE_TARGETS[parameter];
@@ -520,6 +524,6 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
     content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...started }),
-    payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)) },
+    payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
 }

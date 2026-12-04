@@ -7,7 +7,7 @@ import { commaInt, pyRound } from "@/lib/sim/pyformat";
 import { detectDisease } from "@/lib/disease/db";
 import { NEEDS_CONFIG, errorMessage, errorOutcome, paramWarnings, recordSources } from "./shared";
 import { populationView } from "./population";
-import { pruneReferences, scenarioReferences, scenarioSources, valueSources } from "./sources";
+import { chosenSources, pruneReferences, scenarioReferences, scenarioSources, valueSources } from "./sources";
 import { carryOverScenario, type ToolDeps, type ToolOutcome } from "./types";
 import { countryName } from "@/lib/client/format";
 
@@ -128,7 +128,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     const area = scenario.area ? `Area population kept: ${commaInt(scenario.area.population)} (${scenario.area.name}); counts are scaled to it, not to the country's total.` : undefined;
     return {
       content: JSON.stringify({ applied, approx_r0, warnings, citations, ...(area ? { area } : {}) }),
-      payload: { kind: "data", source, iso3, applied, citations, warnings, approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps.contextText), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}) },
+      payload: { kind: "data", source, iso3, applied, citations, warnings, approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps.contextText), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}), chosen: chosenSources(scenario) },
     };
   } catch (error) {
     return errorOutcome(`FETCH ERROR: ${errorMessage(error)}`);

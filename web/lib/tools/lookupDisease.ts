@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PARAMETERS, detectDisease, knownDiseases, lookup, type ParameterSummary } from "@/lib/disease/db";
+import { PARAMETERS, knownDiseases, lookup, resolveDisease, type ParameterSummary } from "@/lib/disease/db";
 import type { ToolDeps, ToolOutcome } from "./types";
 
 export const LookupDiseaseInput = z.strictObject({ disease_name: z.string() });
@@ -10,10 +10,12 @@ export const OUTSIDE_DATABASE = "If it spreads between people, follow \"A diseas
 
 /** Ported from epichat/agent.py lookup_disease; the summaries come pre-computed from Python. */
 export async function lookupDisease(input: LookupDiseaseArgs, _deps: ToolDeps): Promise<ToolOutcome> {
-  const canonical = detectDisease(input.disease_name);
-  const entry = canonical ? lookup(canonical) : lookup(input.disease_name);
+  const { key: canonical, near } = resolveDisease(input.disease_name);
+  const entry = canonical ? lookup(canonical) : null;
   if (!entry) {
-    return { content: `UNKNOWN DISEASE: '${input.disease_name}'. Known diseases: ${knownDiseases().join(", ")}. ${OUTSIDE_DATABASE}` };
+    // a name that contains a database term without being that disease ("avian influenza"): the assistant tells them apart
+    const close = near ? ` The database has ${near} (${lookup(near)?.display_name}), which is not necessarily this disease: if it is the one meant, look it up as '${near}'.` : "";
+    return { content: `UNKNOWN DISEASE: '${input.disease_name}'. Known diseases: ${knownDiseases().join(", ")}.${close} ${OUTSIDE_DATABASE}` };
   }
   const parameters: Record<string, ParameterSummary> = {};
   for (const p of PARAMETERS) {

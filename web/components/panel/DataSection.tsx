@@ -1,5 +1,5 @@
 import { SOURCE_LABELS, countryName, describeField, nationalNote } from "@/lib/client/format";
-import type { DataPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
+import type { ChosenSource, DataPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
 import { LiteratureTable } from "./LiteratureTable";
 
 export { SOURCE_LABELS };
@@ -18,17 +18,51 @@ type Props = {
   /** Round-1 spec 1: for an area, the section says what stays national. */
   population?: PopulationView | null;
   countryIso3?: string | null;
+  /** Disease scope: the literature references the participant chose and the web sources they confirmed. */
+  chosen?: ChosenSource[];
 };
 
+/** A citation with its address as a link: "Title (2021). https://…". */
+function Citation({ text }: { text: string }) {
+  const match = /^(.*?)\s*(https?:\/\/\S+)$/.exec(text);
+  if (!match) return <>{text}</>;
+  return (
+    <>
+      {match[1]}{" "}
+      <a href={match[2]} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+        {match[2]}
+      </a>
+    </>
+  );
+}
+
 /** The literature behind the disease, then every data fetch applied to the current scenario, each field in words with its unit. */
-export function DataSection({ data, disease, onReferencesOpen, references, onUseReference, busy, population, countryIso3 }: Props) {
+export function DataSection({ data, disease, onReferencesOpen, references, onUseReference, busy, population, countryIso3, chosen = [] }: Props) {
   const note = population && countryIso3 ? nationalNote(population, countryIso3) : null;
   return (
     <div className="space-y-4">
       {note && <p className="rounded-r-lg border-l-[3px] border-accent bg-accent-wash px-3 py-2 text-ink-soft">{note}</p>}
       {disease && <LiteratureTable disease={disease} onReferencesOpen={onReferencesOpen} references={references} onUseReference={onUseReference} busy={busy} />}
+      {chosen.length > 0 && (
+        <div>
+          <p className="font-medium">Values from sources you chose</p>
+          <ul className="mt-1 space-y-1.5 text-xs">
+            {chosen.map((source) => {
+              const field = describeField(source.field, source.value);
+              return (
+                <li key={source.field}>
+                  <span className="text-ink-faint">{field.label}</span> <span className="font-mono">{field.value}</span>
+                  <p className="text-ink-soft">
+                    <Citation text={source.citation} />
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {data.length === 0 ? (
-        <p className="text-ink-faint">Once the assistant looks up real data, each figure and its source is listed here.</p>
+        <p className="text-ink-faint">{chosen.length > 0 ? "No data has been fetched for this scenario yet." : "Once the assistant looks up real data, each figure and its source is listed here."}</p>
       ) : (
         <ul className="space-y-3">
           {data.map((entry, index) => (

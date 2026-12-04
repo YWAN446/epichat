@@ -6,15 +6,27 @@ import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { TOOLS } from "@/lib/tools";
 import { WEB_VALUE_DESCRIPTION, configureSimulation } from "@/lib/tools/configureSimulation";
 import { OUTSIDE_DATABASE, lookupDisease } from "@/lib/tools/lookupDisease";
-import { isChosenReference, scenarioReferences, scenarioSources } from "@/lib/tools/sources";
+import { isChosenReference, sameUrl, scenarioReferences, scenarioSources } from "@/lib/tools/sources";
+import { resolveDisease } from "@/lib/disease/db";
+import { deriveArtifacts } from "@/lib/client/artifacts";
+import { DataSection } from "@/components/panel/DataSection";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeDeps } from "./helpers";
 
+const PARAMETERS = ["r0", "infectious_days", "incubation_days", "fatality_rate", "average_contacts_daily", "immunity_duration", "asymptomatic_fraction"];
+/** A conversation whose searches returned a page for every parameter, as the tool requires of a cited address. */
+const searched = () => {
+  const deps = makeDeps();
+  deps.scenario.webSources = PARAMETERS.map((p) => ({ title: `A review of ${p}`, url: `https://example.org/${p}`, kind: "search" as const }));
+  return deps;
+};
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
 const web = (parameter: string, value: number, more: Record<string, unknown> = {}) => ({ parameter, value, source_title: `A review of ${parameter}`, source_url: `https://example.org/${parameter}`, year: 2021, ...more });
 
 describe("a disease outside the database (disease scope, 2026-12-04)", () => {
   it("applies the confirmed web values and records each with its source", async () => {
-    const deps = makeDeps();
+    const deps = searched();
     const out = await run(deps, { disease: "Zika", model: "seir", web_values: [web("r0", 3), web("infectious_days", 6), web("incubation_days", 5.5), web("fatality_rate", 0.001)] });
     expect(out.isError, out.content).toBeFalsy();
     const p = deps.scenario.params!;
@@ -33,7 +45,7 @@ describe("a disease outside the database (disease scope, 2026-12-04)", () => {
   });
 
   it("drops the source of a value the user then changes", async () => {
-    const deps = makeDeps();
+    const deps = searched();
     await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
     await run(deps, { dur_inf_days: 9 });
     expect(deps.scenario.dataSources.map((f) => f.field)).not.toContain("web:infectious_days");
@@ -41,7 +53,7 @@ describe("a disease outside the database (disease scope, 2026-12-04)", () => {
 
   it("refuses a disease the database covers, a missing source, a percentage, and a parameter the model lacks", async () => {
     const refused = async (input: Record<string, unknown>) => {
-      const deps = makeDeps();
+      const deps = searched();
       const out = await run(deps, input);
       expect(out.isError).toBe(true);
       expect(deps.scenario.dataSources).toEqual([]);
@@ -76,7 +88,7 @@ describe("a disease outside the database (disease scope, 2026-12-04)", () => {
 
 describe("review of the disease scope (2026-12-04)", () => {
   it("warns when a later web value moves R0 and the confirmed R0's source no longer stands", async () => {
-    const deps = makeDeps();
+    const deps = searched();
     await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
     const out = await run(deps, { web_values: [web("infectious_days", 9)] });
     const warnings = (JSON.parse(out.content) as { warnings: string[] }).warnings.join(" ");
@@ -86,14 +98,14 @@ describe("review of the disease scope (2026-12-04)", () => {
   });
 
   it("does not warn when the same call sets the R0", async () => {
-    const deps = makeDeps();
+    const deps = searched();
     await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
     const out = await run(deps, { web_values: [web("infectious_days", 9), web("r0", 3)] });
     expect((JSON.parse(out.content) as { warnings: string[] }).warnings.join(" ")).not.toContain("R0 moved");
   });
 
   it("drops the web sources when the scenario is renamed to a disease the database covers", async () => {
-    const deps = makeDeps();
+    const deps = searched();
     await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
     await run(deps, { disease: "measles" });
     expect(deps.scenario.dataSources.filter((f) => f.field.startsWith("web:"))).toEqual([]);
@@ -102,5 +114,66 @@ describe("review of the disease scope (2026-12-04)", () => {
   it("has the assistant look up every disease and not ask when the values are already given", () => {
     expect(SYSTEM_PROMPT).toContain("Call lookup_disease for every disease the user names");
     expect(SYSTEM_PROMPT).toContain("When the user has already given the values a run needs, configure with them");
+  });
+});
+
+describe("known gaps resolved (2026-12-04)", () => {
+  it("refuses an address no search of the conversation returned, and accepts the same page written another way", async () => {
+    const deps = makeDeps();
+    const out = await run(deps, { disease: "Zika", web_values: [web("r0", 3)] });
+    expect(out.isError).toBe(true);
+    expect(out.content).toContain("is not a page your web searches returned");
+    const seen = searched();
+    const ok = await run(seen, { disease: "Zika", web_values: [web("r0", 3, { source_url: "http://www.example.org/r0/#results" })] });
+    expect(ok.isError, ok.content).toBeFalsy();
+    expect(sameUrl("https://example.org/a?id=1", "https://example.org/a?id=2")).toBe(false);
+  });
+
+  it("checks the address against the pages seen before a new scenario cleared them", async () => {
+    const deps = searched();
+    await run(deps, { disease: "measles" });
+    const out = await run(deps, { start_new_scenario: true, disease: "Zika", web_values: [web("r0", 3)] });
+    expect(out.isError, out.content).toBeFalsy();
+  });
+
+  it("resolves a name, not any text that contains a database term", async () => {
+    expect(resolveDisease("measles outbreak")).toEqual({ key: "measles", near: null });
+    expect(resolveDisease("SARS-CoV2")).toEqual({ key: "covid19", near: null });
+    expect(resolveDisease("COVID-19 omicron variant")).toEqual({ key: "covid19", near: null });
+    expect(resolveDisease("Influenza A")).toEqual({ key: "influenza", near: null });
+    expect(resolveDisease("whooping cough")).toEqual({ key: "pertussis", near: null });
+    expect(resolveDisease("avian influenza")).toEqual({ key: null, near: "influenza" });
+    expect(resolveDisease("bird flu (H5N1)")).toEqual({ key: null, near: "influenza" });
+    expect(resolveDisease("viral meningitis")).toEqual({ key: null, near: "meningococcal" });
+    expect(resolveDisease("Zika")).toEqual({ key: null, near: null });
+    const out = await lookupDisease({ disease_name: "avian influenza" }, makeDeps());
+    expect(out.content).toContain("UNKNOWN DISEASE: 'avian influenza'");
+    expect(out.content).toContain("The database has influenza (Influenza), which is not necessarily this disease");
+    const deps = searched();
+    const configured = await run(deps, { disease: "avian influenza", web_values: [web("r0", 3)] });
+    expect(configured.isError, configured.content).toBeFalsy();
+    expect(deps.scenario.disease).toBe("avian influenza");
+    const covid = await run(searched(), { disease: "SARS-CoV2", web_values: [web("r0", 3)] });
+    expect(covid.content).toContain("covid19 is in the database");
+  });
+
+  it("gives the Data section the sources that stand, and drops another disease's literature table", async () => {
+    const deps = searched();
+    const out = await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
+    const chosen = (out.payload as { chosen: { field: string; value: unknown; citation: string }[] }).chosen;
+    expect(chosen).toEqual([
+      { field: "web:r0", value: 3, citation: "A review of r0 (2021). https://example.org/r0" },
+      { field: "web:infectious_days", value: 6, citation: "A review of infectious_days (2021). https://example.org/infectious_days" },
+    ]);
+    const measles = (await lookupDisease({ disease_name: "measles" }, makeDeps())).payload!;
+    const block = (name: string, payload: unknown) => ({ kind: "tool_result" as const, id: name, name, ok: true, payload });
+    const artifacts = deriveArtifacts([{ id: "t1", blocks: [block("lookup_disease", measles), block("configure_simulation", out.payload)] as never }]);
+    expect(artifacts.chosen).toEqual(chosen);
+    expect(artifacts.disease).toBeNull();
+    const html = renderToStaticMarkup(createElement(DataSection, { data: [], disease: null, chosen }));
+    expect(html).toContain("Values from sources you chose");
+    expect(html).toContain("R₀ (web source)");
+    expect(html).toContain('href="https://example.org/r0"');
+    expect(html).toContain("No data has been fetched for this scenario yet.");
   });
 });

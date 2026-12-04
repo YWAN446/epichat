@@ -88,3 +88,37 @@ export function detectDisease(text: string): string | null {
   for (const { pattern, key } of TERMS) if (pattern.test(lower)) return key;
   return null;
 }
+
+/** Words that may stand beside a disease's name without making it another disease ("measles outbreak", "influenza A", "covid omicron variant"). */
+const QUALIFIERS = new Set([
+  "the", "a", "b", "type", "virus", "viruses", "disease", "diseases", "infection", "infections", "outbreak", "outbreaks", "epidemic", "epidemics",
+  "pandemic", "fever", "seasonal", "human", "hemorrhagic", "haemorrhagic", "variant", "strain", "omicron", "delta", "alpha", "beta", "gamma",
+  "original", "ancestral", "wild",
+]);
+const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+export type ResolvedName = { key: string | null; near: string | null };
+
+/**
+ * The database disease a NAME stands for (disease scope, 2026-12-04). detectDisease finds a term anywhere in a text, which is right
+ * for a conversation and wrong for a name: "avian influenza" is not the database's influenza, "viral meningitis" not its
+ * meningococcal disease. A name resolves when it is a key or an alias (ignoring case, spaces and punctuation: "SARS-CoV2"), or one
+ * of them with only qualifiers beside it. Otherwise key is null and near names the entry whose term the name contains, for the
+ * assistant to tell apart.
+ */
+export function resolveDisease(name: string): ResolvedName {
+  const exact = lookup(name);
+  if (exact) return { key: exact.key, near: null };
+  const squashed = squash(name);
+  if (squashed) {
+    for (const entry of ENTRIES) if (squash(entry.key) === squashed || entry.aliases.some((alias) => squash(alias) === squashed)) return { key: entry.key, near: null };
+  }
+  const lower = name.toLowerCase();
+  for (const { pattern, key } of TERMS) {
+    const match = pattern.exec(lower);
+    if (!match) continue;
+    const rest = `${lower.slice(0, match.index)} ${lower.slice(match.index + match[0].length)}`.split(/[^a-z0-9]+/).filter(Boolean);
+    return rest.every((word) => QUALIFIERS.has(word) || /^\d+$/.test(word)) ? { key, near: null } : { key: null, near: key };
+  }
+  return { key: null, near: null };
+}

@@ -11,7 +11,7 @@ import { flattenParams } from "@/lib/sim/paths";
 import { PARAM_REGISTRY, appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { REFERENCE_TARGETS } from "./chosenReference";
 import { illustrativeSd } from "./durations";
-import type { Scenario } from "./types";
+import type { ChosenSource, Scenario } from "./types";
 
 /** run: a value the run itself changed from what was configured (a fitted lever, demographics the service filled); only a run's payload carries it. */
 export type ParamSource = "user" | "database" | "fetch" | "default" | "illustrative" | "run" | "reference";
@@ -175,4 +175,15 @@ export function scenarioSources(scenario: Scenario, contextText: string): Record
   if (!scenario.params) return {};
   const all = valueSources(scenario.params, scenario, scenario.disease ?? detectDisease(contextText || ""));
   return Object.fromEntries(Object.entries(all).filter(([, source]) => source !== "default"));
+}
+
+/** The chosen references and confirmed web sources that stand, for the payloads the Data section reads. */
+export function chosenSources(scenario: Scenario): ChosenSource[] {
+  return scenario.dataSources.filter((f) => isChosenReference(f.field)).map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
+}
+
+const comparable = (url: string): string => url.trim().toLowerCase().replace(/#.*$/, "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+/** Two addresses of the same page: the scheme, a leading www, a fragment and a trailing slash do not count. */
+export function sameUrl(a: string, b: string): boolean {
+  return comparable(a) === comparable(b);
 }
