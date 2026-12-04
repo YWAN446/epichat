@@ -467,14 +467,18 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);
   const approx_r0 = pyRound(approxR0(params), 2);
-  if (chosen && chosen.parameter !== "r0" && before) {
+  const webOnly = webValues.length > 0 && webR0 === undefined && !given(input.r0);
+  if (((chosen && chosen.parameter !== "r0") || webOnly) && before) {
     // Review of phase D: a reference for the infectious period, the contacts or the asymptomatic share keeps beta, as a typed value
     // does, so R0 moves; one press must not do that silently, least of all to an R0 the user chose from the same list.
     const r0Before = approxR0(before);
     if (Math.abs(approxR0(params) - r0Before) > R0_TOLERANCE * r0Before) {
-      const earlier = scenario.dataSources.find((f) => f.field === "ref:r0");
-      const lost = earlier && !Object.hasOwn(referenceNotes(params, scenario), "disease.beta") ? ` The R0 reference chosen earlier (${fmtValue(earlier.value)}) no longer stands.` : "";
-      warnings.push(`Applying this reference kept beta, so R0 moved from ${pyRound(r0Before, 2)} to ${approx_r0}.${lost} Pass r0, or choose an R0 reference again, to set it.`);
+      const earlier = scenario.dataSources.find((f) => f.field === "ref:r0" || f.field === "web:r0");
+      const what = earlier?.field === "web:r0" ? "R0 from the web source confirmed earlier" : "R0 reference chosen earlier";
+      const lost = earlier && !Object.hasOwn(referenceNotes(params, scenario), "disease.beta") ? ` The ${what} (${fmtValue(earlier.value)}) no longer stands.` : "";
+      warnings.push(chosen
+        ? `Applying this reference kept beta, so R0 moved from ${pyRound(r0Before, 2)} to ${approx_r0}.${lost} Pass r0, or choose an R0 reference again, to set it.`
+        : `Applying these web values kept beta, so R0 moved from ${pyRound(r0Before, 2)} to ${approx_r0}.${lost} Pass r0, or the R0 in web_values again, to set it.`);
     }
   }
   if (chosen) {
@@ -491,6 +495,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps): Promis
     scenario.dataSources = scenario.dataSources.filter((f) => f.field !== `ref:${w.parameter}` && f.field !== `web:${w.parameter}`);
     scenario.dataSources.push({ field: `web:${w.parameter}`, value: w.value, citation: `${w.title}${w.year !== undefined ? ` (${w.year})` : ""}. ${w.url}`, description: WEB_VALUE_DESCRIPTION, alternatives: [] });
   }
+  // review of the disease scope: a scenario renamed to a disease the database covers does not keep another disease's web sources
+  if (scenario.disease && lookup(scenario.disease)) scenario.dataSources = scenario.dataSources.filter((f) => !f.field.startsWith("web:"));
   pruneReferences(scenario);                                          // a reference is cited only while its value stands
   const changed: PathChange[] = before ? changedPaths(before as unknown as Obj, params as unknown as Obj) : [];
   if (scenario.hasRun && changed.length > 0) {

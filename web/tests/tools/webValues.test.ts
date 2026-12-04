@@ -73,3 +73,34 @@ describe("a disease outside the database (disease scope, 2026-12-04)", () => {
     expect(SYSTEM_PROMPT).toContain("Apply nothing in that message");
   });
 });
+
+describe("review of the disease scope (2026-12-04)", () => {
+  it("warns when a later web value moves R0 and the confirmed R0's source no longer stands", async () => {
+    const deps = makeDeps();
+    await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
+    const out = await run(deps, { web_values: [web("infectious_days", 9)] });
+    const warnings = (JSON.parse(out.content) as { warnings: string[] }).warnings.join(" ");
+    expect(warnings).toContain("R0 moved from 3 to 4.5");
+    expect(warnings).toContain("R0 from the web source confirmed earlier (3) no longer stands");
+    expect(deps.scenario.dataSources.map((f) => f.field)).toEqual(["web:infectious_days"]);
+  });
+
+  it("does not warn when the same call sets the R0", async () => {
+    const deps = makeDeps();
+    await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
+    const out = await run(deps, { web_values: [web("infectious_days", 9), web("r0", 3)] });
+    expect((JSON.parse(out.content) as { warnings: string[] }).warnings.join(" ")).not.toContain("R0 moved");
+  });
+
+  it("drops the web sources when the scenario is renamed to a disease the database covers", async () => {
+    const deps = makeDeps();
+    await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
+    await run(deps, { disease: "measles" });
+    expect(deps.scenario.dataSources.filter((f) => f.field.startsWith("web:"))).toEqual([]);
+  });
+
+  it("has the assistant look up every disease and not ask when the values are already given", () => {
+    expect(SYSTEM_PROMPT).toContain("Call lookup_disease for every disease the user names");
+    expect(SYSTEM_PROMPT).toContain("When the user has already given the values a run needs, configure with them");
+  });
+});
