@@ -38,6 +38,8 @@ export type TurnArgs = {
   maxPauseContinuations: number;
   executeTool: (name: string, input: unknown) => Promise<ToolOutcome>;
   onEvent: (event: TurnEvent) => void;
+  /** The pages a web search returned (disease scope: the addresses a web value may cite); they are not events anyone sees. */
+  onWebResults?: (results: { url: string; title: string }[]) => void;
   /** Filled in as each model call completes, so a turn that later throws is still billed. */
   apiCalls: ApiCall[];
   /** Aborts the model call in flight when the participant disconnects. */
@@ -142,6 +144,13 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
     stream.on("contentBlock", (block) => {
       const event = eventOfBlock(block);
       if (event) announce(event);
+      if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
+        try {
+          args.onWebResults?.(block.content.filter((hit) => hit.type === "web_search_result").map((hit) => ({ url: hit.url, title: hit.title })));
+        } catch {
+          // a listener never breaks the stream (see announce)
+        }
+      }
     });
 
     let message: Anthropic.Beta.BetaMessage;

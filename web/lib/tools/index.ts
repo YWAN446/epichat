@@ -69,6 +69,16 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
           required: ["parameter", "index"],
           additionalProperties: false,
         },
+        web_values: {
+          type: ["array", "null"],
+          description: "Only for a disease the database does not cover, and only after the user confirmed the values you found with web_search: each value with its source. parameter is the database name (r0, incubation_days, infectious_days, fatality_rate, average_contacts_daily, immunity_duration, asymptomatic_fraction); value is in the simulation's unit (days; a fraction of 1 for fatality_rate and asymptomatic_fraction). Pass disease and the model in the same call. source_url is the address of a page your web search returned or you fetched in this conversation, exactly as given. The tool applies each value and records its source: the Dashboard's Data section lists it, the Parameters section tags the value with it, and the report cites it; a CONFIG ERROR says what to change.",
+          items: {
+            type: "object",
+            properties: { parameter: { type: "string" }, value: { type: "number" }, source_title: { type: "string", description: "The title of the page or paper." }, source_url: { type: "string", description: "Its address." }, year: { type: ["integer", "null"], description: "The year it was published." } },
+            required: ["parameter", "value", "source_title", "source_url"],
+            additionalProperties: false,
+          },
+        },
         advanced: {
           type: ["object", "null"],
           description: 'Any other parameter by its registry path, for example {"disease.dur_inf.dist": "gamma", "disease.dur_inf.sd_days": 2.4} or {"run.n_replicates": 5}. Applied with the fields above and validated once; a CONFIG ERROR names the path. Interventions are not set here.',
@@ -97,7 +107,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "lookup_disease",
     description:
-      'Look up a disease in the curated, citation-backed parameter database.\n\nCall this before configuring a known disease. Each parameter comes\nback with a status: "ok" (a usable consensus value, with\nestimate_range showing how far published estimates spread and\nestimate_extremes naming where each bound came from), "under_review"\n(held back — cite review_note, never invent a number),\n"estimates_only" (citations exist but the database has adopted no\nconsensus value — report the estimates and say there is no agreed\nvalue), or "no_source" (nothing at all in the database). Pass only\n"ok" values to configure_simulation. Covers 16 diseases.',
+      'Look up a disease in the curated, citation-backed parameter database.\n\nCall this before configuring a known disease. Each parameter comes\nback with a status: "ok" (a usable consensus value, with\nestimate_range showing how far published estimates spread and\nestimate_extremes naming where each bound came from), "under_review"\n(held back — cite review_note, never invent a number),\n"estimates_only" (citations exist but the database has adopted no\nconsensus value — report the estimates and say there is no agreed\nvalue), or "no_source" (nothing at all in the database). Pass only\n"ok" values to configure_simulation. Covers 16 diseases. A\nmodel_note in the result says how the model only approximates the\ndisease\'s spread; state it to the user.',
     eager_input_streaming: true,
     input_schema: {
       type: "object",

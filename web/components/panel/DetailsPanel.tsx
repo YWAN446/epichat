@@ -80,6 +80,7 @@ export function DetailsPanel({ artifacts, onSectionOpen, onChartView, onReferenc
       <Section id="panel-data" title="Data" count={artifacts.data.length} open={open.data} onToggle={toggle("data")}>
         <DataSection
           data={artifacts.data}
+          chosen={artifacts.chosen}
           disease={artifacts.disease}
           population={artifacts.population}
           countryIso3={artifacts.config?.config.country ?? null}

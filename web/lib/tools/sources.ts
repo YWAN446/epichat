@@ -11,7 +11,7 @@ import { flattenParams } from "@/lib/sim/paths";
 import { PARAM_REGISTRY, appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { REFERENCE_TARGETS } from "./chosenReference";
 import { illustrativeSd } from "./durations";
-import type { Scenario } from "./types";
+import type { ChosenSource, Scenario } from "./types";
 
 /** run: a value the run itself changed from what was configured (a fitted lever, demographics the service filled); only a run's payload carries it. */
 export type ParamSource = "user" | "database" | "fetch" | "default" | "illustrative" | "run" | "reference";
@@ -85,7 +85,7 @@ export function referenceNotes(p: SimParams, scenario: Scenario): Record<string,
   const flat = flattenParams(p as unknown as Record<string, unknown>);
   const notes: Record<string, string> = {};
   for (const source of scenario.dataSources) {
-    if (!source.field.startsWith("ref:") || typeof source.value !== "number") continue;
+    if (!isChosenReference(source.field) || typeof source.value !== "number") continue;
     const name = source.field.slice(4);
     if (!Object.hasOwn(REFERENCE_TARGETS, name)) continue;
     const path = REFERENCE_TARGETS[name as keyof typeof REFERENCE_TARGETS].path;
@@ -98,8 +98,13 @@ export function referenceNotes(p: SimParams, scenario: Scenario): Record<string,
   return notes;
 }
 
-/** A data source that is a chosen literature reference, not fetched data: it does not ground a scenario in real data. */
-export const isChosenReference = (field: string): boolean => field.startsWith("ref:");
+/**
+ * A data source that is a chosen literature reference (ref:<parameter>) or, for a disease outside the database, a web value the
+ * user confirmed (web:<parameter>), not fetched data: it does not ground a scenario in real data. Both prefixes are four characters.
+ */
+export function isChosenReference(field: string): boolean {
+  return field.startsWith("ref:") || field.startsWith("web:");
+}
 
 /**
  * Review of the follow-up's phase D: a chosen reference stays among the data sources only while its value stands. One the user
@@ -170,4 +175,15 @@ export function scenarioSources(scenario: Scenario, contextText: string): Record
   if (!scenario.params) return {};
   const all = valueSources(scenario.params, scenario, scenario.disease ?? detectDisease(contextText || ""));
   return Object.fromEntries(Object.entries(all).filter(([, source]) => source !== "default"));
+}
+
+/** The chosen references and confirmed web sources that stand, for the payloads the Data section reads. */
+export function chosenSources(scenario: Scenario): ChosenSource[] {
+  return scenario.dataSources.filter((f) => isChosenReference(f.field)).map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
+}
+
+const comparable = (url: string): string => url.trim().toLowerCase().replace(/#.*$/, "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+/** Two addresses of the same page: the scheme, a leading www, a fragment and a trailing slash do not count. */
+export function sameUrl(a: string, b: string): boolean {
+  return comparable(a) === comparable(b);
 }

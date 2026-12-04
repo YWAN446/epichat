@@ -6,7 +6,7 @@
 import type { Block } from "@/lib/chat/events";
 import type { ReportPayload } from "@/lib/report/document";
 import { coerceParams, type SimParams } from "@/lib/sim/params";
-import type { ConfigPayload, DataPayload, DiseasePayload, PopulationView, RunPayload } from "@/lib/tools/types";
+import type { ChosenSource, ConfigPayload, DataPayload, DiseasePayload, PopulationView, RunPayload } from "@/lib/tools/types";
 import { toolLabel, toolLine } from "./toolLine";
 
 /** effective: the run's parameters as today's schema reads them, or null for a stored run they no longer validate against (the payload then keeps its stored form, which nothing may read as SimParams). */
@@ -39,6 +39,8 @@ export type Artifacts = {
   sources: Record<string, string> | null;
   /** The chosen references behind the reference tags (follow-up spec 9.4), from the same payload; null when it carried none. */
   references: Record<string, string> | null;
+  /** Disease scope: the chosen references and confirmed web sources that stand, for the Data section. */
+  chosen: ChosenSource[];
   /** Every successful run of the conversation, oldest first. */
   runs: RunArtifact[];
   /** Every tool and web step, in order. */
@@ -52,7 +54,7 @@ export type Artifacts = {
 };
 
 export function emptyArtifacts(): Artifacts {
-  return { disease: null, config: null, data: [], params: null, sources: null, references: null, runs: [], activity: [], report: null, memoryWrites: 0, population: null };
+  return { disease: null, config: null, data: [], params: null, sources: null, references: null, chosen: [], runs: [], activity: [], report: null, memoryWrites: 0, population: null };
 }
 
 export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artifacts {
@@ -79,6 +81,9 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
         out.params = coerceParams(payload.params ?? null);
         out.sources = out.params ? (payload.sources ?? null) : null;
         out.references = out.params ? (payload.references ?? null) : null;
+        out.chosen = payload.chosen ?? [];
+        // the literature table on show is the last disease looked up: one that is not the scenario's disease would head another disease's scenario
+        if (out.disease && payload.config.disease && payload.config.disease !== out.disease.canonical_name) out.disease = null;
         if (payload.new_scenario && !payload.carried_over) out.data = [];      // a change of area keeps the country's data (round-1 spec 1)
         if (payload.new_scenario) out.report = null;
         if (payload.population !== undefined) out.population = payload.population;
@@ -90,6 +95,7 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
           out.params = p;
           out.sources = payload.sources ?? null;
           out.references = payload.references ?? null;
+          out.chosen = payload.chosen ?? out.chosen;
         }
       } else if (payload.kind === "run") {
         const effective = coerceParams(payload.effective_params);

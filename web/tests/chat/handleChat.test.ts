@@ -481,7 +481,10 @@ describe("handleChat", () => {
     const { run, emitted, finished } = setup([{ message: message(content), text: ["Found it."] }]);
     await run(HELLO);
     expect(emitted.filter((e) => e.type === "web_search" || e.type === "web_fetch")).toHaveLength(3);
-    expect(finished[0].scenario.web_sources).toEqual([{ title: "Measles", url: "https://www.who.int/measles" }]);
+    // disease scope: the pages a search returned are kept too (kind "search"), as the addresses a web value may cite
+    const sources = finished[0].scenario.web_sources as { title: string; url: string; kind?: string }[];
+    expect(sources.filter((source) => source.kind !== "search")).toEqual([{ title: "Measles", url: "https://www.who.int/measles" }]);
+    expect(sources.filter((source) => source.kind === "search")).toHaveLength(2);
     expect(finished[0].step_events.map((e) => e.kind)).toEqual(["conversation_started", "web_search", "web_fetch", "web_fetch", "turn"]);
   });
 

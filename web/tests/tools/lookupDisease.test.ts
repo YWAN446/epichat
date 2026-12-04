@@ -24,8 +24,22 @@ describe("lookup_disease", () => {
 
   it("lists the known diseases for an unknown name", async () => {
     const out = await lookupDisease({ disease_name: "unicorn fever" }, makeDeps());
-    expect(out.content).toBe("UNKNOWN DISEASE: 'unicorn fever'. Known diseases: measles, covid19, mumps, rubella, varicella, pertussis, influenza, meningococcal, hepatitis_a, ebola, dengue, rsv, cholera, polio, tuberculosis, mpox");
+    expect(out.content).toBe("UNKNOWN DISEASE: 'unicorn fever'. Known diseases: measles, covid19, mumps, rubella, varicella, pertussis, influenza, meningococcal, hepatitis_a, ebola, dengue, rsv, cholera, polio, tuberculosis, mpox. If it spreads between people, follow \"A disease outside the database\": offer the user to give the values or to have you search the web for them, and configure nothing until they choose. If it is not infectious, decline.");
     expect(out.isError).toBeUndefined();
     expect(out.payload).toBeUndefined();
+  });
+});
+
+describe("lookup_disease model note (disease scope, 2026-12-04)", () => {
+  it("says how the model only approximates dengue, cholera and tuberculosis", async () => {
+    for (const [name, word] of [["dengue", "mosquito"], ["cholera", "water"], ["tb", "latent"]] as const) {
+      const out = await lookupDisease({ disease_name: name }, makeDeps());
+      expect(JSON.parse(out.content).model_note).toContain(word);
+      expect((out.payload as { model_note?: string }).model_note).toContain(word);
+    }
+  });
+
+  it("carries no note for a disease the model fits", async () => {
+    expect(JSON.parse((await lookupDisease({ disease_name: "measles" }, makeDeps())).content)).not.toHaveProperty("model_note");
   });
 });

@@ -117,3 +117,13 @@ def test_country_names_table_is_committed():
     assert len(table) >= 200
     assert table["KEN"] == "Kenya" and table["BRA"] == "Brazil"
     assert list(table) == sorted(table)
+
+
+def test_disease_db_export_carries_the_model_notes(tmp_path):
+    """Disease scope (2026-12-04): the three diseases the model only approximates say so, and no other entry does."""
+    mod = _load("export_web_data")
+    mod.main(tmp_path)
+    db = json.loads((tmp_path / "data" / "disease_db.json").read_text(encoding="utf-8"))
+    noted = {k for k, v in db["diseases"].items() if "model_note" in v}
+    assert noted == {"dengue", "cholera", "tuberculosis"}
+    assert "mosquito" in db["diseases"]["dengue"]["model_note"]

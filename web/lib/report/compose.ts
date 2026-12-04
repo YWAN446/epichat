@@ -163,13 +163,14 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
       columns: ["Source", "Field", "Value", "Citation"],
       rows: scenario.dataSources.map((f) => {
         const d = describeField(f.field, f.value);
-        return [f.field.startsWith("ref:") ? "Literature" : sourceOfCitation(f.citation), d.label, d.value, f.citation];
+        return [f.field.startsWith("ref:") ? "Literature" : f.field.startsWith("web:") ? "Web" : sourceOfCitation(f.citation), d.label, d.value, f.citation];
       }),
     });
   }
   // a chosen literature reference is a row of that table, and still no real data
-  if (!scenario.dataSources.some((f) => !f.field.startsWith("ref:"))) {
-    blocks.push({ kind: "paragraph", text: "No real data was fetched; every value is a literature value or an assumption." });
+  if (!scenario.dataSources.some((f) => !f.field.startsWith("ref:") && !f.field.startsWith("web:"))) {
+    const web = scenario.dataSources.some((f) => f.field.startsWith("web:"));
+    blocks.push({ kind: "paragraph", text: web ? "No real data was fetched; every value is a web-sourced value the user confirmed, a literature value or an assumption." : "No real data was fetched; every value is a literature value or an assumption." });
   }
   return blocks;
 }

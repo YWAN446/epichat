@@ -10,7 +10,10 @@ import type { SimParams } from "@/lib/sim/params";
 import type { PathChange } from "@/lib/sim/paths";
 import type { ParamSource } from "./sources";
 
-export type WebSource = { title: string; url: string };
+/** A page the assistant fetched, or (kind "search") one a web search returned: the addresses a web value may cite. */
+export type WebSource = { title: string; url: string; kind?: "search" };
+/** A value's source the user chose or confirmed: a literature reference (ref:<parameter>) or a web source (web:<parameter>). */
+export type ChosenSource = { field: string; value: unknown; citation: string };
 
 /** Where an area's population came from: the user, or a source the assistant found and cited (round-1 spec 1). */
 export type AreaSource = { kind: "user" } | { kind: "web"; title: string; url: string };
@@ -76,6 +79,8 @@ export type ConfigPayload = {
   sources?: Record<string, ParamSource>;
   /** Follow-up spec 9.4: for a path tagged reference, the chosen reference's title and year; absent when none stands. */
   references?: Record<string, string>;
+  /** Disease scope: the chosen references and confirmed web sources that stand, for the Data section; absent on older payloads. */
+  chosen?: ChosenSource[];
 };
 export type DataPayload = {
   kind: "data";
@@ -94,6 +99,8 @@ export type DataPayload = {
   population?: PopulationView | null;
   /** The chosen references behind the reference tags (see ConfigPayload.references). */
   references?: Record<string, string>;
+  /** The chosen references and web sources that stand after this step (see ConfigPayload.chosen). */
+  chosen?: ChosenSource[];
 };
 /** Spec 11: this run against the scenario's previous successful run. */
 export type RunCompare = {
