@@ -53,7 +53,7 @@ export function carryOverScenario(scenario: Scenario): void {
 }
 
 /** The population a scenario's counts are scaled to, as the panel and the report show it (round-1 spec 1). */
-export type PopulationView = { value: number; place: string; origin: string; url: string | null; national: boolean; /** The area's ages are its own (a US state), not the country's. */ ownAges?: boolean };
+export type PopulationView = { value: number; place: string; origin: string; url: string | null; national: boolean; /** The area's ages are its own (a US state), not the country's. */ ownAges?: boolean; /** The vaccination coverage applied is the area's own (a US state, from CDC's survey). */ ownCoverage?: boolean };
 
 /** start_new_scenario: the same object becomes the next, empty scenario. */
 export function resetScenario(scenario: Scenario): void {
@@ -86,7 +86,7 @@ export type ConfigPayload = {
 export type DataPayload = {
   kind: "data";
   /** who_gho: payloads stored before WHO's GHO API was retired (end of 2025); new coverage comes from unicef or wb_data360. */
-  source: "un_wpp" | "wb_data360" | "unicef" | "who_gho" | "sim_fallback";
+  source: "un_wpp" | "wb_data360" | "unicef" | "who_gho" | "sim_fallback" | "cdc_nis";
   iso3: string;
   applied: Record<string, unknown>;
   citations: string[];

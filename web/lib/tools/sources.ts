@@ -73,7 +73,7 @@ const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
   "network.contacts_source": (s) => sourceValue(s, "contact_matrix"),
   ...Object.fromEntries(CONTACT_PAIRS.map((pair, i) => [`network.contacts.${pair}`, (s: Scenario) => bundledContacts(s)?.[i]])),
   "disease.initial_immune_frac": (s) => {
-    const coverage = s.dataSources.find((f) => f.field.endsWith("_coverage"));
+    const coverage = s.dataSources.find((f) => f.field.endsWith("_coverage") && f.field !== "uhc_coverage");
     return coverage ? Math.min(0.99, Number(coverage.value) / 100) : undefined;
   },
 };

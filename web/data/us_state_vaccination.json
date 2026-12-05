@@ -1,0 +1,1148 @@
+{
+ "source": "CDC National Immunization Survey-Child (ChildVaxView)",
+ "url": "https://data.cdc.gov/d/fhky-rtsk",
+ "cohort": "2021-2022",
+ "age": "35 months",
+ "measures": {
+  "measles": {
+   "field": "mcv1_coverage",
+   "label": "at least one dose of MMR"
+  },
+  "rubella": {
+   "field": "rcv1_coverage",
+   "label": "at least one dose of MMR"
+  },
+  "pertussis": {
+   "field": "dtp3_coverage",
+   "label": "at least three doses of DTaP"
+  },
+  "polio": {
+   "field": "polio_coverage",
+   "label": "at least three doses of polio vaccine"
+  }
+ },
+ "states": {
+  "Alabama": {
+   "measles": {
+    "value": 91.6,
+    "ci": "87.0 to 95.0",
+    "sample": 454
+   },
+   "rubella": {
+    "value": 91.6,
+    "ci": "87.0 to 95.0",
+    "sample": 454
+   },
+   "pertussis": {
+    "value": 90.8,
+    "ci": "86.0 to 94.4",
+    "sample": 454
+   },
+   "polio": {
+    "value": 89.4,
+    "ci": "84.6 to 93.2",
+    "sample": 454
+   }
+  },
+  "Alaska": {
+   "measles": {
+    "value": 84.8,
+    "ci": "77.3 to 90.9",
+    "sample": 405
+   },
+   "rubella": {
+    "value": 84.8,
+    "ci": "77.3 to 90.9",
+    "sample": 405
+   },
+   "pertussis": {
+    "value": 85.9,
+    "ci": "78.5 to 91.8",
+    "sample": 405
+   },
+   "polio": {
+    "value": 84.5,
+    "ci": "77.0 to 90.6",
+    "sample": 405
+   }
+  },
+  "Arizona": {
+   "measles": {
+    "value": 92.9,
+    "ci": "87.3 to 96.6",
+    "sample": 438
+   },
+   "rubella": {
+    "value": 92.9,
+    "ci": "87.3 to 96.6",
+    "sample": 438
+   },
+   "pertussis": {
+    "value": 94.5,
+    "ci": "90.1 to 97.4",
+    "sample": 438
+   },
+   "polio": {
+    "value": 95.1,
+    "ci": "91.8 to 97.4",
+    "sample": 438
+   }
+  },
+  "Arkansas": {
+   "measles": {
+    "value": 93.1,
+    "ci": "88.6 to 96.3",
+    "sample": 456
+   },
+   "rubella": {
+    "value": 93.1,
+    "ci": "88.6 to 96.3",
+    "sample": 456
+   },
+   "pertussis": {
+    "value": 95.5,
+    "ci": "91.2 to 98.1",
+    "sample": 456
+   },
+   "polio": {
+    "value": 95.5,
+    "ci": "91.0 to 98.1",
+    "sample": 456
+   }
+  },
+  "California": {
+   "measles": {
+    "value": 91.5,
+    "ci": "87.1 to 94.9",
+    "sample": 590
+   },
+   "rubella": {
+    "value": 91.5,
+    "ci": "87.1 to 94.9",
+    "sample": 590
+   },
+   "pertussis": {
+    "value": 91.7,
+    "ci": "87.0 to 95.3",
+    "sample": 590
+   },
+   "polio": {
+    "value": 92.2,
+    "ci": "87.9 to 95.4",
+    "sample": 590
+   }
+  },
+  "Colorado": {
+   "measles": {
+    "value": 92.2,
+    "ci": "89.0 to 94.8",
+    "sample": 479
+   },
+   "rubella": {
+    "value": 92.2,
+    "ci": "89.0 to 94.8",
+    "sample": 479
+   },
+   "pertussis": {
+    "value": 93.6,
+    "ci": "89.7 to 96.4",
+    "sample": 479
+   },
+   "polio": {
+    "value": 93.0,
+    "ci": "89.6 to 95.5",
+    "sample": 479
+   }
+  },
+  "Connecticut": {
+   "measles": {
+    "value": 97.1,
+    "ci": "93.9 to 98.9",
+    "sample": 390
+   },
+   "rubella": {
+    "value": 97.1,
+    "ci": "93.9 to 98.9",
+    "sample": 390
+   },
+   "pertussis": {
+    "value": 97.3,
+    "ci": "93.9 to 99.1",
+    "sample": 390
+   },
+   "polio": {
+    "value": 96.6,
+    "ci": "93.4 to 98.5",
+    "sample": 390
+   }
+  },
+  "Delaware": {
+   "measles": {
+    "value": 94.1,
+    "ci": "89.5 to 97.2",
+    "sample": 294
+   },
+   "rubella": {
+    "value": 94.1,
+    "ci": "89.5 to 97.2",
+    "sample": 294
+   },
+   "pertussis": {
+    "value": 93.8,
+    "ci": "90.0 to 96.5",
+    "sample": 294
+   },
+   "polio": {
+    "value": 94.5,
+    "ci": "91.0 to 97.0",
+    "sample": 294
+   }
+  },
+  "District of Columbia": {
+   "measles": {
+    "value": 88.6,
+    "ci": "82.1 to 93.6",
+    "sample": 526
+   },
+   "rubella": {
+    "value": 88.6,
+    "ci": "82.1 to 93.6",
+    "sample": 526
+   },
+   "pertussis": {
+    "value": 87.2,
+    "ci": "79.8 to 92.9",
+    "sample": 526
+   },
+   "polio": {
+    "value": 86.3,
+    "ci": "79.0 to 92.0",
+    "sample": 526
+   }
+  },
+  "Florida": {
+   "measles": {
+    "value": 96.3,
+    "ci": "93.0 to 98.3",
+    "sample": 636
+   },
+   "rubella": {
+    "value": 96.3,
+    "ci": "93.0 to 98.3",
+    "sample": 636
+   },
+   "pertussis": {
+    "value": 95.7,
+    "ci": "92.7 to 97.7",
+    "sample": 636
+   },
+   "polio": {
+    "value": 95.3,
+    "ci": "92.3 to 97.3",
+    "sample": 636
+   }
+  },
+  "Georgia": {
+   "measles": {
+    "value": 92.8,
+    "ci": "88.1 to 96.1",
+    "sample": 569
+   },
+   "rubella": {
+    "value": 92.8,
+    "ci": "88.1 to 96.1",
+    "sample": 569
+   },
+   "pertussis": {
+    "value": 98.3,
+    "ci": "91.6 to 99.9",
+    "sample": 569
+   },
+   "polio": {
+    "value": 98.2,
+    "ci": "91.2 to 99.9",
+    "sample": 569
+   }
+  },
+  "Hawaii": {
+   "measles": {
+    "value": 90.5,
+    "ci": "85.6 to 94.2",
+    "sample": 378
+   },
+   "rubella": {
+    "value": 90.5,
+    "ci": "85.6 to 94.2",
+    "sample": 378
+   },
+   "pertussis": {
+    "value": 92.6,
+    "ci": "89.3 to 95.2",
+    "sample": 378
+   },
+   "polio": {
+    "value": 93.3,
+    "ci": "89.5 to 96.0",
+    "sample": 378
+   }
+  },
+  "Idaho": {
+   "measles": {
+    "value": 92.2,
+    "ci": "88.5 to 95.0",
+    "sample": 426
+   },
+   "rubella": {
+    "value": 92.2,
+    "ci": "88.5 to 95.0",
+    "sample": 426
+   },
+   "pertussis": {
+    "value": 92.0,
+    "ci": "87.4 to 95.3",
+    "sample": 426
+   },
+   "polio": {
+    "value": 91.3,
+    "ci": "86.6 to 94.9",
+    "sample": 426
+   }
+  },
+  "Illinois": {
+   "measles": {
+    "value": 95.7,
+    "ci": "93.3 to 97.4",
+    "sample": 883
+   },
+   "rubella": {
+    "value": 95.7,
+    "ci": "93.3 to 97.4",
+    "sample": 883
+   },
+   "pertussis": {
+    "value": 96.5,
+    "ci": "94.0 to 98.2",
+    "sample": 883
+   },
+   "polio": {
+    "value": 96.1,
+    "ci": "93.4 to 97.9",
+    "sample": 883
+   }
+  },
+  "Indiana": {
+   "measles": {
+    "value": 91.5,
+    "ci": "87.3 to 94.7",
+    "sample": 351
+   },
+   "rubella": {
+    "value": 91.5,
+    "ci": "87.3 to 94.7",
+    "sample": 351
+   },
+   "pertussis": {
+    "value": 91.5,
+    "ci": "87.1 to 94.9",
+    "sample": 351
+   },
+   "polio": {
+    "value": 90.8,
+    "ci": "86.3 to 94.3",
+    "sample": 351
+   }
+  },
+  "Iowa": {
+   "measles": {
+    "value": 96.9,
+    "ci": "94.3 to 98.6",
+    "sample": 454
+   },
+   "rubella": {
+    "value": 96.9,
+    "ci": "94.3 to 98.6",
+    "sample": 454
+   },
+   "pertussis": {
+    "value": 97.3,
+    "ci": "95.1 to 98.7",
+    "sample": 454
+   },
+   "polio": {
+    "value": 97.1,
+    "ci": "94.8 to 98.5",
+    "sample": 454
+   }
+  },
+  "Kansas": {
+   "measles": {
+    "value": 92.2,
+    "ci": "88.4 to 95.1",
+    "sample": 610
+   },
+   "rubella": {
+    "value": 92.2,
+    "ci": "88.4 to 95.1",
+    "sample": 610
+   },
+   "pertussis": {
+    "value": 91.5,
+    "ci": "88.0 to 94.3",
+    "sample": 610
+   },
+   "polio": {
+    "value": 90.1,
+    "ci": "86.5 to 93.1",
+    "sample": 610
+   }
+  },
+  "Kentucky": {
+   "measles": {
+    "value": 92.9,
+    "ci": "88.5 to 96.1",
+    "sample": 519
+   },
+   "rubella": {
+    "value": 92.9,
+    "ci": "88.5 to 96.1",
+    "sample": 519
+   },
+   "pertussis": {
+    "value": 94.5,
+    "ci": "90.0 to 97.4",
+    "sample": 519
+   },
+   "polio": {
+    "value": 95.0,
+    "ci": "90.6 to 97.8",
+    "sample": 519
+   }
+  },
+  "Louisiana": {
+   "measles": {
+    "value": 93.4,
+    "ci": "89.3 to 96.3",
+    "sample": 642
+   },
+   "rubella": {
+    "value": 93.4,
+    "ci": "89.3 to 96.3",
+    "sample": 642
+   },
+   "pertussis": {
+    "value": 95.2,
+    "ci": "91.5 to 97.6",
+    "sample": 642
+   },
+   "polio": {
+    "value": 94.6,
+    "ci": "90.9 to 97.1",
+    "sample": 642
+   }
+  },
+  "Maine": {
+   "measles": {
+    "value": 95.6,
+    "ci": "91.9 to 97.9",
+    "sample": 361
+   },
+   "rubella": {
+    "value": 95.6,
+    "ci": "91.9 to 97.9",
+    "sample": 361
+   },
+   "pertussis": {
+    "value": 98.0,
+    "ci": "96.0 to 99.1",
+    "sample": 361
+   },
+   "polio": {
+    "value": 97.1,
+    "ci": "94.4 to 98.7",
+    "sample": 361
+   }
+  },
+  "Maryland": {
+   "measles": {
+    "value": 95.5,
+    "ci": "92.8 to 97.4",
+    "sample": 793
+   },
+   "rubella": {
+    "value": 95.5,
+    "ci": "92.8 to 97.4",
+    "sample": 793
+   },
+   "pertussis": {
+    "value": 95.5,
+    "ci": "92.6 to 97.5",
+    "sample": 793
+   },
+   "polio": {
+    "value": 95.1,
+    "ci": "92.2 to 97.2",
+    "sample": 793
+   }
+  },
+  "Massachusetts": {
+   "measles": {
+    "value": 95.5,
+    "ci": "92.4 to 97.6",
+    "sample": 452
+   },
+   "rubella": {
+    "value": 95.5,
+    "ci": "92.4 to 97.6",
+    "sample": 452
+   },
+   "pertussis": {
+    "value": 95.6,
+    "ci": "92.4 to 97.8",
+    "sample": 452
+   },
+   "polio": {
+    "value": 96.5,
+    "ci": "93.6 to 98.3",
+    "sample": 452
+   }
+  },
+  "Michigan": {
+   "measles": {
+    "value": 95.5,
+    "ci": "91.9 to 97.8",
+    "sample": 718
+   },
+   "rubella": {
+    "value": 95.5,
+    "ci": "91.9 to 97.8",
+    "sample": 718
+   },
+   "pertussis": {
+    "value": 94.0,
+    "ci": "90.5 to 96.6",
+    "sample": 718
+   },
+   "polio": {
+    "value": 93.5,
+    "ci": "89.9 to 96.2",
+    "sample": 718
+   }
+  },
+  "Minnesota": {
+   "measles": {
+    "value": 93.6,
+    "ci": "89.4 to 96.6",
+    "sample": 444
+   },
+   "rubella": {
+    "value": 93.6,
+    "ci": "89.4 to 96.6",
+    "sample": 444
+   },
+   "pertussis": {
+    "value": 95.1,
+    "ci": "91.6 to 97.5",
+    "sample": 444
+   },
+   "polio": {
+    "value": 93.4,
+    "ci": "90.2 to 95.9",
+    "sample": 444
+   }
+  },
+  "Mississippi": {
+   "measles": {
+    "value": 89.8,
+    "ci": "83.2 to 94.6",
+    "sample": 428
+   },
+   "rubella": {
+    "value": 89.8,
+    "ci": "83.2 to 94.6",
+    "sample": 428
+   },
+   "pertussis": {
+    "value": 90.8,
+    "ci": "84.7 to 95.2",
+    "sample": 428
+   },
+   "polio": {
+    "value": 89.6,
+    "ci": "83.4 to 94.3",
+    "sample": 428
+   }
+  },
+  "Missouri": {
+   "measles": {
+    "value": 94.0,
+    "ci": "91.1 to 96.2",
+    "sample": 581
+   },
+   "rubella": {
+    "value": 94.0,
+    "ci": "91.1 to 96.2",
+    "sample": 581
+   },
+   "pertussis": {
+    "value": 95.8,
+    "ci": "92.2 to 98.1",
+    "sample": 581
+   },
+   "polio": {
+    "value": 95.0,
+    "ci": "91.5 to 97.4",
+    "sample": 581
+   }
+  },
+  "Montana": {
+   "measles": {
+    "value": 88.7,
+    "ci": "83.6 to 92.9",
+    "sample": 373
+   },
+   "rubella": {
+    "value": 88.7,
+    "ci": "83.6 to 92.9",
+    "sample": 373
+   },
+   "pertussis": {
+    "value": 91.7,
+    "ci": "88.2 to 94.6",
+    "sample": 373
+   },
+   "polio": {
+    "value": 92.5,
+    "ci": "88.8 to 95.4",
+    "sample": 373
+   }
+  },
+  "Nebraska": {
+   "measles": {
+    "value": 97.3,
+    "ci": "94.4 to 98.9",
+    "sample": 404
+   },
+   "rubella": {
+    "value": 97.3,
+    "ci": "94.4 to 98.9",
+    "sample": 404
+   },
+   "pertussis": {
+    "value": 95.5,
+    "ci": "92.6 to 97.5",
+    "sample": 404
+   },
+   "polio": {
+    "value": 94.6,
+    "ci": "91.6 to 96.8",
+    "sample": 404
+   }
+  },
+  "Nevada": {
+   "measles": {
+    "value": 93.0,
+    "ci": "89.8 to 95.5",
+    "sample": 552
+   },
+   "rubella": {
+    "value": 93.0,
+    "ci": "89.8 to 95.5",
+    "sample": 552
+   },
+   "pertussis": {
+    "value": 94.1,
+    "ci": "91.3 to 96.3",
+    "sample": 552
+   },
+   "polio": {
+    "value": 94.6,
+    "ci": "92.0 to 96.6",
+    "sample": 552
+   }
+  },
+  "New Hampshire": {
+   "measles": {
+    "value": 99.1,
+    "ci": "95.9 to 99.9",
+    "sample": 354
+   },
+   "rubella": {
+    "value": 99.1,
+    "ci": "95.9 to 99.9",
+    "sample": 354
+   },
+   "pertussis": {
+    "value": 96.9,
+    "ci": "94.8 to 98.3",
+    "sample": 354
+   },
+   "polio": {
+    "value": 96.0,
+    "ci": "93.4 to 97.8",
+    "sample": 354
+   }
+  },
+  "New Jersey": {
+   "measles": {
+    "value": 91.1,
+    "ci": "86.0 to 94.9",
+    "sample": 463
+   },
+   "rubella": {
+    "value": 91.1,
+    "ci": "86.0 to 94.9",
+    "sample": 463
+   },
+   "pertussis": {
+    "value": 93.5,
+    "ci": "89.6 to 96.3",
+    "sample": 463
+   },
+   "polio": {
+    "value": 92.3,
+    "ci": "88.3 to 95.3",
+    "sample": 463
+   }
+  },
+  "New Mexico": {
+   "measles": {
+    "value": 91.6,
+    "ci": "88.4 to 94.3",
+    "sample": 538
+   },
+   "rubella": {
+    "value": 91.6,
+    "ci": "88.4 to 94.3",
+    "sample": 538
+   },
+   "pertussis": {
+    "value": 94.5,
+    "ci": "91.2 to 96.8",
+    "sample": 538
+   },
+   "polio": {
+    "value": 94.2,
+    "ci": "91.1 to 96.6",
+    "sample": 538
+   }
+  },
+  "New York": {
+   "measles": {
+    "value": 96.5,
+    "ci": "92.9 to 98.5",
+    "sample": 1000
+   },
+   "rubella": {
+    "value": 96.5,
+    "ci": "92.9 to 98.5",
+    "sample": 1000
+   },
+   "pertussis": {
+    "value": 93.4,
+    "ci": "90.2 to 95.8",
+    "sample": 1000
+   },
+   "polio": {
+    "value": 92.6,
+    "ci": "89.4 to 95.1",
+    "sample": 1000
+   }
+  },
+  "North Carolina": {
+   "measles": {
+    "value": 94.9,
+    "ci": "92.8 to 96.5",
+    "sample": 642
+   },
+   "rubella": {
+    "value": 94.9,
+    "ci": "92.8 to 96.5",
+    "sample": 642
+   },
+   "pertussis": {
+    "value": 95.9,
+    "ci": "93.4 to 97.7",
+    "sample": 642
+   },
+   "polio": {
+    "value": 95.3,
+    "ci": "92.7 to 97.2",
+    "sample": 642
+   }
+  },
+  "North Dakota": {
+   "measles": {
+    "value": 95.8,
+    "ci": "89.6 to 98.8",
+    "sample": 384
+   },
+   "rubella": {
+    "value": 95.8,
+    "ci": "89.6 to 98.8",
+    "sample": 384
+   },
+   "pertussis": {
+    "value": 93.4,
+    "ci": "89.4 to 96.3",
+    "sample": 384
+   },
+   "polio": {
+    "value": 92.6,
+    "ci": "88.2 to 95.8",
+    "sample": 384
+   }
+  },
+  "Ohio": {
+   "measles": {
+    "value": 93.9,
+    "ci": "91.2 to 96.0",
+    "sample": 655
+   },
+   "rubella": {
+    "value": 93.9,
+    "ci": "91.2 to 96.0",
+    "sample": 655
+   },
+   "pertussis": {
+    "value": 93.1,
+    "ci": "90.0 to 95.5",
+    "sample": 655
+   },
+   "polio": {
+    "value": 92.8,
+    "ci": "89.6 to 95.2",
+    "sample": 655
+   }
+  },
+  "Oklahoma": {
+   "measles": {
+    "value": 92.3,
+    "ci": "87.7 to 95.6",
+    "sample": 356
+   },
+   "rubella": {
+    "value": 92.3,
+    "ci": "87.7 to 95.6",
+    "sample": 356
+   },
+   "pertussis": {
+    "value": 91.7,
+    "ci": "86.3 to 95.6",
+    "sample": 356
+   },
+   "polio": {
+    "value": 91.0,
+    "ci": "85.4 to 95.1",
+    "sample": 356
+   }
+  },
+  "Oregon": {
+   "measles": {
+    "value": 95.4,
+    "ci": "92.7 to 97.2",
+    "sample": 407
+   },
+   "rubella": {
+    "value": 95.4,
+    "ci": "92.7 to 97.2",
+    "sample": 407
+   },
+   "pertussis": {
+    "value": 94.3,
+    "ci": "91.3 to 96.5",
+    "sample": 407
+   },
+   "polio": {
+    "value": 93.8,
+    "ci": "90.7 to 96.2",
+    "sample": 407
+   }
+  },
+  "Pennsylvania": {
+   "measles": {
+    "value": 92.2,
+    "ci": "89.3 to 94.5",
+    "sample": 1027
+   },
+   "rubella": {
+    "value": 92.2,
+    "ci": "89.3 to 94.5",
+    "sample": 1027
+   },
+   "pertussis": {
+    "value": 94.1,
+    "ci": "91.6 to 96.0",
+    "sample": 1027
+   },
+   "polio": {
+    "value": 93.4,
+    "ci": "90.7 to 95.6",
+    "sample": 1027
+   }
+  },
+  "Rhode Island": {
+   "measles": {
+    "value": 96.4,
+    "ci": "93.5 to 98.2",
+    "sample": 555
+   },
+   "rubella": {
+    "value": 96.4,
+    "ci": "93.5 to 98.2",
+    "sample": 555
+   },
+   "pertussis": {
+    "value": 96.9,
+    "ci": "94.3 to 98.5",
+    "sample": 555
+   },
+   "polio": {
+    "value": 97.0,
+    "ci": "94.4 to 98.6",
+    "sample": 555
+   }
+  },
+  "South Carolina": {
+   "measles": {
+    "value": 94.6,
+    "ci": "90.8 to 97.1",
+    "sample": 460
+   },
+   "rubella": {
+    "value": 94.6,
+    "ci": "90.8 to 97.1",
+    "sample": 460
+   },
+   "pertussis": {
+    "value": 96.8,
+    "ci": "93.4 to 98.7",
+    "sample": 460
+   },
+   "polio": {
+    "value": 96.2,
+    "ci": "92.9 to 98.2",
+    "sample": 460
+   }
+  },
+  "South Dakota": {
+   "measles": {
+    "value": 93.9,
+    "ci": "90.6 to 96.4",
+    "sample": 424
+   },
+   "rubella": {
+    "value": 93.9,
+    "ci": "90.6 to 96.4",
+    "sample": 424
+   },
+   "pertussis": {
+    "value": 93.9,
+    "ci": "90.3 to 96.5",
+    "sample": 424
+   },
+   "polio": {
+    "value": 94.4,
+    "ci": "91.0 to 96.8",
+    "sample": 424
+   }
+  },
+  "Tennessee": {
+   "measles": {
+    "value": 95.5,
+    "ci": "92.6 to 97.5",
+    "sample": 518
+   },
+   "rubella": {
+    "value": 95.5,
+    "ci": "92.6 to 97.5",
+    "sample": 518
+   },
+   "pertussis": {
+    "value": 97.2,
+    "ci": "94.2 to 98.9",
+    "sample": 518
+   },
+   "polio": {
+    "value": 96.5,
+    "ci": "93.1 to 98.5",
+    "sample": 518
+   }
+  },
+  "Texas": {
+   "measles": {
+    "value": 92.8,
+    "ci": "90.4 to 94.9",
+    "sample": 1355
+   },
+   "rubella": {
+    "value": 92.8,
+    "ci": "90.4 to 94.9",
+    "sample": 1355
+   },
+   "pertussis": {
+    "value": 92.8,
+    "ci": "90.4 to 94.8",
+    "sample": 1355
+   },
+   "polio": {
+    "value": 92.6,
+    "ci": "90.0 to 94.7",
+    "sample": 1355
+   }
+  },
+  "Utah": {
+   "measles": {
+    "value": 92.3,
+    "ci": "88.6 to 95.1",
+    "sample": 481
+   },
+   "rubella": {
+    "value": 92.3,
+    "ci": "88.6 to 95.1",
+    "sample": 481
+   },
+   "pertussis": {
+    "value": 97.3,
+    "ci": "94.3 to 98.9",
+    "sample": 481
+   },
+   "polio": {
+    "value": 96.8,
+    "ci": "93.4 to 98.7",
+    "sample": 481
+   }
+  },
+  "Vermont": {
+   "measles": {
+    "value": 99.1,
+    "ci": "96.9 to 99.8",
+    "sample": 468
+   },
+   "rubella": {
+    "value": 99.1,
+    "ci": "96.9 to 99.8",
+    "sample": 468
+   },
+   "pertussis": {
+    "value": 98.9,
+    "ci": "96.6 to 99.7",
+    "sample": 468
+   },
+   "polio": {
+    "value": 98.5,
+    "ci": "96.0 to 99.6",
+    "sample": 468
+   }
+  },
+  "Virginia": {
+   "measles": {
+    "value": 94.0,
+    "ci": "90.8 to 96.4",
+    "sample": 691
+   },
+   "rubella": {
+    "value": 94.0,
+    "ci": "90.8 to 96.4",
+    "sample": 691
+   },
+   "pertussis": {
+    "value": 93.3,
+    "ci": "90.2 to 95.7",
+    "sample": 691
+   },
+   "polio": {
+    "value": 92.4,
+    "ci": "89.5 to 94.8",
+    "sample": 691
+   }
+  },
+  "Washington": {
+   "measles": {
+    "value": 95.0,
+    "ci": "91.9 to 97.2",
+    "sample": 605
+   },
+   "rubella": {
+    "value": 95.0,
+    "ci": "91.9 to 97.2",
+    "sample": 605
+   },
+   "pertussis": {
+    "value": 94.7,
+    "ci": "91.6 to 96.9",
+    "sample": 605
+   },
+   "polio": {
+    "value": 94.3,
+    "ci": "91.6 to 96.4",
+    "sample": 605
+   }
+  },
+  "West Virginia": {
+   "measles": {
+    "value": 96.5,
+    "ci": "93.8 to 98.2",
+    "sample": 459
+   },
+   "rubella": {
+    "value": 96.5,
+    "ci": "93.8 to 98.2",
+    "sample": 459
+   },
+   "pertussis": {
+    "value": 96.2,
+    "ci": "94.0 to 97.8",
+    "sample": 459
+   },
+   "polio": {
+    "value": 96.2,
+    "ci": "93.8 to 97.8",
+    "sample": 459
+   }
+  },
+  "Wisconsin": {
+   "measles": {
+    "value": 92.8,
+    "ci": "86.0 to 97.0",
+    "sample": 481
+   },
+   "rubella": {
+    "value": 92.8,
+    "ci": "86.0 to 97.0",
+    "sample": 481
+   },
+   "pertussis": {
+    "value": 91.7,
+    "ci": "88.4 to 94.4",
+    "sample": 481
+   },
+   "polio": {
+    "value": 91.4,
+    "ci": "87.9 to 94.1",
+    "sample": 481
+   }
+  },
+  "Wyoming": {
+   "measles": {
+    "value": 90.3,
+    "ci": "85.9 to 93.8",
+    "sample": 463
+   },
+   "rubella": {
+    "value": 90.3,
+    "ci": "85.9 to 93.8",
+    "sample": 463
+   },
+   "pertussis": {
+    "value": 91.6,
+    "ci": "87.9 to 94.6",
+    "sample": 463
+   },
+   "polio": {
+    "value": 90.0,
+    "ci": "85.8 to 93.3",
+    "sample": 463
+   }
+  }
+ }
+}

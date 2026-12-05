@@ -18,6 +18,7 @@ export const SOURCE_LABELS: Record<DataPayload["source"], string> = {
   unicef: "WHO/UNICEF immunization estimates",
   who_gho: "WHO Global Health Observatory",                       // conversations stored before its API was retired
   sim_fallback: "Built-in fallback",
+  cdc_nis: "CDC National Immunization Survey",
 };
 
 /** The UN's English name for an ISO3 code; the code itself when it is not a UN location. */
@@ -25,6 +26,7 @@ export const SOURCE_LABELS: Record<DataPayload["source"], string> = {
 export function sourceOfCitation(citation: string): string {
   const url = citation.toLowerCase();
   if (url.includes("population.un.org") || url.includes("un wpp")) return SOURCE_LABELS.un_wpp;
+  if (url.includes("data.cdc.gov")) return SOURCE_LABELS.cdc_nis;
   if (url.includes("unicef")) return SOURCE_LABELS.unicef;
   if (url.includes("who.int")) return SOURCE_LABELS.who_gho;
   if (url.includes("worldbank") || url.includes("data360") || url.startsWith("wb ")) return SOURCE_LABELS.wb_data360;
@@ -113,9 +115,11 @@ export function populationText(value: number, place: string, origin: string): st
 /** Round-1 spec 1: what stays national in an area scenario; null for the whole country. */
 export function nationalNote(view: PopulationView, iso3: string): string | null {
   if (view.national) return null;
-  return view.ownAges
-    ? `The ages are the area's own; contact patterns and vaccination coverage are ${countryName(iso3)}'s national figures.`
-    : `Ages, contact patterns and vaccination coverage are ${countryName(iso3)}'s national figures.`;
+  const country = `${countryName(iso3)}'s national figures`;
+  if (view.ownAges && view.ownCoverage) return `The ages and vaccination coverage are the area's own; contact patterns are ${country}.`;
+  if (view.ownAges) return `The ages are the area's own; contact patterns and vaccination coverage are ${country}.`;
+  if (view.ownCoverage) return `The vaccination coverage is the area's own; ages and contact patterns are ${country}.`;
+  return `Ages, contact patterns and vaccination coverage are ${country}.`;
 }
 
 /** "8 days", or "8 days, gamma (sd 2.4)" for a distributed period. */

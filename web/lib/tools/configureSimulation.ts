@@ -654,6 +654,10 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       carried = true;
     }
     scenario.area = nextArea;
+    // review: within the US a fetched coverage is one area's (a state's own, or the country's); the result says to fetch it again
+    if (params.demographics.country?.toUpperCase() === "USA" && scenario.dataSources.some((f) => f.field.endsWith("_coverage") && f.field !== "uhc_coverage")) {
+      applied.vaccination_coverage_note = "The vaccination coverage in the scenario was fetched before the area changed: call fetch_vaccination_coverage again so that it is the new area's (a US state has its own; any other area takes the country's).";
+    }
   }
   scenario.params = params;
   scenario.countryIso3 = params.demographics.country;

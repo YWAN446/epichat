@@ -1,9 +1,10 @@
 import { z } from "zod";
 import indicators from "@/data/vaccine_indicators.json";
+import stateCoverage from "@/data/us_state_vaccination.json";
 import { detectDisease, lookup } from "@/lib/disease/db";
 import { getVaccine, validateParams } from "@/lib/sim/params";
 import { NEEDS_CONFIG, errorMessage, errorOutcome, recordSources, upsertIntervention } from "./shared";
-import { pruneReferences, scenarioReferences, scenarioSources } from "./sources";
+import { near, pruneReferences, scenarioReferences, scenarioSources } from "./sources";
 import type { ResolvedField } from "@/lib/data/types";
 import type { ToolDeps, ToolOutcome } from "./types";
 
@@ -13,6 +14,34 @@ export type FetchVaccinationCoverageArgs = z.infer<typeof FetchVaccinationCovera
 /** Follow-up spec 7.2: the diseases with a routine-immunization indicator, exported from epichat/params/indicators.py. The codes
  *  are the sources' own: UNICEF's WHO/UNICEF estimates (IM_), and the World Bank's Pol3 (WB_HNP_), which UNICEF does not publish. */
 export const VACCINE_CODES: Record<string, string[]> = indicators.indicators;
+
+/** A routine-immunization coverage row among the data sources (not the health system's uhc_coverage). */
+export const isVaccinationCoverage = (f: { field: string }): boolean => f.field.endsWith("_coverage") && f.field !== "uhc_coverage";
+/** Whether a citation is CDC's survey: the figure is a US state's own. */
+export const isStateCoverage = (citation: string): boolean => citation.includes(STATE_TABLE_URL);
+const STATE_TABLE_URL = "data.cdc.gov";
+
+type StateFigure = { value: number; ci: string; sample: number };
+const STATE_TABLE = stateCoverage as unknown as { source: string; url: string; cohort: string; age: string; measures: Record<string, { field: string; label: string }>; states: Record<string, Record<string, StateFigure>> };
+
+/**
+ * A US state's own coverage (the owner's decision of 2026-12-05), from CDC's National Immunization Survey-Child: the scenario's
+ * area is a state of the bundled table and the survey has the disease's vaccine. Every other area keeps its country's figure.
+ */
+export function stateCoverageField(scenario: { area: { name: string; countryIso3: string | null } | null }, iso3: string, disease: string): ResolvedField | null {
+  const area = scenario.area;
+  if (!area || iso3 !== "USA" || area.countryIso3?.toUpperCase() !== "USA") return null;      // an area with no country is not taken for a US state (review)
+  const figure = STATE_TABLE.states[area.name]?.[disease];
+  const measure = STATE_TABLE.measures[disease];
+  if (!figure || !measure) return null;
+  const years = STATE_TABLE.cohort.replace("-", " to ");
+  return {
+    field: measure.field, value: figure.value,
+    citation: `Source: CDC, National Immunization Survey-Child (ChildVaxView), ${area.name}, children born ${years}. ${STATE_TABLE.url}`,
+    description: `${area.name}: ${measure.label} by the age of ${STATE_TABLE.age} (% of children born ${years}; 95% interval ${figure.ci}, ${figure.sample} children sampled)`,
+    alternatives: [],
+  };
+}
 
 /** One disease's codes, fetched from the source that publishes them; WHO's GHO API, the old source, was retired at the end of 2025. */
 async function fetchCoverage(codes: string[], iso3: string, deps: ToolDeps): Promise<{ source: "unicef" | "wb_data360"; fields: ResolvedField[] }> {
@@ -34,16 +63,27 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
     const canonical = detectDisease(input.disease) ?? input.disease.toLowerCase();
     const codes = VACCINE_CODES[canonical];
     if (!codes) return { content: `NO VACCINE INDICATOR: no routine-immunization coverage indicator is available for ${canonical}.` };
-    const { source, fields } = await fetchCoverage(codes, iso3, deps);
+    const own = stateCoverageField(scenario, iso3, canonical);
+    const { source, fields } = own ? { source: "cdc_nis" as const, fields: [own] } : await fetchCoverage(codes, iso3, deps);
     if (fields.length === 0) return errorOutcome(`FETCH ERROR: no vaccination data returned for ${iso3}`);
     const applied: Record<string, unknown> = Object.fromEntries(fields.map((f) => [f.field, f.value]));
     const cov = fields.find((f) => f.field.endsWith("_coverage"));
-    if (cov && !getVaccine(scenario.params) && scenario.params.disease.initial_immune_frac === 0) {
+    // Review: a figure fetched earlier (the country's, or another state's before the area changed) gives way to this one while the
+    // scenario still stands on it; a coverage the user set stays theirs. The earlier figure's rows leave the data sources.
+    const earlier = scenario.dataSources.filter(isVaccinationCoverage);
+    const vaccine = getVaccine(scenario.params);
+    const immune = scenario.params.disease.initial_immune_frac;
+    const standsOnEarlier = earlier.some((f) => {
+      const was = Math.min(0.99, Number(f.value) / 100);
+      return vaccine ? vaccine.start_day === 0 && near(vaccine.coverage, was) : near(immune, was);
+    });
+    if (cov) scenario.dataSources = scenario.dataSources.filter((f) => !isVaccinationCoverage(f));
+    if (cov && ((!vaccine && immune === 0) || standsOnEarlier)) {
       const coverage = Math.min(0.99, Number(cov.value) / 100);
       const entry = (deps.lookupDisease ?? lookup)(canonical);
       const efficacy = entry?.summaries.vaccine_efficacy?.typical;
       let next: Record<string, unknown>;
-      if (typeof efficacy === "number" && efficacy > 0 && efficacy <= 1) {
+      if (typeof efficacy === "number" && efficacy > 0 && efficacy <= 1 && (vaccine || immune === 0)) {
         const interventions = upsertIntervention(scenario.params.interventions as unknown as Record<string, unknown>[], "vaccine", { kind: "campaign", coverage, start_day: 0, end_day: 0, efficacy });
         next = { ...scenario.params, interventions };
         applied.applied_vaccine_efficacy = efficacy;
