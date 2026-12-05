@@ -54,6 +54,7 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     expect(JSON.parse((await lookupDisease({ disease_name: "measles" }, makeDeps())).content).library_model).toBeUndefined();
     expect(SYSTEM_PROMPT).toContain("## Starsim's library model (COVID-19)");
     expect(SYSTEM_PROMPT).toContain("Do not switch on your own");
+    expect(SYSTEM_PROMPT).toContain("use the database's R0 from lookup_disease");   // the owner's decision, 2026-12-05: our data first
   });
 
   it("is set by configure_simulation on the user's choice, with the R0, and keeps its own values", async () => {
