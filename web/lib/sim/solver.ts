@@ -2,7 +2,7 @@
  * How a scenario runs: as agents or as a compartmental model (docs/superpowers/specs/2026-11-20-run-mode-choice-design.md).
  * The exact mirror of epichat/params/solver.py, texts included: the parity fixture compares the two on every case.
  */
-import { approxR0, simDays, WANING_MODELS, type SimParams } from "./params";
+import { approxR0, immuneAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
 import { pyRound } from "./pyformat";
 
 export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay"] as const;
@@ -66,7 +66,7 @@ function agentReasons(p: SimParams): SolverReason[] {
   const R0 = approxR0(p);
   const d = p.disease;
   const runDays = simDays(p.run.sim_dur_years);
-  const rStart = R0 * (1 - d.initial_immune_frac);
+  const rStart = R0 * (1 - immuneAtStart(d));
   const out: string[] = [];
   const own = d.library === null;          // a library disease has its own states and durations: the model and dur_* here are not its
   if (own && R0 > 1 && WANING_MODELS.includes(d.model) && d.dur_immune !== null && runDays > WANING_FACTOR * d.dur_immune.mean_days) out.push("waning");

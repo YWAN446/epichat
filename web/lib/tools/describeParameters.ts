@@ -47,7 +47,7 @@ export async function describeParameters(input: DescribeParametersArgs, deps: To
   const entryFields = input.module === "interventions";
   // a library disease keeps its own durations and severity: of the disease's paths only the seeding and initial immunity are set here
   const library = params?.disease.library ?? null;
-  const settable = (path: string): boolean => library === null || !path.startsWith("disease.") || path.startsWith("disease.seed.") || path === "disease.initial_immune_frac";
+  const settable = (path: string): boolean => library === null || !path.startsWith("disease.") || path.startsWith("disease.seed.") || path === "disease.initial_immune_frac" || path === "disease.past_infection_frac";
   const parameters: DescribedParam[] = applicableSpecs(model, network)
     .filter((s) => settable(s.path))
     .filter((s) => (entryFields ? s.module === "interventions" : s.module !== "interventions" && (!input.module || s.module === input.module)) && (!input.tier || s.tier === input.tier))

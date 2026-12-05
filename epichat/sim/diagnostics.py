@@ -160,7 +160,7 @@ class _Run:
         self.total = float(self.stats.get("total_infected", 0))
         self.seeds = int(self.stats.get("seeds", 0))          # every seed, the delayed ones included
         self.r0 = approx_r0(p)
-        self.r_eff = self.r0 * (1 - p.disease.initial_immune_frac)
+        self.r_eff = self.r0 * (1 - p.disease.immune_at_start)
         self.simple = (p.disease.model in SIMPLE_MODELS and p.network.network_type == "random"
                        and not p.demographics.use_demographics and not p.interventions)
 
@@ -256,7 +256,7 @@ def _unfinished(run: _Run) -> Diagnostic | None:
 def _final_size_gap(run: _Run, unfinished: bool) -> Diagnostic | None:
     if not run.simple or unfinished or not run.n or run.stats.get("fit"):       # a fitted run's size is the user's, not the R0's (7.7)
         return None
-    susceptible = 1 - run.params.disease.initial_immune_frac
+    susceptible = 1 - run.params.disease.immune_at_start
     z = final_size(run.r_eff, run.params.disease.rel_sus_cv)            # the share of the susceptibles the epidemic reaches
     expected = susceptible * z           # the attack rate over everyone (section 19)
     attack = run.total / run.n

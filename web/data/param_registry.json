@@ -794,6 +794,29 @@
    "networks": []
   },
   {
+   "path": "disease.past_infection_frac",
+   "module": "disease",
+   "label": "Immune from past infection",
+   "description": "Share of people who start immune because they were infected before (from a serosurvey, or the user's figure). It is kept apart from disease.initial_immune_frac, which holds vaccination: the two are taken as independent, so the share immune at the start is 1 - (1 - vaccinated) x (1 - infected before). It wanes like any other immunity.",
+   "kind": "number",
+   "unit": "fraction",
+   "default": 0.0,
+   "bounds": [
+    0.0,
+    0.99
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.Disease(init=dict(R=...))",
+   "affects": [
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
    "path": "network.network_type",
    "module": "network",
    "label": "Contact network",

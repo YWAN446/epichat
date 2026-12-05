@@ -183,6 +183,7 @@ export const DiseaseSchema = z
     sis_imm_boost: withDefault("disease.sis_imm_boost"),
     seed: SeedSchema.prefault({ value: defaultOf<number>("disease.seed.value") }),
     initial_immune_frac: withDefault("disease.initial_immune_frac"),
+    past_infection_frac: withDefault("disease.past_infection_frac"),
   })
   .superRefine((d, ctx) => {
     if (d.library !== null) {
@@ -296,6 +297,9 @@ export const RunSchema = z.object({
 const isDayZeroVaccine = (i: Intervention) => isDay0Immunity(i);
 
 /** The most simulated people in a run as agents; a compartmental run is sent the population itself (2026-12-05). */
+/** The share immune at the start: vaccination (initial_immune_frac) and past infection, taken as independent (schema_v2 immune_at_start). */
+export const immuneAtStart = (d: { initial_immune_frac: number; past_infection_frac: number }): number => 1 - (1 - d.initial_immune_frac) * (1 - d.past_infection_frac);
+
 export const MAX_AGENTS = 1_000_000;
 /** The largest count of people the schema takes (the registry's MAX_PEOPLE): above it a compartmental run is scaled, as before. */
 export const MAX_PEOPLE = 2_000_000_000;

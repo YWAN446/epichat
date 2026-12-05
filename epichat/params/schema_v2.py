@@ -117,6 +117,12 @@ class DiseaseParams(BaseModel):
     sis_imm_boost: float = _field("disease.sis_imm_boost")
     seed: Seed = Field(default_factory=lambda: Seed(value=REGISTRY_BY_PATH["disease.seed.value"].default))
     initial_immune_frac: float = _field("disease.initial_immune_frac")
+    past_infection_frac: float = _field("disease.past_infection_frac")
+
+    @property
+    def immune_at_start(self) -> float:
+        """The share immune at the start: vaccination (initial_immune_frac) and past infection, taken as independent."""
+        return 1 - (1 - self.initial_immune_frac) * (1 - self.past_infection_frac)
 
     def death_probabilities(self) -> tuple[float, float, float]:
         """Each group's case fatality ratio: its own value, or the scalar."""

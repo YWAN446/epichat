@@ -72,6 +72,7 @@ const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
   "network.household_size": (s) => sourceValue(s, "household_size"),
   "network.contacts_source": (s) => sourceValue(s, "contact_matrix"),
   ...Object.fromEntries(CONTACT_PAIRS.map((pair, i) => [`network.contacts.${pair}`, (s: Scenario) => bundledContacts(s)?.[i]])),
+  "disease.past_infection_frac": (s) => sourceValue(s, "past_infection_immune"),
   "disease.initial_immune_frac": (s) => {
     const coverage = s.dataSources.find((f) => f.field.endsWith("_coverage"));
     return coverage ? Math.min(0.99, Number(coverage.value) / 100) : undefined;

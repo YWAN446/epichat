@@ -108,7 +108,7 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
     d = p.disease
     model = d.model
     latent, waning, deadly = model in LATENT_MODELS, model in WANING_MODELS, model in DEATH_MODELS
-    immune_sis = model == "sis" and (d.sis_imm_boost > 0 or d.initial_immune_frac > 0)
+    immune_sis = model == "sis" and (d.sis_imm_boost > 0 or d.immune_at_start > 0)
     S, I = ss.states("S I")
     E = ss.State(name="E", label="Exposed") if latent else None
     A = ss.State(name="A", label="Asymptomatic") if model == "seiar" else None
@@ -165,8 +165,8 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
     else:                       # nobody infected at the start when the seeding is later (Starsim's default would be 1%)
         init["I"] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init["I"]
-    if d.initial_immune_frac > 0 and R is not None:
-        init["R"] = float(d.initial_immune_frac) * (1 - seeded)      # a share of the people not seeded
+    if d.immune_at_start > 0 and R is not None:
+        init["R"] = float(d.immune_at_start) * (1 - seeded)      # a share of the people not seeded
 
     states = [s for s in (S, E, I, A, R) if s is not None]
     disease = ss.Disease(*states, **transitions, init=init or None, init_n=init_n or None, name=model)
@@ -204,6 +204,6 @@ def make_library_disease(p: SimParamsV2, beta_per_day: float = 1.0) -> ss.Diseas
     else:
         init[spec["seed_state"]] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init[spec["seed_state"]]
-    if d.initial_immune_frac > 0:
-        init["R"] = float(d.initial_immune_frac) * (1 - seeded)
+    if d.immune_at_start > 0:
+        init["R"] = float(d.immune_at_start) * (1 - seeded)
     return getattr(ssl, spec["cls"])(beta=ss.perday(beta_per_day), init=init or None, init_n=init_n or None, name=spec["name"])

@@ -24,6 +24,6 @@ export async function lookupDisease(input: LookupDiseaseArgs, _deps: ToolDeps): 
     const summary = entry.summaries[p];
     if (summary) parameters[p] = summary;
   }
-  const body = { canonical_name: canonical ?? input.disease_name.toLowerCase(), display_name: entry.display_name, ...(entry.model_note ? { model_note: entry.model_note } : {}), ...(entry.default_model ? { default_model: entry.default_model } : {}), ...(library ? { library_model: { key: library.key, summary: library.model.summary, adds: library.model.adds, limits: library.model.limits, source: library.model.citation ?? library.model.source } } : {}), parameters };
+  const body = { canonical_name: canonical ?? input.disease_name.toLowerCase(), display_name: entry.display_name, ...(entry.model_note ? { model_note: entry.model_note } : {}), ...(entry.past_infection ? { past_infection: entry.past_infection } : {}), ...(entry.default_model ? { default_model: entry.default_model } : {}), ...(library ? { library_model: { key: library.key, summary: library.model.summary, adds: library.model.adds, limits: library.model.limits, source: library.model.citation ?? library.model.source } } : {}), parameters };
   return { content: JSON.stringify(body), payload: { kind: "disease", ...body } };
 }
