@@ -297,8 +297,10 @@ const isDayZeroVaccine = (i: Intervention) => isDay0Immunity(i);
 
 /** The most simulated people in a run as agents; a compartmental run is sent the population itself (2026-12-05). */
 export const MAX_AGENTS = 1_000_000;
+/** The largest count of people the schema takes (the registry's MAX_PEOPLE): above it a compartmental run is scaled, as before. */
+export const MAX_PEOPLE = 2_000_000_000;
 const structureNeedsAgents = (p: { network: { network_type: string; contact_duration_days: number; contacts_dist: string }; interventions: Intervention[] }): boolean =>
-  p.network.network_type === "hybrid" || p.network.contact_duration_days > 0 || p.network.contacts_dist === "poisson" || p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0);
+  p.network.network_type === "hybrid" || (p.network.network_type === "random" && (p.network.contact_duration_days > 0 || p.network.contacts_dist === "poisson")) || p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0);
 
 export const SimParamsSchema = z
   .object({

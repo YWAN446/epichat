@@ -67,6 +67,9 @@ export function formatQuantity(value: number, unit?: string): string {
   return `${plain(value)} ${unit}`;
 }
 
+/** What stands in the Agents row of a compartmental run. */
+export const NO_AGENTS = "not used: a compartmental run is on the whole population";
+
 const modelLabel = (c: ConfigPayload["config"]): string => libraryModel(c.library)?.label ?? c.disease_type.toUpperCase();
 
 /** The configuration as label and value pairs, shared by the panel's Scenario section and the report. */
@@ -75,7 +78,7 @@ export function configurationRows(c: ConfigPayload["config"], approxR0: number, 
     ["Disease", diseaseName],
     ["Model", modelLabel(c)],
     ["Country", c.country ? countryName(c.country) : "—"],
-    ["Agents", commaInt(c.n_agents)],
+    ["Agents", c.compartmental ? NO_AGENTS : commaInt(c.n_agents)],
     ["Duration", formatQuantity(c.sim_dur_years, "years")],
     ["R₀ (approx.)", approxR0.toFixed(1)],
     // a library model keeps its own durations (the Parameters section and the report's table list them)

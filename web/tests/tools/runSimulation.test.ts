@@ -315,6 +315,40 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
     expect(deps.scenario.params?.run.n_agents).toBe(10000);                         // the scenario keeps its agents for a run as agents
   });
 
+  it("runs what the run-mode rule calls compartmental, and nothing else, on the whole population (review)", async () => {
+    // lasting contacts need agents only on the random network: on the age-structured one this is a compartmental run
+    const lasting = await setUp(55_000_000, { network_type: "age_structured", advanced: { "network.contact_duration_days": 3 }, solver: "ode" });
+    const out = await runSimulation({}, lasting);
+    expect(out.isError).toBeFalsy();
+    expect((lasting.sent[0] as { run: { n_agents: number } }).run.n_agents).toBe(55_000_000);
+    // a later seeding is exact too: not held for a question
+    const late = await setUp(55_000_000, { seed_count: 20, advanced: { "disease.seed.day": 30 }, solver: "ode" });
+    const ran = JSON.parse((await runSimulation({}, late)).content);
+    expect(ran.not_run).toBeUndefined();
+    expect((late.sent[0] as { disease: { seed: { mode: string; value: number; day: number } } }).disease.seed).toEqual({ mode: "count", value: 20, day: 30 });
+    // more people than the schema counts: scaled, as before
+    const world = await setUp(8_100_000_000, { solver: "ode" });
+    await runSimulation({}, world);
+    expect((world.sent[0] as { run: { n_agents: number } }).run.n_agents).toBe(10000);
+    expect(world.simulated[0].popScale).toBe(810_000);
+    // the scenario's own agents stay within a run as agents, by either way of setting them
+    const deps = makeDeps({ simulate: success() });
+    expect((await configureSimulation({ n_agents: 5_000_000, solver: "ode" } as never, deps)).content).toContain("at most 1,000,000");
+    expect((await configureSimulation({ solver: "ode", advanced: { "run.n_agents": 5_000_000 } } as never, deps)).content).toContain("run.n_agents is at most 1000000");
+  });
+
+  it("does not report the population as a changed setting, in the run or between runs of different modes (review)", async () => {
+    const deps = await setUp(55_000_000, { solver: "ode" });
+    const first = await runSimulation({}, deps);
+    expect((first.payload as { sources: Record<string, string> }).sources["run.n_agents"]).not.toBe("run");
+    const agentsRun = { ...deps.scenario.params!, run: { ...deps.scenario.params!.run, solver: "abm" as const } };
+    const previous = { id: "run-0", effectiveParams: agentsRun, stats: STATS, statsAgents: { ...STATS, n_agents: 10000 }, popScale: 5500, diagnostics: [] };
+    const whole = success({ effective_params: { ...deps.scenario.params!, run: { ...deps.scenario.params!.run, n_agents: 55_000_000 } }, stats_agents: { ...STATS, n_agents: 55_000_000 } });
+    const paths = compareRuns(previous as never, whole as never, 1).changed.map((c) => c.path);
+    expect(paths).toContain("run.solver");
+    expect(paths).not.toContain("run.n_agents");
+  });
+
   it("a scenario that needs agents, or has no population, runs at its agents as before", async () => {
     const hybrid = await setUp(50_000_000, { network_type: "hybrid", solver: "ode" });
     await runSimulation({}, hybrid);

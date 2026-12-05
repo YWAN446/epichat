@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease } from "@/lib/disease/db";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
-import type { SimParams } from "@/lib/sim/params";
+import { MAX_PEOPLE, type SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
@@ -44,6 +44,9 @@ const DISEASE_NAME_MAX = 80;
  * Round-1 spec 2: the previous run's counts are taken as shares of its own agents and multiplied by today's population, so
  * neither a change of n_agents nor a population fetched between the runs shows up as millions of extra infections.
  */
+/** A compartmental run, whose run.n_agents is the population it ran on (2026-12-05). */
+const wholeRun = (p: SimParams): boolean => p.run.solver === "ode" && !agentsRequired(p);
+
 export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale: number): RunCompare {
   const prevN = previous.statsAgents.n_agents || previous.effectiveParams.run.n_agents;
   const curN = result.stats_agents.n_agents || result.effective_params.run.n_agents;
@@ -55,7 +58,8 @@ export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale:
   const delta = (key: keyof RunCompare["stats_delta"]) => now[key] - before(key);
   return {
     previous_run_id: previous.id,
-    changed: changedPaths(previous.effectiveParams as unknown as Obj, result.effective_params as unknown as Obj),
+    // a compartmental run's size is the population, not a setting: not a change between runs of different modes
+    changed: changedPaths(previous.effectiveParams as unknown as Obj, result.effective_params as unknown as Obj).filter((c) => c.path !== "run.n_agents" || (!wholeRun(previous.effectiveParams) && !wholeRun(result.effective_params))),
     stats_delta: { peak_infections: delta("peak_infections"), peak_day: delta("peak_day"), total_infected: delta("total_infected"), total_deaths: delta("total_deaths") },
     pop_scale: { from: pyRound(previous.popScale, 2), to: pyRound(popScale, 2) },
   };
@@ -129,7 +133,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // size and its counts in people, so nothing is rounded to agents and nothing is scaled back; the scenario keeps its agents for
   // a later run as agents. From here on `params` and `scale` are the run's.
   const population = scalingPopulation(scenario);
-  const whole = population !== null && popScale > 1 && !willRunAsAgents(scenario.params, popScale);
+  const whole = population !== null && popScale > 1 && population <= MAX_PEOPLE && !willRunAsAgents(scenario.params, popScale);
   const params = whole ? { ...scenario.params, run: { ...scenario.params.run, n_agents: population } } : scenario.params;
   const scale = whole ? 1 : popScale;
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
@@ -141,7 +145,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const runId = await deps.onRun({ params, popScale: scale, result, warnings, dataSources });
 
   if (!result.ok) {
-    const detail = result.kind === "timeout" ? `${result.detail} Fewer agents or a shorter duration usually fixes this.` : result.detail;
+    const detail = result.kind === "timeout" ? `${result.detail} ${whole ? "A shorter duration" : "Fewer agents or a shorter duration"} usually fixes this.` : result.detail;
     let message = `SIMULATION ERROR: ${detail}`;
     if (result.repairs.length > 0) message += `\nRepair log: ${JSON.stringify(result.repairs, null, 1)}`;
     return errorOutcome(message);
@@ -179,7 +183,9 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // every other value keeps the source of what was configured.
   const valueTags = scenarioSources(deps.scenario, deps.contextText);
   if (deps.scenario.params) {
-    for (const change of changedPaths(deps.scenario.params as unknown as Record<string, unknown>, result.effective_params as unknown as Record<string, unknown>)) valueTags[change.path] = "run";
+    for (const change of changedPaths(deps.scenario.params as unknown as Record<string, unknown>, result.effective_params as unknown as Record<string, unknown>)) {
+      if (!(whole && change.path === "run.n_agents")) valueTags[change.path] = "run";
+    }
   }
   // a chosen reference's note goes with its tag: not for a path the run then changed
   const stillReferenced = Object.entries(scenarioReferences(deps.scenario) ?? {}).filter(([path]) => valueTags[path] === "reference");

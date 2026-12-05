@@ -1,3 +1,4 @@
+import { MAX_AGENTS } from "@/lib/sim/params";
 import { getPath, setPath } from "@/lib/sim/paths";
 import { appliesTo, specFor, type ParamSpec } from "@/lib/sim/registry";
 
@@ -19,6 +20,8 @@ export function applyAdvanced(base: Obj, patch: Record<string, unknown>): string
     if (!appliesTo(spec, model)) return `${path} does not apply to the ${model} model (it applies to ${spec.models.join(", ")})`;
     const problem = checkValue(spec, value);
     if (problem) return `${path} ${problem}`;
+    // the registry's bound is what a compartmental run can be sent (the population); the scenario's own agents stay within a run as agents
+    if (path === "run.n_agents" && typeof value === "number" && value > MAX_AGENTS) return `${path} is at most ${MAX_AGENTS}. A compartmental run does not use it: it runs on the whole population.`;
     for (const partner of spec.requires) {
       // A partner is needed when the value is not the default (constant needs no sd) and nothing supplies it.
       if (value !== spec.default && !(partner in patch) && (getPath(base, partner) ?? null) === null) return `${path} needs ${partner} in the same call`;

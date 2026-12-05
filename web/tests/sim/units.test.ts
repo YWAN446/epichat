@@ -127,8 +127,11 @@ describe("initial cases below one agent (owner's test 2026-12-04)", () => {
     expect(smallSeed(seeded(20, abm), SCALE, false, cap)).toEqual({ asked: 20, one_agent_people: 1170, compartmental_exact: true, agents_for_exact: null });   // 2.75 million agents would be needed
     expect(smallSeed(seeded(20, { ...abm, n_agents: 10_000 }), 200, false, cap)).toEqual({ asked: 20, one_agent_people: 200, compartmental_exact: true, agents_for_exact: 100_000 });
     expect(smallSeed(seeded(20, { ...abm, n_agents: 10_000, n_replicates: 5, sim_dur_years: 2 }), 200, false, cap)?.agents_for_exact).toBeNull();   // 100,000 × 2 × 5 is over the cap
-    expect(smallSeed(seeded(20), SCALE, true, cap)?.compartmental_exact).toBe(false);    // the scenario needs agents
-    expect(smallSeed(seeded(20, {}, 30), SCALE, false, cap)?.compartmental_exact).toBe(false);   // a later seeding is delivered in whole agents
+    expect(smallSeed(seeded(20, abm), SCALE, true, cap)?.compartmental_exact).toBe(false);    // the scenario needs agents
+    // 2026-12-05: a compartmental run is on the whole population, so a later seeding is exact too and there is nothing to ask (review)
+    expect(smallSeed(seeded(20, {}, 30), SCALE, false, cap)).toBeNull();
+    expect(smallSeed(seeded(20, { solver: "ode" }, 30), SCALE, false, cap)).toBeNull();
+    expect(smallSeed(seeded(20, abm, 30), SCALE, false, cap)?.compartmental_exact).toBe(true);
     expect(smallSeed(seeded(20, { solver: "ode" }), SCALE, false, cap)).toBeNull();
     expect(smallSeed(seeded(1170 * 3), SCALE, false, cap)).toBeNull();
     expect(smallSeed(v2({ disease: { model: "sir" }, run: { n_agents: 47_000 } }), SCALE, false, cap)).toBeNull();   // a share

@@ -310,3 +310,16 @@ def test_a_compartmental_run_takes_the_whole_population_and_agents_stay_within_t
         body = {"params": {"schema_version": 2, "network": network, "run": {"n_agents": 2_000_000, "sim_dur_years": 0.1, **run}}}
         r = client.post("/simulate", json=body, headers=AUTH)
         assert r.status_code == 422 and "only for a compartmental run" in r.text, (run, network)
+
+
+def test_the_limit_for_agents_follows_the_run_mode_rule():
+    """Review: lasting or Poisson contacts need agents only on the random network, as params/solver.py says."""
+    from epichat.params.schema_v2 import SimParamsV2, structure_needs_agents
+    from epichat.params.solver import needs_agents
+
+    networks = [dict(network_type=t, contact_duration_days=d, contacts_dist=c) for t in ("random", "age_structured", "hybrid") for d in (0, 3) for c in ("constant", "poisson")]
+    for network in networks:
+        for interventions in ([], [dict(type="treatment", coverage=0.3, delay_days=2)]):
+            p = SimParamsV2.model_validate(dict(network=network, interventions=interventions))
+            assert structure_needs_agents(p) == needs_agents(p), (network, interventions)
+    SimParamsV2.model_validate(dict(network=dict(network_type="age_structured", contact_duration_days=3), run=dict(n_agents=55_000_000, solver="ode")))
