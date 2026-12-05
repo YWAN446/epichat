@@ -1528,7 +1528,7 @@
    "path": "demographics.death_rate",
    "module": "demographics",
    "label": "Death rate",
-   "description": "Deaths from other causes per 1,000 people per year.",
+   "description": "Deaths from other causes per 1,000 people per year, over the whole population. With a country's UN ages, deaths follow the UN's death rates by age, scaled to this level; otherwise everyone has this rate.",
    "kind": "number",
    "unit": "per 1,000 per year",
    "default": 10.0,

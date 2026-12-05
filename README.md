@@ -150,7 +150,8 @@ registry, schema v2, the exact R0, diagnostics and options) and
   default ages), the agents' ages follow the UN WPP 2024 pyramid
   (`epichat/data/un_wpp_age.csv`); with births and deaths on, a multi-year
   run for a known country follows the projected crude birth rates after its
-  first year (`un_wpp_cbr.csv`); the household size comes
+  first year (`un_wpp_cbr.csv`) and deaths follow the country's UN death
+  rates by age, scaled to the scenario's crude death rate (`un_wpp_mx.csv`); the household size comes
   from the UN household database (`un_household_size.csv`) and the contact
   matrix from Prem 2021 (`contact_matrices.csv`). `scripts/fetch_un_wpp_tables.py`,
   `scripts/fetch_household_size.py` and `scripts/fetch_contact_matrices.py`
@@ -402,6 +403,7 @@ each completed fetch gets its own 🔧 line, and the post-run results include a
 | **Contact matrices (Prem et al. 2021)** | `epichat/data/contact_matrices.csv` (177 countries, 16 age bands aggregated to under 18 / 18–64 / 65+ with each country's pyramid; `scripts/fetch_contact_matrices.py`) | The age-structured network's matrix for the scenario's country |
 | **UN WPP 2024 population by single age** | `epichat/data/un_wpp_age.csv` (every country, 2024 and 2030; `scripts/fetch_un_wpp_tables.py`) | The agents' age pyramid and the three age shares |
 | **UN WPP 2024 projected crude birth rates** | `epichat/data/un_wpp_cbr.csv` (2020–2050; the same script) | The birth rate after the first year of a multi-year run |
+| **UN WPP 2024 death rates by age** | `epichat/data/un_wpp_mx.csv` (187 countries, 2020 and 2030, from Starsim's bundled data; `scripts/export_death_rates.py`) | The pattern of deaths across ages when births and deaths are on, scaled to the crude death rate |
 | **UN household size** | `epichat/data/un_household_size.csv` (189 countries, the 2026 household database; `scripts/fetch_household_size.py`) | The hybrid network's mean household size |
 
 Additional loaders included for future phases: CMU Delphi CovidCast/FluView
@@ -650,6 +652,7 @@ epichat/
 │   │   ├── contact_matrices.csv      # Prem 2021 matrices, three age bands (web agent)
 │   │   ├── un_wpp_age.csv            # UN WPP 2024 pyramids, 2024 and 2030 (web agent)
 │   │   ├── un_wpp_cbr.csv            # UN WPP 2024 projected birth rates (web agent)
+│   │   ├── un_wpp_mx.csv             # UN WPP 2024 death rates by age (web agent)
 │   │   └── un_household_size.csv     # UN household size by country (web agent)
 │   ├── prompts/
 │   │   ├── enrichment.txt   # System prompt for input enrichment (Layer 0)

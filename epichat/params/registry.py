@@ -215,7 +215,8 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "during the run.", "bool", None, False, None, None, (), "core", None, "ss.birth and ss.death", ("endemicity",)),
     ParamSpec("demographics.birth_rate", "demographics", "Birth rate", "Births per 1,000 people per year.", "number", "per 1,000 per year",
               20.0, (0.1, 1000.0), None, (), "advanced", None, "ss.birth(rate=ss.peryear(...))", ("endemicity",)),
-    ParamSpec("demographics.death_rate", "demographics", "Death rate", "Deaths from other causes per 1,000 people per year.", "number",
+    ParamSpec("demographics.death_rate", "demographics", "Death rate", "Deaths from other causes per 1,000 people per year, over the whole population. With a "
+              "country's UN ages, deaths follow the UN's death rates by age, scaled to this level; otherwise everyone has this rate.", "number",
               "per 1,000 per year", 10.0, (0.1, 1000.0), None, (), "advanced", None, "ss.death(rate=ss.peryear(...))", ("endemicity",)),
     ParamSpec("demographics.age_pct_under18", "demographics", "Share under 18", "Percent of the population aged 0 to 17; with the other two "
               "shares it sizes the age groups.", "number", "percent", None, (0.0, 100.0), None, (), "advanced", None,

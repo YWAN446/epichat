@@ -14,6 +14,8 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 AGE_YEARS = (2024, 2030)
 MAX_AGE = 100                                      # the pyramid's last single age (100 and over)
 PREM_BANDS = tuple(range(0, 80, 5))               # sixteen five-year bands, the last one 75 and over
+MX_YEARS = (2020, 2030)                            # the decades of death rates by age around the pyramids' years
+MX_AGES = (0, 1) + tuple(range(5, 101, 5))         # the lower edges of their age groups; the last is 100 and over
 GROUP_BOUNDS = ((0, 18), (18, 65), (65, MAX_AGE + 1))   # children, adults, elderly on single ages
 
 
@@ -43,6 +45,25 @@ def pyramid_year(year: int) -> int:
 def age_histogram(iso3: str, year: int = 2024) -> np.ndarray | None:
     h = _pyramids().get((iso3.upper(), pyramid_year(year)))
     return None if h is None else h.copy()
+
+
+@lru_cache(maxsize=1)
+def _mx() -> dict[tuple[str, int], np.ndarray]:
+    out: dict[tuple[str, int], np.ndarray] = {}
+    for r in _rows("un_wpp_mx.csv"):
+        out.setdefault((r["iso3"], int(r["year"])), np.zeros(len(MX_AGES)))[MX_AGES.index(int(r["age_start"]))] = float(r["mx"])
+    return out
+
+
+def death_rates_by_age(iso3: str, year: int = 2024) -> np.ndarray | None:
+    """The country's UN death rate (per person per year, both sexes) at each single age 0 to 100, for a year between the two
+    bundled decades (a year outside them takes the nearer one); None for a country the table does not know."""
+    lo, hi = (_mx().get((iso3.upper(), y)) for y in MX_YEARS)
+    if lo is None or hi is None:
+        return None
+    w = min(1.0, max(0.0, (year - MX_YEARS[0]) / (MX_YEARS[1] - MX_YEARS[0])))
+    groups = (1 - w) * lo + w * hi
+    return groups[np.searchsorted(MX_AGES, np.arange(MAX_AGE + 1), side="right") - 1]
 
 
 def shares_from_histogram(h: np.ndarray) -> tuple[float, float, float]:

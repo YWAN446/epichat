@@ -14,6 +14,7 @@ from epichat.params import tables
 from epichat.params.r0 import AGE_BANDS, age_shares
 from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, WANING_MODELS
 from epichat.params.schema_v2 import Duration, SimParamsV2
+from epichat.params.solver import runs_as_agents
 
 AGE_EDGES = (0, 18, 65)     # children, adults, elderly
 SUS_LEVELS = 5              # equal-probability classes that stand for a gamma-distributed susceptibility
@@ -31,9 +32,33 @@ def to_dist(d: Duration):
     return ss.gamma(mean=mean, std=ss.days(d.sd_days))
 
 
+# Extra age groups for a compartmental run whose deaths are by age. People leave a compartmental age group at a constant rate, not
+# at its upper age, so with only the three bands the old group fills (or empties) too fast and deaths drift from a run as agents
+# within a decade; with these the two stay close over twenty years (tests/test_death_by_age.py).
+DEATH_AGE_EDGES = (5, 30, 45, 55, 75, 85)
+
+
+def death_by_age(p: SimParamsV2) -> np.ndarray | None:
+    """The death rate (per person per year) at each single age 0 to 100, for a scenario with births and deaths, a country's UN
+    pyramid and its death rates by age: the UN's pattern across ages, scaled so that on the scenario's pyramid the deaths add up
+    to its crude death rate. The crude rate so stays the level, and the one the user edits. None otherwise: then everyone has the
+    crude rate."""
+    g = p.demographics
+    if not g.use_demographics or g.age_source != "un_wpp" or not g.country:
+        return None
+    hist, mx = tables.age_histogram(g.country, g.demographics_year), tables.death_rates_by_age(g.country, g.demographics_year)
+    if hist is None or mx is None:
+        return None
+    crude = float((mx * hist).sum() / hist.sum())
+    return mx * (g.death_rate / 1000) / crude if crude > 0 else None
+
+
 def age_edges(p: SimParamsV2) -> list[int]:
-    """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group."""
+    """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group, plus
+    finer groups for a compartmental run whose deaths are by age."""
     edges = set(AGE_EDGES)
+    if p.disease.library is None and not runs_as_agents(p) and death_by_age(p) is not None:
+        edges |= set(DEATH_AGE_EDGES)
     for i in p.interventions:
         if i.type == "vaccine":
             edges |= {a for a in (i.age_min, i.age_max) if a is not None}
