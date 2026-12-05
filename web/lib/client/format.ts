@@ -38,6 +38,7 @@ export function countryName(iso3: string): string {
 }
 
 const PARAMETER_LABELS: Record<string, string> = {
+  past_infection: "Immune from past infection",
   r0: "R₀",
   incubation_days: "Incubation period",
   infectious_days: "Infectious period",
@@ -69,6 +70,9 @@ export function formatQuantity(value: number, unit?: string): string {
   return `${plain(value)} ${unit}`;
 }
 
+/** What stands in the Agents row of a compartmental run. */
+export const NO_AGENTS = "not used: a compartmental run is on the whole population";
+
 const modelLabel = (c: ConfigPayload["config"]): string => libraryModel(c.library)?.label ?? c.disease_type.toUpperCase();
 
 /** The configuration as label and value pairs, shared by the panel's Scenario section and the report. */
@@ -77,7 +81,7 @@ export function configurationRows(c: ConfigPayload["config"], approxR0: number, 
     ["Disease", diseaseName],
     ["Model", modelLabel(c)],
     ["Country", c.country ? countryName(c.country) : "—"],
-    ["Agents", commaInt(c.n_agents)],
+    ["Agents", c.compartmental ? NO_AGENTS : commaInt(c.n_agents)],
     ["Duration", formatQuantity(c.sim_dur_years, "years")],
     ["R₀ (approx.)", approxR0.toFixed(1)],
     // a library model keeps its own durations (the Parameters section and the report's table list them)
@@ -307,7 +311,7 @@ function fitFieldText(value: unknown): string {
 }
 
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
-const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction" };
+const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction", past_infection: "fraction" };
 
 /** A label and a readable value for a field a data tool applied; unknown fields fall back to the key in words. */
 export function describeField(key: string, value: unknown): { label: string; value: string } {

@@ -282,3 +282,44 @@ def test_a_library_disease_runs_through_the_service_with_hospital_numbers_in_peo
         assert stats["total_infected"] > 0.5 * 400_000                       # people, at 100 people per agent
         assert len(series["n_hospital"]) == len(series["day"]) == len(series["n_icu"])
         assert (out.get("replicates") or {}).get("n") == (3 if run["solver"] == "abm" else None)
+
+
+def test_a_compartmental_run_takes_the_whole_population_and_agents_stay_within_their_limit(client):
+    """The owner's decision of 2026-12-05: a compartmental run is sent the real population as its size, counts in people, scale 1."""
+    kenya = {"age_source": "un_wpp", "country": "KEN", "use_demographics": True, "birth_rate": 27.0, "death_rate": 5.0,
+             "age_pct_under18": 44.0, "age_pct_18_64": 53.0, "age_pct_over65": 3.0}
+    scenarios = {
+        "sir": {"disease": {"beta": 91.25, "seed": {"mode": "count", "value": 20}}},
+        "ages, a vaccine and a treatment": {
+            "disease": {"model": "seir", "beta": 60.0, "dur_exp": {"mean_days": 5.0}, "seed": {"mode": "count", "value": 20}},
+            "network": {"network_type": "age_structured"}, "demographics": kenya,
+            "interventions": [{"type": "vaccine", "kind": "campaign", "coverage": 0.3, "efficacy": 0.9, "start_day": 30, "end_day": 90, "age_min": 65},
+                              {"type": "treatment", "coverage": 0.5, "efficacy": 0.8, "capacity": 30000, "start_day": 0}]},
+        "the covid library": {"disease": {"library": "covid", "r0_target": 3.0, "seed": {"mode": "count", "value": 20}}, "demographics": kenya},
+    }
+    for name, scenario in scenarios.items():
+        body = {"params": {"schema_version": 2, **scenario, "run": {"n_agents": 55_000_000, "sim_dur_years": 1.0, "rand_seed": 1, "solver": "ode"}}, "pop_scale": 1}
+        r = client.post("/simulate", json=body, headers=AUTH)
+        assert r.status_code == 200, f"{name}: {r.text[:300]}"
+        out = r.json()
+        assert out["population"] == 55_000_000 and out["stats"]["solver"] == "ode", name
+        assert out["stats"]["seeds_day0"] == 20, name                                 # the cases asked, exactly
+        assert out["stats"]["total_infected"] > 5_000_000, name
+        assert out["duration_ms"] < 20_000, name
+    for run, network in (({"solver": "abm"}, {}), ({}, {}), ({"solver": "ode"}, {"network_type": "hybrid"})):
+        body = {"params": {"schema_version": 2, "network": network, "run": {"n_agents": 2_000_000, "sim_dur_years": 0.1, **run}}}
+        r = client.post("/simulate", json=body, headers=AUTH)
+        assert r.status_code == 422 and "only for a compartmental run" in r.text, (run, network)
+
+
+def test_the_limit_for_agents_follows_the_run_mode_rule():
+    """Review: lasting or Poisson contacts need agents only on the random network, as params/solver.py says."""
+    from epichat.params.schema_v2 import SimParamsV2, structure_needs_agents
+    from epichat.params.solver import needs_agents
+
+    networks = [dict(network_type=t, contact_duration_days=d, contacts_dist=c) for t in ("random", "age_structured", "hybrid") for d in (0, 3) for c in ("constant", "poisson")]
+    for network in networks:
+        for interventions in ([], [dict(type="treatment", coverage=0.3, delay_days=2)]):
+            p = SimParamsV2.model_validate(dict(network=network, interventions=interventions))
+            assert structure_needs_agents(p) == needs_agents(p), (network, interventions)
+    SimParamsV2.model_validate(dict(network=dict(network_type="age_structured", contact_duration_days=3), run=dict(n_agents=55_000_000, solver="ode")))

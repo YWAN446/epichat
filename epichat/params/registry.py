@@ -12,6 +12,9 @@ Kind = Literal["number", "integer", "bool", "enum", "string"]
 Tier = Literal["core", "advanced", "expert"]
 Affects = Literal["timing", "peak", "final_size", "deaths", "duration", "endemicity", "stochasticity"]
 
+# Counts of people (initial cases, a treatment's daily capacity, a peak to fit, and the size of a compartmental run, which is the
+# population itself since 2026-12-05) go up to this; a run as agents has its own limit, schema_v2.MAX_AGENTS.
+MAX_PEOPLE = 2_000_000_000
 MODELS = ("sir", "seir", "sis", "sirs", "seirs", "seiar")
 LATENT_MODELS = ("seir", "seirs", "seiar")
 WANING_MODELS = ("sirs", "seirs")
@@ -140,14 +143,19 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("disease.seed.mode", "disease", "Seeding mode", "fraction: a share value of the people start infected; count: exactly "
               "value people start infected.", "enum", None, "fraction", None, ("fraction", "count"), (), "advanced", None,
               "ss.Disease(init=dict(I=...)) or ss.Disease(init_n=dict(I=...))", ("stochasticity",)),
-    ParamSpec("disease.seed.value", "disease", "Seed size", "A fraction between 0 and 1 of the agents (mode fraction), or a whole number "
-              "of people (mode count) that the web app converts to agents at the run's scale.", "number", None, 0.0005, (0.0, 10_000_000_000.0), None, (), "core", None,
+    ParamSpec("disease.seed.value", "disease", "Seed size", "A fraction between 0 and 1 of the population (mode fraction), or a whole number "
+              "of people (mode count); for a run as agents the web app converts a count to agents at the run's scale.", "number", None, 0.0005, (0.0, 10_000_000_000.0), None, (), "core", None,
               "the disease's init or init_n, or ss.Delivery(move=S >> I) when day > 0", ("timing", "stochasticity")),
     ParamSpec("disease.seed.day", "disease", "Seeding day", "Day the seed infections happen; 0 means at the start.", "integer", "days", 0,
               (0, 7300), None, (), "advanced", None, "ss.Delivery(move=S >> I, at=ss.days(day))", ("timing",)),
     ParamSpec("disease.initial_immune_frac", "disease", "Initially immune", "Share of the non-seeded population that starts immune (a past "
               "epidemic or a vaccination campaign before day 0). In sirs and seirs this immunity wanes like everyone else's; in sis at "
               "sis_waning.", "number", "fraction", 0.0, (0.0, 0.99), None, (), "advanced", None, "ss.Disease(init=dict(R=...))", ("final_size",)),
+    ParamSpec("disease.past_infection_frac", "disease", "Immune from past infection", "Share of people who start immune because they were "
+              "infected before (from a serosurvey, or the user's figure). It is kept apart from disease.initial_immune_frac, which holds "
+              "vaccination: the two are taken as independent, so the share immune at the start is 1 - (1 - vaccinated) x (1 - infected "
+              "before). It wanes like any other immunity.", "number", "fraction", 0.0, (0.0, 0.99), None, (), "advanced", None,
+              "ss.Disease(init=dict(R=...))", ("final_size",)),
     ParamSpec("network.network_type", "network", "Contact network", "random: everyone has n_contacts fresh random contacts a day; "
               "age_structured: three age groups mixing by a contact matrix (POLYMOD-like by default, the country's Prem 2021 matrix after "
               "fetch_demographics); hybrid: households, schools, workplaces and community as in Covasim, with schools and workplaces as "
@@ -212,7 +220,8 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "during the run.", "bool", None, False, None, None, (), "core", None, "ss.birth and ss.death", ("endemicity",)),
     ParamSpec("demographics.birth_rate", "demographics", "Birth rate", "Births per 1,000 people per year.", "number", "per 1,000 per year",
               20.0, (0.1, 1000.0), None, (), "advanced", None, "ss.birth(rate=ss.peryear(...))", ("endemicity",)),
-    ParamSpec("demographics.death_rate", "demographics", "Death rate", "Deaths from other causes per 1,000 people per year.", "number",
+    ParamSpec("demographics.death_rate", "demographics", "Death rate", "Deaths from other causes per 1,000 people per year, over the whole population. With a "
+              "country's UN ages, deaths follow the UN's death rates by age, scaled to this level; otherwise everyone has this rate.", "number",
               "per 1,000 per year", 10.0, (0.1, 1000.0), None, (), "advanced", None, "ss.death(rate=ss.peryear(...))", ("endemicity",)),
     ParamSpec("demographics.age_pct_under18", "demographics", "Share under 18", "Percent of the population aged 0 to 17; with the other two "
               "shares it sizes the age groups.", "number", "percent", None, (0.0, 100.0), None, (), "advanced", None,
@@ -248,9 +257,9 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("interventions[].start_day", "interventions", "Start day", "Day the intervention begins. A vaccine starting on day 0 is "
               "stored as disease.initial_immune_frac instead.", "integer", "days", 0, (0, 7300), None, (), "core", None,
               "the delivery's or modifier's start=ss.days(start_day)", ("timing",)),
-    ParamSpec("interventions[].capacity", "interventions", "Treatment capacity", "Most people treated per day; the web app converts it to agents at the run's "
-              "scale.", "integer", "people per day",
-              None, (1, 1_000_000), None, (), "core", None, "ss.treat(capacity=ss.perday(...))", ("peak", "final_size")),
+    ParamSpec("interventions[].capacity", "interventions", "Treatment capacity", "Most people treated per day; for a run as agents the web app converts it to agents at the "
+              "run's scale.", "integer", "people per day",
+              None, (1, MAX_PEOPLE), None, (), "core", None, "ss.treat(capacity=ss.perday(...))", ("peak", "final_size")),
     ParamSpec("interventions[].scale", "interventions", "Scale", "Seasonality: size of the yearly cycle (0.2 means transmission moves "
               "between 80% and 120% of beta); contact_reduction and transmission_reduction: the fraction removed over the window (0.3 "
               "keeps 70%; 1 removes everything); behavior_response: the largest reduction.", "number", None, 0.2, (0.0, 1.0), None, (), "core", None,
@@ -290,8 +299,9 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("interventions[].layer", "interventions", "Layer", "Which hybrid layer a contact reduction scales: household, school, work, "
               "community, or all; the random and age-structured networks take all only.", "enum", None, "all", None,
               ("all", "household", "school", "work", "community"), (), "core", None, "ss.modify(beta, network=...)", ("peak", "final_size")),
-    ParamSpec("run.n_agents", "run", "Agents", "Number of simulated people; results scale to the real population.", "integer", None, 10000,
-              (10, 1_000_000), None, (), "core", None, "ss.Sim(solver='abm', n_agents=...) or ss.Sim(solver='ode', total_pop=...)", ("stochasticity",)),
+    ParamSpec("run.n_agents", "run", "Agents", "Number of simulated people for a run as agents, at most 1,000,000; results scale to the real "
+              "population. A compartmental run does not use it: it runs on the whole population.", "integer", None, 10000,
+              (10, MAX_PEOPLE), None, (), "core", None, "ss.Sim(solver='abm', n_agents=...) or ss.Sim(solver='ode', total_pop=...)", ("stochasticity",)),
     ParamSpec("run.sim_dur_years", "run", "Duration", "Length of the run in years.", "number", "years", 1.0, (0.01, 20.0), None, (), "core",
               None, "ss.Sim(stop=ss.days(round(365 * years)))", ("duration",)),
     ParamSpec("run.n_replicates", "run", "Replicates", "How many times to run as agents, each with its own random seed; the chart shows "
@@ -305,10 +315,10 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("run.rand_seed", "run", "Random seed", "Seed of the first replicate; unset means 1.", "integer", None, None, None, None, (),
               "expert", None, "ss.Sim(rand_seed=...)", ("stochasticity",)),
     ParamSpec("run.fit.target", "run", "Fit target", "The outcome the run is fitted to: attack_rate (share infected), peak_day or "
-              "peak_infections (in agents).", "enum", None, None, None, ("attack_rate", "peak_day", "peak_infections"), (), "advanced",
+              "peak_infections (in people).", "enum", None, None, None, ("attack_rate", "peak_day", "peak_infections"), (), "advanced",
               None, "epichat.sim.fit", ("peak", "final_size", "timing")),
-    ParamSpec("run.fit.value", "run", "Fit value", "The value to reach: a fraction for attack_rate, a day for peak_day, agents for "
-              "peak_infections.", "number", None, None, (0.0, 1_000_000.0), None, (), "advanced", None, "epichat.sim.fit",
+    ParamSpec("run.fit.value", "run", "Fit value", "The value to reach: a fraction for attack_rate, a day for peak_day, people for "
+              "peak_infections.", "number", None, None, (0.0, float(MAX_PEOPLE)), None, (), "advanced", None, "epichat.sim.fit",
               ("peak", "final_size", "timing")),
     ParamSpec("run.fit.lever", "run", "Fit lever", "The parameter the fit moves within its bounds: disease.beta or network.network_beta "
               "(the outcome rises with them), or disease.rel_sus_cv or the behaviour response's scale (the attack rate and the peak fall "

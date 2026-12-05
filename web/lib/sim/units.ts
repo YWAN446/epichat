@@ -4,7 +4,7 @@
  * at the boundary: toAgentUnits on the way to the service and the solver rule, toPeopleUnits and leverToPeople on the way back.
  */
 import { validateParams, type SimParams } from "@/lib/sim/params";
-import { agentsRequired, recommendSolver, runsAsAgents } from "@/lib/sim/solver";
+import { agentsRequired, runsAsAgents } from "@/lib/sim/solver";
 import type { Scenario } from "@/lib/tools/types";
 
 /** The area's population when an area is set, otherwise the country's total, otherwise none. */
@@ -48,7 +48,7 @@ export function seedRanAs(p: SimParams, popScale: number): { agents: number; peo
   return seed.value < popScale || Math.abs(people - seed.value) > 0.1 * seed.value ? { agents, people } : null;
 }
 
-/** The largest number of agents the schema takes (run.n_agents in the registry). */
+/** The most agents in a run as agents (params.ts MAX_AGENTS). */
 const MAX_AGENTS = 1_000_000;
 
 /** Initial cases that are fewer than one agent stands for, and the ways to run them (owner's test 2026-12-04). */
@@ -56,7 +56,7 @@ export type SmallSeed = {
   asked: number;
   /** The people one agent stands for: what the run would start with as agents. */
   one_agent_people: number;
-  /** A compartmental model can start with exactly the people asked (the scenario does not need agents, and the seeding is on day 0). */
+  /** A compartmental model can start with exactly the people asked (the scenario does not need agents). */
   compartmental_exact: boolean;
   /** The agents at which one agent is the people asked, when that fits the schema and the compute cap; otherwise null. */
   agents_for_exact: number | null;
@@ -65,12 +65,13 @@ export type SmallSeed = {
 /** Null unless the scenario's initial cases are a count below one agent that would run as agents. */
 export function smallSeed(p: SimParams, popScale: number, agentsRequired: boolean, maxAgentYears: number): SmallSeed | null {
   const seed = p.disease.seed;
-  if (seed.mode !== "count" || seed.value >= popScale || odeSeedShare(p, popScale) !== null) return null;
-  // 2026-12-05: with no mode chosen, a scenario the rule recommends a compartmental model for runs as one, with exactly the people asked
-  if (p.run.solver === null && !agentsRequired && seed.day === 0 && recommendSolver(ruleView(p, popScale)).recommended === "ode") return null;
+  if (seed.mode !== "count" || seed.value >= popScale) return null;
+  // 2026-12-05: a compartmental run is on the whole population, so it starts with exactly the people asked, on any day; and with
+  // no mode chosen, a scenario the rule recommends a compartmental model for runs as one
+  if (!willRunAsAgents(p, popScale)) return null;
   const needed = Math.ceil((p.run.n_agents * popScale) / seed.value);
   const fits = needed <= MAX_AGENTS && needed * p.run.sim_dur_years * p.run.n_replicates <= maxAgentYears;
-  return { asked: seed.value, one_agent_people: Math.round(popScale), compartmental_exact: !agentsRequired && seed.day === 0, agents_for_exact: fits ? needed : null };
+  return { asked: seed.value, one_agent_people: Math.round(popScale), compartmental_exact: !agentsRequired, agents_for_exact: fits ? needed : null };
 }
 
 /** People treated a day as agents a day: floored so the run treats at most the people asked, and at least one (the schema's capacity is a whole number of at least 1). */

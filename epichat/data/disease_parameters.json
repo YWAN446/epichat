@@ -597,6 +597,7 @@
         "coronavirus disease",
         "covid-19"
       ],
+      "past_infection": "Most people have been infected, vaccinated or both since 2020, and protection against infection wanes within months.",
       "variants": {
         "ancestral": {
           "label": "Ancestral / wild-type",
@@ -1941,6 +1942,7 @@
         "varicella-zoster",
         "chicken pox"
       ],
+      "past_infection": "Where vaccination is not routine, most people are infected in childhood and stay immune.",
       "parameters": {
         "r0": {
           "unit": "dimensionless",
@@ -2268,6 +2270,7 @@
         "bordetella pertussis",
         "100-day cough"
       ],
+      "past_infection": "It circulates despite vaccination, and immunity from infection or from the vaccine wanes over years.",
       "parameters": {
         "r0": {
           "unit": "dimensionless",
@@ -2629,6 +2632,7 @@
         "seasonal influenza",
         "the flu"
       ],
+      "past_infection": "Each season part of the population is immune from earlier infections with related strains and from vaccination.",
       "parameters": {
         "r0": {
           "unit": "dimensionless",
@@ -3363,6 +3367,7 @@
         "hav",
         "hepatitis-a"
       ],
+      "past_infection": "Where the virus is common most people are infected in childhood and stay immune; where it is rare, few adults are.",
       "parameters": {
         "r0": {
           "unit": "dimensionless",
@@ -4100,6 +4105,7 @@
         "dengue fever",
         "breakbone fever"
       ],
+      "past_infection": "In endemic areas a large share of people have been infected with at least one serotype.",
       "model_note": "Dengue spreads through Aedes mosquitoes, not directly from person to person. EpiChat has no mosquito population: it approximates dengue as person-to-person spread at the R0 given, so it cannot represent mosquito control, rainfall and temperature, or the four serotypes.",
       "parameters": {
         "r0": {
@@ -4433,6 +4439,7 @@
         "respiratory syncytial virus",
         "respiratory syncytial virus infection"
       ],
+      "past_infection": "Nearly everyone is infected by the age of two and again through life; earlier infections protect partly and briefly.",
       "parameters": {
         "r0": {
           "unit": "dimensionless",

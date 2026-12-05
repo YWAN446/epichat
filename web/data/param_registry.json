@@ -727,7 +727,7 @@
    "path": "disease.seed.value",
    "module": "disease",
    "label": "Seed size",
-   "description": "A fraction between 0 and 1 of the agents (mode fraction), or a whole number of people (mode count) that the web app converts to agents at the run's scale.",
+   "description": "A fraction between 0 and 1 of the population (mode fraction), or a whole number of people (mode count); for a run as agents the web app converts a count to agents at the run's scale.",
    "kind": "number",
    "unit": null,
    "default": 0.0005,
@@ -775,6 +775,29 @@
    "module": "disease",
    "label": "Initially immune",
    "description": "Share of the non-seeded population that starts immune (a past epidemic or a vaccination campaign before day 0). In sirs and seirs this immunity wanes like everyone else's; in sis at sis_waning.",
+   "kind": "number",
+   "unit": "fraction",
+   "default": 0.0,
+   "bounds": [
+    0.0,
+    0.99
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.Disease(init=dict(R=...))",
+   "affects": [
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "disease.past_infection_frac",
+   "module": "disease",
+   "label": "Immune from past infection",
+   "description": "Share of people who start immune because they were infected before (from a serosurvey, or the user's figure). It is kept apart from disease.initial_immune_frac, which holds vaccination: the two are taken as independent, so the share immune at the start is 1 - (1 - vaccinated) x (1 - infected before). It wanes like any other immunity.",
    "kind": "number",
    "unit": "fraction",
    "default": 0.0,
@@ -1528,7 +1551,7 @@
    "path": "demographics.death_rate",
    "module": "demographics",
    "label": "Death rate",
-   "description": "Deaths from other causes per 1,000 people per year.",
+   "description": "Deaths from other causes per 1,000 people per year, over the whole population. With a country's UN ages, deaths follow the UN's death rates by age, scaled to this level; otherwise everyone has this rate.",
    "kind": "number",
    "unit": "per 1,000 per year",
    "default": 10.0,
@@ -1806,13 +1829,13 @@
    "path": "interventions[].capacity",
    "module": "interventions",
    "label": "Treatment capacity",
-   "description": "Most people treated per day; the web app converts it to agents at the run's scale.",
+   "description": "Most people treated per day; for a run as agents the web app converts it to agents at the run's scale.",
    "kind": "integer",
    "unit": "people per day",
    "default": null,
    "bounds": [
     1,
-    1000000
+    2000000000
    ],
    "choices": null,
    "models": [],
@@ -2184,13 +2207,13 @@
    "path": "run.n_agents",
    "module": "run",
    "label": "Agents",
-   "description": "Number of simulated people; results scale to the real population.",
+   "description": "Number of simulated people for a run as agents, at most 1,000,000; results scale to the real population. A compartmental run does not use it: it runs on the whole population.",
    "kind": "integer",
    "unit": null,
    "default": 10000,
    "bounds": [
     10,
-    1000000
+    2000000000
    ],
    "choices": null,
    "models": [],
@@ -2296,7 +2319,7 @@
    "path": "run.fit.target",
    "module": "run",
    "label": "Fit target",
-   "description": "The outcome the run is fitted to: attack_rate (share infected), peak_day or peak_infections (in agents).",
+   "description": "The outcome the run is fitted to: attack_rate (share infected), peak_day or peak_infections (in people).",
    "kind": "enum",
    "unit": null,
    "default": null,
@@ -2322,13 +2345,13 @@
    "path": "run.fit.value",
    "module": "run",
    "label": "Fit value",
-   "description": "The value to reach: a fraction for attack_rate, a day for peak_day, agents for peak_infections.",
+   "description": "The value to reach: a fraction for attack_rate, a day for peak_day, people for peak_infections.",
    "kind": "number",
    "unit": null,
    "default": null,
    "bounds": [
     0.0,
-    1000000.0
+    2000000000.0
    ],
    "choices": null,
    "models": [],

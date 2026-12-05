@@ -6,7 +6,9 @@
  * neither fall behind the registry nor cover a value without showing it. The same rows feed the runs panel and
  * the report's appendix.
  */
-import { AGE_GROUPS, approxR0, deathProbabilities, type SimParams } from "@/lib/sim/params";
+import { NO_AGENTS } from "@/lib/client/format";
+import { agentsRequired } from "@/lib/sim/solver";
+import { AGE_GROUPS, approxR0, immuneAtStart, deathProbabilities, type SimParams } from "@/lib/sim/params";
 import { flattenParams, getPath } from "@/lib/sim/paths";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
@@ -69,7 +71,7 @@ const contact = (p: SimParams, source: string, target: string): string => fmtVal
 const LAYERS = [["School", "school"], ["Workplace", "work"], ["Community", "community"]] as const;
 
 /** The disease rows a library disease keeps: the rest are EpiChat's own structures' values, which its run does not use. */
-const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune"]);
+const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune", "Immune from past infection"]);
 
 const DISEASE: RowSpec[] = [
   { label: "R₀ (approx.)", paths: [], text: (p) => approxR0(p).toFixed(1), show: () => true, sectionOnly: true },
@@ -92,6 +94,11 @@ const DISEASE: RowSpec[] = [
   { label: "Immunity boost", paths: ["disease.sis_imm_boost"], text: (p) => fmtValue(p.disease.sis_imm_boost) },
   { label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(p.disease.seed) },
   { label: "Initially immune", paths: ["disease.initial_immune_frac"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") },
+  {
+    label: "Immune from past infection", paths: ["disease.past_infection_frac"],
+    // with vaccination too, the share the run starts with: the two taken as independent
+    text: (p) => formatQuantity(p.disease.past_infection_frac, "fraction") + (p.disease.past_infection_frac > 0 && p.disease.initial_immune_frac > 0 ? ` (with vaccination, ${formatQuantity(immuneAtStart(p.disease), "fraction")} immune at the start)` : ""),
+  },
 ];
 
 const NETWORK: RowSpec[] = [
@@ -144,10 +151,10 @@ const DEMOGRAPHICS: RowSpec[] = [
 ];
 
 const RUN: RowSpec[] = [
-  { label: "Agents", paths: ["run.n_agents"], text: (p) => commaInt(p.run.n_agents) },
+  { label: "Agents", paths: ["run.n_agents"], text: (p) => (p.run.solver === "ode" && !agentsRequired(p) ? NO_AGENTS : commaInt(p.run.n_agents)) },
   { label: "Duration", paths: ["run.sim_dur_years"], text: (p) => formatQuantity(p.run.sim_dur_years, "years") },
   { label: "Replicates", paths: ["run.n_replicates"], text: (p) => fmtValue(p.run.n_replicates) },
-  { label: "Run as", paths: ["run.solver"], text: (p) => (p.run.solver === null ? "not chosen yet (agents)" : SOLVER_LABELS[p.run.solver]) },
+  { label: "Run as", paths: ["run.solver"], text: (p) => (p.run.solver === null ? "not chosen yet" : SOLVER_LABELS[p.run.solver]) },
   // the service runs an unset seed as seed 1 (and 1, 2, 3… for replicates), so an unchanged scenario reruns identically
   { label: "Random seed", paths: ["run.rand_seed"], text: (p) => (p.run.rand_seed === null ? "1 (not set)" : fmtValue(p.run.rand_seed)) },
   {

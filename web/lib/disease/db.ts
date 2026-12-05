@@ -49,6 +49,8 @@ export type DiseaseEntry = {
   aliases: string[];
   /** How the model only approximates this disease's spread (dengue, cholera, tuberculosis); the assistant states it. */
   model_note?: string;
+  /** Set for a disease where many people are already immune from past infection, with the reason: the assistant asks for that share (2026-12-05). */
+  past_infection?: string;
   /** The model a new scenario for this disease gets unless the user asks for another (2026-12-05); needs names the database parameters it takes beyond R0 and the infectious period. */
   default_model?: DefaultModel;
   summaries: Record<string, ParameterSummary | null>;

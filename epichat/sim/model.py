@@ -14,6 +14,7 @@ from epichat.params import tables
 from epichat.params.r0 import AGE_BANDS, age_shares
 from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, WANING_MODELS
 from epichat.params.schema_v2 import Duration, SimParamsV2
+from epichat.params.solver import runs_as_agents
 
 AGE_EDGES = (0, 18, 65)     # children, adults, elderly
 SUS_LEVELS = 5              # equal-probability classes that stand for a gamma-distributed susceptibility
@@ -31,9 +32,34 @@ def to_dist(d: Duration):
     return ss.gamma(mean=mean, std=ss.days(d.sd_days))
 
 
+# Extra age groups for a compartmental run whose deaths are by age. People leave a compartmental age group at a constant rate, not
+# at its upper age, so the old groups fill too fast and deaths drift from a run as agents over the years. These groups reduce the
+# drift without removing it (review, against 400,000 agents at year 20: Kenya's deaths +20% instead of +46% and its population
+# -2% instead of -5%; Japan's deaths +0.1% instead of -20%). A run of many years where deaths matter is better run as agents.
+DEATH_AGE_EDGES = (5, 30, 45, 55, 75, 85)
+
+
+def death_by_age(p: SimParamsV2) -> np.ndarray | None:
+    """The death rate (per person per year) at each single age 0 to 100, for a scenario with births and deaths, a country's UN
+    pyramid and its death rates by age: the UN's pattern across ages, scaled so that on the scenario's pyramid the deaths add up
+    to its crude death rate. The crude rate so stays the level, and the one the user edits. None otherwise: then everyone has the
+    crude rate."""
+    g = p.demographics
+    if not g.use_demographics or g.age_source != "un_wpp" or not g.country:
+        return None
+    hist, mx = tables.age_histogram(g.country, g.demographics_year), tables.death_rates_by_age(g.country, g.demographics_year)
+    if hist is None or mx is None:
+        return None
+    crude = float((mx * hist).sum() / hist.sum())
+    return mx * (g.death_rate / 1000) / crude if crude > 0 else None
+
+
 def age_edges(p: SimParamsV2) -> list[int]:
-    """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group."""
+    """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group, plus
+    finer groups for a compartmental run whose deaths are by age."""
     edges = set(AGE_EDGES)
+    if p.disease.library is None and not runs_as_agents(p) and death_by_age(p) is not None:
+        edges |= set(DEATH_AGE_EDGES)
     for i in p.interventions:
         if i.type == "vaccine":
             edges |= {a for a in (i.age_min, i.age_max) if a is not None}
@@ -83,7 +109,7 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
     d = p.disease
     model = d.model
     latent, waning, deadly = model in LATENT_MODELS, model in WANING_MODELS, model in DEATH_MODELS
-    immune_sis = model == "sis" and (d.sis_imm_boost > 0 or d.initial_immune_frac > 0)
+    immune_sis = model == "sis" and (d.sis_imm_boost > 0 or d.immune_at_start > 0)
     S, I = ss.states("S I")
     E = ss.State(name="E", label="Exposed") if latent else None
     A = ss.State(name="A", label="Asymptomatic") if model == "seiar" else None
@@ -140,8 +166,8 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
     else:                       # nobody infected at the start when the seeding is later (Starsim's default would be 1%)
         init["I"] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init["I"]
-    if d.initial_immune_frac > 0 and R is not None:
-        init["R"] = float(d.initial_immune_frac) * (1 - seeded)      # a share of the people not seeded
+    if d.immune_at_start > 0 and R is not None:
+        init["R"] = float(d.immune_at_start) * (1 - seeded)      # a share of the people not seeded
 
     states = [s for s in (S, E, I, A, R) if s is not None]
     disease = ss.Disease(*states, **transitions, init=init or None, init_n=init_n or None, name=model)
@@ -179,6 +205,6 @@ def make_library_disease(p: SimParamsV2, beta_per_day: float = 1.0) -> ss.Diseas
     else:
         init[spec["seed_state"]] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init[spec["seed_state"]]
-    if d.initial_immune_frac > 0:
-        init["R"] = float(d.initial_immune_frac) * (1 - seeded)
+    if d.immune_at_start > 0:
+        init["R"] = float(d.immune_at_start) * (1 - seeded)
     return getattr(ssl, spec["cls"])(beta=ss.perday(beta_per_day), init=init or None, init_n=init_n or None, name=spec["name"])
