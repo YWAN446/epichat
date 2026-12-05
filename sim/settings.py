@@ -24,10 +24,10 @@ class Settings:
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     return Settings(
         shared_secret=env.get("SIM_SHARED_SECRET", ""),
-        timeout_seconds=float(env.get("SIM_TIMEOUT_SECONDS", "120")),
+        timeout_seconds=float(env.get("SIM_TIMEOUT_SECONDS", "270")),
         max_repairs=int(env.get("SIM_MAX_REPAIRS", "2")),
         repair_model=env.get("SIM_REPAIR_MODEL", "claude-opus-5-5"),
-        max_agent_years=float(env.get("SIM_MAX_AGENT_YEARS", "500000")),
+        max_agent_years=float(env.get("SIM_MAX_AGENT_YEARS", "5000000")),
         series_max_points=int(env.get("SIM_SERIES_MAX_POINTS", "2000")),
         cache_dir=env.get("EPICHAT_CACHE_DIR", str(Path(tempfile.gettempdir()) / "epichat-cache")),
     )

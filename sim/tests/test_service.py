@@ -17,6 +17,7 @@ def _params(**over) -> SimParamsV2:
     n_replicates = over.pop("n_replicates", None)
     base.update(over)
     p = coerce_params(base)
+    p.run.solver = "abm"                # the cap counts runs as agents; a compartmental run costs nothing (2026-12-05)
     if n_replicates is not None:
         p.run.n_replicates = n_replicates
     return p
@@ -176,6 +177,9 @@ def test_cap_counts_replicates():
     assert not exceeds_cap(_params(n_agents=100, sim_dur_years=1.0), settings)
     assert exceeds_cap(_params(n_agents=100, sim_dur_years=1.0, n_replicates=5), settings)
     assert agent_years(_params(n_agents=100, sim_dur_years=1.0, n_replicates=5)) == 500
+    compartmental = _params(n_agents=1_000_000, sim_dur_years=1.0)
+    compartmental.run.solver = "ode"
+    assert agent_years(compartmental) == 0 and not exceeds_cap(compartmental, settings)
 
 
 def test_replicates_pass_through_the_outcome():

@@ -41,7 +41,8 @@ describe("SimParams v2 validation", () => {
     if (!r.ok) expect(r.error).toMatch(/^1 validation error for SimParams\nrun\.n_agents\n  /);
     expect(validateParams({ schema_version: 2, disease: { beta: 0.0001 } }).ok).toBe(false);
     expect(validateParams({ schema_version: 2, disease: { dur_inf: { mean_days: 400 } } })).toEqual({ ok: false, error: expect.stringContaining("disease.dur_inf.mean_days must be between 0.5 and 365 days") });
-    expect(validateParams({ schema_version: 2, run: { n_replicates: 6 } }).ok).toBe(false);
+    expect(validateParams({ schema_version: 2, run: { n_replicates: 101 } }).ok).toBe(false);
+    expect(validateParams({ schema_version: 2, run: { n_replicates: 100 } }).ok).toBe(true);
     expect(validateParams({ schema_version: 2, disease: { model: "sirv" } }).ok).toBe(false);
   });
 

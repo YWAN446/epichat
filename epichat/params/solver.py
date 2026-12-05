@@ -12,6 +12,10 @@ from .schema_v2 import SimParamsV2, sim_days
 
 REQUIRED_CODES = ("hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay")
 AGENT_CODES = ("waning", "births", "temporary_measure", "early_dieout", "replicates")
+# Of those, the reasons that make agents the recommendation (the owner's decision, 2026-12-05): with few initial infections the
+# outbreak may never start, which a compartmental model cannot show, and only agents vary between replicates. For the others
+# (waning, births, a temporary measure) a compartmental model stays the recommendation and agents are the alternative to offer.
+RECOMMEND_AGENTS_CODES = ("early_dieout", "replicates")
 EARLY_DIEOUT_CHANCE = 0.05          # early_dieout fires when at least this share of outbreaks die out early by chance
 BIRTHS_FACTOR = 3.0                 # births fires when the run outlasts this many times the years births need to restore 1/R0
                                     # susceptibles: a compartmental model's next wave comes at 2.6 to 2.8 times (R0 5 to 15)
@@ -30,8 +34,8 @@ TEXTS = {
     "temporary_measure": "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model "
                          "always rebounds when the measure ends.",
     "replicates": "Several replicates are asked for, and only agents vary from run to run.",
-    "same_answer": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a "
-                   "compartmental model as its exact average curve.",
+    "same_answer": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact "
+                   "average curve, agents as individual people.",
 }
 
 
@@ -109,13 +113,18 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
 
 
 def recommend_solver(p: SimParamsV2) -> dict:
-    """{recommended, required, reasons}: agents are recommended for every scenario (the owner's decision, 2026-11-20); the reasons
-    say whether agents are required, why the choice matters here, or that both give the same epidemic."""
+    """{recommended, required, reasons}. A compartmental model is recommended (the owner's decision, 2026-12-05, replacing agents
+    for every scenario, 2026-11-20): it is exact, repeatable and has no agent count. Agents are required where only they can
+    represent the scenario, and recommended where a compartmental model would mislead (RECOMMEND_AGENTS_CODES); the other reasons
+    say why chance matters here, or that both give the same epidemic."""
     required = required_codes(p)
     if required:
         return {"recommended": "abm", "required": True, "reasons": [{"code": c, "text": TEXTS[c]} for c in required]}
-    reasons = agent_reasons(p) or [{"code": "same_answer", "text": TEXTS["same_answer"]}]
-    return {"recommended": "abm", "required": False, "reasons": reasons}
+    reasons = agent_reasons(p)
+    if not reasons:
+        return {"recommended": "ode", "required": False, "reasons": [{"code": "same_answer", "text": TEXTS["same_answer"]}]}
+    agents = any(r["code"] in RECOMMEND_AGENTS_CODES for r in reasons)
+    return {"recommended": "abm" if agents else "ode", "required": False, "reasons": reasons}
 
 
 
@@ -124,4 +133,4 @@ def runs_as_agents(p: SimParamsV2) -> bool:
     return needs_agents(p) or p.run.solver == "abm" or (p.run.solver is None and recommend_solver(p)["recommended"] == "abm")
 
 
-__all__ = ["REQUIRED_CODES", "AGENT_CODES", "well_mixed", "needs_agents", "escape_root", "recommend_solver", "runs_as_agents"]
+__all__ = ["REQUIRED_CODES", "AGENT_CODES", "RECOMMEND_AGENTS_CODES", "well_mixed", "needs_agents", "escape_root", "recommend_solver", "runs_as_agents"]

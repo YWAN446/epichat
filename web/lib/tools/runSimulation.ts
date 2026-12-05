@@ -6,13 +6,15 @@ import type { SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, type SmallSeed } from "@/lib/sim/units";
+import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, type SmallSeed } from "@/lib/sim/units";
 import { headlineStats, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
 import { errorOutcome, paramWarnings, runNotes } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
 import type { RunCompare, RunPayload, ToolDeps, ToolOutcome } from "./types";
+
+const REPLICATE_STATS_SHOWN = 10;
 
 export const RunSimulationInput = z.strictObject({
   /** The user chose to keep agents although the initial cases are fewer than one agent stands for. */
@@ -122,7 +124,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // owner's test 2026-12-04: initial cases below one agent are the user's call before anything runs
   const small = seedHold(scenario, input, deps.limits.maxAgentYears);
   if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: SMALL_SEED_HELD } };
-  if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(toAgentUnits(scenario.params, popScale)).recommended } };
+  if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(ruleView(scenario.params, popScale)).recommended } };
   const params = scenario.params;
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
@@ -201,7 +203,9 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   return {
     content: JSON.stringify({
       ...told, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
-      warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}), ...(replicates ? { replicates } : {}),
+      warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}),
+      // above REPLICATE_STATS_SHOWN the assistant reads stats.replicate_summary (means and ranges); each replicate's stats stay in the payload
+      ...(replicates ? { replicates: replicates.n > REPLICATE_STATS_SHOWN ? { n: replicates.n, representative: replicates.representative } : replicates } : {}),
     }),
     payload,
   };

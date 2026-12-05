@@ -4,7 +4,7 @@
  * at the boundary: toAgentUnits on the way to the service and the solver rule, toPeopleUnits and leverToPeople on the way back.
  */
 import { validateParams, type SimParams } from "@/lib/sim/params";
-import { agentsRequired } from "@/lib/sim/solver";
+import { agentsRequired, recommendSolver, runsAsAgents } from "@/lib/sim/solver";
 import type { Scenario } from "@/lib/tools/types";
 
 /** The area's population when an area is set, otherwise the country's total, otherwise none. */
@@ -66,6 +66,8 @@ export type SmallSeed = {
 export function smallSeed(p: SimParams, popScale: number, agentsRequired: boolean, maxAgentYears: number): SmallSeed | null {
   const seed = p.disease.seed;
   if (seed.mode !== "count" || seed.value >= popScale || odeSeedShare(p, popScale) !== null) return null;
+  // 2026-12-05: with no mode chosen, a scenario the rule recommends a compartmental model for runs as one, with exactly the people asked
+  if (p.run.solver === null && !agentsRequired && seed.day === 0 && recommendSolver(ruleView(p, popScale)).recommended === "ode") return null;
   const needed = Math.ceil((p.run.n_agents * popScale) / seed.value);
   const fits = needed <= MAX_AGENTS && needed * p.run.sim_dur_years * p.run.n_replicates <= maxAgentYears;
   return { asked: seed.value, one_agent_people: Math.round(popScale), compartmental_exact: !agentsRequired && seed.day === 0, agents_for_exact: fits ? needed : null };
@@ -79,6 +81,27 @@ export function capacityAgents(peoplePerDay: number, popScale: number): number {
 /** The agent-years a run costs the simulation service (sim/service.py agent_years). */
 export function agentYears(p: SimParams): number {
   return p.run.n_agents * p.run.sim_dur_years * p.run.n_replicates;
+}
+
+/**
+ * The scenario as the run-mode rule reads it (2026-12-05): without its chosen mode, and with its initial infections counted in
+ * people. The rule asks whether the outbreak has a real chance of dying out early, which is a question about the cases there
+ * are, not about how many agents stand for them: 20 cases among 50 million are 20 chains of infection, though as agents they
+ * would be one. (Until now the rule read the run's scale; with a compartmental model as the recommendation that would send a
+ * scenario to agents because agents are coarse.) The rule reads n_agents only to turn a seeded share into a count.
+ */
+export function ruleView(p: SimParams, popScale: number): SimParams {
+  return { ...p, run: { ...p.run, solver: null, n_agents: Math.max(1, Math.round(p.run.n_agents * popScale)) } };
+}
+
+/** Whether the scenario runs as agents: required, chosen, or, with nothing chosen, recommended. */
+export function willRunAsAgents(p: SimParams, popScale: number): boolean {
+  return runsAsAgents({ ...ruleView(p, popScale), run: { ...ruleView(p, popScale).run, solver: p.run.solver } });
+}
+
+/** What a run costs against the cap: its agent-years as agents, nothing as a compartmental model, which runs once whatever the population (2026-12-05). */
+export function runCost(p: SimParams, popScale: number): number {
+  return willRunAsAgents(p, popScale) ? agentYears(p) : 0;
 }
 
 function revalidated(body: SimParams): SimParams {

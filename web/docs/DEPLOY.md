@@ -655,9 +655,9 @@ CI runs them on 3.12 too. Both requirement files pin Starsim v4 (`starsim==4.0.0
 the child processes run real Starsim, forked from a server that has imported it; one
 test runs `python -m epichat.sim.run_params`, the command the runner uses where forkserver is missing). CI runs them on Python 3.12 as the `sim` job.
 
-**Settings** (all optional except the secret): `SIM_TIMEOUT_SECONDS` 120,
+**Settings** (all optional except the secret): `SIM_TIMEOUT_SECONDS` 270,
 `SIM_MAX_REPAIRS` 2, `SIM_REPAIR_MODEL` claude-opus-5-5,
-`SIM_MAX_AGENT_YEARS` 500000 (a request exactly at the cap is accepted), `SIM_SERIES_MAX_POINTS` 2000.
+`SIM_MAX_AGENT_YEARS` 5000000 (a request exactly at the cap is accepted; a compartmental run is not counted), `SIM_SERIES_MAX_POINTS` 2000.
 
 **Parameters.** `/simulate` takes `params` in the v1 flat shape or in
 schema v2 (`docs/superpowers/specs/2026-10-09-sim-parameters-disease-design.md`,
@@ -749,8 +749,9 @@ replicates, at most eight. Locally (the same machine and settings,
 41 s on the random network for a year (the search reached 31.4%), and 7 runs
 and 29 s on the hybrid network with a school closure for six months (29.5%);
 the same hybrid scenario at 50k agents took 82 s. The service's per-attempt
-timeout is 120 s (`SIM_TIMEOUT_SECONDS`) and Vercel runs at about 1.5× the
-local time, so a fit at 10k agents fits and a hybrid fit at 50k agents does
+timeout is 270 s (`SIM_TIMEOUT_SECONDS`; 120 s until 2026-12-05, when the
+run cap was raised) and Vercel runs at about 1.5× the local time. Under the
+120 s limit a fit at 10k agents fit and a hybrid fit at 50k agents did
 not: keep fitted scenarios to 10k agents on Vercel (section 6j's first step
 does), or run larger ones against the local service. Owner: after the
 deploy, time a fitted scenario once from the activity's run duration and add

@@ -208,9 +208,10 @@ def _early_fadeout(run: _Run) -> Diagnostic | None:
     levers = [
         Lever({"disease.seed.mode": "count", "disease.seed.value": seeds_to},
               {"disease.seed.mode": p.disease.seed.mode, "disease.seed.value": p.disease.seed.value}, "increase", why, "rule"),
-        Lever({"run.n_replicates": FADEOUT_REPLICATES}, {"run.n_replicates": p.run.n_replicates}, "increase",
-              "Several replicates show how often the outbreak takes off at all.", "rule"),
     ]
+    if p.run.n_replicates < FADEOUT_REPLICATES:        # never offered as an increase to a run that already has more
+        levers.append(Lever({"run.n_replicates": FADEOUT_REPLICATES}, {"run.n_replicates": p.run.n_replicates}, "increase",
+                            "Several replicates show how often the outbreak takes off at all.", "rule"))
     recheck = _r0_recheck(run)
     if recheck:
         levers.append(recheck)

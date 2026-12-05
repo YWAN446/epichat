@@ -83,7 +83,7 @@ export function loadSettings(env: Env = process.env): Settings {
     unApiKey: env.UN_API_KEY ?? "",
     evalBearerToken: env.EVAL_BEARER_TOKEN ?? "",
     cronSecret: env.CRON_SECRET ?? "",
-    simMaxAgentYears: numberSetting(env, "SIM_MAX_AGENT_YEARS", 500000),
+    simMaxAgentYears: numberSetting(env, "SIM_MAX_AGENT_YEARS", 5000000),
   };
 }
 
