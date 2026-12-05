@@ -2,7 +2,7 @@ import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { InterventionSchema, FitSchema, R0UnreachableError, approxR0, isV1Vaccine, recalibrateBeta, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isV1Vaccine, recalibrateBeta, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
@@ -272,6 +272,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     applied.default_model = { model: defaulted.model, reason: defaulted.reason, follows_starsim_library: defaulted.follows_starsim_library };
   }
   if (given(input.n_agents)) {
+    // the registry's bound is the people a compartmental run can be sent; the scenario's own agents stay within a run as agents
+    if (input.n_agents > MAX_AGENTS) return errorOutcome(`CONFIG ERROR: n_agents is at most ${commaInt(MAX_AGENTS)}. A compartmental run does not use it: it runs on the whole population.`);
     run.n_agents = input.n_agents;
     applied.n_agents = input.n_agents;
   }

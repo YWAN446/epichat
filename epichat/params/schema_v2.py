@@ -262,6 +262,16 @@ class RunParams(BaseModel):
     solver: Optional[Literal["abm", "ode"]] = None    # agents or a compartmental model; unset: not chosen yet (see params/solver.py)
 
 
+MAX_AGENTS = 1_000_000      # the most simulated people in a run as agents
+
+
+def structure_needs_agents(p: "SimParamsV2") -> bool:
+    """The four cases that run as agents whatever is chosen (params/solver.py states them with their reasons)."""
+    n = p.network
+    return (n.network_type == "hybrid" or (n.network_type == "random" and (n.contact_duration_days > 0 or n.contacts_dist == "poisson"))
+            or any(i.type == "treatment" and i.delay_days > 0 for i in p.interventions))
+
+
 class SimParamsV2(BaseModel):
     schema_version: Literal[2] = 2
     disease: DiseaseParams = Field(default_factory=DiseaseParams)
@@ -272,6 +282,8 @@ class SimParamsV2(BaseModel):
 
     @model_validator(mode="after")
     def check_cross_fields(self) -> "SimParamsV2":
+        if self.run.n_agents > MAX_AGENTS and (self.run.solver != "ode" or structure_needs_agents(self)):
+            raise ValueError(f"run.n_agents above {MAX_AGENTS:,} is only for a compartmental run (run.solver 'ode' on a scenario that does not need agents)")
         seed = self.disease.seed
         if seed.mode == "count" and seed.value > self.run.n_agents:
             raise ValueError(f"disease.seed.value ({seed.value:g}) must not exceed run.n_agents ({self.run.n_agents})")

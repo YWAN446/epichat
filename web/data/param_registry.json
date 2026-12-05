@@ -727,7 +727,7 @@
    "path": "disease.seed.value",
    "module": "disease",
    "label": "Seed size",
-   "description": "A fraction between 0 and 1 of the agents (mode fraction), or a whole number of people (mode count) that the web app converts to agents at the run's scale.",
+   "description": "A fraction between 0 and 1 of the population (mode fraction), or a whole number of people (mode count); for a run as agents the web app converts a count to agents at the run's scale.",
    "kind": "number",
    "unit": null,
    "default": 0.0005,
@@ -1806,13 +1806,13 @@
    "path": "interventions[].capacity",
    "module": "interventions",
    "label": "Treatment capacity",
-   "description": "Most people treated per day; the web app converts it to agents at the run's scale.",
+   "description": "Most people treated per day; for a run as agents the web app converts it to agents at the run's scale.",
    "kind": "integer",
    "unit": "people per day",
    "default": null,
    "bounds": [
     1,
-    1000000
+    2000000000
    ],
    "choices": null,
    "models": [],
@@ -2184,13 +2184,13 @@
    "path": "run.n_agents",
    "module": "run",
    "label": "Agents",
-   "description": "Number of simulated people; results scale to the real population.",
+   "description": "Number of simulated people for a run as agents, at most 1,000,000; results scale to the real population. A compartmental run does not use it: it runs on the whole population.",
    "kind": "integer",
    "unit": null,
    "default": 10000,
    "bounds": [
     10,
-    1000000
+    2000000000
    ],
    "choices": null,
    "models": [],
@@ -2296,7 +2296,7 @@
    "path": "run.fit.target",
    "module": "run",
    "label": "Fit target",
-   "description": "The outcome the run is fitted to: attack_rate (share infected), peak_day or peak_infections (in agents).",
+   "description": "The outcome the run is fitted to: attack_rate (share infected), peak_day or peak_infections (in people).",
    "kind": "enum",
    "unit": null,
    "default": null,
@@ -2322,13 +2322,13 @@
    "path": "run.fit.value",
    "module": "run",
    "label": "Fit value",
-   "description": "The value to reach: a fraction for attack_rate, a day for peak_day, agents for peak_infections.",
+   "description": "The value to reach: a fraction for attack_rate, a day for peak_day, people for peak_infections.",
    "kind": "number",
    "unit": null,
    "default": null,
    "bounds": [
     0.0,
-    1000000.0
+    2000000000.0
    ],
    "choices": null,
    "models": [],

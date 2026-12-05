@@ -20,7 +20,7 @@ describe("describe_parameters", () => {
     expect(body.model).toBe("sir");
     const p = byPath(body);
     expect(p["disease.dur_exp.mean_days"]).toBeUndefined();
-    expect(p["run.n_agents"]).toMatchObject({ label: "Agents", current: 10000, source: null, tier: "core", bounds: [10, 1000000], db_range: null, affects: ["stochasticity"] });
+    expect(p["run.n_agents"]).toMatchObject({ label: "Agents", current: 10000, source: null, tier: "core", bounds: [10, 2000000000], db_range: null, affects: ["stochasticity"] });
     expect(p["disease.dur_inf.dist"]).toMatchObject({ current: "constant", choices: ["constant", "lognormal", "gamma"], requires: ["disease.dur_inf.sd_days"] });
     expect(p["interventions[].coverage"]).toBeUndefined();
     expect(body.interventions).toEqual([]);

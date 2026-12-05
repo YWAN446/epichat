@@ -295,6 +295,13 @@ export const RunSchema = z.object({
 
 const isDayZeroVaccine = (i: Intervention) => isDay0Immunity(i);
 
+/** The most simulated people in a run as agents; a compartmental run is sent the population itself (2026-12-05). */
+export const MAX_AGENTS = 1_000_000;
+/** The largest count of people the schema takes (the registry's MAX_PEOPLE): above it a compartmental run is scaled, as before. */
+export const MAX_PEOPLE = 2_000_000_000;
+const structureNeedsAgents = (p: { network: { network_type: string; contact_duration_days: number; contacts_dist: string }; interventions: Intervention[] }): boolean =>
+  p.network.network_type === "hybrid" || (p.network.network_type === "random" && (p.network.contact_duration_days > 0 || p.network.contacts_dist === "poisson")) || p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0);
+
 export const SimParamsSchema = z
   .object({
     schema_version: z.literal(2).default(2),
@@ -318,6 +325,9 @@ export const SimParamsSchema = z
           if (limit !== null && limit !== undefined && !edges.includes(limit)) issue(ctx, `a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of ${edges.join(", ")}, not ${limit}`);
         }
       }
+    }
+    if (p.run.n_agents > MAX_AGENTS && (p.run.solver !== "ode" || structureNeedsAgents(p))) {
+      issue(ctx, `run.n_agents above ${MAX_AGENTS.toLocaleString("en-US")} is only for a compartmental run (run.solver 'ode' on a scenario that does not need agents)`);
     }
     const seed = p.disease.seed;
     // round-1 spec 3: a count is people here; configure checks it against the population and sim/units.ts caps the agents
