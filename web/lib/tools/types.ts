@@ -16,7 +16,8 @@ export type WebSource = { title: string; url: string; kind?: "search" };
 export type ChosenSource = { field: string; value: unknown; citation: string };
 
 /** Where an area's population came from: the user, or a source the assistant found and cited (round-1 spec 1). */
-export type AreaSource = { kind: "user" } | { kind: "web"; title: string; url: string };
+/** table: a first-level unit of the bundled place data (Starsim's), with the year of its figure and the unit's code. */
+export type AreaSource = { kind: "user" } | { kind: "web"; title: string; url: string } | { kind: "table"; title: string; year: number; code: string };
 /** An area smaller than the country, with its own population; ages, contacts and coverage stay the country's. */
 export type Area = { name: string; population: number; countryIso3: string | null; source: AreaSource };
 
@@ -52,7 +53,7 @@ export function carryOverScenario(scenario: Scenario): void {
 }
 
 /** The population a scenario's counts are scaled to, as the panel and the report show it (round-1 spec 1). */
-export type PopulationView = { value: number; place: string; origin: string; url: string | null; national: boolean };
+export type PopulationView = { value: number; place: string; origin: string; url: string | null; national: boolean; /** The area's ages are its own (a US state), not the country's. */ ownAges?: boolean };
 
 /** start_new_scenario: the same object becomes the next, empty scenario. */
 export function resetScenario(scenario: Scenario): void {

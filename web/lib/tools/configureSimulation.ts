@@ -8,6 +8,10 @@ import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
 import { agentYears, popScaleFor, scalingPopulation, smallSeed, toAgentUnits } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
+import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
+import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
+import { resolved } from "@/lib/data/types";
+import { BUNDLED_PYRAMID } from "./fetchDemographics";
 import { applyAdvanced } from "./advanced";
 import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference } from "./chosenReference";
 import { configView } from "./configView";
@@ -55,6 +59,11 @@ export const ConfigureSimulationInput = z.strictObject({
 export type ConfigureSimulationArgs = z.infer<typeof ConfigureSimulationInput>;
 
 type Obj = Record<string, unknown>;
+/** The country's bundled age shares for a year, or null when the tables do not have the country. */
+const sharesOf = (iso3: string, year: number): [number, number, number] | null => {
+  const bundled = countryDemographics(iso3);
+  return bundled ? sharesFor(bundled, year) : null;
+};
 /** A value for a disease outside the database, found on the web and confirmed by the user, in the simulation's unit. */
 type WebValue = { parameter: ParameterName; value: number; title: string; url: string; year?: number };
 export const WEB_VALUE_DESCRIPTION = "Found by web search and confirmed by the user";
@@ -150,16 +159,46 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   if (given(input.area)) {
     const name = input.area.name.trim();
-    const population = given(input.area.population) ? Math.round(input.area.population) : null;
-    if (!name || population === null || population < 1) return errorOutcome("CONFIG ERROR: an area needs its population. Ask the user, or find it with web_search and pass it with source_title and source_url.");
-    if (scenario.totalPopulation && population > scenario.totalPopulation) {
-      const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country";
-      return errorOutcome(`CONFIG ERROR: ${name}'s population (${commaInt(population)}) is larger than ${country}'s (${commaInt(scenario.totalPopulation)}).`);
-    }
+    const stated = given(input.area.population) ? Math.round(input.area.population) : null;
     const url = given(input.area.source_url) ? input.area.source_url.trim() : "";
     const iso3 = (given(input.country_iso3) ? input.country_iso3 : scenario.countryIso3)?.trim().toUpperCase() ?? null;
-    nextArea = { name, population, countryIso3: iso3, source: url ? { kind: "web", title: input.area.source_title?.trim() || name, url } : { kind: "user" } };
-    applied.area = { name, population, ...(nextArea.source.kind === "web" ? { source: nextArea.source.title } : {}) };
+    if (!name) return errorOutcome("CONFIG ERROR: an area needs its name.");
+    // Place data (2026-12-04): a first-level unit (a state, county or province) takes its population from the bundled table. A
+    // number the user stated stays theirs; one found on the web gives way to the table.
+    const search = findUnit(name, iso3);
+    const userFigure = stated !== null && !url;
+    if (search.unit && !userFigure) {
+      const unit = search.unit;
+      nextArea = { name: unit.name, population: unit.population, countryIso3: unit.iso3, source: { kind: "table", title: unit.title, year: unit.year, code: unit.code } };
+      applied.area = { name: unit.name, population: unit.population, source: unit.title, year: unit.year, ...(stated !== null ? { web_figure_not_used: stated } : {}) };
+      if (!iso3) {
+        (base.demographics as Obj).country = unit.iso3;                // the unit names its country
+        applied.country = unit.iso3;
+      }
+    } else {
+      if (stated !== null && stated < 1) return errorOutcome(`CONFIG ERROR: ${name}'s population must be at least 1.`);
+      if (stated === null) {
+        const country = iso3 ? countryName(iso3) : null;
+        const why = search.unit === null && search.reason === "several"
+          ? (search.countries ? `Several countries have a unit named ${name} (${search.countries.join(", ")}): pass country_iso3 with the area.` : `${country} has more than one unit that reads as ${name}, and the table cannot tell them apart.`)
+          : !iso3 ? `No country's first-level units include ${name}; pass country_iso3 if it is one, since the table is searched by country.`
+            : hasUnits(iso3) ? `${name} is not among ${country}'s first-level units (its states, counties or provinces): the bundled table has no cities or smaller districts.`
+              : `The bundled table has no units for ${country}.`;
+        return errorOutcome(`CONFIG ERROR: an area needs its population. ${why} Ask the user for the population, or find it with web_search and pass it with source_title and source_url.`);
+      }
+      if (scenario.totalPopulation && stated > scenario.totalPopulation) {
+        const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country";
+        return errorOutcome(`CONFIG ERROR: ${name}'s population (${commaInt(stated)}) is larger than ${country}'s (${commaInt(scenario.totalPopulation)}).`);
+      }
+      // a unit the user gave their own number for keeps the table's name, so a US state keeps its ages
+      const named = search.unit ? search.unit.name : name;
+      nextArea = { name: named, population: stated, countryIso3: iso3 ?? search.unit?.iso3 ?? null, source: url ? { kind: "web", title: input.area.source_title?.trim() || name, url } : { kind: "user" } };
+      if (search.unit && !iso3) {
+        (base.demographics as Obj).country = search.unit.iso3;
+        applied.country = search.unit.iso3;
+      }
+      applied.area = { name: named, population: stated, ...(nextArea.source.kind === "web" ? { source: nextArea.source.title } : {}), ...(search.unit ? { table_population: search.unit.population, table_year: search.unit.year } : {}) };
+    }
   }
   const areaChanged = (nextArea?.name ?? null) !== (scenario.area?.name ?? null) || (nextArea?.population ?? null) !== (scenario.area?.population ?? null);
 
@@ -404,6 +443,41 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       return errorOutcome(`CONFIG ERROR: ${entry!.display_name}'s default model is ${defaulted.model}, which needs ${missing.join(" and ")} from lookup_disease: pass ${missing.map((n) => NEED_FIELDS[n]).join(" and ")} in the same call as disease. Pass model only when the user asked for a different one.`);
     }
   }
+  // Place data: a US state runs with its own ages (the Census's), as shares; leaving the state goes back to the country's ages
+  // when its data was fetched, or to the default. Ages the same call sets by hand stay.
+  const agesByHand = given(input.advanced) && Object.keys(input.advanced).some((k) => k.startsWith("demographics.age_"));
+  const hadStateAges = scenario.dataSources.some((f) => f.field === "age_distribution_pct" && isStateAges(f.citation));
+  const ownShares = nextArea ? stateShares(nextArea.countryIso3, nextArea.name) : null;
+  let agesNow: "state" | "country" | "default" | "hand" | null = null;
+  // review of the place data: shares the user set by hand are theirs; a state neither replaces them nor, when it is left, resets them
+  const handShares = !hadStateAges && before?.demographics.age_source === "shares";
+  if (agesByHand) {
+    if (hadStateAges) agesNow = "hand";
+  } else if ((areaChanged || (hadStateAges && !ownShares)) && !handShares) {
+    const g = base.demographics as Obj;
+    const country = String(g.country ?? "") || null;
+    // the country's own ages again only when it is the country whose data was fetched: a change of country leaves no other country's figures behind
+    const sameCountry = country !== null && scenario.countryIso3 !== null && scenario.countryIso3.toUpperCase() === country.toUpperCase();
+    const countryShares = country && sameCountry && scenario.dataSources.some((f) => f.field === "total_population" || f.field === "birth_rate") ? sharesOf(country, Number(g.demographics_year ?? 2024)) : null;
+    if (ownShares) {
+      [g.age_pct_under18, g.age_pct_18_64, g.age_pct_over65] = ownShares;
+      g.age_source = "shares";
+      agesNow = "state";
+      applied.age_structure_pct = { "0-17": ownShares[0], "18-64": ownShares[1], "65+": ownShares[2] };
+      applied.age_source = "us_census_state";
+    } else if (hadStateAges && countryShares) {
+      [g.age_pct_under18, g.age_pct_18_64, g.age_pct_over65] = countryShares;
+      g.age_source = "un_wpp";
+      agesNow = "country";
+      applied.age_source = "un_wpp";
+    } else if (hadStateAges) {
+      g.age_pct_under18 = g.age_pct_18_64 = g.age_pct_over65 = null;
+      g.age_source = "default";
+      agesNow = "default";
+      applied.age_source = "default";
+    }
+  }
+
   const validated = validateParams(base);
   if (!validated.ok) return errorOutcome(`CONFIG ERROR: ${validated.error}`);
   let params: SimParams = validated.params;
@@ -496,6 +570,15 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   scenario.params = params;
   scenario.countryIso3 = params.demographics.country;
+  if (agesNow) {
+    // the ages' source follows them: the state's, the country's bundled pyramid again, or none
+    scenario.dataSources = scenario.dataSources.filter((f) => f.field !== "age_distribution_pct");
+    const g = params.demographics;
+    const ages = { "0-17": g.age_pct_under18, "18-64": g.age_pct_18_64, "65+": g.age_pct_over65 };
+    if (agesNow === "state") scenario.dataSources.push(resolved("age_distribution_pct", ages, US_STATE_AGES));
+    else if (agesNow === "country") scenario.dataSources.push(resolved("age_distribution_pct", ages, BUNDLED_PYRAMID));
+    // "hand" and "default": no source; the ages are the user's or the default
+  }
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);
   const approx_r0 = pyRound(approxR0(params), 2);

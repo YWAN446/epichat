@@ -38,7 +38,7 @@ function areaOf(value: unknown, id: string | null): Area | null {
   if (value === null || value === undefined) return null;
   const a = value as Partial<Area>;
   const ok = typeof a.name === "string" && a.name.trim() !== "" && typeof a.population === "number" && Number.isInteger(a.population) && a.population > 0
-    && typeof a.source === "object" && a.source !== null && (a.source.kind === "user" || a.source.kind === "web");
+    && typeof a.source === "object" && a.source !== null && (a.source.kind === "user" || a.source.kind === "web" || a.source.kind === "table");
   if (!ok) {
     console.error(`scenario ${id} has an unusable area`);
     return null;

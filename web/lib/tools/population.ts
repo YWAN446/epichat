@@ -1,5 +1,6 @@
 /** Round-1 spec 1: the population a scenario's counts are scaled to, with where it came from, for the panel and the report. */
 import { countryName, sourceOfCitation } from "@/lib/client/format";
+import { isStateAges } from "@/lib/data/adminUnits";
 import type { PopulationView, Scenario } from "./types";
 
 export function populationView(s: Scenario): PopulationView | null {
@@ -12,6 +13,7 @@ export function populationView(s: Scenario): PopulationView | null {
       origin: area.source.kind === "user" ? "you set it" : area.source.title,
       url: area.source.kind === "web" ? area.source.url : null,
       national: false,
+      ...(s.dataSources.some((f) => f.field === "age_distribution_pct" && isStateAges(f.citation)) ? { ownAges: true } : {}),
     };
   }
   if (s.totalPopulation) {
