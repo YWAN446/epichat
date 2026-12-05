@@ -33,8 +33,9 @@ def to_dist(d: Duration):
 
 
 # Extra age groups for a compartmental run whose deaths are by age. People leave a compartmental age group at a constant rate, not
-# at its upper age, so with only the three bands the old group fills (or empties) too fast and deaths drift from a run as agents
-# within a decade; with these the two stay close over twenty years (tests/test_death_by_age.py).
+# at its upper age, so the old groups fill too fast and deaths drift from a run as agents over the years. These groups reduce the
+# drift without removing it (review, against 400,000 agents at year 20: Kenya's deaths +20% instead of +46% and its population
+# -2% instead of -5%; Japan's deaths +0.1% instead of -20%). A run of many years where deaths matter is better run as agents.
 DEATH_AGE_EDGES = (5, 30, 45, 55, 75, 85)
 
 

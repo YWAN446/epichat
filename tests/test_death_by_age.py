@@ -57,16 +57,39 @@ def test_a_compartmental_run_gets_finer_age_groups_only_when_its_deaths_are_by_a
         assert age_edges(p) == [0, 18, 65]
 
 
-@pytest.mark.parametrize("iso,birth,death", [("KEN", 27.0, 7.2), ("JPN", 6.3, 12.5)])
-def test_both_modes_start_at_the_crude_rate_and_stay_together_over_twenty_years(iso, birth, death):
-    ode, ode_growth = yearly_deaths_per_1000(scenario(iso, birth, death, "ode", years=20.0))
-    abm, abm_growth = yearly_deaths_per_1000(scenario(iso, birth, death, "abm", years=20.0, n=30_000))
-    assert ode[0] == pytest.approx(death, rel=0.04)
-    assert abm[0] == pytest.approx(death, rel=0.12)                 # chance, at 30,000 agents
-    assert ode_growth == pytest.approx(abm_growth, rel=0.03)        # the population after twenty years
-    assert ode[-1] == pytest.approx(abm[-1], rel=0.25)
-    # one rate for everyone, as before, misses how the deaths move with the ages: Kenya's population is young and ageing, Japan's old
-    assert (abm[-1] > death * 1.1) and (ode[-1] > death * 1.1)
+def test_a_compartmental_run_follows_the_ages_over_twenty_years():
+    """Deterministic. One rate for everyone would stay at the crude rate; by age, deaths rise as an old population ages further."""
+    japan, growth = yearly_deaths_per_1000(scenario("JPN", 6.3, 12.5, "ode", years=20.0))
+    assert japan[0] == pytest.approx(12.5, rel=0.04)
+    assert japan[-1] == pytest.approx(16.9, rel=0.03)               # 400,000 agents give 16.90 (review)
+    assert growth == pytest.approx(0.837, rel=0.01)
+    kenya, growth = yearly_deaths_per_1000(scenario("KEN", 27.0, 7.2, "ode", years=20.0))
+    assert kenya[0] == pytest.approx(7.2, rel=0.04)
+    assert 8.75 < kenya[-1] < 10.6                                  # agents give 8.75; the coarse groups overstate it (model.DEATH_AGE_EDGES)
+    assert growth == pytest.approx(1.394, rel=0.03)                 # the agents' growth
+
+
+def test_agents_follow_the_ages_too():
+    """Japan, where the effect is far outside chance at 30,000 agents: 17 deaths per 1,000 in year 20 against the crude 12.5."""
+    rates, growth = yearly_deaths_per_1000(scenario("JPN", 6.3, 12.5, "abm", years=20.0, n=30_000))
+    assert rates[0] == pytest.approx(12.5, rel=0.2)
+    assert rates[-1] > 12.5 * 1.2
+    assert growth == pytest.approx(0.837, rel=0.03)
+
+
+def test_the_oldest_agents_die_at_their_own_rate_not_the_life_tables_last_band():
+    """Review: Starsim's open last band has a rate of 2 a year. At a low crude rate Japan's people of 100 and over all died in year one."""
+    rates, _ = yearly_deaths_per_1000(scenario("JPN", 6.3, 0.5, "abm", years=1.0, n=100_000))
+    assert rates[0] == pytest.approx(0.5, rel=0.5)                  # it was 1.5 and more
+
+
+def test_a_vaccine_age_limit_above_the_table_does_not_break_the_groups():
+    hist, mx = tables.age_histogram("KEN", 2024), tables.death_rates_by_age("KEN", 2024)
+    rates = group_death_rates(mx, hist, [0, 18, 65, 110])
+    assert rates[-1] == mx[-1] and all(np.isfinite(rates))
+    p = scenario(years=1.0)
+    p = SimParamsV2.model_validate(p.model_dump() | dict(interventions=[dict(type="vaccine", kind="campaign", coverage=0.3, efficacy=0.9, start_day=10, end_day=40, age_min=60, age_max=110)]))
+    assert yearly_deaths_per_1000(p)[0][0] == pytest.approx(7.2, rel=0.05)
 
 
 def test_a_country_without_the_table_keeps_one_rate_for_everyone():
@@ -76,8 +99,8 @@ def test_a_country_without_the_table_keeps_one_rate_for_everyone():
 
 
 def test_the_library_model_takes_its_own_age_groups():
-    p = scenario(years=2.0)
+    p = scenario("JPN", 6.3, 12.5, years=20.0)
     p.disease.library, p.disease.r0_target = "covid", 0.5
-    p = SimParamsV2.model_validate(p.model_dump())
-    rates, _ = yearly_deaths_per_1000(p)
-    assert rates[0] == pytest.approx(7.2, rel=0.04)
+    rates, _ = yearly_deaths_per_1000(SimParamsV2.model_validate(p.model_dump()))
+    assert rates[0] == pytest.approx(12.5, rel=0.04)
+    assert rates[-1] > 12.5 * 1.2                                    # by age: one rate for everyone would stay at 12.5
