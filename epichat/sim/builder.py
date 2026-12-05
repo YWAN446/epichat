@@ -18,10 +18,10 @@ from epichat.params import tables
 from epichat.params.migrate import coerce_params
 from epichat.params.r0 import AGE_BANDS, age_shares
 from epichat.sim.model import LIBRARY, make_library_disease
-from epichat.params.schema_v2 import SimParamsV2, sim_days
+from epichat.params.schema_v2 import LIBRARY_AGE_EDGES, SimParamsV2, sim_days
 from epichat.params.solver import needs_agents, runs_as_agents, well_mixed
 
-from .model import AGE_EDGES, age_edges, make_disease
+from .model import AGE_EDGES, age_edges, death_by_age, make_disease, needs_ages
 
 LAYERS = {"household": "h", "school": "s", "work": "w", "community": "c"}
 
@@ -70,8 +70,43 @@ def build_people(params: SimParamsV2, n: int):
     return None
 
 
-def build_demographics(params: SimParamsV2) -> list | None:
-    """Crude birth and death rates per 1,000 a year; with a known country, births follow WPP's projected series after the first year."""
+LIFETABLE_LAST_AGE = 150      # where an agent's life table ends
+
+
+def group_death_rates(mx: np.ndarray, hist: np.ndarray, edges: list[int]) -> list[float]:
+    """The death rate of each age group (given by its lower edges; the last is open): its ages' rates weighted by the people at
+    each age. Starsim's own life table takes a plain mean over the group, which overstates a wide group whose people are mostly young."""
+    def rate(lo: int, hi: int) -> float:
+        lo = min(lo, tables.MAX_AGE)                 # a group that starts above the table's last age (a vaccine's age limit) takes its rate
+        hi = max(hi, lo + 1)
+        people = hist[lo:hi].sum()
+        return float((mx[lo:hi] * hist[lo:hi]).sum() / people) if people > 0 else float(mx[lo:hi].mean())
+    return [rate(lo, hi) for lo, hi in zip(edges, list(edges[1:]) + [tables.MAX_AGE + 1])]
+
+
+def build_deaths(params: SimParamsV2, agents: bool, edges: list[int] | None):
+    """Deaths from other causes. By age where the scenario has the country's rates (death_by_age): as agents each person's age at
+    death is drawn from them; a compartmental run takes one rate for each of its age groups. Otherwise the crude rate for everyone."""
+    g = params.demographics
+    mx = death_by_age(params)
+    if mx is None or (not agents and not edges):
+        return ss.death(rate=ss.peryear(g.death_rate / 1000))
+    if agents:
+        # One-year age groups. Starsim gives a life table's last, open group a rate of 2 a year whatever the deaths in it, so the
+        # table goes on past 100 at the rate of the 100 and over, to an age almost nobody reaches (review).
+        mx = np.concatenate([mx, np.full(LIFETABLE_LAST_AGE - tables.MAX_AGE, mx[-1])])
+        q = 1 - np.exp(-mx)
+        alive = np.concatenate([[1.0], np.cumprod(1 - q)[:-1]])
+        deaths = alive * q
+        deaths[-1] = alive[-1]                                          # everyone left dies in the last group
+        return ss.death(lifetable=ss.lifetable(ages=list(range(LIFETABLE_LAST_AGE + 1)), deaths=deaths))
+    hist = tables.age_histogram(g.country, g.demographics_year)
+    return ss.death(rate=ss.by(age=[ss.peryear(r) for r in group_death_rates(mx, hist, edges)]))
+
+
+def build_demographics(params: SimParamsV2, agents: bool = True, edges: list[int] | None = None) -> list | None:
+    """Births at the crude rate per 1,000 a year (with a known country they follow WPP's projected series after the first year), and
+    deaths (build_deaths). edges: the lower edges of the disease's age groups, for a compartmental run."""
     g = params.demographics
     if not g.use_demographics:
         return None
@@ -81,7 +116,7 @@ def build_demographics(params: SimParamsV2) -> list | None:
         if series:
             rates += series[1:]
     births = ss.peryear(rates[0] / 1000) if len(rates) == 1 else ss.timeseries({ss.days(365 * y): ss.peryear(r / 1000) for y, r in enumerate(rates)})
-    return [ss.birth(rate=births), ss.death(rate=ss.peryear(g.death_rate / 1000))]
+    return [ss.birth(rate=births), build_deaths(params, agents, edges)]
 
 
 def window(i, run_days: int) -> dict:
@@ -186,7 +221,8 @@ def build_sim(params, seed: int | None = None) -> ss.Sim:
     disease = make_disease(params, contacts_per_day=params.network.n_contacts if network is None and params.network.network_type == "random" else 1.0)
     agents = runs_as_agents(params)       # Starsim's own solver='auto' would pick the ODE whenever the model has a compartmental form
     kw = dict(solver="abm", n_agents=n, people=build_people(params, n)) if agents else dict(solver="ode", total_pop=n)
-    return ss.Sim(disease, networks=network, demographics=build_demographics(params), interventions=build_interventions(params, disease) or None,
+    edges = age_edges(params) if needs_ages(params) else None
+    return ss.Sim(disease, networks=network, demographics=build_demographics(params, agents, edges), interventions=build_interventions(params, disease) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, **kw)
 
@@ -214,7 +250,7 @@ def _library_sim(params: SimParamsV2, beta_per_day: float, seed: int | None) -> 
     kw = dict(solver="abm", n_agents=n) if agents else dict(solver="ode", total_pop=n)
     if people is not None:
         kw["people"] = people
-    return ss.Sim(disease, demographics=build_demographics(params), interventions=build_interventions(params, disease) or None,
+    return ss.Sim(disease, demographics=build_demographics(params, agents, list(LIBRARY_AGE_EDGES[params.disease.library])), interventions=build_interventions(params, disease) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, **kw)
 
