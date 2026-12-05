@@ -178,11 +178,11 @@ describe("the reference belongs to the list the participant saw (review of phase
     await run(deps, { disease: "measles", model: "sir" });
     const before = structuredClone(deps.scenario.params);
     // the panel can show the list of the last disease looked up while the scenario is another one
-    const mumps = await run(deps, { use_reference: { disease: "mumps", model: "sir", parameter: "r0", index: 2 } });
+    const mumps = await run(deps, { use_reference: { disease: "mumps", parameter: "r0", index: 2 } });
     expect(mumps.isError).toBe(true);
     expect(mumps.content).toContain("mumps");
     expect(mumps.content).toContain("measles");
-    const stale = await run(deps, { use_reference: { disease: "measles", model: "sir", parameter: "r0", index: 2, value: 999 } });
+    const stale = await run(deps, { use_reference: { disease: "measles", parameter: "r0", index: 2, value: 999 } });
     expect(stale.isError).toBe(true);
     expect(stale.content).toContain("does not match");
     expect(deps.scenario.params).toEqual(before);
@@ -191,7 +191,7 @@ describe("the reference belongs to the list the participant saw (review of phase
     const ok = await run(deps, { use_reference: { disease: "Measles", parameter: "r0", index: 2, value: second.value } });
     expect(ok.isError, ok.content).toBeFalsy();
     const fatality = estimates("measles", "fatality_rate")[0];
-    const percent = await run(deps, { use_reference: { disease: "measles", model: "sir", parameter: "fatality_rate", index: 1, value: fatality.value } });   // the value as the list shows it, a percentage
+    const percent = await run(deps, { use_reference: { disease: "measles", parameter: "fatality_rate", index: 1, value: fatality.value } });   // the value as the list shows it, a percentage
     expect(percent.isError, percent.content).toBeFalsy();
     expect(deps.scenario.params!.disease.p_death).toBeCloseTo(fatality.value! / 100, 9);
   });

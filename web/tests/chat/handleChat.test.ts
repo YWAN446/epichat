@@ -104,7 +104,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
     async recordConsent() {},
     async touch() {},
     async saveProfile() { return { first: false }; },
-    async patchProfile() {},
+    async patchProfile() {},
     async markTutorialSeen() {},
   };
   const memories: MemoryStore = {

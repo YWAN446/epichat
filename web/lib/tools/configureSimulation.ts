@@ -118,6 +118,8 @@ export async function configureSimulation(input: ConfigureSimulationArgs, deps: 
 
 /** The configure_simulation field that carries each database parameter a model needs. */
 const NEED_FIELDS: Record<string, string> = { incubation_days: "dur_exp_days", immunity_duration: "dur_immune_days", asymptomatic_fraction: "p_asymp" };
+/** And the parameter's path, for a value that comes through the advanced patch. */
+const NEED_PATHS: Record<string, string> = { incubation_days: "disease.dur_exp", immunity_duration: "disease.dur_immune", asymptomatic_fraction: "disease.p_asymp" };
 
 async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[], diseaseBefore: string | null): Promise<ToolOutcome> {
   if (given(input.seed_fraction) && given(input.seed_count)) return errorOutcome("CONFIG ERROR: seed_fraction and seed_count are mutually exclusive; pass one of them.");
@@ -168,8 +170,13 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const model = given(input.model) ? input.model : input.disease_type;
   // The disease's default model (2026-12-05): a new scenario for a database disease, or a scenario given another database disease,
   // takes that disease's model unless the call names one. A model the call names is the user's.
+  // Review of the default model: a model set through advanced is named too; and on a change of disease the model follows only when
+  // it was the earlier disease's default, so a model the user chose, or a scenario that had no disease, keeps its model.
   const entry = scenario.disease ? lookup(scenario.disease) : null;
-  const defaulted = !given(model) && entry?.default_model && (fresh || (given(input.disease) && scenario.disease !== diseaseBefore)) ? entry.default_model : null;
+  const named = given(model) || (given(input.advanced) && Object.hasOwn(input.advanced, "disease.model"));
+  const diseaseWas = diseaseBefore ? lookup(diseaseBefore) : null;
+  const followed = before !== null && given(input.disease) && scenario.disease !== diseaseBefore && diseaseWas?.default_model?.model === before.disease.model;
+  const defaulted = !named && entry?.default_model && (fresh || followed) ? entry.default_model : null;
   if (given(model)) {
     disease.model = model;
     applied.model = model;
@@ -387,13 +394,18 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     if (keys.some((k) => k.startsWith("network.contacts.")) && !keys.includes("network.contacts_source")) (base.network as Obj).contacts_source = "user";
   }
 
-  const validated = validateParams(base);
-  if (!validated.ok) {
-    // a default model that lacks a value it needs: say whose model it is and what to pass, not only which field is missing
-    const lacks = defaulted && / is required when disease\.model is /.test(validated.error);
-    const hint = lacks ? ` ${entry!.display_name}'s default model is ${defaulted.model}, which needs ${defaulted.needs.join(" and ")} from lookup_disease: pass ${defaulted.needs.map((n) => NEED_FIELDS[n] ?? n).join(" and ")} in the same call. Pass model only when the user asked for a different one.` : "";
-    return errorOutcome(`CONFIG ERROR: ${validated.error}.${hint}`.replace("..", "."));
+  if (defaulted) {
+    // The values a default model needs come with it, in the same call: a field, a chosen reference or an advanced path. Nothing is
+    // guessed (the asymptomatic share has a generic default) and nothing is kept from the disease the scenario had before.
+    const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
+    const passed = (need: string) => given((input as Record<string, unknown>)[NEED_FIELDS[need]]) || chosen?.parameter === need || Object.keys(patch).some((path) => path === NEED_PATHS[need] || path.startsWith(`${NEED_PATHS[need]}.`));
+    const missing = defaulted.needs.filter((need) => !passed(need));
+    if (missing.length > 0) {
+      return errorOutcome(`CONFIG ERROR: ${entry!.display_name}'s default model is ${defaulted.model}, which needs ${missing.join(" and ")} from lookup_disease: pass ${missing.map((n) => NEED_FIELDS[n]).join(" and ")} in the same call as disease. Pass model only when the user asked for a different one.`);
+    }
   }
+  const validated = validateParams(base);
+  if (!validated.ok) return errorOutcome(`CONFIG ERROR: ${validated.error}`);
   let params: SimParams = validated.params;
   // Round-1 spec 1: an agent never stands for less than one person, so a small area lowers the run size
   const population = scalingPopulation({ area: nextArea, totalPopulation: scenario.totalPopulation });

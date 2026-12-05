@@ -224,8 +224,8 @@
    ],
    "default_model": {
     "model": "seiar",
-    "reason": "A latent period, then infection with or without symptoms; people without symptoms still pass it on. Starsim's library also has an infectious stage without symptoms; its hospital and intensive-care stages are not represented.",
-    "follows_starsim_library": true,
+    "reason": "A latent period, then infection with or without symptoms; people without symptoms still pass it on. Immunity does not wane in this model, so it suits a single wave: for a run of more than a year, ask for waning immunity. Starsim's library models COVID-19 differently, as a chain of stages by age from infection without symptoms to intensive care.",
+    "follows_starsim_library": false,
     "needs": [
      "incubation_days",
      "asymptomatic_fraction"
@@ -1640,7 +1640,7 @@
    ],
    "default_model": {
     "model": "seirs",
-    "reason": "A latent period, and immunity that wanes over a few years, so people can be infected again.",
+    "reason": "A latent period, and immunity that wanes over a few years, so people can be infected again. Most transmission is from carriers who never fall ill, which this model does not separate: read the infectious group as carriers and cases together.",
     "follows_starsim_library": false,
     "needs": [
      "incubation_days",

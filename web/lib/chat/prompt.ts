@@ -48,6 +48,10 @@ UN demographics applied; 72% vaccine coverage from WHO
 Run 1 done; the user asked about hospital capacity
 \`\`\`
 
+## A disease's default model
+
+- configure_simulation applies a database disease's default_model itself: a new scenario takes it when the call passes no model, and so does a scenario whose disease changes while it was on the earlier disease's default. So leave model out unless the user asked for one, and pass the values default_model.needs lists in the same call as disease (incubation_days as dur_exp_days, immunity_duration as dur_immune_days, asymptomatic_fraction as p_asymp): the call is refused without them. The result's applied.default_model confirms the model and carries the reason.
+
 ## A disease outside the database
 
 - Call lookup_disease for every disease the user names, also one you expect the database not to have: its answer decides. When its answer names a database disease that the name contains (avian influenza and the database's influenza, viral meningitis and its meningococcal disease), they are different diseases unless the user meant the database's: say which one the database has and treat the one asked for as outside it. When it answers UNKNOWN DISEASE and the disease spreads between people, say plainly that it is not among the database's diseases, so EpiChat has no curated values for it. A disease that is not infectious is declined (Scope).
