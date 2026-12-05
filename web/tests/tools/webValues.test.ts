@@ -107,7 +107,7 @@ describe("review of the disease scope (2026-12-04)", () => {
   it("drops the web sources when the scenario is renamed to a disease the database covers", async () => {
     const deps = searched();
     await run(deps, { disease: "Zika", web_values: [web("r0", 3), web("infectious_days", 6)] });
-    await run(deps, { disease: "measles" });
+    await run(deps, { disease: "measles", model: "sir" });
     expect(deps.scenario.dataSources.filter((f) => f.field.startsWith("web:"))).toEqual([]);
   });
 
@@ -131,7 +131,7 @@ describe("known gaps resolved (2026-12-04)", () => {
 
   it("checks the address against the pages seen before a new scenario cleared them", async () => {
     const deps = searched();
-    await run(deps, { disease: "measles" });
+    await run(deps, { disease: "measles", model: "sir" });
     const out = await run(deps, { start_new_scenario: true, disease: "Zika", web_values: [web("r0", 3)] });
     expect(out.isError, out.content).toBeFalsy();
   });

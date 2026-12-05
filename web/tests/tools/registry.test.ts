@@ -54,7 +54,7 @@ describe("tool registry", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const deps = makeDeps({ simulate: new Error("simulate exploded") });
-      await executeTool("configure_simulation", { disease: "measles" }, deps);
+      await executeTool("configure_simulation", { disease: "measles", model: "sir" }, deps);
       const out = await executeTool("run_simulation", {}, deps);
       expect(out).toMatchObject({
         content: "This tool failed. Tell the user this part is temporarily unavailable.",
@@ -69,9 +69,9 @@ describe("tool registry", () => {
 
   it("treats null fields as not passed", async () => {
     const deps = makeDeps();
-    const out = await executeTool("configure_simulation", { disease: "measles", n_agents: null, r0: null, vaccine_coverage: null }, deps);
+    const out = await executeTool("configure_simulation", { disease: "measles", model: "sir", n_agents: null, r0: null, vaccine_coverage: null }, deps);
     expect(out.isError).toBeUndefined();
-    expect(JSON.parse(out.content).applied).toEqual({ disease: "measles" });
+    expect(JSON.parse(out.content).applied).toEqual({ disease: "measles", model: "sir" });
     expect(deps.scenario.params?.run.n_agents).toBe(10000);
   });
 

@@ -42,7 +42,7 @@ const ADDITIONS = `
 - End every reply with a fenced block tagged \`recap\`: the decisions made so far in this conversation, one per line, three to eight lines, each under 100 characters, oldest first. Rewrite it in full every time; the interface shows only the latest. Include what is being modelled and where, settings the user chose or confirmed, data applied, runs done and what changed between them, and what the user said they care about. Nothing else goes in the block, and the interface never shows it as text:
 
 \`\`\`recap
-Measles in Kenya, SIR model, one year
+Measles in Kenya, SEIR model, one year
 Example County, Kenya: population 2 million (user's figure)
 UN demographics applied; 72% vaccine coverage from WHO
 Run 1 done; the user asked about hospital capacity

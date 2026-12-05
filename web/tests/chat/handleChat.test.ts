@@ -36,7 +36,7 @@ const SUCCESS: SimResult = {
 };
 const HELLO = { text: "Model measles in Kenya" };
 const ANSWER = message([textBlock("Sure.\n\n```next\nConfigure measles\nFetch Kenya data\n```")]);
-const CONFIGURE = message([toolUse("tu_1", "configure_simulation", { disease: "measles", r0: 12 })], "tool_use");
+const CONFIGURE = message([toolUse("tu_1", "configure_simulation", { disease: "measles", model: "sir", r0: 12 })], "tool_use");
 const RUN = message([toolUse("tu_2", "run_simulation", {})], "tool_use");
 const COMPLETE: ProfileFields = { ...EMPTY_PROFILE, role: "policy_maker", experience: "some", goals: ["deciding"], completedAt: "2026-10-09T10:00:00Z" };
 const REMEMBERED: Memory = { id: "m1", kind: "situation", text: "Works at a county health office", source: "agent", createdAt: "2026-10-08T10:00:00Z" };
@@ -104,7 +104,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
     async recordConsent() {},
     async touch() {},
     async saveProfile() { return { first: false }; },
-    async patchProfile() {},
+    async patchProfile() {},
     async markTutorialSeen() {},
   };
   const memories: MemoryStore = {

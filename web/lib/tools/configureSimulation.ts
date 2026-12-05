@@ -111,12 +111,15 @@ export async function configureSimulation(input: ConfigureSimulationArgs, deps: 
   const diseaseBefore = deps.scenario.disease;
   // the pages this conversation's searches returned or fetched, read before a new scenario clears them
   const seen = deps.scenario.webSources.map((source) => source.url);
-  const outcome = await configure(input, deps, seen);
+  const outcome = await configure(input, deps, seen, diseaseBefore);
   if (outcome.isError && input.start_new_scenario !== true) deps.scenario.disease = diseaseBefore;
   return outcome;
 }
 
-async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[]): Promise<ToolOutcome> {
+/** The configure_simulation field that carries each database parameter a model needs. */
+const NEED_FIELDS: Record<string, string> = { incubation_days: "dur_exp_days", immunity_duration: "dur_immune_days", asymptomatic_fraction: "p_asymp" };
+
+async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[], diseaseBefore: string | null): Promise<ToolOutcome> {
   if (given(input.seed_fraction) && given(input.seed_count)) return errorOutcome("CONFIG ERROR: seed_fraction and seed_count are mutually exclusive; pass one of them.");
   const newScenario = input.start_new_scenario === true;
   if (newScenario) {
@@ -163,9 +166,17 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     applied.disease = scenario.disease;
   }
   const model = given(input.model) ? input.model : input.disease_type;
+  // The disease's default model (2026-12-05): a new scenario for a database disease, or a scenario given another database disease,
+  // takes that disease's model unless the call names one. A model the call names is the user's.
+  const entry = scenario.disease ? lookup(scenario.disease) : null;
+  const defaulted = !given(model) && entry?.default_model && (fresh || (given(input.disease) && scenario.disease !== diseaseBefore)) ? entry.default_model : null;
   if (given(model)) {
     disease.model = model;
     applied.model = model;
+  } else if (defaulted) {
+    disease.model = defaulted.model;
+    applied.model = defaulted.model;
+    applied.default_model = { model: defaulted.model, reason: defaulted.reason, follows_starsim_library: defaulted.follows_starsim_library };
   }
   if (given(input.n_agents)) {
     run.n_agents = input.n_agents;
@@ -377,7 +388,12 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
 
   const validated = validateParams(base);
-  if (!validated.ok) return errorOutcome(`CONFIG ERROR: ${validated.error}`);
+  if (!validated.ok) {
+    // a default model that lacks a value it needs: say whose model it is and what to pass, not only which field is missing
+    const lacks = defaulted && / is required when disease\.model is /.test(validated.error);
+    const hint = lacks ? ` ${entry!.display_name}'s default model is ${defaulted.model}, which needs ${defaulted.needs.join(" and ")} from lookup_disease: pass ${defaulted.needs.map((n) => NEED_FIELDS[n] ?? n).join(" and ")} in the same call. Pass model only when the user asked for a different one.` : "";
+    return errorOutcome(`CONFIG ERROR: ${validated.error}.${hint}`.replace("..", "."));
+  }
   let params: SimParams = validated.params;
   // Round-1 spec 1: an agent never stands for less than one person, so a small area lowers the run size
   const population = scalingPopulation({ area: nextArea, totalPopulation: scenario.totalPopulation });

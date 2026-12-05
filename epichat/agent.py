@@ -135,6 +135,12 @@ injury, a poisoning): say in one or two sentences that an epidemic model does \
 not describe it, do not call configure_simulation for it, and offer an \
 infectious disease instead. A general question about such a disease gets a \
 brief answer.
+- lookup_disease returns default_model for every database disease: the \
+model EpiChat uses for it unless the user asks for another, the reason, and \
+the values that model needs. A new scenario gets it when you pass no model, \
+so pass those values with the disease. When you present the settings, name \
+the model and give the reason in one sentence, in plain words. Pass model \
+only when the user asks for a different one, and then say what it leaves out.
 - When lookup_disease returns model_note, the model only approximates how \
 that disease spreads. State the note in plain words when you first present \
 the settings, before any run, and repeat it in the limitations of every \
@@ -351,6 +357,10 @@ def build_tools(state: AgentState) -> list:
                      "display_name": entry.get("display_name")}
         if entry.get("model_note"):
             out["model_note"] = entry["model_note"]
+        if entry.get("default_model"):
+            from .disease_db import default_model_view
+
+            out["default_model"] = default_model_view(entry)
         parameters: dict = {}
         for p in ("r0", "incubation_days", "infectious_days", "fatality_rate",
                   "average_contacts_daily", "immunity_duration",

@@ -29,7 +29,7 @@ describe("describe_parameters", () => {
 
   it("attributes each value to the user, the database, a default or an illustrative spread", async () => {
     const deps = makeDeps();
-    await configure(deps, { disease: "measles", r0: 15, dur_inf_days: 8, n_agents: 50000, treatment_capacity: 20 });
+    await configure(deps, { disease: "measles", model: "sir", r0: 15, dur_inf_days: 8, n_agents: 50000, treatment_capacity: 20 });
     const body = await describe_(deps);
     expect(body.note).toMatch(/^Parameters of the current sir scenario \(measles\)/);
     expect(body.disease).toBe("measles");
@@ -61,7 +61,7 @@ describe("describe_parameters", () => {
       rf("death_rate", 7.2, "UN WPP"),
     ];
     const deps = makeDeps({ unWpp: kenya });
-    await configure(deps, { disease: "measles", r0: 15, dur_inf_days: 8 });
+    await configure(deps, { disease: "measles", model: "sir", r0: 15, dur_inf_days: 8 });
     await fetchDemographics({ country_iso3: "KEN" }, deps);
     let p = byPath(await describe_(deps, { module: "demographics" }));
     expect(p["demographics.birth_rate"]).toMatchObject({ current: 27.3, source: "fetch" });
@@ -116,7 +116,7 @@ describe("describe_parameters", () => {
 describe("describe_parameters by network (follow-up spec 8.5)", () => {
   it("lists the parameters of the scenario's network only", async () => {
     const deps = makeDeps();
-    await configure(deps, { disease: "measles" });
+    await configure(deps, { disease: "measles", model: "sir" });
     const random = (await describe_(deps)).parameters.map((p) => p.path);
     expect(random).toContain("network.n_contacts");
     for (const path of ["network.household_size", "network.layer_beta.school", "network.contacts.children_children"]) expect(random).not.toContain(path);
@@ -135,7 +135,7 @@ describe("describe_parameters by network (follow-up spec 8.5)", () => {
 
   it("lists the intervention fields when asked for that module, and names the six types", async () => {
     const deps = makeDeps();
-    await configure(deps, { disease: "measles" });
+    await configure(deps, { disease: "measles", model: "sir" });
     const out = await describe_(deps, { module: "interventions" });
     const paths = out.parameters.map((p) => p.path);
     for (const path of ["interventions[].type", "interventions[].half_prevalence", "interventions[].memory_days", "interventions[].layer"]) expect(paths).toContain(path);
@@ -156,7 +156,7 @@ describe("describe_parameters says which network it lists (review of phase C)", 
     expect(before.note).toContain("random network");
     expect(before.note).toContain("other contact networks");
     const deps = makeDeps();
-    await configure(deps, { disease: "measles", network_type: "hybrid" });
+    await configure(deps, { disease: "measles", model: "sir", network_type: "hybrid" });
     const hybrid = await describe_(deps);
     expect(hybrid.network).toBe("hybrid");
     expect(hybrid.note).toContain("hybrid network");
@@ -165,7 +165,7 @@ describe("describe_parameters says which network it lists (review of phase C)", 
 
   it("does not promise current values or the advanced patch for the fields of an intervention entry", async () => {
     const deps = makeDeps();
-    await configure(deps, { disease: "measles", interventions: [{ type: "seasonality", scale: 0.3 }] });
+    await configure(deps, { disease: "measles", model: "sir", interventions: [{ type: "seasonality", scale: 0.3 }] });
     const out = await describe_(deps, { module: "interventions" });
     expect(out.note).toContain("no current value of their own");
     expect(out.note).toContain("not through advanced");
@@ -177,7 +177,7 @@ describe("describe_parameters says which network it lists (review of phase C)", 
 describe("describe_parameters names a chosen reference as a source (follow-up spec 9.4)", () => {
   it("reports reference for the value a chosen estimate set, and lists it among the sources it names", async () => {
     const deps = makeDeps();
-    await configure(deps, { disease: "measles" });
+    await configure(deps, { disease: "measles", model: "sir" });
     await configure(deps, { use_reference: { parameter: "infectious_days", index: 1 } });
     const body = await describe_(deps);
     expect(byPath(body)["disease.dur_inf.mean_days"].source).toBe("reference");

@@ -366,3 +366,24 @@ def check_params(
         return warnings
     except Exception:
         return []
+
+
+# What each model needs beyond R0 and the infectious period, as lookup_disease names its parameters.
+MODEL_NEEDS = {
+    "sir": [], "sis": [],
+    "seir": ["incubation_days"],
+    "sirs": ["immunity_duration"],
+    "seirs": ["incubation_days", "immunity_duration"],
+    "seiar": ["incubation_days", "asymptomatic_fraction"],
+}
+
+
+def default_model_view(entry: dict) -> dict | None:
+    """A disease's default model as lookup_disease reports it: the model, why, whether it follows Starsim's
+    library, and the values it needs beyond R0 and the infectious period."""
+    default = entry.get("default_model")
+    if not default:
+        return None
+    return {"model": default["model"], "reason": default["reason"],
+            "follows_starsim_library": default.get("basis") == "starsim_library",
+            "needs": list(MODEL_NEEDS[default["model"]])}

@@ -41,12 +41,16 @@ export type FlatParam = {
   range_text: string | null;
 };
 
+export type DefaultModel = { model: string; reason: string; follows_starsim_library: boolean; needs: string[] };
+
 export type DiseaseEntry = {
   key: string;
   display_name: string;
   aliases: string[];
   /** How the model only approximates this disease's spread (dengue, cholera, tuberculosis); the assistant states it. */
   model_note?: string;
+  /** The model a new scenario for this disease gets unless the user asks for another (2026-12-05); needs names the database parameters it takes beyond R0 and the infectious period. */
+  default_model?: DefaultModel;
   summaries: Record<string, ParameterSummary | null>;
   flat: Record<string, FlatParam | null>;
 };

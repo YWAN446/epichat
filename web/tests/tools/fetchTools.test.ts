@@ -9,7 +9,7 @@ import { VACCINE_CODES, fetchVaccinationCoverage } from "@/lib/tools/fetchVaccin
 import { makeDeps, rf } from "./helpers";
 
 async function configured(deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) {
-  await configureSimulation(input as never, deps);
+  await configureSimulation({ model: "sir", ...input } as never, deps);                // these tests are not about the disease's default model
   return deps;
 }
 
