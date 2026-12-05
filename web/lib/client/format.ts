@@ -104,7 +104,10 @@ export function populationText(value: number, place: string, origin: string): st
 
 /** Round-1 spec 1: what stays national in an area scenario; null for the whole country. */
 export function nationalNote(view: PopulationView, iso3: string): string | null {
-  return view.national ? null : `Ages, contact patterns and vaccination coverage are ${countryName(iso3)}'s national figures.`;
+  if (view.national) return null;
+  return view.ownAges
+    ? `The ages are the area's own; contact patterns and vaccination coverage are ${countryName(iso3)}'s national figures.`
+    : `Ages, contact patterns and vaccination coverage are ${countryName(iso3)}'s national figures.`;
 }
 
 /** "8 days", or "8 days, gamma (sd 2.4)" for a distributed period. */
