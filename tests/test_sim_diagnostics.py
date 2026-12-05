@@ -262,7 +262,7 @@ def test_bounded_clamps_to_the_registry_and_names_the_database_range():
     value, note = bounded("disease.p_death", 0.5, "measles")
     assert value == pytest.approx(0.06) and "database range" in note
     assert bounded("disease.p_death", 0.02, "measles") == (0.02, "")
-    assert bounded("run.n_replicates", 7.4, None) == (5, "")
+    assert bounded("run.n_replicates", 120.4, None) == (100, "")
 
 
 def test_database_ranges_come_back_in_simulation_units():

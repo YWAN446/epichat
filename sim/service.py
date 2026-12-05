@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Callable
 from epichat.params.paths import diff as diff_paths
 from epichat.params.resolve import resolve_demographics
 from epichat.params.schema_v2 import SimParamsV2
+from epichat.params.solver import runs_as_agents
 from runner import RunResult, run_params
 from settings import Settings
 
@@ -28,6 +29,10 @@ Repairer = Callable[[str, SimParamsV2, str, str], "RepairResult"]
 
 
 def agent_years(params: SimParamsV2) -> float:
+    """What a run costs: agents × years × replicates. A compartmental run costs nothing here (2026-12-05): it runs once, and
+    its time does not depend on the population."""
+    if not runs_as_agents(params):
+        return 0.0
     return params.run.n_agents * params.run.sim_dur_years * params.run.n_replicates
 
 

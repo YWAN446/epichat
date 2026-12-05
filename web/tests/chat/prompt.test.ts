@@ -129,7 +129,7 @@ describe("the round-1 rules (spec 2026-11-21)", () => {
       "Do not run, even when the same message asked to",
       "accept_one_agent_seed true",
       "Name runs by the Runs section's numbers, never letters",
-      "500,000 agent-years",
+      "5,000,000 agent-years",
       "Example County, Kenya: population 2 million (user's figure)",
     ]) expect(SYSTEM_PROMPT).toContain(phrase);
     expect(SYSTEM_PROMPT).not.toContain("Population 2 million (user's choice)");

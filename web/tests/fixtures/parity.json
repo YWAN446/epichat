@@ -5760,12 +5760,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -10566,12 +10566,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -11306,12 +11306,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -13261,12 +13261,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -21184,12 +21184,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -30471,12 +30471,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -30996,12 +30996,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -31736,12 +31736,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -33725,12 +33725,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -40546,12 +40546,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -42996,12 +42996,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -49184,12 +49184,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -50554,12 +50554,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -54791,12 +54791,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -58525,12 +58525,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -59070,12 +59070,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -60355,12 +60355,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -60880,12 +60880,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -61535,7 +61535,7 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
@@ -62605,12 +62605,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -63345,12 +63345,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -65154,12 +65154,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -65894,12 +65894,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -67794,12 +67794,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -72604,12 +72604,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -82541,12 +82541,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -83681,12 +83681,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -84711,12 +84711,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -85556,12 +85556,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -88996,12 +88996,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -90826,12 +90826,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -96471,12 +96471,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -97756,12 +97756,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -98476,12 +98476,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -99216,12 +99216,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -100246,12 +100246,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -102971,12 +102971,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -103836,12 +103836,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -107996,12 +107996,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -109581,12 +109581,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -112375,12 +112375,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -118189,12 +118189,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -123039,12 +123039,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -124769,12 +124769,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -135161,12 +135161,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -141430,12 +141430,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -144680,12 +144680,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -146560,12 +146560,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -147105,12 +147105,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -147630,12 +147630,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -152929,12 +152929,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -153669,12 +153669,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -155584,12 +155584,12 @@
     }
    ],
    "solver": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -167924,7 +167924,7 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
@@ -168028,7 +168028,7 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
@@ -168132,12 +168132,12 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -168258,7 +168258,7 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
@@ -168778,12 +168778,12 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -169102,12 +169102,12 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -169210,12 +169210,12 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -169336,12 +169336,12 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -169778,12 +169778,12 @@
     }
    },
    "advice": {
-    "recommended": "abm",
+    "recommended": "ode",
     "required": false,
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve."
+      "text": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people."
      }
     ]
    }

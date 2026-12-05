@@ -11,13 +11,21 @@ const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) 
 describe("configure_simulation", () => {
   it("refuses a run above the compute cap and names the largest that fits", async () => {
     const deps = makeDeps();
-    await run(deps, { n_agents: 10000 });
+    await run(deps, { n_agents: 10000, solver: "abm" });
     const before = deps.scenario.params;
-    const out = await run(deps, { n_agents: 1_000_000, sim_dur_years: 2 });
+    const out = await run(deps, { n_agents: 1_000_000, sim_dur_years: 6 });
     expect(out.isError).toBe(true);
-    expect(out.content).toContain("500,000 agent-years");
-    expect(out.content).toContain("250,000 agents");
+    expect(out.content).toContain("5,000,000 agent-years");
+    expect(out.content).toContain("833,333 agents");
     expect(deps.scenario.params).toEqual(before);
+    // 2026-12-05: a compartmental run is not counted, whether chosen or, with nothing chosen, recommended; choosing agents is checked then
+    const ode = makeDeps();
+    await run(ode, { n_agents: 10000 });
+    expect((await run(ode, { n_agents: 1_000_000, sim_dur_years: 6 })).isError).toBeFalsy();
+    const refused = await run(ode, { solver: "abm" });
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toContain("5,000,000 agent-years");
+    expect((await run(ode, { solver: "ode" })).isError).toBeFalsy();
   });
 
   it("refuses more initial cases than the population (round-1 spec 3)", async () => {
@@ -38,18 +46,29 @@ describe("configure_simulation", () => {
     expect(deps.scenario.params!.disease.seed.value).toBe(1_400_000);
   });
 
-  it("solver advice counts seed agents, not people", async () => {
+  it("solver advice counts the initial infections in people, not in agents (2026-12-05)", async () => {
+    const codes = (out: { solver: { reasons: { code: string }[] } }) => out.solver.reasons.map((r) => r.code);
     const deps = makeDeps();
-    deps.scenario.totalPopulation = 50_000_000; // 5,000 people per agent: 20 cases are 1 agent, which often dies out
-    const out = JSON.parse((await run(deps, { n_agents: 10000, r0: 1.5, seed_count: 20 })).content);
-    expect(out.solver.reasons.map((r: { code: string }) => r.code)).toContain("early_dieout");
+    deps.scenario.totalPopulation = 50_000_000; // 5,000 people per agent: 20 cases would be 1 agent, but they are 20 chains of infection
+    const many = JSON.parse((await run(deps, { n_agents: 10000, r0: 1.5, seed_count: 20 })).content);
+    expect(codes(many)).not.toContain("early_dieout");
+    expect(many.solver.recommended).toBe("ode");
+    expect(many.small_seed).toBeUndefined();                              // a compartmental run starts with exactly the 20 people
+    const few = JSON.parse((await run(deps, { seed_count: 2 })).content);   // two cases at R0 1.5 often die out
+    expect(codes(few)).toContain("early_dieout");
+    expect(few.solver.recommended).toBe("abm");
+    expect(few.solver.reasons.find((r: { code: string }) => r.code === "early_dieout").text).toContain("With 2 initial infections");
+    // a seeded share is a share of the people: 0.05% of 50 million is 25,000 cases, not 5
+    const share = makeDeps();
+    share.scenario.totalPopulation = 50_000_000;
+    expect(codes(JSON.parse((await run(share, { n_agents: 10000, r0: 1.5 })).content))).toEqual(["same_answer"]);
   });
 
   it("reports the run mode advice and sets the chosen mode", async () => {
     const deps = makeDeps();
     const codes = (out: { solver: { reasons: { code: string }[] } }) => out.solver.reasons.map((r) => r.code);
     const first = JSON.parse((await run(deps, { n_agents: 10000 })).content);
-    expect(first.solver).toMatchObject({ chosen: null, recommended: "abm", required: false, new_reasons: [] });
+    expect(first.solver).toMatchObject({ chosen: null, recommended: "ode", required: false, new_reasons: [] });   // the owner's decision, 2026-12-05
     expect(codes(first)).toEqual(["same_answer"]);
     const chosen = JSON.parse((await run(deps, { solver: "ode" })).content);
     expect(chosen.solver.chosen).toBe("ode");
@@ -57,6 +76,14 @@ describe("configure_simulation", () => {
     expect(deps.scenario.params?.run.solver).toBe("ode");
     const waning = JSON.parse((await run(deps, { disease_type: "sirs", dur_immune_days: 180, sim_dur_years: 3 })).content);
     expect(waning.solver.new_reasons).toEqual(["waning"]);
+    expect(waning.solver.recommended).toBe("ode");
+    // review 2026-12-05: replicates asked for on a compartmental scenario move it to agents, unless the same call says otherwise
+    const kept = JSON.parse((await run(deps, { advanced: { "run.n_replicates": 10 }, solver: "ode" })).content);
+    expect(kept.solver.chosen).toBe("ode");
+    const asked = JSON.parse((await run(deps, { advanced: { "run.n_replicates": 20 } })).content);
+    expect(asked.solver.chosen).toBe("abm");
+    expect(asked.applied.solver_changed_for_replicates).toBe(true);
+    await run(deps, { advanced: { "run.n_replicates": 1 }, solver: "ode" });                     // chance matters, and a compartmental model stays the recommendation
     expect(codes(waning)).toEqual(["waning"]);
     const unrelated = JSON.parse((await run(deps, { n_agents: 20000 })).content);
     expect(unrelated.solver.new_reasons).toEqual([]);
@@ -245,7 +272,7 @@ describe("configure_simulation: the spec's field names, advanced and changed", (
       [{ "disease.p_asymp": 0.2 }, "CONFIG ERROR: disease.p_asymp does not apply to the sir model (it applies to seiar)"],
       [{ "run.n_replicates": 2.5 }, "CONFIG ERROR: run.n_replicates must be a whole number"],
       [{ "run.n_replicates": "5" }, "CONFIG ERROR: run.n_replicates must be a whole number"],
-      [{ "run.n_replicates": 9 }, "CONFIG ERROR: run.n_replicates must be between 1 and 5"],
+      [{ "run.n_replicates": 101 }, "CONFIG ERROR: run.n_replicates must be between 1 and 100"],
       [{ "disease.dur_inf.mean_days": 5000 }, "CONFIG ERROR: disease.dur_inf.mean_days must be between 0.5 and 365 days"],
       [{ "disease.dur_inf.dist": "normal" }, "CONFIG ERROR: disease.dur_inf.dist must be one of constant, lognormal, gamma"],
       [{ "demographics.use_demographics": "yes" }, "CONFIG ERROR: demographics.use_demographics must be true or false"],
@@ -316,7 +343,7 @@ describe("configure_simulation records a taken option", () => {
     expect(deps.previousReads).toBe(0);
     deps.scenario.hasRun = true;
     await run(deps, { advanced: { "disease.dur_inf.dist": "lognormal", "disease.dur_inf.sd_days": 3 } }); // a different value
-    const failed = await run(deps, { advanced: { "run.sim_dur_years": 2, "run.n_replicates": 9 } }); // out of bounds: nothing applied
+    const failed = await run(deps, { advanced: { "run.sim_dur_years": 2, "run.n_replicates": 101 } }); // out of bounds: nothing applied
     expect(failed.isError).toBe(true);
     await run(deps, { n_agents: 10000 }); // unchanged: nothing to match
     expect(deps.options).toEqual([]);

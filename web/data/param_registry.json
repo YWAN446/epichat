@@ -2179,7 +2179,7 @@
    "default": 1,
    "bounds": [
     1,
-    5
+    100
    ],
    "choices": null,
    "models": [],
@@ -2196,7 +2196,7 @@
    "path": "run.solver",
    "module": "run",
    "label": "Run as",
-   "description": "abm: simulated individual people (agents); ode: a compartmental model, one deterministic average curve. Unset: not chosen yet, runs as agents. A scenario that needs agents runs as agents whatever is set.",
+   "description": "abm: simulated individual people (agents); ode: a compartmental model, one deterministic average curve. Unset: not chosen yet; the run then follows the recommendation (params/solver.py). A scenario that needs agents runs as agents whatever is set.",
    "kind": "enum",
    "unit": null,
    "default": null,

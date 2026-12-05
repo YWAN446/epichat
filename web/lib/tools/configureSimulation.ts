@@ -6,7 +6,7 @@ import { InterventionSchema, FitSchema, R0UnreachableError, approxR0, isV1Vaccin
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { agentYears, popScaleFor, scalingPopulation, smallSeed, toAgentUnits } from "@/lib/sim/units";
+import { popScaleFor, ruleView, runCost, scalingPopulation, smallSeed } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
@@ -507,8 +507,16 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     const limit = population ?? params.run.n_agents;
     if (params.disease.seed.value > limit) return errorOutcome(`CONFIG ERROR: ${commaInt(params.disease.seed.value)} initial cases is more than the population (${commaInt(limit)}).`);
   }
+  // Review of 2026-12-05: replicates exist only as agents, so asking for several on a compartmental scenario (a first run
+  // records that mode) is asking for agents; without this the request would give one deterministic run and no band
+  if (params.run.n_replicates > 1 && params.run.n_replicates !== scenario.params?.run.n_replicates && params.run.solver === "ode" && !given(input.solver)) {
+    params = { ...params, run: { ...params.run, solver: "abm" } };
+    applied.solver = "abm";
+    applied.solver_changed_for_replicates = true;
+  }
   // Round-1 spec 7: the service refuses a run above its cap, so refuse the configuration and name the largest run that fits
-  const cost = agentYears(params);
+  // a compartmental run is not counted (2026-12-05): choosing agents later is checked then, by this same line
+  const cost = runCost(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents));
   if (cost > deps.limits.maxAgentYears) {
     const { n_agents, sim_dur_years, n_replicates } = params.run;
     const largest = Math.floor(deps.limits.maxAgentYears / (sim_dur_years * n_replicates));
@@ -622,9 +630,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const config = configView(params, scenario.disease);
   // The run mode (spec 2026-11-20): what the rule recommends and why, and which reasons for agents this change added, so EpiChat
   // knows whether to ask, and whether to ask again after a compartmental choice
-  // round-1 spec 3: the rule counts seed agents, so it reads the scenario at the run's scale
-  // without the chosen mode: a compartmental run's exact seed share (odeSeedShare) is not a count of seeds for the rule
-  const inAgents = (p: SimParams) => toAgentUnits({ ...p, run: { ...p.run, solver: null } }, popScaleFor(scalingPopulation(scenario), p.run.n_agents));
+  // the rule reads the scenario without its chosen mode and with its initial infections in people (ruleView, 2026-12-05)
+  const inAgents = (p: SimParams) => ruleView(p, popScaleFor(scalingPopulation(scenario), p.run.n_agents));
   const advice = recommendSolver(inAgents(params));
   const agentCodes = (a: typeof advice) => a.reasons.map((r) => r.code).filter((c) => (AGENT_CODES as readonly string[]).includes(c));
   const earlier = before ? agentCodes(recommendSolver(inAgents(before))) : null;
