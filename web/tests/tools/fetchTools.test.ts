@@ -5,7 +5,8 @@ import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { BUNDLED_HOUSEHOLDS, BUNDLED_MATRICES, BUNDLED_PYRAMID, fetchDemographics } from "@/lib/tools/fetchDemographics";
 import { fetchHealthSystem } from "@/lib/tools/fetchHealthSystem";
 import indicators from "@/data/vaccine_indicators.json";
-import { VACCINE_CODES, fetchVaccinationCoverage } from "@/lib/tools/fetchVaccinationCoverage";
+import { VACCINE_CODES, fetchVaccinationCoverage, stateCoverageField } from "@/lib/tools/fetchVaccinationCoverage";
+import { sourceOfCitation } from "@/lib/client/format";
 import { makeDeps, rf } from "./helpers";
 
 async function configured(deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) {
@@ -181,6 +182,35 @@ describe("fetch_vaccination_coverage", () => {
     const second = await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps);
     expect(deps.scenario.params!.disease.initial_immune_frac).toBe(0.88);
     expect(second.payload).toMatchObject({ kind: "data", params: { disease: { initial_immune_frac: 0.88 } } });
+  });
+
+  it("uses a US state's own coverage from CDC's survey, and the country's everywhere else (the owner's decision, 2026-12-05)", async () => {
+    const national = [rf("mcv1_coverage", 91, "WHO/UNICEF estimates, USA, 2025")];
+    const deps = await configured(makeDeps({ unicef: national }), { disease: "measles", country_iso3: "USA", area: { name: "Georgia" } });
+    expect(deps.scenario.area?.name).toBe("Georgia");
+    const out = await fetchVaccinationCoverage({ country_iso3: "usa", disease: "measles" }, deps);
+    const body = JSON.parse(out.content);
+    expect(body.applied).toMatchObject({ mcv1_coverage: 92.8, applied_vaccine_coverage: expect.closeTo(0.928, 9) });
+    expect(body.citations).toEqual(["Source: CDC, National Immunization Survey-Child (ChildVaxView), Georgia, children born 2021 to 2022. https://data.cdc.gov/d/fhky-rtsk"]);
+    expect(out.payload).toMatchObject({ kind: "data", source: "cdc_nis", iso3: "USA" });
+    expect(deps.queries).toEqual([]);                                    // nothing fetched
+    expect(deps.scenario.dataSources.find((f) => f.field === "mcv1_coverage")?.description).toContain("at least one dose of MMR by the age of 35 months");
+    expect(sourceOfCitation(body.citations[0])).toBe("CDC National Immunization Survey");
+    // every state of the table has the four diseases, within 0 to 100
+    for (const disease of ["measles", "rubella", "pertussis", "polio"]) {
+      for (const name of ["Alabama", "District of Columbia", "Wyoming"]) {
+        const value = Number(stateCoverageField({ area: { name, countryIso3: "USA" } }, "USA", disease)?.value);
+        expect(value, `${name} ${disease}`).toBeGreaterThan(50);
+        expect(value).toBeLessThanOrEqual(100);
+      }
+    }
+    // a disease the survey does not cover, a city, another country's unit and the country itself take the national figure
+    expect(stateCoverageField({ area: { name: "Georgia", countryIso3: "USA" } }, "USA", "meningococcal")).toBeNull();
+    expect(stateCoverageField({ area: { name: "Atlanta", countryIso3: "USA" } }, "USA", "measles")).toBeNull();
+    expect(stateCoverageField({ area: { name: "Georgia", countryIso3: "GEO" } }, "GEO", "measles")).toBeNull();
+    expect(stateCoverageField({ area: null }, "USA", "measles")).toBeNull();
+    const country = await configured(makeDeps({ unicef: national }), { disease: "measles", country_iso3: "USA" });
+    expect(JSON.parse((await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, country)).content).applied.mcv1_coverage).toBe(91);
   });
 
   it("says when no indicator exists and when the source is down", async () => {

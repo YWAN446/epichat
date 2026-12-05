@@ -89,7 +89,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         solver: { type: ["string", "null"], enum: ["abm", "ode", null], description: "How the scenario runs: abm (agents, simulated individual people) or ode (a compartmental model). Set it when the user picks a mode; a scenario that needs agents runs as agents whatever is set. The result's solver block says what is recommended and why." },
         area: {
           type: ["object", "null"],
-          description: "An area smaller than the country (a county, state or city). Pass the name alone first, with country_iso3: a first-level unit (a state, county or province) takes its population, with its source and year, from the bundled place data, and a US state its own ages too. A CONFIG ERROR says when the area is not in the table (a city, a district): then give the population the user stated, or one you found with web_search together with source_title and source_url. A population the user stated always stays theirs. Contacts and vaccination coverage stay the country's, and so do the ages outside the US states. After a run, setting or changing the area starts a new scenario with the same settings.",
+          description: "An area smaller than the country (a county, state or city). Pass the name alone first, with country_iso3: a first-level unit (a state, county or province) takes its population, with its source and year, from the bundled place data, and a US state its own ages too. A CONFIG ERROR says when the area is not in the table (a city, a district): then give the population the user stated, or one you found with web_search together with source_title and source_url. A population the user stated always stays theirs. Contacts stay the country's, and so do the ages and the vaccination coverage outside the US states (a US state has its own coverage for measles, rubella, pertussis and polio). After a run, setting or changing the area starts a new scenario with the same settings.",
           properties: {
             name: { type: "string", description: "The area's name, e.g. \"Nairobi County\"." },
             population: { type: ["integer", "null"], description: "The area's population in people." },
@@ -144,7 +144,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "fetch_vaccination_coverage",
     description:
-      "Fetch reported vaccination coverage (the WHO/UNICEF estimates; polio's Pol3 from the World Bank) for a disease/country.\n\nIf no vaccine intervention is configured yet, one is added\ndeterministically at the reported coverage. Only some diseases have\nroutine-immunization indicators; the result says when none exists.",
+      "Fetch reported vaccination coverage (the WHO/UNICEF estimates; polio's Pol3 from the World Bank) for a disease/country. When the scenario's area is a US state, the state's own coverage from CDC's National Immunization Survey-Child is used instead (measles, rubella, pertussis, polio): say that it is the state's figure and name the source.\n\nIf no vaccine intervention is configured yet, one is added\ndeterministically at the reported coverage. Only some diseases have\nroutine-immunization indicators; the result says when none exists.",
     eager_input_streaming: true,
     input_schema: {
       type: "object",
