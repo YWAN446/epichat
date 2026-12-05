@@ -56,6 +56,7 @@ def disease_db_payload() -> dict:
             "display_name": entry.get("display_name"),
             "aliases": list(entry.get("aliases", [])),
             **({"model_note": entry["model_note"]} if entry.get("model_note") else {}),
+            **({"past_infection": entry["past_infection"]} if entry.get("past_infection") else {}),
             **({"default_model": default_model_view(entry)} if entry.get("default_model") else {}),
             "summaries": {p: parameter_summary(entry, p) for p in PARAMS},
             "flat": {p: flat_view(entry, p) for p in PARAMS},

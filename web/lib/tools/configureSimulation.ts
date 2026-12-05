@@ -18,7 +18,7 @@ import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
 import { errorOutcome, given, paramWarnings, upsertIntervention } from "./shared";
-import { chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
+import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
 import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
 
@@ -44,6 +44,7 @@ export const ConfigureSimulationInput = z.strictObject({
   seed_fraction: opt(z.number()),
   seed_count: opt(z.number()),
   vaccine_coverage: opt(z.number()),
+  past_infection: opt(z.strictObject({ share: z.number(), source_title: opt(z.string()), source_url: opt(z.string()), year: opt(z.number().int()) })),
   vaccine_start_day: opt(z.number()),
   treatment_capacity: opt(z.number()),
   seasonality_scale: opt(z.number()),
@@ -69,6 +70,8 @@ const sharesOf = (iso3: string, year: number): [number, number, number] | null =
   return bundled ? sharesFor(bundled, year) : null;
 };
 /** A value for a disease outside the database, found on the web and confirmed by the user, in the simulation's unit. */
+export const PAST_INFECTION_DESCRIPTION = "Share immune from past infection, found by web search and confirmed by the user";
+
 type WebValue = { parameter: ParameterName; value: number; title: string; url: string; year?: number };
 export const WEB_VALUE_DESCRIPTION = "Found by web search and confirmed by the user";
 type DurationField = "dur_inf_days" | "dur_exp_days" | "dur_immune_days";
@@ -255,7 +258,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (usingLibrary) {
     // review: the library model keeps its own values, so a standard-model value given with it would be reported and not used
     const own = (["model", "disease_type", "dur_inf_days", "dur_exp_days", "dur_immune_days", "p_death", "p_asymp"] as const).filter((field) => given(input[field]));
-    const paths = patchPaths.filter((path) => path.startsWith("disease.") && !path.startsWith("disease.seed.") && path !== "disease.initial_immune_frac");
+    const paths = patchPaths.filter((path) => path.startsWith("disease.") && !path.startsWith("disease.seed.") && path !== "disease.initial_immune_frac" && path !== "disease.past_infection_frac");
     const reference = given(input.use_reference) && input.use_reference.parameter !== "r0" ? [`use_reference for ${input.use_reference.parameter}`] : [];
     const refused = [...own, ...paths.map((path) => `advanced["${path}"]`), ...reference];
     if (refused.length > 0) {
@@ -305,6 +308,29 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (given(input.seed_fraction)) {
     disease.seed = { mode: "fraction", value: input.seed_fraction, day: seedDay };
     applied.seed_fraction = input.seed_fraction;
+  }
+  // Immunity from past infection (the owner's decision of 2026-12-05): the user's figure, or a serosurvey the assistant found and the
+  // user confirmed, kept apart from vaccination
+  let pastInfection: { share: number; citation: string | null } | null = null;
+  if (given(input.past_infection)) {
+    const { share } = input.past_infection;
+    const title = given(input.past_infection.source_title) ? input.past_infection.source_title.trim() : "";
+    const url = given(input.past_infection.source_url) ? input.past_infection.source_url.trim() : "";
+    if (!Number.isFinite(share) || share < 0 || share > 0.99) return errorOutcome(`CONFIG ERROR: past_infection.share is a fraction from 0 to 0.99 (40% is 0.4), not ${share}.`);
+    if (Boolean(title) !== Boolean(url)) return errorOutcome("CONFIG ERROR: past_infection: a source needs both source_title and source_url; leave both out for a figure the user gave.");
+    if (url) {
+      if (!/^https?:\/\/\S+$/.test(url)) return errorOutcome("CONFIG ERROR: past_infection: source_url must be an http or https address.");
+      if (!seen.some((address) => sameUrl(address, url))) return errorOutcome(`CONFIG ERROR: past_infection: ${url} is not a page your web searches returned or you fetched in this conversation. Cite the page the figure came from, exactly as given.`);
+    }
+    disease.past_infection_frac = share;
+    const year = given(input.past_infection.year) ? ` (${input.past_infection.year})` : "";
+    pastInfection = { share, citation: url ? `${title}${year}. ${url}` : null };
+    applied.past_infection = { share, ...(url && share > 0 ? { source: title } : {}) };
+    if (given(input.advanced) && Object.hasOwn(input.advanced, "disease.past_infection_frac")) return errorOutcome("CONFIG ERROR: pass one of past_infection and advanced[\"disease.past_infection_frac\"], not both.");
+  } else if (before !== null && before.disease.past_infection_frac > 0 && given(input.disease) && scenario.disease !== diseaseBefore && !(given(input.advanced) && Object.hasOwn(input.advanced, "disease.past_infection_frac"))) {
+    // review: a share of people infected before is one disease's; another disease starts without it, and the result says so
+    disease.past_infection_frac = 0;
+    applied.past_infection_cleared = true;
   }
   if (given(input.seed_count)) {
     disease.seed = { mode: "count", value: input.seed_count, day: seedDay };
@@ -671,8 +697,13 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     scenario.dataSources = scenario.dataSources.filter((f) => f.field !== `ref:${w.parameter}` && f.field !== `web:${w.parameter}`);
     scenario.dataSources.push({ field: `web:${w.parameter}`, value: w.value, citation: `${w.title}${w.year !== undefined ? ` (${w.year})` : ""}. ${w.url}`, description: WEB_VALUE_DESCRIPTION, alternatives: [] });
   }
+  // a survey is cited only while its share stands (pruneReferences below): a new figure, or one set another way, ends it
+  if (pastInfection) {
+    scenario.dataSources = scenario.dataSources.filter((f) => f.field !== PAST_INFECTION_FIELD);
+    if (pastInfection.citation && pastInfection.share > 0) scenario.dataSources.push({ field: PAST_INFECTION_FIELD, value: pastInfection.share, citation: pastInfection.citation, description: PAST_INFECTION_DESCRIPTION, alternatives: [] });
+  }
   // review of the disease scope: a scenario renamed to a disease the database covers does not keep another disease's web sources
-  if (scenario.disease && lookup(scenario.disease)) scenario.dataSources = scenario.dataSources.filter((f) => !f.field.startsWith("web:"));
+  if (scenario.disease && lookup(scenario.disease)) scenario.dataSources = scenario.dataSources.filter((f) => !f.field.startsWith("web:") || f.field === PAST_INFECTION_FIELD);
   pruneReferences(scenario);                                          // a reference is cited only while its value stands
   const changed: PathChange[] = before ? changedPaths(before as unknown as Obj, params as unknown as Obj) : [];
   if (scenario.hasRun && changed.length > 0) {

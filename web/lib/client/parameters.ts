@@ -8,7 +8,7 @@
  */
 import { NO_AGENTS } from "@/lib/client/format";
 import { agentsRequired } from "@/lib/sim/solver";
-import { AGE_GROUPS, approxR0, deathProbabilities, type SimParams } from "@/lib/sim/params";
+import { AGE_GROUPS, approxR0, immuneAtStart, deathProbabilities, type SimParams } from "@/lib/sim/params";
 import { flattenParams, getPath } from "@/lib/sim/paths";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
@@ -71,7 +71,7 @@ const contact = (p: SimParams, source: string, target: string): string => fmtVal
 const LAYERS = [["School", "school"], ["Workplace", "work"], ["Community", "community"]] as const;
 
 /** The disease rows a library disease keeps: the rest are EpiChat's own structures' values, which its run does not use. */
-const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune"]);
+const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune", "Immune from past infection"]);
 
 const DISEASE: RowSpec[] = [
   { label: "R₀ (approx.)", paths: [], text: (p) => approxR0(p).toFixed(1), show: () => true, sectionOnly: true },
@@ -94,6 +94,11 @@ const DISEASE: RowSpec[] = [
   { label: "Immunity boost", paths: ["disease.sis_imm_boost"], text: (p) => fmtValue(p.disease.sis_imm_boost) },
   { label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(p.disease.seed) },
   { label: "Initially immune", paths: ["disease.initial_immune_frac"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") },
+  {
+    label: "Immune from past infection", paths: ["disease.past_infection_frac"],
+    // with vaccination too, the share the run starts with: the two taken as independent
+    text: (p) => formatQuantity(p.disease.past_infection_frac, "fraction") + (p.disease.past_infection_frac > 0 && p.disease.initial_immune_frac > 0 ? ` (with vaccination, ${formatQuantity(immuneAtStart(p.disease), "fraction")} immune at the start)` : ""),
+  },
 ];
 
 const NETWORK: RowSpec[] = [

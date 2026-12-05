@@ -47,6 +47,13 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         seed_fraction: num("Share of agents infected at the start, 0 to 1. Exclusive with seed_count."),
         seed_count: int("Number of people infected at the start (converted to agents at the run's scale). Exclusive with seed_fraction."),
         vaccine_coverage: num("Vaccine coverage fraction; adds/updates the\nvaccine intervention."),
+        past_infection: {
+          type: ["object", "null"],
+          description: "The share of people already immune from a past infection at the start, kept apart from vaccination (the two combine as independent: 1 - (1 - vaccinated) x (1 - infected before)). share is a fraction of 1, and is always the user's own figure or a survey's: never your own estimate. For a figure the user gave, pass share alone. For one you found with web_search (a serosurvey) and the user confirmed, pass source_title and source_url too, the address exactly as your search returned it: the Data section then lists it, the Parameters section tags the share with it, and the report cites it. A share of 0 removes it. A change of disease clears the share (the result says past_infection_cleared).",
+          properties: { share: { type: "number" }, source_title: { type: ["string", "null"] }, source_url: { type: ["string", "null"] }, year: { type: ["integer", "null"], description: "The year of the survey or its publication." } },
+          required: ["share"],
+          additionalProperties: false,
+        },
         vaccine_start_day: int("Day the vaccination campaign begins. 0 (the\ndefault) means pre-existing immunity at the start rather than\na campaign. Requires vaccine_coverage."),
         treatment_capacity: int("People who can be treated per day; adds/updates the treatment intervention."),
         seasonality_scale: num("Seasonal forcing amplitude 0-1; adds/updates\nthe seasonality intervention."),

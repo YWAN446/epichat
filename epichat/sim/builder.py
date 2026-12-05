@@ -236,6 +236,7 @@ def library_base_r0(params: SimParamsV2) -> float:
     bare = params.model_copy(deep=True)
     bare.interventions = []
     bare.disease.initial_immune_frac = 0.0
+    bare.disease.past_infection_frac = 0.0
     sim = _library_sim(bare, 1.0, seed=None).init()
     return float(sim.diseases[0].R0())
 

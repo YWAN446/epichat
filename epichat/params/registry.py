@@ -151,6 +151,11 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("disease.initial_immune_frac", "disease", "Initially immune", "Share of the non-seeded population that starts immune (a past "
               "epidemic or a vaccination campaign before day 0). In sirs and seirs this immunity wanes like everyone else's; in sis at "
               "sis_waning.", "number", "fraction", 0.0, (0.0, 0.99), None, (), "advanced", None, "ss.Disease(init=dict(R=...))", ("final_size",)),
+    ParamSpec("disease.past_infection_frac", "disease", "Immune from past infection", "Share of people who start immune because they were "
+              "infected before (from a serosurvey, or the user's figure). It is kept apart from disease.initial_immune_frac, which holds "
+              "vaccination: the two are taken as independent, so the share immune at the start is 1 - (1 - vaccinated) x (1 - infected "
+              "before). It wanes like any other immunity.", "number", "fraction", 0.0, (0.0, 0.99), None, (), "advanced", None,
+              "ss.Disease(init=dict(R=...))", ("final_size",)),
     ParamSpec("network.network_type", "network", "Contact network", "random: everyone has n_contacts fresh random contacts a day; "
               "age_structured: three age groups mixing by a contact matrix (POLYMOD-like by default, the country's Prem 2021 matrix after "
               "fetch_demographics); hybrid: households, schools, workplaces and community as in Covasim, with schools and workplaces as "

@@ -36,6 +36,7 @@ export function countryName(iso3: string): string {
 }
 
 const PARAMETER_LABELS: Record<string, string> = {
+  past_infection: "Immune from past infection",
   r0: "R₀",
   incubation_days: "Incubation period",
   infectious_days: "Infectious period",
@@ -306,7 +307,7 @@ function fitFieldText(value: unknown): string {
 }
 
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
-const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction" };
+const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction", past_infection: "fraction" };
 
 /** A label and a readable value for a field a data tool applied; unknown fields fall back to the key in words. */
 export function describeField(key: string, value: unknown): { label: string; value: string } {
