@@ -71,7 +71,7 @@ const contact = (p: SimParams, source: string, target: string): string => fmtVal
 const LAYERS = [["School", "school"], ["Workplace", "work"], ["Community", "community"]] as const;
 
 /** The disease rows a library disease keeps: the rest are EpiChat's own structures' values, which its run does not use. */
-const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune"]);
+const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune", "Immune from past infection"]);
 
 const DISEASE: RowSpec[] = [
   { label: "R₀ (approx.)", paths: [], text: (p) => approxR0(p).toFixed(1), show: () => true, sectionOnly: true },

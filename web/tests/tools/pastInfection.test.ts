@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { immuneAtStart } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { lookupDisease } from "@/lib/tools/lookupDisease";
+import { chosenSources } from "@/lib/tools/sources";
+import { deriveStage } from "@/lib/chat/stages";
+import { describeField } from "@/lib/client/format";
+import { parameterGroups } from "@/lib/client/parameters";
 import { makeDeps } from "./helpers";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
@@ -41,8 +45,12 @@ describe("immunity from past infection", () => {
     deps.scenario.webSources.push(SURVEY);
     const out = await run(deps, { disease: "covid19", model: "sir", r0: 3, dur_inf_days: 7, past_infection: { share: 0.48, source_title: SURVEY.title, source_url: SURVEY.url, year: 2021 } });
     expect(out.isError).toBeFalsy();
-    expect(deps.scenario.dataSources).toEqual([expect.objectContaining({ field: "past_infection_immune", value: 0.48, citation: `${SURVEY.title} (2021). ${SURVEY.url}` })]);
-    expect((out.payload as { sources: Record<string, string> }).sources["disease.past_infection_frac"]).toBe("fetch");
+    expect(deps.scenario.dataSources).toEqual([expect.objectContaining({ field: "web:past_infection", value: 0.48, citation: `${SURVEY.title} (2021). ${SURVEY.url}` })]);
+    expect((out.payload as { sources: Record<string, string> }).sources["disease.past_infection_frac"]).toBe("reference");
+    // a confirmed web source, not fetched data: the scenario is not "grounded in real data" by it, and the Data section lists it
+    expect(deriveStage(deps.scenario)).toBe("configure");
+    expect(chosenSources(deps.scenario)).toHaveLength(1);
+    expect(describeField("web:past_infection", 0.48)).toEqual({ label: "Immune from past infection (web source)", value: "48%" });
     expect(JSON.parse(out.content).applied.past_infection).toEqual({ share: 0.48, source: SURVEY.title });
     // another change keeps it
     await run(deps, { sim_dur_years: 2 });
@@ -66,10 +74,43 @@ describe("immunity from past infection", () => {
     expect(deps.scenario.params?.disease.past_infection_frac).toBe(0);
   });
 
-  it("works with the library model, which keeps its other values", async () => {
+  it("works with the library model, and the Parameters section shows it there too (review)", async () => {
     const deps = makeDeps();
     const out = await run(deps, { disease: "covid19", library: "covid", r0: 3, past_infection: { share: 0.5 } });
     expect(out.isError).toBeFalsy();
     expect(deps.scenario.params?.disease).toMatchObject({ library: "covid", past_infection_frac: 0.5 });
+    const rows = parameterGroups(deps.scenario.params!, {}).flatMap((g) => g.rows.map((r) => `${r.label}: ${r.value}`));
+    expect(rows).toContain("Immune from past infection: 50%");
+  });
+
+  it("a change of disease clears the share and its survey; the same disease keeps them (review)", async () => {
+    const deps = makeDeps();
+    deps.scenario.webSources.push(SURVEY);
+    await run(deps, { disease: "covid19", model: "sir", r0: 3, dur_inf_days: 7, past_infection: { share: 0.48, source_title: SURVEY.title, source_url: SURVEY.url } });
+    await run(deps, { disease: "covid19", r0: 2.5 });
+    expect(deps.scenario.params?.disease.past_infection_frac).toBe(0.48);
+    const out = await run(deps, { disease: "measles", model: "sir", r0: 15, dur_inf_days: 8 });
+    expect(out.isError).toBeFalsy();
+    expect(JSON.parse(out.content).applied.past_infection_cleared).toBe(true);
+    expect(deps.scenario.params?.disease.past_infection_frac).toBe(0);
+    expect(deps.scenario.dataSources).toEqual([]);
+  });
+
+  it("refuses the share given two ways in one call (review)", async () => {
+    const deps = makeDeps();
+    await run(deps, { disease: "influenza", model: "sir", r0: 1.5, dur_inf_days: 5 });
+    const out = await run(deps, { past_infection: { share: 0.48 }, advanced: { "disease.past_infection_frac": 0.2 } });
+    expect(out.content).toContain("pass one of past_infection and advanced");
+    expect(deps.scenario.params?.disease.past_infection_frac).toBe(0);
+  });
+
+  it("the run-mode rule reads the combined share: R at the start below 1 only with the past infections counted (review)", async () => {
+    const advice = async (extra: Record<string, unknown>) => {
+      const deps = makeDeps();
+      return JSON.parse((await run(deps, { disease: "influenza", model: "sir", r0: 1.5, dur_inf_days: 5, seed_count: 3, n_agents: 10000, ...extra })).content).solver;
+    };
+    const [past, vaccinated, none] = [await advice({ past_infection: { share: 0.4 } }), await advice({ vaccine_coverage: 0.4 }), await advice({})];
+    expect(past).toEqual(vaccinated);
+    expect(past).not.toEqual(none);
   });
 });

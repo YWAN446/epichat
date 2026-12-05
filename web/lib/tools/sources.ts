@@ -72,7 +72,6 @@ const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
   "network.household_size": (s) => sourceValue(s, "household_size"),
   "network.contacts_source": (s) => sourceValue(s, "contact_matrix"),
   ...Object.fromEntries(CONTACT_PAIRS.map((pair, i) => [`network.contacts.${pair}`, (s: Scenario) => bundledContacts(s)?.[i]])),
-  "disease.past_infection_frac": (s) => sourceValue(s, "past_infection_immune"),
   "disease.initial_immune_frac": (s) => {
     const coverage = s.dataSources.find((f) => f.field.endsWith("_coverage"));
     return coverage ? Math.min(0.99, Number(coverage.value) / 100) : undefined;
@@ -85,10 +84,20 @@ const DURATIONS = ["dur_exp", "dur_inf", "dur_immune"] as const;
  * Follow-up spec 9.4: the paths whose value is still the one a chosen literature reference set (the data source
  * ref:<parameter>, in the unit it was applied in; beta by the R0 it implies), each with the reference's title and year.
  */
+/** The data source of a share immune from past infection that came from a survey the assistant found and the user confirmed:
+ *  a confirmed web source like web:<parameter>, for any disease. */
+export const PAST_INFECTION_FIELD = "web:past_infection";
+const PAST_INFECTION_PATH = "disease.past_infection_frac";
+
 export function referenceNotes(p: SimParams, scenario: Scenario): Record<string, string> {
   const flat = flattenParams(p as unknown as Record<string, unknown>);
   const notes: Record<string, string> = {};
   for (const source of scenario.dataSources) {
+    if (source.field === PAST_INFECTION_FIELD) {
+      // a survey of past infection the user confirmed: it stands while the share is still the one it gave
+      if (typeof source.value === "number" && source.value > 0 && near(flat[PAST_INFECTION_PATH], source.value)) notes[PAST_INFECTION_PATH] = source.citation.replace(/\.( https?:\/\/\S+)?$/, "");
+      continue;
+    }
     if (!isChosenReference(source.field) || typeof source.value !== "number") continue;
     const name = source.field.slice(4);
     if (!Object.hasOwn(REFERENCE_TARGETS, name)) continue;
@@ -120,6 +129,7 @@ export function pruneReferences(scenario: Scenario): void {
   const standing = new Set(Object.keys(referenceNotes(scenario.params, scenario)));
   scenario.dataSources = scenario.dataSources.filter((f) => {
     if (!isChosenReference(f.field)) return true;
+    if (f.field === PAST_INFECTION_FIELD) return standing.has(PAST_INFECTION_PATH);
     const name = f.field.slice(4);
     return Object.hasOwn(REFERENCE_TARGETS, name) && standing.has(REFERENCE_TARGETS[name as keyof typeof REFERENCE_TARGETS].path);
   });

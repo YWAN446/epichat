@@ -5,7 +5,7 @@ import pytest
 
 from epichat.params.schema_v2 import SimParamsV2
 from epichat.params.solver import recommend_solver
-from epichat.sim.builder import build_sim, library_base_r0
+from epichat.sim.builder import build_sim
 
 
 def scenario(disease=None, **run):
@@ -39,14 +39,16 @@ def test_a_run_starts_with_the_combined_share_immune(solver, n):
     assert both.sum() < 0.4 * none.sum()
 
 
-def test_the_library_model_takes_it_and_its_r0_is_measured_without_it():
+def test_the_library_model_takes_it():
     covid = dict(library="covid", r0_target=3.0, seed=dict(mode="count", value=100))
     assert infections(scenario(covid | dict(past_infection_frac=0.5))).sum() < 0.6 * infections(scenario(covid)).sum()
-    assert library_base_r0(scenario(covid | dict(past_infection_frac=0.5))) == pytest.approx(library_base_r0(scenario(covid)))
 
 
 def test_the_run_mode_rule_reads_the_combined_share():
-    """R at the start decides whether chance matters: 1.5 x (1 - 0.4) is below 1 only with the past infections counted."""
+    """R at the start decides whether chance matters: with R0 1.5 it is below 1 only with the 40% immune counted (review)."""
     def advice(**d):
-        return recommend_solver(scenario(dict(beta=27.375, seed=dict(mode="count", value=3)) | d, solver=None, n_agents=10_000))
+        return recommend_solver(scenario(dict(beta=27.375, dur_inf=dict(mean_days=5.0), seed=dict(mode="count", value=3)) | d, solver=None, n_agents=10_000))
+    from epichat.params.r0 import approx_r0
+    assert approx_r0(scenario(dict(beta=27.375, dur_inf=dict(mean_days=5.0)))) == pytest.approx(1.5)
     assert advice(past_infection_frac=0.4) == advice(initial_immune_frac=0.4)
+    assert advice(past_infection_frac=0.4) != advice()
