@@ -6,6 +6,7 @@ import { chosenSources } from "@/lib/tools/sources";
 import { deriveStage } from "@/lib/chat/stages";
 import { describeField } from "@/lib/client/format";
 import { parameterGroups } from "@/lib/client/parameters";
+import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { makeDeps } from "./helpers";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
@@ -13,6 +14,11 @@ const SURVEY = { title: "Seroprevalence of SARS-CoV-2 antibodies in Kenya", url:
 
 /** Immunity from past infection (the owner's decision of 2026-12-05): a share kept apart from vaccination, the two independent. */
 describe("immunity from past infection", () => {
+  it("the assistant is told the share comes from the user or from data, never from itself (the owner, 2026-12-05)", () => {
+    expect(SYSTEM_PROMPT).toContain("The share always comes from the user or from data");
+    expect(SYSTEM_PROMPT).toContain("Never set one from your own knowledge or as a guess");
+  });
+
   it("the database marks the diseases to ask about, with the reason", async () => {
     for (const name of ["covid19", "influenza", "rsv", "pertussis", "varicella", "hepatitis_a", "dengue"]) {
       expect(JSON.parse((await lookupDisease({ disease_name: name }, makeDeps())).content).past_infection, name).toMatch(/\w+ .+\./);
