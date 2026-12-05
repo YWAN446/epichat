@@ -35,6 +35,63 @@
    "networks": []
   },
   {
+   "path": "disease.library",
+   "module": "disease",
+   "label": "Library model",
+   "description": "A disease of Starsim's library run in place of the model above, with its own durations and severity: covid (COVID-19 by age, with hospital and intensive care). Unset: EpiChat's model runs.",
+   "kind": "enum",
+   "unit": null,
+   "default": null,
+   "bounds": null,
+   "choices": [
+    "covid"
+   ],
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "starsim.library (ssl.COVID)",
+   "affects": [
+    "timing",
+    "peak",
+    "final_size",
+    "deaths",
+    "duration",
+    "endemicity",
+    "stochasticity"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "disease.r0_target",
+   "module": "disease",
+   "label": "Target R0 (library model)",
+   "description": "The R0 a library model is given: its transmission rate is scaled until Starsim's R0() is this. Only with disease.library.",
+   "kind": "number",
+   "unit": null,
+   "default": null,
+   "bounds": [
+    0.1,
+    30.0
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "beta = target / Disease.R0() at beta 1",
+   "affects": [
+    "timing",
+    "peak",
+    "final_size",
+    "deaths",
+    "duration",
+    "endemicity",
+    "stochasticity"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
    "path": "disease.beta",
    "module": "disease",
    "label": "Transmission rate",

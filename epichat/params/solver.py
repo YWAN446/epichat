@@ -91,13 +91,14 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
     R0 = r0.approx_r0(p)
     d, run_days, out = p.disease, sim_days(p.run.sim_dur_years), []
     r_start = R0 * (1 - d.initial_immune_frac)       # R at the start, for what happens early: die-out, a measure from the start
-    if R0 > 1 and d.model in WANING_MODELS and d.dur_immune is not None and run_days > WANING_FACTOR * d.dur_immune.mean_days:
+    own = d.library is None      # a library disease has its own states and durations: the model and dur_* here are not its
+    if own and R0 > 1 and d.model in WANING_MODELS and d.dur_immune is not None and run_days > WANING_FACTOR * d.dur_immune.mean_days:
         out.append("waning")
     g = p.demographics
     if (R0 > 1 and g.use_demographics and p.run.sim_dur_years > 1
             and p.run.sim_dur_years > BIRTHS_FACTOR * (1 / R0 - escape_root(R0)) / (g.birth_rate / 1000)):
         out.append("births")
-    if any(i.type in ("contact_reduction", "transmission_reduction") and i.end_day is not None and i.end_day < run_days
+    if own and any(i.type in ("contact_reduction", "transmission_reduction") and i.end_day is not None and i.end_day < run_days
            and i.end_day - i.start_day >= d.dur_inf.mean_days and r_start > 1 and r_start * (1 - i.scale) < 1 for i in p.interventions):
         out.append("temporary_measure")
     seeds = seed_count(p)

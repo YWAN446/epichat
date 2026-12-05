@@ -265,3 +265,20 @@ def test_the_health_probe_body_runs_as_agents_and_is_counted(client, monkeypatch
     assert r.status_code == 422 and r.json()["error"]["kind"] == "too_large"
     v1 = client.post("/simulate", json={"params": {"disease_type": "sir", "beta": 0.05, "n_agents": 2000, "sim_dur_years": 0.1, "rand_seed": 1}}, headers=AUTH)
     assert v1.status_code == 200 and v1.json()["stats"]["solver"] == "ode"
+
+
+def test_a_library_disease_runs_through_the_service_with_hospital_numbers_in_people(client):
+    """The trial of 2026-12-05: Starsim's COVID-19 model, as agents with replicates and as a compartmental model."""
+    disease = {"library": "covid", "r0_target": 2.5, "seed": {"mode": "fraction", "value": 0.002}}
+    for run in ({"solver": "ode"}, {"solver": "abm", "n_replicates": 3}):
+        body = {"params": {"schema_version": 2, "disease": disease, "run": {"n_agents": 4000, "sim_dur_years": 0.5, "rand_seed": 1, **run}},
+                "pop_scale": 100, "context_text": "covid library"}
+        r = client.post("/simulate", json=body, headers=AUTH)
+        assert r.status_code == 200, r.text
+        out = r.json()
+        stats, series = out["stats"], out["series"]
+        assert stats["library"] == "covid" and stats["solver"] == run["solver"] and stats["r0_model"] == pytest.approx(2.5, rel=1e-6)
+        assert stats["peak_hospital"] > stats["peak_icu"] > 0 and stats["peak_hospital"] == pytest.approx(max(series["n_hospital"]), abs=100)
+        assert stats["total_infected"] > 0.5 * 400_000                       # people, at 100 people per agent
+        assert len(series["n_hospital"]) == len(series["day"]) == len(series["n_icu"])
+        assert (out.get("replicates") or {}).get("n") == (3 if run["solver"] == "abm" else None)

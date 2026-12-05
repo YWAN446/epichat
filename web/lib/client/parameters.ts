@@ -10,6 +10,7 @@ import { AGE_GROUPS, approxR0, deathProbabilities, type SimParams } from "@/lib/
 import { flattenParams, getPath } from "@/lib/sim/paths";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
+import { libraryModel, libraryValueText } from "@/lib/sim/library";
 import { AGE_SOURCE_LABELS, LEVER_LABELS, SOLVER_LABELS, ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, interventionLines, networkLabel, seedText } from "./format";
 
 /**
@@ -67,9 +68,12 @@ const CONTACT_CELLS = CONTACT_GROUPS.flatMap((source) => CONTACT_GROUPS.map((tar
 const contact = (p: SimParams, source: string, target: string): string => fmtValue(at(p, `network.contacts.${source}_${target}`));
 const LAYERS = [["School", "school"], ["Workplace", "work"], ["Community", "community"]] as const;
 
+/** The disease rows a library disease keeps: the rest are EpiChat's own structures' values, which its run does not use. */
+const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "Initially immune"]);
+
 const DISEASE: RowSpec[] = [
   { label: "R₀ (approx.)", paths: [], text: (p) => approxR0(p).toFixed(1), show: () => true, sectionOnly: true },
-  { label: "Model", paths: ["disease.model"], text: (p) => p.disease.model.toUpperCase() },
+  { label: "Model", paths: ["disease.model", "disease.library", "disease.r0_target"], text: (p) => libraryModel(p.disease.library)?.label ?? p.disease.model.toUpperCase() },
   { label: "Transmission rate (β)", paths: ["disease.beta"], text: (p) => fmtValue(p.disease.beta) },
   { label: "Infectious period", paths: ["disease.dur_inf.mean_days", "disease.dur_inf.dist", "disease.dur_inf.sd_days"], text: (p) => duration(p, "dur_inf") },
   { label: "Exposed period", paths: ["disease.dur_exp.mean_days", "disease.dur_exp.dist", "disease.dur_exp.sd_days"], text: (p) => duration(p, "dur_exp") },
@@ -194,6 +198,7 @@ export function parameterGroups(p: SimParams, sources?: Record<string, string> |
   const flat = flattenParams(p as unknown as Record<string, unknown>);
   const model = p.disease.model;
   const network = p.network.network_type;
+  const library = libraryModel(p.disease.library);
   return GROUPS.map(({ id, title, specs }) => {
     const rows: ParameterRow[] = [];
     for (const spec of specs) {
@@ -202,6 +207,7 @@ export function parameterGroups(p: SimParams, sources?: Record<string, string> |
         return entry !== null && appliesTo(entry, model) && appliesOn(entry, network);
       });
       if (spec.paths.length > 0 && covered.length === 0) continue;                  // not a parameter of this model or network
+      if (library && id === "disease" && !LIBRARY_ROWS.has(spec.label)) continue;    // a library disease keeps its own values, listed below
       const shown = spec.show
         ? spec.show(p)
         : spec.always === true || covered.some((path) => {
@@ -216,6 +222,10 @@ export function parameterGroups(p: SimParams, sources?: Record<string, string> |
         label: spec.label, value: spec.text(p), paths: covered, shown, sources: tags, ...(notes.length > 0 ? { note: [...new Set(notes)].join("; ") } : {}),
         ...(spec.detail ? { detail: spec.detail(p) } : {}), ...(spec.grid ? { grid: spec.grid(p) } : {}),
       });
+    }
+    if (library && id === "disease") {
+      // the library's own values, as the run uses them; not paths of the scenario, so they carry no tag and cannot be edited
+      for (const par of library.parameters) rows.push({ label: par.label, value: libraryValueText(library, par), paths: [], shown: true, sources: [] });
     }
     return id === "interventions" ? { id, title, rows, lines: interventionLines(p) } : { id, title, rows };
   });
@@ -252,6 +262,12 @@ export function parameterTable(runs: SimParams[]): { label: string; values: (str
       if (spec.sectionOnly) continue;
       const rows = perRun.map((groups) => groups[index].rows.find((row) => row.label === spec.label));
       if (rows.some((row) => row?.shown)) table.push({ label: spec.label, values: rows.map((row) => (row ? written(row) : null)) });
+    }
+    if (group.id === "disease") {
+      // a library model's own values (rows with no spec), for the runs that used it
+      const known = new Set(group.specs.map((spec) => spec.label));
+      const own = [...new Set(perRun.flatMap((groups) => groups[index].rows.filter((row) => !known.has(row.label)).map((row) => row.label)))];
+      for (const label of own) table.push({ label, values: perRun.map((groups) => { const row = groups[index].rows.find((r) => r.label === label); return row ? written(row) : null; }) });
     }
   });
   return table;

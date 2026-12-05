@@ -35,6 +35,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         country_iso3: str('ISO3 country code (e.g. "BRA").'),
         model: str("Model type: sir, seir, sis, sirs, seirs, or seiar. Leave it out for a database disease unless the user asked for a model: a new scenario then takes the disease's default_model (lookup_disease gives it, with the values it needs)."),
         disease_type: str("Alias of model."),
+        library: { type: "string", enum: ["covid", "none"], description: "Run Starsim's library disease in place of EpiChat's model: covid (COVID-19 by age with hospital and intensive care; needs disease covid19 and an r0, in this call or already set). It keeps its own durations and severity, so pass none of model, the durations, fatality_rate or p_asymp with it. none goes back to EpiChat's model. Set it only when the user chose it." },
         n_agents: int("Number of simulated agents. For a run as agents, n_agents × sim_dur_years × n_replicates must stay within the service's cap of 5,000,000 agent-years; a compartmental run is not counted."),
         sim_dur_years: num("Simulation duration in years."),
         r0: num("Target basic reproduction number; beta is calibrated to it."),

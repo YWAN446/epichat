@@ -4,13 +4,13 @@ import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
 import { defaultRows } from "@/lib/client/parameters";
 import type { RunArtifact } from "@/lib/client/artifacts";
-import type { ChartView } from "@/lib/client/chart";
+import { viewsFor, type ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { fmtValue } from "@/lib/sim/pyformat";
 import { Chart } from "../Chart";
 import { StatTiles, useRunSeries } from "../RunSummary";
 
-const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths" };
+const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital" };
 
 type Props = { runs: RunArtifact[]; onChartView: (view: ChartView, turnId: string) => void; /** The tutorial: the view every run shows; a press is reported and the tutorial decides. */ view?: ChartView };
 
@@ -33,7 +33,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
         <div className="space-y-3 px-3 pb-3">
           <StatTiles payload={p} />
           <div role="group" aria-label="Chart view" className="flex flex-wrap gap-1">
-            {CHART_VIEWS.map((candidate) => (
+            {viewsFor(series === "loading" ? null : series, CHART_VIEWS).map((candidate) => (
               <button
                 key={candidate}
                 type="button"

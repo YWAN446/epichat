@@ -47,9 +47,11 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     const network = base.network as Record<string, unknown>;
     const demographics = base.demographics as Record<string, unknown>;
     const applied: Record<string, unknown> = {};
+    // a library disease mixes with no network and takes the country's ages from its people, so the network stays random
+    const library = before.disease.library !== null;
     for (const f of fields) {
       if (f.field === "age_distribution_pct" && isRecord(f.value)) {
-        if (network.network_type === "random") network.network_type = "age_structured";
+        if (network.network_type === "random" && !library) network.network_type = "age_structured";
         demographics.age_pct_under18 = f.value["0-17"];
         demographics.age_pct_18_64 = f.value["18-64"];
         demographics.age_pct_over65 = f.value["65+"];
@@ -70,7 +72,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
       if (shares) {
         [demographics.age_pct_under18, demographics.age_pct_18_64, demographics.age_pct_over65] = shares;
         demographics.age_source = "un_wpp";
-        if (network.network_type === "random") network.network_type = "age_structured";
+        if (network.network_type === "random" && !library) network.network_type = "age_structured";
         const ages = { "0-17": shares[0], "18-64": shares[1], "65+": shares[2] };
         applied.age_structure_pct = ages;
         applied.age_source = "un_wpp";

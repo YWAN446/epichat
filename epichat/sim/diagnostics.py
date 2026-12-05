@@ -496,6 +496,10 @@ def diagnose(params: SimParamsV2, series: dict, stats: dict, replicates: dict | 
     """Every diagnostic the run triggers, warnings first and in the table's order within (section 10, 19). stats carries the run's
     seeds (every seed, the delayed ones included)."""
     run = _Run(params, series, stats, replicates, disease)
+    if params.disease.library is not None:
+        # A library disease keeps its own values, so the checks that read or suggest EpiChat's parameters (beta, durations,
+        # fatality) do not apply; the two that read only the curves do.
+        return [c for c in (_unfinished(run), _high_variance(run)) if c is not None]
     fadeout = _early_fadeout(run)
     unfinished = _unfinished(run)
     candidates = (fadeout, _instant_peak(run), unfinished,

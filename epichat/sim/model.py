@@ -151,3 +151,34 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
     if d.rel_sus_cv > 0:
         disease.stratify(susceptibility={f"q{i + 1}": 1 / SUS_LEVELS for i in range(SUS_LEVELS)})
     return disease
+
+
+# Starsim's library diseases EpiChat can run in place of its own structures (the trial of 2026-12-05). For each: the class, the
+# state its seeds enter (infectious from the start, as EpiChat's own seeds are), and the states and flows its outputs are read from.
+LIBRARY = {
+    "covid": dict(
+        cls="COVID", name="covid", seed_state="INS",
+        exposed=("E",), infectious=("INS", "ISy"), without_symptoms=("INS",), recovered=("R",),
+        hospital="ISev", icu="ICr", deaths="outcome.dead", hospital_admissions="severe.ISev", icu_admissions="critical.ICr",
+    ),
+}
+
+
+def make_library_disease(p: SimParamsV2, beta_per_day: float = 1.0) -> ss.Disease:
+    """The library's disease with its own values, at a transmission rate of beta_per_day (the builder scales it to the target R0),
+    seeded and with initial immunity as the scenario says. The people's ages come from the sim's people, not from here."""
+    import starsim.library as ssl
+
+    d = p.disease
+    spec = LIBRARY[d.library]
+    init, init_n = {}, {}
+    seeded = 0.0
+    if d.seed.day == 0 and d.seed.mode == "count":
+        init_n[spec["seed_state"]] = int(d.seed.value)
+        seeded = d.seed.value / p.run.n_agents
+    else:
+        init[spec["seed_state"]] = float(d.seed.value) if d.seed.day == 0 else 0.0
+        seeded = init[spec["seed_state"]]
+    if d.initial_immune_frac > 0:
+        init["R"] = float(d.initial_immune_frac) * (1 - seeded)
+    return getattr(ssl, spec["cls"])(beta=ss.perday(beta_per_day), init=init or None, init_n=init_n or None, name=spec["name"])

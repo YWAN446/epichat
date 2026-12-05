@@ -60,14 +60,14 @@ export function resetScenario(scenario: Scenario): void {
   Object.assign(scenario, emptyScenario(scenario.seq + 1));
 }
 
-export type DiseasePayload = { kind: "disease"; canonical_name: string; display_name: string; model_note?: string; default_model?: DefaultModel; parameters: Record<string, ParameterSummary> };
+export type DiseasePayload = { kind: "disease"; canonical_name: string; display_name: string; model_note?: string; default_model?: DefaultModel; library_model?: { key: string; summary: string; adds: string[]; limits: string[]; source: string | null }; parameters: Record<string, ParameterSummary> };
 export type ConfigPayload = {
   kind: "config";
   applied: Record<string, unknown>;
   /** Spec 9.1: what this call changed, by path; absent on payloads stored before it existed, empty on a fresh scenario. */
   changed?: PathChange[];
   approx_r0: number;
-  config: { disease: string | null; disease_type: string; country: string | null; n_agents: number; sim_dur_years: number; dur_inf: number; dur_exp: number | null; interventions: string[] };
+  config: { disease: string | null; disease_type: string; /** Set when Starsim's library model runs in place of disease_type. */ library?: string; country: string | null; n_agents: number; sim_dur_years: number; dur_inf: number; dur_exp: number | null; interventions: string[] };
   warnings: string[];
   new_scenario: boolean;
   /** Round-1 spec 1: the new scenario kept the settings (a change of area); the panel keeps its data. */

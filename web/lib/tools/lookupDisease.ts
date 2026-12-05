@@ -1,3 +1,4 @@
+import { libraryFor } from "@/lib/sim/library";
 import { z } from "zod";
 import { PARAMETERS, knownDiseases, lookup, resolveDisease, type ParameterSummary } from "@/lib/disease/db";
 import type { ToolDeps, ToolOutcome } from "./types";
@@ -17,11 +18,12 @@ export async function lookupDisease(input: LookupDiseaseArgs, _deps: ToolDeps): 
     const close = near ? ` The database has ${near} (${lookup(near)?.display_name}), which is not necessarily this disease: if it is the one meant, look it up as '${near}'.` : "";
     return { content: `UNKNOWN DISEASE: '${input.disease_name}'. Known diseases: ${knownDiseases().join(", ")}.${close} ${OUTSIDE_DATABASE}` };
   }
+  const library = libraryFor(canonical);
   const parameters: Record<string, ParameterSummary> = {};
   for (const p of PARAMETERS) {
     const summary = entry.summaries[p];
     if (summary) parameters[p] = summary;
   }
-  const body = { canonical_name: canonical ?? input.disease_name.toLowerCase(), display_name: entry.display_name, ...(entry.model_note ? { model_note: entry.model_note } : {}), ...(entry.default_model ? { default_model: entry.default_model } : {}), parameters };
+  const body = { canonical_name: canonical ?? input.disease_name.toLowerCase(), display_name: entry.display_name, ...(entry.model_note ? { model_note: entry.model_note } : {}), ...(entry.default_model ? { default_model: entry.default_model } : {}), ...(library ? { library_model: { key: library.key, summary: library.model.summary, adds: library.model.adds, limits: library.model.limits, source: library.model.citation ?? library.model.source } } : {}), parameters };
   return { content: JSON.stringify(body), payload: { kind: "disease", ...body } };
 }
