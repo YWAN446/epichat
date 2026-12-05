@@ -124,7 +124,7 @@ def test_execution_failed_and_timeout_bodies(client, main, monkeypatch):
     monkeypatch.setattr(main, "simulate", _fake_simulate(Outcome(False, 504, params, attempts=1, error="t", timed_out=True)))
     r = client.post("/simulate", json={"params": PARAMS}, headers=AUTH)
     assert r.status_code == 504
-    assert r.json() == {"ok": False, "error": {"kind": "timeout", "seconds": 120, "repairs": [], "attempts": 1}}
+    assert r.json() == {"ok": False, "error": {"kind": "timeout", "seconds": 270, "repairs": [], "attempts": 1}}
 
 
 def test_v2_body_is_accepted_and_the_answer_is_v2(client, main, monkeypatch):
@@ -254,3 +254,14 @@ def test_a_request_exactly_at_the_cap_is_accepted(client, main, monkeypatch):
     at_cap = {**PARAMS, "n_agents": 1000, "sim_dur_years": 1.0}
     monkeypatch.setattr(main, "simulate", _fake_simulate(_success(coerce_params(at_cap))))
     assert client.post("/simulate", json={"params": at_cap}, headers=AUTH).status_code == 200
+
+
+def test_the_health_probe_body_runs_as_agents_and_is_counted(client, monkeypatch, main):
+    """Review of 2026-12-05: the probe (web/lib/sim/health.ts) names agents, so it times what the cap limits; a body with no
+    mode follows the recommendation, a compartmental model, and is not counted."""
+    monkeypatch.setenv("SIM_MAX_AGENT_YEARS", "1000")
+    probe = {"schema_version": 2, "disease": {"model": "sir", "beta": 0.05}, "run": {"n_agents": 2000, "sim_dur_years": 1, "rand_seed": 1, "solver": "abm"}}
+    r = client.post("/simulate", json={"params": probe, "pop_scale": 1, "context_text": "health probe"}, headers=AUTH)
+    assert r.status_code == 422 and r.json()["error"]["kind"] == "too_large"
+    v1 = client.post("/simulate", json={"params": {"disease_type": "sir", "beta": 0.05, "n_agents": 2000, "sim_dur_years": 0.1, "rand_seed": 1}}, headers=AUTH)
+    assert v1.status_code == 200 and v1.json()["stats"]["solver"] == "ode"

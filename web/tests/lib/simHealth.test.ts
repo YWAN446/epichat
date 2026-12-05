@@ -50,7 +50,7 @@ describe("simProbeRun", () => {
     expect(url).toBe("http://sim.internal/simulate");
     expect((init?.headers as Record<string, string>).authorization).toBe("Bearer s3");
     expect(JSON.parse(init?.body as string)).toEqual({
-      params: { disease_type: "sir", beta: 0.05, n_agents: 10000, sim_dur_years: 1, rand_seed: 1 },
+      params: { schema_version: 2, disease: { model: "sir", beta: 0.05 }, run: { n_agents: 10000, sim_dur_years: 1, rand_seed: 1, solver: "abm" } },
       pop_scale: 1, context_text: "health probe",
     });
   });

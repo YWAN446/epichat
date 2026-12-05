@@ -74,8 +74,8 @@ def test_the_runbook_verifies_part_2_through_the_shipped_fields():
     tail = runbook.split("## 7.")[1]
     assert "at most eight" in tail
     fitted = tail.split("A fitted run")[1].split("\n\n")[0]
-    assert "hybrid" in fitted and "120 s" in fitted and "one case to keep" not in fitted
-    assert str(int(float(__import__("re").search(r'SIM_TIMEOUT_SECONDS", "(\d+)"', source("sim", "settings.py")).group(1)))) == "120"
+    assert "hybrid" in fitted and "270 s" in fitted and "one case to keep" not in fitted
+    assert str(int(float(__import__("re").search(r'SIM_TIMEOUT_SECONDS", "(\d+)"', source("sim", "settings.py")).group(1)))) == "270"
 
 
 def test_the_readme_states_part_2_as_the_code_runs_it():

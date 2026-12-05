@@ -14,6 +14,8 @@ import { errorOutcome, paramWarnings, runNotes } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
 import type { RunCompare, RunPayload, ToolDeps, ToolOutcome } from "./types";
 
+const REPLICATE_STATS_SHOWN = 10;
+
 export const RunSimulationInput = z.strictObject({
   /** The user chose to keep agents although the initial cases are fewer than one agent stands for. */
   accept_one_agent_seed: z.boolean().nullish(),
@@ -201,7 +203,9 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   return {
     content: JSON.stringify({
       ...told, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
-      warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}), ...(replicates ? { replicates } : {}),
+      warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}),
+      // above REPLICATE_STATS_SHOWN the assistant reads stats.replicate_summary (means and ranges); each replicate's stats stay in the payload
+      ...(replicates ? { replicates: replicates.n > REPLICATE_STATS_SHOWN ? { n: replicates.n, representative: replicates.representative } : replicates } : {}),
     }),
     payload,
   };

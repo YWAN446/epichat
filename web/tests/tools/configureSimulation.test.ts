@@ -76,7 +76,14 @@ describe("configure_simulation", () => {
     expect(deps.scenario.params?.run.solver).toBe("ode");
     const waning = JSON.parse((await run(deps, { disease_type: "sirs", dur_immune_days: 180, sim_dur_years: 3 })).content);
     expect(waning.solver.new_reasons).toEqual(["waning"]);
-    expect(waning.solver.recommended).toBe("ode");                     // chance matters, and a compartmental model stays the recommendation
+    expect(waning.solver.recommended).toBe("ode");
+    // review 2026-12-05: replicates asked for on a compartmental scenario move it to agents, unless the same call says otherwise
+    const kept = JSON.parse((await run(deps, { advanced: { "run.n_replicates": 10 }, solver: "ode" })).content);
+    expect(kept.solver.chosen).toBe("ode");
+    const asked = JSON.parse((await run(deps, { advanced: { "run.n_replicates": 20 } })).content);
+    expect(asked.solver.chosen).toBe("abm");
+    expect(asked.applied.solver_changed_for_replicates).toBe(true);
+    await run(deps, { advanced: { "run.n_replicates": 1 }, solver: "ode" });                     // chance matters, and a compartmental model stays the recommendation
     expect(codes(waning)).toEqual(["waning"]);
     const unrelated = JSON.parse((await run(deps, { n_agents: 20000 })).content);
     expect(unrelated.solver.new_reasons).toEqual([]);

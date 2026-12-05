@@ -507,6 +507,13 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     const limit = population ?? params.run.n_agents;
     if (params.disease.seed.value > limit) return errorOutcome(`CONFIG ERROR: ${commaInt(params.disease.seed.value)} initial cases is more than the population (${commaInt(limit)}).`);
   }
+  // Review of 2026-12-05: replicates exist only as agents, so asking for several on a compartmental scenario (a first run
+  // records that mode) is asking for agents; without this the request would give one deterministic run and no band
+  if (params.run.n_replicates > 1 && params.run.n_replicates !== scenario.params?.run.n_replicates && params.run.solver === "ode" && !given(input.solver)) {
+    params = { ...params, run: { ...params.run, solver: "abm" } };
+    applied.solver = "abm";
+    applied.solver_changed_for_replicates = true;
+  }
   // Round-1 spec 7: the service refuses a run above its cap, so refuse the configuration and name the largest run that fits
   // a compartmental run is not counted (2026-12-05): choosing agents later is checked then, by this same line
   const cost = runCost(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents));

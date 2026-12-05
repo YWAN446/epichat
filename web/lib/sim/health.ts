@@ -56,7 +56,8 @@ export async function simProbeRun(
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${secret}` },
       body: JSON.stringify({
-        params: { disease_type: "sir", beta: 0.05, n_agents: nAgents, sim_dur_years: 1, rand_seed: 1 },
+        // as agents (the current schema carries the mode): the probe times what the cap limits
+        params: { schema_version: 2, disease: { model: "sir", beta: 0.05 }, run: { n_agents: nAgents, sim_dur_years: 1, rand_seed: 1, solver: "abm" } },
         pop_scale: 1,
         context_text: "health probe",
       }),
