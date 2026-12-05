@@ -83,6 +83,12 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("disease.model", "disease", "Model", "Which compartments the disease has: sir, seir (latent period), sis (no lasting immunity), "
               "sirs and seirs (immunity wanes), seiar (an asymptomatic track).", "enum", None, "sir", None, MODELS, (), "core", None,
               "one declared ss.Disease of states and transitions (epichat/sim/model.py)", ALL_EFFECTS),
+    ParamSpec("disease.library", "disease", "Library model", "A disease of Starsim's library run in place of the model above, with its own "
+              "durations and severity: covid (COVID-19 by age, with hospital and intensive care). Unset: EpiChat's model runs.",
+              "enum", None, None, None, ("covid",), (), "advanced", None, "starsim.library (ssl.COVID)", ALL_EFFECTS),
+    ParamSpec("disease.r0_target", "disease", "Target R0 (library model)", "The R0 a library model is given: its transmission rate is "
+              "scaled until Starsim's R0() is this. Only with disease.library.",
+              "number", None, None, (0.1, 30.0), None, (), "advanced", None, "beta = target / Disease.R0() at beta 1", ALL_EFFECTS),
     ParamSpec("disease.beta", "disease", "Transmission rate", "Per-contact transmission rate per year; the configure tool sets it from R0. "
               "Each contact transmits at network_beta × beta / 365 per day.", "number", "per year", 22.8125, (0.001, 1000.0), None, (),
               "advanced", None, "the infection transition S >> I @ ss.peryear(beta × network_beta) × I", ("peak", "final_size")),

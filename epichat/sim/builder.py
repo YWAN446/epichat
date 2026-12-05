@@ -17,6 +17,7 @@ import starsim.library as ssl
 from epichat.params import tables
 from epichat.params.migrate import coerce_params
 from epichat.params.r0 import AGE_BANDS, age_shares
+from epichat.sim.model import LIBRARY, make_library_disease
 from epichat.params.schema_v2 import SimParamsV2, sim_days
 from epichat.params.solver import needs_agents, runs_as_agents, well_mixed
 
@@ -123,7 +124,9 @@ def behavior_multiplier(disease: str, scale: float, half_prevalence: float, memo
 def build_interventions(params: SimParamsV2, disease: ss.Disease) -> list:
     d = params.disease
     run_days = sim_days(params.run.sim_dur_years)
-    S, I = disease.S, disease.I
+    library = LIBRARY.get(d.library) if d.library else None
+    S = disease.S
+    I = getattr(disease, library["seed_state"]) if library else disease.I      # where a later seeding puts people: infectious
     A = getattr(disease, "A", None)
     out = []
     # Starsim skips a start after the end without a word; here it is a mistake to report
@@ -176,6 +179,8 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease) -> list:
 def build_sim(params, seed: int | None = None) -> ss.Sim:
     """params: a SimParamsV2, or anything coerce_params accepts (a v1 dict or object)."""
     params = coerce_params(params)
+    if params.disease.library is not None:
+        return build_library_sim(params, seed)
     n = params.run.n_agents
     network = build_network(params)
     disease = make_disease(params, contacts_per_day=params.network.n_contacts if network is None and params.network.network_type == "random" else 1.0)
@@ -184,6 +189,42 @@ def build_sim(params, seed: int | None = None) -> ss.Sim:
     return ss.Sim(disease, networks=network, demographics=build_demographics(params), interventions=build_interventions(params, disease) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, **kw)
+
+
+ODE_AGE_SAMPLE = 20_000     # the people a compartmental run of a library disease is given, only for their ages
+
+
+def library_base_r0(params: SimParamsV2) -> float:
+    """Starsim's R0 for the library disease at a transmission rate of 1 a day, with the scenario's people and nothing else: no
+    interventions, nobody immune. R0 is proportional to the rate, so the rate that gives a target R0 is target / this."""
+    bare = params.model_copy(deep=True)
+    bare.interventions = []
+    bare.disease.initial_immune_frac = 0.0
+    sim = _library_sim(bare, 1.0, seed=None).init()
+    return float(sim.diseases[0].R0())
+
+
+def _library_sim(params: SimParamsV2, beta_per_day: float, seed: int | None) -> ss.Sim:
+    n = params.run.n_agents
+    disease = make_library_disease(params, beta_per_day)
+    agents = runs_as_agents(params)
+    # The library's disease is stratified by age with its own groups, and takes each group's size from the sim's people, in
+    # either mode (without people, the world's ages). A compartmental run needs them only for that, so it gets a sample.
+    people = build_people(params, n if agents else min(n, ODE_AGE_SAMPLE))
+    kw = dict(solver="abm", n_agents=n) if agents else dict(solver="ode", total_pop=n)
+    if people is not None:
+        kw["people"] = people
+    return ss.Sim(disease, demographics=build_demographics(params), interventions=build_interventions(params, disease) or None,
+                  start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
+                  rand_seed=resolve_seed(params, seed), verbose=0, **kw)
+
+
+def build_library_sim(params: SimParamsV2, seed: int | None = None) -> ss.Sim:
+    """A disease of Starsim's library at the scenario's target R0: its transmission rate is set from Starsim's own R0()."""
+    base = library_base_r0(params)
+    if not base > 0:
+        raise ValueError("Starsim gives no R0 for this library disease, so its transmission rate cannot be set")
+    return _library_sim(params, params.disease.r0_target / base, seed)
 
 
 __all__ = ["build_sim", "build_network", "build_people", "build_demographics", "build_interventions", "resolve_seed", "needs_agents",

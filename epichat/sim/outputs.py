@@ -9,9 +9,11 @@ import starsim as ss
 from epichat.params.r0 import r0_is_approximate
 
 from .builder import build_sim
+from .model import LIBRARY
 
 SERIES_KEYS = ("n_susceptible", "n_exposed", "n_infectious", "n_infected", "n_asymptomatic", "n_recovered",
-               "new_infections", "cum_infections", "new_deaths", "cum_deaths", "new_deaths_all", "cum_deaths_all")
+               "new_infections", "cum_infections", "new_deaths", "cum_deaths", "new_deaths_all", "cum_deaths_all",
+               "n_hospital", "n_icu", "new_hospital", "new_icu")       # the last four: a library disease with a severity chain
 
 
 def _values(result) -> np.ndarray:
@@ -28,10 +30,16 @@ def delayed_seeds(sim: ss.Sim) -> np.ndarray:
     return _values(sim.results.seed.delivered) if "seed" in sim.results else np.zeros(npts)
 
 
+def seed_state(sim: ss.Sim) -> str:
+    """The state the seeds enter: I, or a library disease's first infectious state."""
+    spec = next((s for s in LIBRARY.values() if s["name"] == sim.diseases[0].name), None)
+    return spec["seed_state"] if spec else "I"
+
+
 def seeds(sim: ss.Sim) -> tuple[float, float]:
     """The day-0 seeds (the infectious at the start) and every seed, adding the delayed ones."""
     res = sim.results[sim.diseases[0].name]
-    day0 = float(res.I.values[0])
+    day0 = float(res[seed_state(sim)].values[0])
     return day0, day0 + float(delayed_seeds(sim).sum())
 
 
@@ -67,21 +75,33 @@ def extract(sim: ss.Sim, params) -> dict:
     npts = len(res.S)
     series: dict[str, list] = {"day": list(range(npts))}
     series["n_susceptible"] = _floats(_values(res.S))
-    if "E" in res:
-        series["n_exposed"] = _floats(_values(res.E))
-    infectious = _values(res.I) + (_values(res.A) if "A" in res else 0.0)
+    library = LIBRARY.get(params.disease.library) if params.disease.library else None
+    total = lambda names: sum((_values(res[n]) for n in names), np.zeros(npts))
+    if library:                         # the library's states, read into EpiChat's series
+        series["n_exposed"] = _floats(total(library["exposed"]))
+        infectious = total(library["infectious"])
+        series["n_asymptomatic"] = _floats(total(library["without_symptoms"]))
+        series["n_recovered"] = _floats(total(library["recovered"]))
+        series["n_hospital"] = _floats(_values(res[library["hospital"]]))
+        series["n_icu"] = _floats(_values(res[library["icu"]]))
+        series["new_hospital"] = _floats(_values(res[library["hospital_admissions"]]))
+        series["new_icu"] = _floats(_values(res[library["icu_admissions"]]))
+    else:
+        if "E" in res:
+            series["n_exposed"] = _floats(_values(res.E))
+        infectious = _values(res.I) + (_values(res.A) if "A" in res else 0.0)
+        if "A" in res:
+            series["n_asymptomatic"] = _floats(_values(res.A))
+        if "R" in res:
+            series["n_recovered"] = _floats(_values(res.R))
     series["n_infectious"] = _floats(infectious)
     series["n_infected"] = _floats(infectious)
-    if "A" in res:
-        series["n_asymptomatic"] = _floats(_values(res.A))
-    if "R" in res:
-        series["n_recovered"] = _floats(_values(res.R))
     day0, all_seeds = seeds(sim)
     new_infections = _values(res.infection) + delayed_seeds(sim)     # a delivery is not the infection flow, so add its seeds
     new_infections[0] += day0                  # the seeds are infectious at the start, not infected during day 0
     series["new_infections"] = _floats(new_infections)
     series["cum_infections"] = _floats(np.cumsum(new_infections))
-    deaths = _values(res.death) if "death" in res else np.zeros(npts)
+    deaths = _values(res[library["deaths"]]) if library else _values(res.death) if "death" in res else np.zeros(npts)
     series["new_deaths"] = _floats(deaths)
     series["cum_deaths"] = _floats(np.cumsum(deaths))
     if demographics_on:
@@ -100,6 +120,12 @@ def extract(sim: ss.Sim, params) -> dict:
         "solver": sim.solver.name,
         "r0_model": model_r0(params),
     }
+    if library:
+        hospital, icu = np.asarray(series["n_hospital"]), np.asarray(series["n_icu"])
+        stats.update(peak_hospital=int(round(hospital.max())), peak_hospital_day=int(hospital.argmax()),
+                     peak_icu=int(round(icu.max())), peak_icu_day=int(icu.argmax()),
+                     total_hospital=int(round(sum(series["new_hospital"]))), total_icu=int(round(sum(series["new_icu"]))),
+                     library=params.disease.library)
     # round-1 spec 4: doses and treatments given, from each delivery's own result (named as builder.py names them)
     delivered = {}
     for k, i in enumerate(params.interventions):

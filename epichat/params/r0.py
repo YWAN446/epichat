@@ -91,6 +91,8 @@ def hybrid_contacts(p: SimParamsV2) -> float:
 
 def r0_is_approximate(p: SimParamsV2) -> bool:
     """No closed form holds with lasting contacts or on the hybrid network: those run as agents on a network."""
+    if p.disease.library is not None:
+        return False            # the run's transmission rate is scaled until Starsim's own R0() is the target
     return p.network.network_type == "hybrid" or p.network.contact_duration_days > 0
 
 
@@ -118,6 +120,8 @@ BETA_MAX = 1000.0      # the registry's upper bound on disease.beta
 
 
 def approx_r0(p: SimParamsV2) -> float:
+    if p.disease.library is not None:
+        return float(p.disease.r0_target)      # exact: the builder scales the library disease's rate to it
     return contact_scale(p) * per_contact_rate(p.disease.beta)
 
 
@@ -139,6 +143,9 @@ def clamp_beta(beta: float) -> float:
 
 def with_r0(p: SimParamsV2, target_r0: float) -> SimParamsV2:
     out = p.model_copy(deep=True)
+    if p.disease.library is not None:
+        out.disease.r0_target = float(target_r0)
+        return out
     out.disease.beta = clamp_beta(calibrate_beta(p, target_r0))
     return out
 

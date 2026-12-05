@@ -24,11 +24,15 @@ import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOu
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
 
+/** The database disease each library model is for. */
+const LIBRARY_DISEASE: Record<string, string> = { covid: "covid19" };
+
 export const ConfigureSimulationInput = z.strictObject({
   disease: opt(z.string()),
   country_iso3: opt(z.string()),
   model: opt(z.string()),
   disease_type: opt(z.string()),
+  library: opt(z.enum(["covid", "none"])),
   n_agents: opt(z.number()),
   sim_dur_years: opt(z.number()),
   r0: opt(z.number()),
@@ -215,7 +219,26 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const named = given(model) || (given(input.advanced) && Object.hasOwn(input.advanced, "disease.model"));
   const diseaseWas = diseaseBefore ? lookup(diseaseBefore) : null;
   const followed = before !== null && given(input.disease) && scenario.disease !== diseaseBefore && diseaseWas?.default_model?.model === before.disease.model;
-  const defaulted = !named && entry?.default_model && (fresh || followed) ? entry.default_model : null;
+  // Starsim's library disease in place of EpiChat's structures (the trial of 2026-12-05): COVID-19 only, on the user's choice.
+  // It keeps its own values and takes a target R0; leaving it (asked, or by a change of disease) gives the R0 back to beta.
+  let libraryR0: number | undefined;
+  const libraryWas = before?.disease.library ?? null;
+  const leaving = libraryWas !== null && (input.library === "none" || (!given(input.library) && scenario.disease !== LIBRARY_DISEASE[libraryWas]));
+  if (given(input.library) && input.library !== "none") {
+    if (scenario.disease !== LIBRARY_DISEASE[input.library]) return errorOutcome(`CONFIG ERROR: the library model "${input.library}" is for ${LIBRARY_DISEASE[input.library]}; name that disease in the same call.`);
+    const target = given(input.r0) ? input.r0 : before ? approxR0(before) : undefined;
+    if (target === undefined) return errorOutcome("CONFIG ERROR: the library model needs an R0: give r0 in the same call.");
+    disease.library = input.library;
+    disease.r0_target = target;
+    applied.library = input.library;
+  } else if (leaving) {
+    libraryR0 = before?.disease.r0_target ?? undefined;
+    disease.library = null;
+    disease.r0_target = null;
+    applied.library = null;
+  }
+  const usingLibrary = disease.library != null;
+  const defaulted = !named && !usingLibrary && entry?.default_model && (fresh || followed || leaving) ? entry.default_model : null;
   if (given(model)) {
     disease.model = model;
     applied.model = model;
@@ -340,7 +363,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   // an R0 from the field, from a chosen reference or from a confirmed web value is applied the same way
   const webR0 = webValues.find((w) => w.parameter === "r0")?.value;
-  const r0Target = given(input.r0) ? input.r0 : chosen?.parameter === "r0" ? chosen.value : webR0;
+  const r0Target = given(input.r0) ? input.r0 : chosen?.parameter === "r0" ? chosen.value : (webR0 ?? libraryR0);
 
   let interventions = [...((base.interventions as Obj[] | undefined) ?? [])];
   if (given(input.vaccine_coverage) || given(input.vaccine_start_day)) {

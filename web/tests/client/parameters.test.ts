@@ -172,6 +172,7 @@ describe("a covered parameter is a displayed parameter (review of phase C)", () 
   });
   const OTHER: Record<string, unknown> = {
     "disease.model": null,                                                                   // changes which rows exist; its own row is checked below
+    "disease.library": null, "disease.r0_target": null,                                      // set together, and change which rows exist: tests/tools/libraryModel.test.ts
     "disease.dur_exp.dist": "lognormal", "disease.dur_inf.dist": "lognormal",
     "disease.seed.mode": null,                                                               // a count of 20 is no fraction: the two move together, below
     "network.network_type": null, "network.contacts_dist": "poisson", "network.contacts_source": "user", "run.solver": "ode",

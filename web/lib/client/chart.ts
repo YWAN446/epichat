@@ -20,7 +20,17 @@ const LINES: Record<ChartView, LineSpec[]> = {
   incidence: [{ key: "new_infections", label: "New infections per day", color: ACCENT }],
   cumulative: [{ key: "cum_infections", label: "Cumulative infections", color: INK }],
   deaths: [{ key: "cum_deaths", label: "Cumulative disease deaths", color: INK }],
+  // a library disease with a severity chain (COVID-19): people in hospital and in intensive care each day
+  hospital: [
+    { key: "n_hospital", label: "In hospital", color: ACCENT },
+    { key: "n_icu", label: "In intensive care", color: INK },
+  ],
 };
+
+/** The views a run has: the hospital view only when the run reports people in hospital. */
+export function viewsFor(series: Series | null | undefined, all: readonly ChartView[]): ChartView[] {
+  return all.filter((view) => view !== "hospital" || (series != null && present(series.n_hospital)));
+}
 
 const present = (values: unknown): values is number[] => Array.isArray(values) && values.length > 0;
 

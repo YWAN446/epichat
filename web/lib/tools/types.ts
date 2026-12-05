@@ -60,7 +60,7 @@ export function resetScenario(scenario: Scenario): void {
   Object.assign(scenario, emptyScenario(scenario.seq + 1));
 }
 
-export type DiseasePayload = { kind: "disease"; canonical_name: string; display_name: string; model_note?: string; default_model?: DefaultModel; parameters: Record<string, ParameterSummary> };
+export type DiseasePayload = { kind: "disease"; canonical_name: string; display_name: string; model_note?: string; default_model?: DefaultModel; library_model?: { key: string; summary: string; adds: string[]; limits: string[]; source: string | null }; parameters: Record<string, ParameterSummary> };
 export type ConfigPayload = {
   kind: "config";
   applied: Record<string, unknown>;

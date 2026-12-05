@@ -41,6 +41,17 @@ const range = (s: Spread, text: (x: number) => string): string | null => (s.min 
  * before the summary was (its payload keeps them).
  */
 export function headline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }): Headline {
+  const base = baseHeadline(stats, attackRatePct, fallback);
+  if (stats.peak_hospital === undefined) return base;
+  // a library disease with a severity chain: the peaks in hospital and in intensive care (with replicates, the shown run's)
+  const severity: HeadlineCell[] = [
+    { label: "Peak in hospital", value: commaInt(stats.peak_hospital), range: stats.peak_hospital_day !== undefined ? `day ${stats.peak_hospital_day}` : null },
+    { label: "Peak in intensive care", value: commaInt(stats.peak_icu ?? 0), range: stats.peak_icu_day !== undefined ? `day ${stats.peak_icu_day}` : null },
+  ];
+  return { ...base, cells: [...base.cells, ...severity] };
+}
+
+function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }): Headline {
   const s = stats.replicate_summary ?? (fallback ? summarizeReplicates(fallback.stats, fallback.population) : null);
   if (!s) {
     return {

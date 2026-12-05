@@ -13,6 +13,10 @@ import { boundsOf, defaultOf } from "./registry";
 export const DEFAULT_BETA = 22.8125;
 export const DISEASE_TYPES = ["sir", "seir", "sis", "sirs", "seirs", "seiar"] as const;
 export type DiseaseType = (typeof DISEASE_TYPES)[number];
+// A disease of Starsim's library run in place of EpiChat's own structures (the trial of 2026-12-05; epichat/params/schema_v2.py)
+export const LIBRARIES = ["covid"] as const;
+export const LIBRARY_R0_BOUNDS = [0.1, 30] as const;
+export const LIBRARY_INTERVENTIONS: readonly string[] = ["vaccine", "seasonality", "transmission_reduction", "contact_reduction"];
 export const LATENT_MODELS: readonly DiseaseType[] = ["seir", "seirs", "seiar"];
 export const WANING_MODELS: readonly DiseaseType[] = ["sirs", "seirs"];
 export const NETWORK_TYPES = ["random", "age_structured", "hybrid"] as const;
@@ -161,6 +165,8 @@ export const AgeFractionsSchema = z.object({
 export const DiseaseSchema = z
   .object({
     model: z.enum(DISEASE_TYPES).default("sir"),
+    library: nullable(z.enum(LIBRARIES)),          // set: the library's disease runs; model and the durations are not used
+    r0_target: nullable(z.number()),               // the R0 a library disease is given
     beta: withDefault("disease.beta"),
     dur_exp: nullable(DurationSchema),
     dur_inf: DurationSchema.prefault({ mean_days: 10 }),
@@ -178,6 +184,13 @@ export const DiseaseSchema = z
     initial_immune_frac: withDefault("disease.initial_immune_frac"),
   })
   .superRefine((d, ctx) => {
+    if (d.library !== null) {
+      if (d.r0_target === null) issue(ctx, "disease.r0_target is required when disease.library is set");
+      else if (d.r0_target < LIBRARY_R0_BOUNDS[0] || d.r0_target > LIBRARY_R0_BOUNDS[1]) issue(ctx, `disease.r0_target must be between ${LIBRARY_R0_BOUNDS[0]} and ${LIBRARY_R0_BOUNDS[1]}`);
+      if (d.rel_sus_cv > 0) issue(ctx, "disease.rel_sus_cv is not available with disease.library");
+      return;
+    }
+    if (d.r0_target !== null) issue(ctx, "disease.r0_target is only for a library disease (disease.library)");
     if (LATENT_MODELS.includes(d.model) && d.dur_exp === null) issue(ctx, "disease.dur_exp is required when disease.model is 'seir', 'seirs', or 'seiar'");
     if (WANING_MODELS.includes(d.model) && d.dur_immune === null) issue(ctx, "disease.dur_immune is required when disease.model is 'sirs' or 'seirs'");
     for (const name of DURATIONS) {
@@ -291,6 +304,14 @@ export const SimParamsSchema = z
     run: RunSchema.prefault({}),
   })
   .superRefine((p, ctx) => {
+    if (p.disease.library !== null) {
+      const n = p.network;
+      if (!(n.network_type === "random" && n.contact_duration_days === 0 && n.contacts_dist === "constant")) issue(ctx, "a library disease (disease.library) runs on the random network with fresh, fixed contacts each day");
+      const unsupported = [...new Set(p.interventions.map((i) => i.type as string).filter((t) => !LIBRARY_INTERVENTIONS.includes(t)))].sort();
+      if (unsupported.length > 0) issue(ctx, `a library disease (disease.library) does not take ${unsupported.join(", ")}; it takes ${LIBRARY_INTERVENTIONS.join(", ")}`);
+      if (p.interventions.some((i) => i.type === "contact_reduction" && i.layer !== "all")) issue(ctx, "a library disease (disease.library) has no contact layers: contact_reduction takes layer 'all'");
+      if (p.run.fit) issue(ctx, "run.fit is not available with a library disease (disease.library)");
+    }
     const seed = p.disease.seed;
     // round-1 spec 3: a count is people here; configure checks it against the population and sim/units.ts caps the agents
     const days = simDays(p.run.sim_dur_years);
@@ -445,6 +466,7 @@ export function hybridContacts(p: SimParams): number {
 
 /** No closed form holds with lasting contacts or on the hybrid network: those run as agents on a network, and the formula is an approximation. */
 export function r0IsApproximate(p: SimParams): boolean {
+  if (p.disease.library !== null) return false;      // the run scales the library disease's rate until Starsim's own R0() is the target
   return p.network.network_type === "hybrid" || p.network.contact_duration_days > 0;
 }
 
@@ -511,6 +533,7 @@ export function contactScale(p: SimParams): number {
 export const BETA_MAX = 1000;
 
 export function approxR0(p: SimParams): number {
+  if (p.disease.library !== null) return p.disease.r0_target ?? 0;
   return contactScale(p) * perContactRate(p.disease.beta);
 }
 
@@ -546,11 +569,13 @@ export function clampBeta(beta: number): number {
 }
 
 export function withR0(p: SimParams, targetR0: number): SimParams {
+  if (p.disease.library !== null) return { ...p, disease: { ...p.disease, r0_target: targetR0 } };
   return { ...p, disease: { ...p.disease, beta: clampBeta(calibrateBeta(p, targetR0)) } };
 }
 
 /** After a change, hold the R0 the user confirmed; a changed beta means a new intended R0, read on the network it was set on (so the beta comes back unchanged). Unchanged when unreachable. */
 export function recalibrateBeta(p: SimParams, r0Before: number, before: SimParams): SimParams {
+  if (p.disease.library !== null) return p;          // its R0 is the target itself, whatever else changes
   const target = Math.abs(p.disease.beta - before.disease.beta) > 1e-4 ? approxR0(p) : r0Before;
   try {
     return withR0(p, target);

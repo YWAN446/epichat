@@ -12,6 +12,13 @@ from epichat.schema import Intervention
 from .registry import LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
 
 Model = Literal["sir", "seir", "sis", "sirs", "seirs", "seiar"]
+# A disease of Starsim's library (starsim.library) run in place of EpiChat's own structures (the trial of 2026-12-05). Its own
+# parameters keep the library's values; EpiChat gives it a target R0, the people, the seeding and the interventions it supports.
+Library = Literal["covid"]
+LIBRARY_R0_BOUNDS = (0.1, 30.0)
+# What a library disease runs with for now: mixing with no network, and the interventions that act on transmission or on
+# susceptible people. A treatment and a behavior response are written against EpiChat's own states.
+LIBRARY_INTERVENTIONS = ("vaccine", "seasonality", "transmission_reduction", "contact_reduction")
 Dist = Literal["constant", "lognormal", "gamma"]
 
 
@@ -90,6 +97,8 @@ class AgeFractions(BaseModel):
 
 class DiseaseParams(BaseModel):
     model: Model = "sir"
+    library: Optional[Library] = None      # set: the library's disease runs, and model and the durations below are not used
+    r0_target: Optional[float] = None      # the R0 a library disease is given: its transmission rate is scaled until Starsim's R0() is this
     beta: float = _field("disease.beta")
     dur_exp: Optional[Duration] = None
     dur_inf: Duration = Field(default_factory=lambda: Duration(mean_days=10.0))
@@ -113,6 +122,16 @@ class DiseaseParams(BaseModel):
 
     @model_validator(mode="after")
     def check_model_requirements(self) -> "DiseaseParams":
+        if self.library is not None:
+            if self.r0_target is None:
+                raise ValueError("disease.r0_target is required when disease.library is set")
+            if not LIBRARY_R0_BOUNDS[0] <= self.r0_target <= LIBRARY_R0_BOUNDS[1]:
+                raise ValueError(f"disease.r0_target must be between {LIBRARY_R0_BOUNDS[0]:g} and {LIBRARY_R0_BOUNDS[1]:g}")
+            if self.rel_sus_cv > 0:
+                raise ValueError("disease.rel_sus_cv is not available with disease.library")
+            return self
+        if self.r0_target is not None:
+            raise ValueError("disease.r0_target is only for a library disease (disease.library)")
         if self.model in LATENT_MODELS and self.dur_exp is None:
             raise ValueError("disease.dur_exp is required when disease.model is 'seir', 'seirs', or 'seiar'")
         if self.model in WANING_MODELS and self.dur_immune is None:
@@ -253,6 +272,17 @@ class SimParamsV2(BaseModel):
         seed = self.disease.seed
         if seed.mode == "count" and seed.value > self.run.n_agents:
             raise ValueError(f"disease.seed.value ({seed.value:g}) must not exceed run.n_agents ({self.run.n_agents})")
+        if self.disease.library is not None:
+            n = self.network
+            if not (n.network_type == "random" and n.contact_duration_days == 0 and n.contacts_dist == "constant"):
+                raise ValueError("a library disease (disease.library) runs on the random network with fresh, fixed contacts each day")
+            unsupported = sorted({i.type for i in self.interventions if i.type not in LIBRARY_INTERVENTIONS})
+            if unsupported:
+                raise ValueError(f"a library disease (disease.library) does not take {', '.join(unsupported)}; it takes {', '.join(LIBRARY_INTERVENTIONS)}")
+            if any(i.type == "contact_reduction" and i.layer != "all" for i in self.interventions):
+                raise ValueError("a library disease (disease.library) has no contact layers: contact_reduction takes layer 'all'")
+            if self.run.fit is not None:
+                raise ValueError("run.fit is not available with a library disease (disease.library)")
         days = sim_days(self.run.sim_dur_years)
         if seed.day > days:
             raise ValueError(f"disease.seed.day ({seed.day}) must be within the simulation ({days} days)")
