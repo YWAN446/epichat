@@ -153,6 +153,8 @@ def with_r0(p: SimParamsV2, target_r0: float) -> SimParamsV2:
 def recalibrate_beta(p: SimParamsV2, r0_before: float, before: SimParamsV2) -> SimParamsV2:
     """After a change, hold the R0 the user confirmed; a changed beta means a new
     intended R0, read on the network it was set on (so the beta comes back unchanged)."""
+    if p.disease.library is not None:
+        return p                # its R0 is the target itself, whatever else changes
     target = approx_r0(p) if abs(p.disease.beta - before.disease.beta) > 1e-4 else r0_before
     try:
         return with_r0(p, target)

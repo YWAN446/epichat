@@ -3,6 +3,7 @@
  * literature parameters and their units, and the fields the data tools apply.
  * Values are formatted the way the Python app prints them (lib/sim/pyformat).
  */
+import { libraryModel } from "@/lib/sim/library";
 import names from "@/data/country_names.json";
 import type { Duration, Seed, SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
@@ -66,17 +67,20 @@ export function formatQuantity(value: number, unit?: string): string {
   return `${plain(value)} ${unit}`;
 }
 
+const modelLabel = (c: ConfigPayload["config"]): string => libraryModel(c.library)?.label ?? c.disease_type.toUpperCase();
+
 /** The configuration as label and value pairs, shared by the panel's Scenario section and the report. */
 export function configurationRows(c: ConfigPayload["config"], approxR0: number, diseaseName: string): [string, string][] {
   return [
     ["Disease", diseaseName],
-    ["Model", c.disease_type.toUpperCase()],
+    ["Model", modelLabel(c)],
     ["Country", c.country ? countryName(c.country) : "—"],
     ["Agents", commaInt(c.n_agents)],
     ["Duration", formatQuantity(c.sim_dur_years, "years")],
     ["R₀ (approx.)", approxR0.toFixed(1)],
-    ["Infectious period", formatQuantity(c.dur_inf, "days")],
-    ...(c.dur_exp ? ([["Exposed period", formatQuantity(c.dur_exp, "days")]] as [string, string][]) : []),
+    // a library model keeps its own durations (the Parameters section and the report's table list them)
+    ...(c.library ? [] : ([["Infectious period", formatQuantity(c.dur_inf, "days")]] as [string, string][])),
+    ...(c.dur_exp && !c.library ? ([["Exposed period", formatQuantity(c.dur_exp, "days")]] as [string, string][]) : []),
     ["Interventions", c.interventions.length > 0 ? c.interventions.join(", ") : "none"],
   ];
 }
@@ -85,7 +89,7 @@ export function configurationRows(c: ConfigPayload["config"], approxR0: number, 
 export function scenarioRows(c: ConfigPayload["config"], diseaseName: string): [string, string][] {
   return [
     ["Disease", diseaseName],
-    ["Model", c.disease_type.toUpperCase()],
+    ["Model", modelLabel(c)],
     ["Country", c.country ? countryName(c.country) : "—"],
     ["Duration", formatQuantity(c.sim_dur_years, "years")],
     ["Interventions", c.interventions.length > 0 ? c.interventions.join(", ") : "none"],

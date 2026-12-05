@@ -17,6 +17,7 @@ export type DiseaseType = (typeof DISEASE_TYPES)[number];
 export const LIBRARIES = ["covid"] as const;
 export const LIBRARY_R0_BOUNDS = [0.1, 30] as const;
 export const LIBRARY_INTERVENTIONS: readonly string[] = ["vaccine", "seasonality", "transmission_reduction", "contact_reduction"];
+export const LIBRARY_AGE_EDGES: Record<string, readonly number[]> = { covid: [0, 5, 15, 35, 60, 80] };
 export const LATENT_MODELS: readonly DiseaseType[] = ["seir", "seirs", "seiar"];
 export const WANING_MODELS: readonly DiseaseType[] = ["sirs", "seirs"];
 export const NETWORK_TYPES = ["random", "age_structured", "hybrid"] as const;
@@ -311,6 +312,12 @@ export const SimParamsSchema = z
       if (unsupported.length > 0) issue(ctx, `a library disease (disease.library) does not take ${unsupported.join(", ")}; it takes ${LIBRARY_INTERVENTIONS.join(", ")}`);
       if (p.interventions.some((i) => i.type === "contact_reduction" && i.layer !== "all")) issue(ctx, "a library disease (disease.library) has no contact layers: contact_reduction takes layer 'all'");
       if (p.run.fit) issue(ctx, "run.fit is not available with a library disease (disease.library)");
+      const edges = LIBRARY_AGE_EDGES[p.disease.library];
+      for (const i of p.interventions) {
+        for (const limit of [i.age_min, i.age_max]) {
+          if (limit !== null && limit !== undefined && !edges.includes(limit)) issue(ctx, `a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of ${edges.join(", ")}, not ${limit}`);
+        }
+      }
     }
     const seed = p.disease.seed;
     // round-1 spec 3: a count is people here; configure checks it against the population and sim/units.ts caps the agents

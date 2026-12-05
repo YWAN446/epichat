@@ -263,6 +263,12 @@ export function parameterTable(runs: SimParams[]): { label: string; values: (str
       const rows = perRun.map((groups) => groups[index].rows.find((row) => row.label === spec.label));
       if (rows.some((row) => row?.shown)) table.push({ label: spec.label, values: rows.map((row) => (row ? written(row) : null)) });
     }
+    if (group.id === "disease") {
+      // a library model's own values (rows with no spec), for the runs that used it
+      const known = new Set(group.specs.map((spec) => spec.label));
+      const own = [...new Set(perRun.flatMap((groups) => groups[index].rows.filter((row) => !known.has(row.label)).map((row) => row.label)))];
+      for (const label of own) table.push({ label, values: perRun.map((groups) => { const row = groups[index].rows.find((r) => r.label === label); return row ? written(row) : null; }) });
+    }
   });
   return table;
 }

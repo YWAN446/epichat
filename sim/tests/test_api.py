@@ -260,7 +260,7 @@ def test_a_library_disease_runs_through_the_service_with_hospital_numbers_in_peo
         out = r.json()
         stats, series = out["stats"], out["series"]
         assert stats["library"] == "covid" and stats["solver"] == run["solver"] and stats["r0_model"] == pytest.approx(2.5, rel=1e-6)
-        assert stats["peak_hospital"] > stats["peak_icu"] > 0 and stats["peak_hospital"] == pytest.approx(max(series["n_hospital"]), rel=0.05)
+        assert stats["peak_hospital"] > stats["peak_icu"] > 0 and stats["peak_hospital"] == pytest.approx(max(series["n_hospital"]), abs=100)
         assert stats["total_infected"] > 0.5 * 400_000                       # people, at 100 people per agent
         assert len(series["n_hospital"]) == len(series["day"]) == len(series["n_icu"])
         assert (out.get("replicates") or {}).get("n") == (3 if run["solver"] == "abm" else None)

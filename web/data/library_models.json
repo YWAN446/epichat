@@ -11,10 +11,11 @@
         "severity and deaths that follow the population's ages"
       ],
       "limits": [
-        "mixing with no network only (no hybrid network, no lasting or Poisson contacts)",
+        "mixing with no network only (no age-structured or hybrid network, no lasting or Poisson contacts, no contact layers)",
         "no treatment and no behavior response",
         "no fit to an outcome",
-        "its durations and severity are the library's and are not edited in EpiChat"
+        "a vaccine's age limits must be one of its own group edges (0, 5, 15, 35, 60, 80)",
+        "its durations and severity are the library's, for the first strains of COVID-19 (2020), and are not edited in EpiChat"
       ],
       "age_groups": [
         "0-4",

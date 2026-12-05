@@ -226,18 +226,42 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const leaving = libraryWas !== null && (input.library === "none" || (!given(input.library) && scenario.disease !== LIBRARY_DISEASE[libraryWas]));
   if (given(input.library) && input.library !== "none") {
     if (scenario.disease !== LIBRARY_DISEASE[input.library]) return errorOutcome(`CONFIG ERROR: the library model "${input.library}" is for ${LIBRARY_DISEASE[input.library]}; name that disease in the same call.`);
-    const target = given(input.r0) ? input.r0 : before ? approxR0(before) : undefined;
-    if (target === undefined) return errorOutcome("CONFIG ERROR: the library model needs an R0: give r0 in the same call.");
     disease.library = input.library;
-    disease.r0_target = target;
+    // the R0 of this call (the field, a chosen reference, a confirmed web value) is set below; otherwise the scenario's own
+    disease.r0_target = given(input.r0) ? input.r0 : before ? pyRound(approxR0(before), 4) : null;
     applied.library = input.library;
+    // it mixes with no network: a country's fetched ages moved the scenario to the age-structured network, which goes back
+    const network = base.network as Obj;
+    if (network.network_type === "age_structured" && !given(input.network_type)) {
+      network.network_type = "random";
+      applied.network_type = "random";
+    }
   } else if (leaving) {
+    // review: the standard model comes back with the disease's own values, as a new scenario's are, not with generic ones
+    if (input.library === "none" && !given(input.dur_inf_days)) {
+      return errorOutcome("CONFIG ERROR: going back to the standard model needs the disease's values from lookup_disease in the same call: dur_inf_days, p_death, and what its default model needs (dur_exp_days, p_asymp or dur_immune_days).");
+    }
     libraryR0 = before?.disease.r0_target ?? undefined;
     disease.library = null;
     disease.r0_target = null;
     applied.library = null;
   }
   const usingLibrary = disease.library != null;
+  const patchPaths = given(input.advanced) ? Object.keys(input.advanced) : [];
+  // review: the library fields are set by `library` and `r0`, which check the disease and hand the R0 over; never by a path
+  if (patchPaths.some((path) => path === "disease.library" || path === "disease.r0_target")) {
+    return errorOutcome("CONFIG ERROR: set the library model with the library field (\"covid\" or \"none\") and its R0 with r0, not through advanced.");
+  }
+  if (usingLibrary) {
+    // review: the library model keeps its own values, so a standard-model value given with it would be reported and not used
+    const own = (["model", "disease_type", "dur_inf_days", "dur_exp_days", "dur_immune_days", "p_death", "p_asymp"] as const).filter((field) => given(input[field]));
+    const paths = patchPaths.filter((path) => path.startsWith("disease.") && !path.startsWith("disease.seed.") && path !== "disease.initial_immune_frac");
+    const reference = given(input.use_reference) && input.use_reference.parameter !== "r0" ? [`use_reference for ${input.use_reference.parameter}`] : [];
+    const refused = [...own, ...paths.map((path) => `advanced["${path}"]`), ...reference];
+    if (refused.length > 0) {
+      return errorOutcome(`CONFIG ERROR: the library model keeps its own durations and severity, so ${refused.join(", ")} cannot be set with it. Leave ${refused.length > 1 ? "them" : "it"} out, or go back to the standard model (library "none") to set ${refused.length > 1 ? "them" : "it"}.`);
+    }
+  }
   const defaulted = !named && !usingLibrary && entry?.default_model && (fresh || followed || leaving) ? entry.default_model : null;
   if (given(model)) {
     disease.model = model;
@@ -364,6 +388,10 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   // an R0 from the field, from a chosen reference or from a confirmed web value is applied the same way
   const webR0 = webValues.find((w) => w.parameter === "r0")?.value;
   const r0Target = given(input.r0) ? input.r0 : chosen?.parameter === "r0" ? chosen.value : (webR0 ?? libraryR0);
+  if (usingLibrary) {
+    if (r0Target !== undefined) disease.r0_target = r0Target;
+    if (disease.r0_target == null) return errorOutcome("CONFIG ERROR: the library model needs an R0: give r0 in the same call.");
+  }
 
   let interventions = [...((base.interventions as Obj[] | undefined) ?? [])];
   if (given(input.vaccine_coverage) || given(input.vaccine_start_day)) {

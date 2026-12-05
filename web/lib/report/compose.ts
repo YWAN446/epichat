@@ -42,7 +42,7 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : null;
   const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
   const where = place ? ` in ${place}` : "";
-  const model = scenario.params ? `, ${scenario.params.disease.model.toUpperCase()} model` : "";
+  const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";
   const years = scenario.params ? `, ${formatQuantity(scenario.params.run.sim_dur_years, "years")}` : "";
   return `${name}${where}${model}${years}`;
 }
@@ -87,14 +87,18 @@ function delivered(run: ReportRun, type: "vaccine" | "treatment"): number | null
   return entries.length > 0 ? entries.reduce((sum, [, n]) => sum + n, 0) : null;
 }
 
+const padded = (cells: string[], n: number): string[] => [...cells, ...Array<string>(Math.max(0, n - cells.length)).fill("—")].slice(0, n);
+
 function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
+  const severity = runs.some((run) => run.stats.peak_hospital !== undefined);
   const extra = ([["vaccine", "Doses"], ["treatment", "Treatments given"]] as const).filter(([type]) => runs.some((run) => delivered(run, type) !== null));
   const blocks: ReportBlock[] = [
     {
       kind: "table",
       caption: "Results by run",
-      columns: ["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths", ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...headline(run.stats, attackRatePct(run)).cells.map(({ value, range }) => (range ? `${value} (${range})` : value)),
+      // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
+      columns: ["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
+      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run)).cells.map(({ value, range }) => (range ? `${value} (${range})` : value)), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];

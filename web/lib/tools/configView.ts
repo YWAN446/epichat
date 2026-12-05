@@ -6,6 +6,7 @@ export function configView(params: SimParams, disease: string | null): ConfigPay
   return {
     disease,
     disease_type: params.disease.model,
+    ...(params.disease.library !== null ? { library: params.disease.library } : {}),
     country: params.demographics.country,
     n_agents: params.run.n_agents,
     sim_dur_years: params.run.sim_dur_years,

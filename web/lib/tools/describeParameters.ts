@@ -45,7 +45,11 @@ export async function describeParameters(input: DescribeParametersArgs, deps: To
   const sources = params ? valueSources(params, scenario, disease) : null;
   const network = params?.network.network_type ?? "random";
   const entryFields = input.module === "interventions";
+  // a library disease keeps its own durations and severity: of the disease's paths only the seeding and initial immunity are set here
+  const library = params?.disease.library ?? null;
+  const settable = (path: string): boolean => library === null || !path.startsWith("disease.") || path.startsWith("disease.seed.") || path === "disease.initial_immune_frac";
   const parameters: DescribedParam[] = applicableSpecs(model, network)
+    .filter((s) => settable(s.path))
     .filter((s) => (entryFields ? s.module === "interventions" : s.module !== "interventions" && (!input.module || s.module === input.module)) && (!input.tier || s.tier === input.tier))
     .map((s) => ({
       path: s.path,
@@ -68,7 +72,10 @@ export async function describeParameters(input: DescribeParametersArgs, deps: To
       : `No scenario is configured yet: these are the registry defaults for the ${model} model. Call configure_simulation to start one. ${networkNote(network)} ${INTERVENTIONS_NOTE}`;
   const interventions = params ? params.interventions.map((i) => i.type) : [];
   return {
-    content: JSON.stringify({ note, model, network, disease, interventions, parameters }),
+    content: JSON.stringify({
+      note: library ? `${note} This scenario runs Starsim's library model (${library}): its durations and severity are its own and are not set here; its R0 is set with configure_simulation's r0.` : note,
+      model: library ? `starsim library ${library}` : model, network, disease, interventions, parameters,
+    }),
     payload: { kind: "parameters", model, disease, count: parameters.length },
   };
 }

@@ -20,8 +20,10 @@ ABOUT = {
         summary="A chain of increasingly severe states by age: exposed, infectious without symptoms, with symptoms, severe (in hospital), "
                 "critical (in intensive care), with recovery from each and death from the last.",
         adds=["people in hospital and in intensive care each day", "admissions to each", "severity and deaths that follow the population's ages"],
-        limits=["mixing with no network only (no hybrid network, no lasting or Poisson contacts)", "no treatment and no behavior response",
-                "no fit to an outcome", "its durations and severity are the library's and are not edited in EpiChat"],
+        limits=["mixing with no network only (no age-structured or hybrid network, no lasting or Poisson contacts, no contact layers)",
+                "no treatment and no behavior response", "no fit to an outcome",
+                "a vaccine's age limits must be one of its own group edges (0, 5, 15, 35, 60, 80)",
+                "its durations and severity are the library's, for the first strains of COVID-19 (2020), and are not edited in EpiChat"],
     ),
 }
 SKIP = ("beta", "init_prev")       # the rate is set from the target R0; the seeding is the scenario's

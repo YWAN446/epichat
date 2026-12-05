@@ -281,6 +281,11 @@ def solver_cases() -> list[dict]:
         _solver_input(disease__initial_immune_frac=0.5, interventions=[{"type": "transmission_reduction", "scale": 0.3, "start_day": 0, "end_day": 30}]),
         _solver_input(r0_target=1.5),
         _solver_input(r0_target=1.5, disease__seed={"mode": "count", "value": 5}),
+        # a library disease (2026-12-05): the leftover model and durations give no reason; births, replicates and few seeds still do
+        _solver_input(disease__library="covid", disease__r0_target=2.5, **sirs),
+        _solver_input(disease__library="covid", disease__r0_target=2.5, interventions=reduction),
+        _solver_input(disease__library="covid", disease__r0_target=15.0, run__sim_dur_years=10.0, **births),
+        _solver_input(disease__library="covid", disease__r0_target=1.2, disease__seed={"mode": "count", "value": 2}, run__n_replicates=3),
     ]
     return [{"input": p.model_dump(mode="json"), "advice": recommend_solver(p)} for p in inputs]
 

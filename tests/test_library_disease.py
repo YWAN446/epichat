@@ -129,3 +129,45 @@ def test_the_service_scales_the_hospital_numbers_to_the_population():
 
     scaled = scale_stats({"peak_hospital": 10, "peak_icu": 3, "total_hospital": 40, "total_icu": 9, "peak_hospital_day": 70}, 100.0)
     assert scaled == {"peak_hospital": 1000, "peak_icu": 300, "total_hospital": 4000, "total_icu": 900, "peak_hospital_day": 70}
+
+
+def test_a_vaccines_age_limits_fall_on_the_librarys_own_groups():
+    """Review: a compartmental run can target only whole groups, and a library disease's groups are fixed."""
+    def vaccine(**ages):
+        return [dict(type="vaccine", kind="campaign", coverage=0.8, efficacy=0.9, start_day=0, end_day=30, **ages)]
+
+    with pytest.raises(ValidationError, match="must be one of 0, 5, 15, 35, 60, 80, not 65"):
+        covid(interventions=vaccine(age_min=65))
+    with pytest.raises(ValidationError, match="not 18"):
+        covid(interventions=vaccine(age_max=18))
+    base = outcome(covid())["stats"]
+    for solver in ("ode", "abm"):
+        older = outcome(covid(interventions=vaccine(age_min=60), run=dict(solver=solver)))["stats"]
+        assert older["delivered"]["vaccine_0"] > 0
+        assert older["total_deaths"] < 0.7 * base["total_deaths"]            # the oldest carry most of the deaths
+        assert older["total_infected"] > 0.7 * base["total_infected"]        # and few of the infections
+
+
+def test_hospital_numbers_keep_fractions_of_a_person_until_the_service_scales_them():
+    """Review: rounded to whole agents first, a peak of 10.67 became 1,100 people at 100 people per agent, beside a curve at 1,067."""
+    from sim.series import scale_stats
+
+    out = outcome(covid(run=dict(n_agents=4000, sim_dur_years=0.5)))
+    stats, series = out["stats"], out["series"]
+    assert stats["peak_hospital"] == pytest.approx(max(series["n_hospital"]), abs=1e-3) and stats["peak_hospital"] != round(stats["peak_hospital"])
+    assert scale_stats(stats, 100.0)["peak_hospital"] == pytest.approx(100 * max(series["n_hospital"]), abs=1)
+
+
+def test_the_run_mode_rule_and_the_r0_hold_ignore_the_leftover_standard_model():
+    from epichat.params.solver import recommend_solver
+
+    leftover = covid(disease=dict(model="sirs", dur_immune=dict(mean_days=180.0)), run=dict(sim_dur_years=3, solver=None))
+    assert "waning" not in [r["code"] for r in recommend_solver(leftover)["reasons"]]
+    changed = covid(disease=dict(r0_target=4.0))
+    assert r0.recalibrate_beta(changed, 2.5, covid()).disease.r0_target == 4.0
+
+
+def test_seasonality_moves_the_peak_as_its_amplitude_says():
+    high = outcome(covid(interventions=[dict(type="seasonality", scale=0.3, shift=0)]))["stats"]       # peak of the season at day 0
+    low = outcome(covid(interventions=[dict(type="seasonality", scale=0.3, shift=0.5)]))["stats"]      # trough at day 0
+    assert high["peak_day"] < outcome(covid())["stats"]["peak_day"] < low["peak_day"]

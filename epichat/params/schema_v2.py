@@ -19,6 +19,9 @@ LIBRARY_R0_BOUNDS = (0.1, 30.0)
 # What a library disease runs with for now: mixing with no network, and the interventions that act on transmission or on
 # susceptible people. A treatment and a behavior response are written against EpiChat's own states.
 LIBRARY_INTERVENTIONS = ("vaccine", "seasonality", "transmission_reduction", "contact_reduction")
+# The library disease's own age groups start at these ages. A compartmental run can target only whole groups, so a vaccine's
+# age limits must fall on them (EpiChat's own model adds a limit as a group edge; a library disease's groups are fixed).
+LIBRARY_AGE_EDGES = {"covid": (0, 5, 15, 35, 60, 80)}
 Dist = Literal["constant", "lognormal", "gamma"]
 
 
@@ -283,6 +286,12 @@ class SimParamsV2(BaseModel):
                 raise ValueError("a library disease (disease.library) has no contact layers: contact_reduction takes layer 'all'")
             if self.run.fit is not None:
                 raise ValueError("run.fit is not available with a library disease (disease.library)")
+            edges = LIBRARY_AGE_EDGES[self.disease.library]
+            for i in self.interventions:
+                for limit in (i.age_min, i.age_max):
+                    if limit is not None and limit not in edges:
+                        raise ValueError(f"a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of "
+                                         f"{', '.join(str(e) for e in edges)}, not {limit:g}")
         days = sim_days(self.run.sim_dur_years)
         if seed.day > days:
             raise ValueError(f"disease.seed.day ({seed.day}) must be within the simulation ({days} days)")

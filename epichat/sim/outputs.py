@@ -122,9 +122,10 @@ def extract(sim: ss.Sim, params) -> dict:
     }
     if library:
         hospital, icu = np.asarray(series["n_hospital"]), np.asarray(series["n_icu"])
-        stats.update(peak_hospital=int(round(hospital.max())), peak_hospital_day=int(hospital.argmax()),
-                     peak_icu=int(round(icu.max())), peak_icu_day=int(icu.argmax()),
-                     total_hospital=int(round(sum(series["new_hospital"]))), total_icu=int(round(sum(series["new_icu"]))),
+        # not rounded here: these are small in agents, and the service rounds after scaling to people
+        stats.update(peak_hospital=round(float(hospital.max()), 3), peak_hospital_day=int(hospital.argmax()),
+                     peak_icu=round(float(icu.max()), 3), peak_icu_day=int(icu.argmax()),
+                     total_hospital=round(float(sum(series["new_hospital"])), 3), total_icu=round(float(sum(series["new_icu"])), 3),
                      library=params.disease.library)
     # round-1 spec 4: doses and treatments given, from each delivery's own result (named as builder.py names them)
     delivered = {}
