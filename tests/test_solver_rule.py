@@ -76,7 +76,28 @@ def test_replicates_recommend_agents():
 
 def test_nothing_depends_on_chance_in_the_default_scenario():
     a = recommend_solver(params())
-    assert a["required"] is False and a["recommended"] == "abm" and codes(params()) == ["same_answer"]
+    assert a["required"] is False and a["recommended"] == "ode" and codes(params()) == ["same_answer"]
+
+
+def test_a_compartmental_model_is_recommended_unless_it_would_mislead():
+    """The owner's decision of 2026-12-05: agents are recommended only where they are needed, where several replicates are
+    asked for, or where few initial infections may die out; other reasons keep the compartmental recommendation and are listed."""
+    from epichat.params.solver import RECOMMEND_AGENTS_CODES, runs_as_agents
+
+    assert RECOMMEND_AGENTS_CODES == ("early_dieout", "replicates")
+    replicated = recommend_solver(params(run__n_replicates=3))
+    assert replicated["recommended"] == "abm" and replicated["required"] is False
+    for p in (params(run__n_replicates=3), params(network__network_type="hybrid")):
+        assert runs_as_agents(p)
+    assert not runs_as_agents(params())
+    chance_matters = [
+        params(run__sim_dur_years=3.0, disease__model="sirs", disease__dur_immune={"mean_days": 180.0}),
+        params(r0_target=15.0, run__sim_dur_years=10.0, demographics__use_demographics=True, demographics__birth_rate=30.0),
+    ]
+    for a in (recommend_solver(p) for p in chance_matters):
+        got = [r["code"] for r in a["reasons"]]
+        assert got and not set(got) & set(RECOMMEND_AGENTS_CODES), got
+        assert a["recommended"] == "ode" and a["required"] is False
 
 
 def test_escape_root():

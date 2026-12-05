@@ -86,7 +86,7 @@ def test_invalid_params_is_422_with_field_errors(client):
 
 def test_too_large_is_422_naming_the_cap(client, monkeypatch, main):
     monkeypatch.setenv("SIM_MAX_AGENT_YEARS", "1000")
-    r = client.post("/simulate", json={"params": {**PARAMS, "n_agents": 2000, "sim_dur_years": 1.0}}, headers=AUTH)
+    r = client.post("/simulate", json={"params": {**V2, "run": {"n_agents": 2000, "sim_dur_years": 1.0, "solver": "abm"}}}, headers=AUTH)
     assert r.status_code == 422
     err = r.json()["error"]
     assert err["kind"] == "too_large" and err["cap"] == 1000 and err["agent_years"] == 2000
@@ -150,6 +150,13 @@ def test_too_large_counts_replicates(client, monkeypatch):
     r = client.post("/simulate", json={"params": {**V2, "run": {"n_agents": 300, "sim_dur_years": 1.0, "n_replicates": 5}}}, headers=AUTH)
     assert r.status_code == 422 and r.json()["error"]["agent_years"] == 1500
     assert "n_replicates" in r.json()["error"]["detail"]
+
+
+def test_a_compartmental_run_is_not_counted_against_the_cap(client, monkeypatch):
+    """2026-12-05: it runs once and its time does not depend on the population."""
+    monkeypatch.setenv("SIM_MAX_AGENT_YEARS", "1000")
+    r = client.post("/simulate", json={"params": {**V2, "run": {"n_agents": 200000, "sim_dur_years": 0.1, "solver": "ode"}}}, headers=AUTH)
+    assert r.status_code == 200
 
 
 def test_replicates_are_scaled_like_the_stats_and_thinned_like_the_series(client, main, monkeypatch):

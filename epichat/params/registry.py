@@ -291,7 +291,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("run.n_replicates", "run", "Replicates", "How many times to run as agents, each with its own random seed; the chart shows "
               "the run with the median total infected and a shaded band from the 10th to the 90th percentile of the runs. A "
               "compartmental run is deterministic and runs once.",
-              "integer", None, 1, (1, 5), None, (), "advanced", None, "run_replicates", ("stochasticity",)),
+              "integer", None, 1, (1, 100), None, (), "advanced", None, "run_replicates", ("stochasticity",)),
     ParamSpec("run.solver", "run", "Run as", "abm: simulated individual people (agents); ode: a compartmental model, one "
               "deterministic average curve. Unset: not chosen yet, runs as agents. A scenario that needs agents runs as agents "
               "whatever is set.", "enum", None, None, None, ("abm", "ode"), (), "advanced", None, "ss.Sim(solver='abm' or 'ode')",

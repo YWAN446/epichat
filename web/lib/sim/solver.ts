@@ -7,6 +7,8 @@ import { pyRound } from "./pyformat";
 
 export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay"] as const;
 export const AGENT_CODES = ["waning", "births", "temporary_measure", "early_dieout", "replicates"] as const;
+/** The reasons that make agents the recommendation (2026-12-05); for the others a compartmental model stays recommended and agents are offered. */
+export const RECOMMEND_AGENTS_CODES: readonly string[] = ["early_dieout", "replicates"];
 const EARLY_DIEOUT_CHANCE = 0.05;
 const BIRTHS_FACTOR = 3.0;
 const WANING_FACTOR = 2.5;
@@ -23,7 +25,7 @@ const TEXTS: Record<string, string> = {
   births: "Births bring back enough susceptible people within the run for infections to return: agents can die out first, while a compartmental model always comes back.",
   temporary_measure: "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model always rebounds when the measure ends.",
   replicates: "Several replicates are asked for, and only agents vary from run to run.",
-  same_answer: "Nothing here depends on chance, so both give the same epidemic: agents show it as individual people, a compartmental model as its exact average curve.",
+  same_answer: "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact average curve, agents as individual people.",
 };
 
 function requiredCodes(p: SimParams): string[] {
@@ -79,10 +81,19 @@ function agentReasons(p: SimParams): SolverReason[] {
   return out.map((code) => ({ code, text: texts[code] }));
 }
 
-/** {recommended, required, reasons}: agents are recommended for every scenario (the owner's decision, 2026-11-20). */
+/**
+ * {recommended, required, reasons}: a compartmental model is recommended (the owner's decision, 2026-12-05, replacing agents for
+ * every scenario); agents are required where only they can represent the scenario, and recommended for RECOMMEND_AGENTS_CODES.
+ */
 export function recommendSolver(p: SimParams): SolverAdvice {
   const required = requiredCodes(p);
   if (required.length > 0) return { recommended: "abm", required: true, reasons: required.map((code) => ({ code, text: TEXTS[code] })) };
   const reasons = agentReasons(p);
-  return { recommended: "abm", required: false, reasons: reasons.length > 0 ? reasons : [{ code: "same_answer", text: TEXTS.same_answer }] };
+  if (reasons.length === 0) return { recommended: "ode", required: false, reasons: [{ code: "same_answer", text: TEXTS.same_answer }] };
+  return { recommended: reasons.some((r) => RECOMMEND_AGENTS_CODES.includes(r.code)) ? "abm" : "ode", required: false, reasons };
+}
+
+/** Agents when the scenario needs them, when they were chosen, or, with nothing chosen, when the rule recommends them (epichat/params/solver.py runs_as_agents). Reads the scenario in agent units. */
+export function runsAsAgents(p: SimParams): boolean {
+  return agentsRequired(p) || p.run.solver === "abm" || (p.run.solver === null && recommendSolver(p).recommended === "abm");
 }

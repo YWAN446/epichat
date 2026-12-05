@@ -8,7 +8,7 @@ def test_defaults_match_the_spec():
     s = load_settings({"SIM_SHARED_SECRET": "abc"})
     assert s == Settings(
         shared_secret="abc", timeout_seconds=120.0, max_repairs=2, repair_model="claude-opus-5-5",
-        max_agent_years=500000.0, series_max_points=2000,
+        max_agent_years=5000000.0, series_max_points=2000,
         cache_dir=str(Path(tempfile.gettempdir()) / "epichat-cache"),
     )
 

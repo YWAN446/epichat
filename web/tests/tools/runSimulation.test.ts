@@ -22,8 +22,13 @@ describe("run_simulation", () => {
     await configureSimulation({ n_agents: 50000 } as never, deps);
     expect(deps.scenario.params?.run.solver).toBeNull();
     await runSimulation({}, deps);
-    expect(deps.sent[0].run.solver).toBe("abm");
-    expect(deps.scenario.params?.run.solver).toBe("abm");
+    expect(deps.sent[0].run.solver).toBe("ode");                       // a compartmental model is the recommendation (2026-12-05)
+    expect(deps.scenario.params?.run.solver).toBe("ode");
+    // agents where the rule recommends them: few initial infections at a low R0 can die out by chance
+    const few = makeDeps({ simulate: success() });
+    await configureSimulation({ n_agents: 10000, r0: 1.5, seed_count: 2 } as never, few);
+    await runSimulation({}, few);
+    expect(few.sent[0].run.solver).toBe("abm");
   });
 
   it("keeps a mode the user chose", async () => {
@@ -279,8 +284,8 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   });
 
   it("smallest seed note, and effective params back in people", async () => {
-    const deps = await setUp(50_000_000, { seed_count: 20 }, { effective_params: seeded(1) });
-    // owner's test 2026-12-04: fewer cases than one agent is the user's call; nothing runs until they choose
+    const deps = await setUp(50_000_000, { seed_count: 20, solver: "abm" }, { effective_params: seeded(1) });
+    // owner's test 2026-12-04: fewer cases than one agent is the user's call when the run is as agents; nothing runs until they choose
     const held = await runSimulation({}, deps);
     expect(deps.sent).toHaveLength(0);
     expect(held.isError).toBeFalsy();
@@ -316,14 +321,15 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   it("configure_simulation says when the initial cases are below one agent, and how they could run", async () => {
     const deps = makeDeps({ simulate: success() });
     deps.scenario.totalPopulation = 2_000_000;
-    const small = JSON.parse((await configureSimulation({ n_agents: 10000, seed_count: 20 } as never, deps)).content).small_seed;
+    expect(JSON.parse((await configureSimulation({ n_agents: 10000, seed_count: 20 } as never, deps)).content).small_seed).toBeUndefined();   // 2026-12-05: nothing chosen runs as a compartmental model, exactly
+    const small = JSON.parse((await configureSimulation({ solver: "abm" } as never, deps)).content).small_seed;
     expect(small).toEqual({ asked: 20, one_agent_people: 200, compartmental_exact: true, agents_for_exact: 100_000 });
     expect(JSON.parse((await configureSimulation({ seed_count: 1000 } as never, deps)).content).small_seed).toBeUndefined();
     expect(JSON.parse((await configureSimulation({ seed_count: 20, solver: "ode" } as never, deps)).content).small_seed).toBeUndefined();
   });
 
   it("a seed that rounding moves far gets a note too (final review, re-graded)", async () => {
-    const far = await setUp(50_000_000, { seed_count: 7000 });            // 1.4 agents at 5,000 people each: 1 agent, about 5,000
+    const far = await setUp(50_000_000, { seed_count: 7000, solver: "abm" });            // 1.4 agents at 5,000 people each: 1 agent, about 5,000
     expect(JSON.parse((await runSimulation({}, far)).content).count_notes).toContain("7,000 initial cases runs as 1 agent, about 5,000 people at this run size. More agents give a closer count.");
     const exact = await setUp(50_000_000, { seed_count: 10_000 });        // 2 agents, exactly
     expect(JSON.parse((await runSimulation({}, exact)).content).count_notes).toEqual([]);
