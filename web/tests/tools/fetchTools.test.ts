@@ -1,3 +1,6 @@
+import stateAges from "@/data/us_state_ages.json";
+import { nationalNote } from "@/lib/client/format";
+import { populationView } from "@/lib/tools/population";
 import { describe, expect, it } from "vitest";
 
 import { approxR0, getTreatment, getVaccine } from "@/lib/sim/params";
@@ -196,9 +199,11 @@ describe("fetch_vaccination_coverage", () => {
     expect(deps.queries).toEqual([]);                                    // nothing fetched
     expect(deps.scenario.dataSources.find((f) => f.field === "mcv1_coverage")?.description).toContain("at least one dose of MMR by the age of 35 months");
     expect(sourceOfCitation(body.citations[0])).toBe("CDC National Immunization Survey");
-    // every state of the table has the four diseases, within 0 to 100
+    // every state of the place table has the four diseases, within 0 to 100
+    const states = Object.keys((stateAges as unknown as { states: Record<string, unknown> }).states);
+    expect(states).toHaveLength(51);
     for (const disease of ["measles", "rubella", "pertussis", "polio"]) {
-      for (const name of ["Alabama", "District of Columbia", "Wyoming"]) {
+      for (const name of states) {
         const value = Number(stateCoverageField({ area: { name, countryIso3: "USA" } }, "USA", disease)?.value);
         expect(value, `${name} ${disease}`).toBeGreaterThan(50);
         expect(value).toBeLessThanOrEqual(100);
@@ -209,8 +214,43 @@ describe("fetch_vaccination_coverage", () => {
     expect(stateCoverageField({ area: { name: "Atlanta", countryIso3: "USA" } }, "USA", "measles")).toBeNull();
     expect(stateCoverageField({ area: { name: "Georgia", countryIso3: "GEO" } }, "GEO", "measles")).toBeNull();
     expect(stateCoverageField({ area: null }, "USA", "measles")).toBeNull();
+    expect(stateCoverageField({ area: { name: "Georgia", countryIso3: null } }, "USA", "measles")).toBeNull();      // no country: not taken for a US state
+    // the Data section and the report say the coverage is the area's own
+    const view = populationView(deps.scenario)!;
+    expect(view.ownCoverage).toBe(true);
+    expect(nationalNote(view, "USA")).toBe("The ages and vaccination coverage are the area's own; contact patterns are United States of America's national figures.");
     const country = await configured(makeDeps({ unicef: national }), { disease: "measles", country_iso3: "USA" });
     expect(JSON.parse((await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, country)).content).applied.mcv1_coverage).toBe(91);
+  });
+
+  it("a figure fetched for another area gives way to the new area's; one the user set stays (review)", async () => {
+    const national = [rf("mcv1_coverage", 91, "WHO/UNICEF estimates, USA, 2025")];
+    const immune = (deps: Awaited<ReturnType<typeof configured>>) => deps.scenario.params!.disease.initial_immune_frac || Number(getVaccine(deps.scenario.params!)?.coverage);
+    const coverageRows = (deps: Awaited<ReturnType<typeof configured>>) => deps.scenario.dataSources.filter((f) => f.field.endsWith("_coverage")).map((f) => f.value);
+    // the country first, then a state
+    const deps = await configured(makeDeps({ unicef: national }), { disease: "measles", country_iso3: "USA" });
+    await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, deps);
+    expect(immune(deps)).toBeCloseTo(0.91, 9);
+    const moved = JSON.parse((await configureSimulation({ area: { name: "Georgia" } } as never, deps)).content);
+    expect(moved.applied.vaccination_coverage_note).toContain("call fetch_vaccination_coverage again");
+    const state = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, deps)).content);
+    expect(state.applied.applied_vaccine_coverage).toBeCloseTo(0.928, 9);
+    expect(immune(deps)).toBeCloseTo(0.928, 9);
+    expect(coverageRows(deps)).toEqual([92.8]);                           // the country's row is gone
+    // another state, then the country again
+    await configureSimulation({ area: { name: "Alaska" } } as never, deps);
+    await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, deps);
+    expect(immune(deps)).toBeCloseTo(0.848, 9);
+    expect(coverageRows(deps)).toEqual([84.8]);
+    await configureSimulation({ clear_area: true } as never, deps);
+    await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, deps);
+    expect(immune(deps)).toBeCloseTo(0.91, 9);
+    expect(coverageRows(deps)).toEqual([91]);
+    // a coverage the user set is not replaced
+    await configureSimulation({ vaccine_coverage: 0.7 } as never, deps);
+    const kept = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, deps)).content);
+    expect(kept.applied.applied_vaccine_coverage).toBeUndefined();
+    expect(immune(deps)).toBeCloseTo(0.7, 9);
   });
 
   it("says when no indicator exists and when the source is down", async () => {

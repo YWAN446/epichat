@@ -14,6 +14,7 @@ export function populationView(s: Scenario): PopulationView | null {
       url: area.source.kind === "web" ? area.source.url : null,
       national: false,
       ...(s.dataSources.some((f) => f.field === "age_distribution_pct" && isStateAges(f.citation)) ? { ownAges: true } : {}),
+      ...(s.dataSources.some((f) => f.field.endsWith("_coverage") && f.citation.includes("data.cdc.gov")) ? { ownCoverage: true } : {}),
     };
   }
   if (s.totalPopulation) {
