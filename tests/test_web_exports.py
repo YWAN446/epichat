@@ -127,3 +127,19 @@ def test_disease_db_export_carries_the_model_notes(tmp_path):
     noted = {k for k, v in db["diseases"].items() if "model_note" in v}
     assert noted == {"dengue", "cholera", "tuberculosis"}
     assert "mosquito" in db["diseases"]["dengue"]["model_note"]
+
+
+def test_disease_db_export_carries_a_default_model_for_every_disease(tmp_path):
+    """2026-12-05: each disease's default model, with what it needs, reaches the web app; the lookup reports the same."""
+    from epichat.disease_db import MODEL_NEEDS, default_model_view, load_db
+
+    _load("export_web_data").main(tmp_path)
+    db = json.loads((tmp_path / "data" / "disease_db.json").read_text(encoding="utf-8"))
+    for key, entry in db["diseases"].items():
+        default = entry["default_model"]
+        assert default["model"] in MODEL_NEEDS, key
+        assert default["needs"] == MODEL_NEEDS[default["model"]], key
+        assert default["reason"], key
+        assert default == default_model_view(load_db()["diseases"][key]), key
+    assert db["diseases"]["pertussis"]["default_model"]["follows_starsim_library"] is True
+    assert db["diseases"]["mumps"]["default_model"]["follows_starsim_library"] is False

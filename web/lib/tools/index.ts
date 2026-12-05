@@ -33,7 +33,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
       properties: {
         disease: str('Disease name as the user said it (e.g. "dengue").'),
         country_iso3: str('ISO3 country code (e.g. "BRA").'),
-        model: str("Model type: sir, seir, sis, sirs, seirs, or seiar."),
+        model: str("Model type: sir, seir, sis, sirs, seirs, or seiar. Leave it out for a database disease unless the user asked for a model: a new scenario then takes the disease's default_model (lookup_disease gives it, with the values it needs)."),
         disease_type: str("Alias of model."),
         n_agents: int("Number of simulated agents. n_agents × sim_dur_years × n_replicates must stay within the service's cap of 500,000 agent-years."),
         sim_dur_years: num("Simulation duration in years."),

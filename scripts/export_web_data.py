@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from epichat.agent import _SYSTEM  # noqa: E402
-from epichat.disease_db import _range_of, _rich_param, listed_estimates, load_db, parameter_summary  # noqa: E402
+from epichat.disease_db import _range_of, _rich_param, default_model_view, listed_estimates, load_db, parameter_summary  # noqa: E402
 from epichat.params import tables  # noqa: E402
 from epichat.params.indicators import VACCINE_INDICATORS  # noqa: E402
 from epichat.params.registry import export as export_registry  # noqa: E402
@@ -56,6 +56,7 @@ def disease_db_payload() -> dict:
             "display_name": entry.get("display_name"),
             "aliases": list(entry.get("aliases", [])),
             **({"model_note": entry["model_note"]} if entry.get("model_note") else {}),
+            **({"default_model": default_model_view(entry)} if entry.get("default_model") else {}),
             "summaries": {p: parameter_summary(entry, p) for p in PARAMS},
             "flat": {p: flat_view(entry, p) for p in PARAMS},
         }

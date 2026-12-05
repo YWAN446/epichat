@@ -1,7 +1,7 @@
 import type { Adapters, ResolvedField } from "@/lib/data/types";
 import type { PreviousRun, ReportRun } from "@/lib/db/runs";
 import type { ReportDocument, ReportNarrative, ReportPayload } from "@/lib/report/document";
-import type { ParameterSummary } from "@/lib/disease/db";
+import type { DefaultModel, ParameterSummary } from "@/lib/disease/db";
 import type { MemoryKind, Stage } from "@/lib/enums";
 import type { Memory } from "@/lib/profile/about";
 import type { Diagnostic, RepairRecord, SimClient, SimResult, SimStats } from "@/lib/sim/client";
@@ -60,7 +60,7 @@ export function resetScenario(scenario: Scenario): void {
   Object.assign(scenario, emptyScenario(scenario.seq + 1));
 }
 
-export type DiseasePayload = { kind: "disease"; canonical_name: string; display_name: string; parameters: Record<string, ParameterSummary> };
+export type DiseasePayload = { kind: "disease"; canonical_name: string; display_name: string; model_note?: string; default_model?: DefaultModel; parameters: Record<string, ParameterSummary> };
 export type ConfigPayload = {
   kind: "config";
   applied: Record<string, unknown>;

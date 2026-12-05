@@ -36,7 +36,7 @@ describe("run_simulation", () => {
 
   it("runs with the population scale, records the run, and returns stats without the series", async () => {
     const deps = makeDeps({ simulate: success(), runId: "run-9" });
-    await configureSimulation({ disease: "dengue", n_agents: 50000 } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000 } as never, deps);
     deps.scenario.totalPopulation = 213_000_000;
     deps.scenario.dataSources.push(rf("total_population", 213_000_000, "UN WPP 2024"));
     deps.scenario.reportCurrent = true;
@@ -58,7 +58,7 @@ describe("run_simulation", () => {
 
   it("uses pop_scale 1 without a population and rounds the reported scale", async () => {
     const deps = makeDeps({ simulate: success({ population: 10000, pop_scale: 1 }) });
-    await configureSimulation({ disease: "dengue" } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir" } as never, deps);
     deps.scenario.totalPopulation = 12345;
     await runSimulation({}, deps);
     expect(deps.runs[0].popScale).toBeCloseTo(1.2345, 9);
@@ -69,7 +69,7 @@ describe("run_simulation", () => {
   it("reports a failed run as a SIMULATION ERROR with the repair log and still records it", async () => {
     const repairs = [{ attempt: 1, error: "KeyError: dur_exp", changes: [{ field: "dur_exp", from: null, to: 5 }], usage: { model: "claude-opus-5-5", input_tokens: 10, output_tokens: 5 } }];
     const deps = makeDeps({ simulate: { ok: false, status: 500, kind: "execution_failed", detail: "Traceback …", repairs, attempts: 2 } });
-    await configureSimulation({ disease: "dengue" } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir" } as never, deps);
     const out = await runSimulation({}, deps);
     expect(out.isError).toBe(true);
     expect(out.content.startsWith("SIMULATION ERROR: Traceback …")).toBe(true);
@@ -81,17 +81,17 @@ describe("run_simulation", () => {
 
   it("explains a timeout and a cap refusal in terms the model can act on", async () => {
     const timeout = makeDeps({ simulate: { ok: false, status: 504, kind: "timeout", detail: "The simulation timed out after 120 seconds.", repairs: [], attempts: 1, seconds: 120 } });
-    await configureSimulation({ disease: "dengue" } as never, timeout);
+    await configureSimulation({ disease: "dengue", model: "sir" } as never, timeout);
     expect((await runSimulation({}, timeout)).content).toBe("SIMULATION ERROR: The simulation timed out after 120 seconds. Fewer agents or a shorter duration usually fixes this.");
     const capped = makeDeps({ simulate: { ok: false, status: 422, kind: "too_large", detail: "n_agents × sim_dur_years = 2,000,000 exceeds the cap of 500,000 agent-years; reduce n_agents or sim_dur_years", repairs: [], attempts: null } });
-    await configureSimulation({ disease: "dengue" } as never, capped);
+    await configureSimulation({ disease: "dengue", model: "sir" } as never, capped);
     expect((await runSimulation({}, capped)).content).toBe("SIMULATION ERROR: n_agents × sim_dur_years = 2,000,000 exceeds the cap of 500,000 agent-years; reduce n_agents or sim_dur_years");
   });
 
   it("warns that deaths count the disease only when demographics are on, and summarizes replicates without the bands", async () => {
     const replicates = { n: 3, seeds: [1, 2, 3], representative: 2, stats: [STATS, STATS, STATS], bands: { n_infectious: { p10: [1, 2], p90: [3, 4] }, cum_infections: { p10: [1, 2], p90: [3, 4] } } };
     const deps = makeDeps({ simulate: success({ replicates }) });
-    await configureSimulation({ disease: "dengue", country_iso3: "KEN" } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", country_iso3: "KEN" } as never, deps);
     deps.scenario.params = params({ ...deps.scenario.params, demographics: { ...deps.scenario.params!.demographics, use_demographics: true } });
     const out = await runSimulation({}, deps);
     const body = JSON.parse(out.content);
@@ -104,7 +104,7 @@ describe("run_simulation", () => {
   it("requires configuration and tolerates a failed run insert", async () => {
     expect((await runSimulation({}, makeDeps())).content).toBe("Call configure_simulation first to establish the simulation before running.");
     const deps = makeDeps({ simulate: success(), runId: null });
-    await configureSimulation({ disease: "dengue" } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir" } as never, deps);
     const out = await runSimulation({}, deps);
     expect(out.payload).toMatchObject({ kind: "run", run_id: null });
   });
@@ -120,7 +120,7 @@ describe("run_simulation: diagnostics and the comparison", () => {
     const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10 };
     const previous = { id: "run-8", effectiveParams: params({ n_agents: 50000, dur_inf: 10 }), stats: { ...agents, peak_infections: 800 * 4260, total_infected: 5000 * 4260, total_deaths: 10 * 4260 }, statsAgents: agents, popScale: 4260, diagnostics: [] };
     const deps = makeDeps({ simulate: success({ diagnostics, effective_params: params({ n_agents: 50000, dur_inf: 8 }) }), previousRun: previous });
-    await configureSimulation({ disease: "dengue", n_agents: 50000 } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000 } as never, deps);
     deps.scenario.totalPopulation = 213_000_000;
     deps.scenario.hasRun = true;
     const out = await runSimulation({}, deps);
@@ -160,7 +160,7 @@ describe("run_simulation: diagnostics and the comparison", () => {
     const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10 };
     const previous = { id: "run-8", effectiveParams: params({ n_agents: 50000 }), stats: agents, statsAgents: agents, popScale: 1, diagnostics: [] };
     const deps = makeDeps({ simulate: success(), previousRun: previous });
-    await configureSimulation({ disease: "dengue", n_agents: 50000 } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000 } as never, deps);
     deps.scenario.totalPopulation = 213_000_000; // fetched between the runs: scale 1 → 4260
     deps.scenario.hasRun = true;
     const body = JSON.parse((await runSimulation({}, deps)).content);

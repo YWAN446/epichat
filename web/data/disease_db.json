@@ -7,6 +7,14 @@
     "morbilli",
     "measle"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and lifelong immunity after recovery. Starsim's library models measles with the same structure.",
+    "follows_starsim_library": true,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -214,6 +222,15 @@
     "coronavirus disease",
     "covid-19"
    ],
+   "default_model": {
+    "model": "seiar",
+    "reason": "A latent period, then infection with or without symptoms; people without symptoms still pass it on. Immunity does not wane in this model, so it suits a single wave: for a run of more than a year, ask for waning immunity. Starsim's library models COVID-19 differently, as a chain of stages by age from infection without symptoms to intensive care.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days",
+     "asymptomatic_fraction"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -471,6 +488,14 @@
     "infectious parotitis",
     "mumps virus infection"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and long-lasting immunity after recovery.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -684,6 +709,14 @@
     "rubella virus infection",
     "rubella infection"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and lifelong immunity after recovery.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -891,6 +924,14 @@
     "varicella-zoster",
     "chicken pox"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and lifelong immunity after recovery.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -1096,6 +1137,15 @@
     "bordetella pertussis",
     "100-day cough"
    ],
+   "default_model": {
+    "model": "seirs",
+    "reason": "A latent period, and immunity that wanes over years, so people can be infected again. Starsim's library models pertussis with the same structure.",
+    "follows_starsim_library": true,
+    "needs": [
+     "incubation_days",
+     "immunity_duration"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -1354,6 +1404,15 @@
     "seasonal influenza",
     "the flu"
    ],
+   "default_model": {
+    "model": "seirs",
+    "reason": "A latent period, and immunity that wanes as the virus drifts, so people can be infected again. Starsim's library models influenza with the same structure, plus a yearly cycle in transmission, which is a separate setting here.",
+    "follows_starsim_library": true,
+    "needs": [
+     "incubation_days",
+     "immunity_duration"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -1579,6 +1638,15 @@
     "meningococcal disease",
     "bacterial meningitis"
    ],
+   "default_model": {
+    "model": "seirs",
+    "reason": "A latent period, and immunity that wanes over a few years, so people can be infected again. Most transmission is from carriers who never fall ill, which this model does not separate: read the infectious group as carriers and cases together.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days",
+     "immunity_duration"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -1807,6 +1875,14 @@
     "hav",
     "hepatitis-a"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and long-lasting immunity after recovery.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2025,6 +2101,14 @@
     "ebola virus disease",
     "evd"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period, then an infectious period that ends in recovery or death. Starsim's library has the same core and adds severe disease and transmission from unburied bodies, which are not represented.",
+    "follows_starsim_library": true,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2265,6 +2349,14 @@
     "breakbone fever"
    ],
    "model_note": "Dengue spreads through Aedes mosquitoes, not directly from person to person. EpiChat has no mosquito population: it approximates dengue as person-to-person spread at the R0 given, so it cannot represent mosquito control, rainfall and temperature, or the four serotypes.",
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and lasting immunity to the infecting serotype. Starsim's library models dengue with mosquitoes and four serotypes, which EpiChat does not have.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2487,6 +2579,15 @@
     "respiratory syncytial virus",
     "respiratory syncytial virus infection"
    ],
+   "default_model": {
+    "model": "seirs",
+    "reason": "A latent period, and immunity that wanes within a year or two, so people are infected again. Starsim's library models RSV with the same structure, plus maternal antibodies in babies and a yearly cycle, which are not part of this default.",
+    "follows_starsim_library": true,
+    "needs": [
+     "incubation_days",
+     "immunity_duration"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2699,6 +2800,14 @@
     "vibrio cholerae"
    ],
    "model_note": "Cholera spreads mainly through contaminated water and food. EpiChat has no water reservoir: it approximates cholera as person-to-person spread at the R0 given, so it cannot represent water, sanitation and hygiene measures, or many people infected from one water source.",
+   "default_model": {
+    "model": "seir",
+    "reason": "A short latent period, then an infectious period. Starsim's library also separates carriers without symptoms and has a water reservoir; the database has no cited share of infections without symptoms, so the default leaves that group out.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2773,6 +2882,14 @@
     "poliomyelitis",
     "poliovirus"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before shedding starts, then an infectious period. Starsim's library has the same stages and counts paralysis as a rare outcome, which is not represented.",
+    "follows_starsim_library": true,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2848,6 +2965,14 @@
     "mycobacterium tuberculosis"
    ],
    "model_note": "Tuberculosis infection can stay latent for years, most infected people never develop active disease, and an untreated case is infectious for months. EpiChat's models give every infected person one latent period and one infectious period, so they cannot represent latent infection, reactivation or treatment courses: read a run as a rough illustration.",
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before active, infectious disease: a rough approximation. Starsim's library uses a model of the whole spectrum of tuberculosis disease, which EpiChat does not have.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",
@@ -2921,6 +3046,14 @@
    "aliases": [
     "monkeypox"
    ],
+   "default_model": {
+    "model": "seir",
+    "reason": "A latent period before people become infectious, and lasting immunity after recovery.",
+    "follows_starsim_library": false,
+    "needs": [
+     "incubation_days"
+    ]
+   },
    "summaries": {
     "r0": {
      "status": "ok",

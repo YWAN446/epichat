@@ -2,6 +2,11 @@
   "diseases": {
     "measles": {
       "display_name": "Measles",
+      "default_model": {
+        "model": "seir",
+        "basis": "starsim_library",
+        "reason": "A latent period before people become infectious, and lifelong immunity after recovery. Starsim's library models measles with the same structure."
+      },
       "aliases": [
         "rubeola",
         "morbilli",
@@ -581,6 +586,11 @@
     },
     "covid19": {
       "display_name": "COVID-19",
+      "default_model": {
+        "model": "seiar",
+        "basis": "epichat",
+        "reason": "A latent period, then infection with or without symptoms; people without symptoms still pass it on. Immunity does not wane in this model, so it suits a single wave: for a run of more than a year, ask for waning immunity. Starsim's library models COVID-19 differently, as a chain of stages by age from infection without symptoms to intensive care."
+      },
       "aliases": [
         "covid",
         "sars-cov-2",
@@ -1191,6 +1201,11 @@
     },
     "mumps": {
       "display_name": "Mumps",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before people become infectious, and long-lasting immunity after recovery."
+      },
       "aliases": [
         "epidemic parotitis",
         "infectious parotitis",
@@ -1508,6 +1523,11 @@
     },
     "rubella": {
       "display_name": "Rubella",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before people become infectious, and lifelong immunity after recovery."
+      },
       "aliases": [
         "German measles",
         "three-day measles",
@@ -1911,6 +1931,11 @@
     },
     "varicella": {
       "display_name": "Varicella",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before people become infectious, and lifelong immunity after recovery."
+      },
       "aliases": [
         "chickenpox",
         "varicella-zoster",
@@ -2233,6 +2258,11 @@
     },
     "pertussis": {
       "display_name": "Pertussis",
+      "default_model": {
+        "model": "seirs",
+        "basis": "starsim_library",
+        "reason": "A latent period, and immunity that wanes over years, so people can be infected again. Starsim's library models pertussis with the same structure."
+      },
       "aliases": [
         "whooping cough",
         "bordetella pertussis",
@@ -2588,6 +2618,11 @@
     },
     "influenza": {
       "display_name": "Influenza",
+      "default_model": {
+        "model": "seirs",
+        "basis": "starsim_library",
+        "reason": "A latent period, and immunity that wanes as the virus drifts, so people can be infected again. Starsim's library models influenza with the same structure, plus a yearly cycle in transmission, which is a separate setting here."
+      },
       "aliases": [
         "flu",
         "seasonal flu",
@@ -2943,6 +2978,11 @@
     },
     "meningococcal": {
       "display_name": "Meningococcal disease",
+      "default_model": {
+        "model": "seirs",
+        "basis": "epichat",
+        "reason": "A latent period, and immunity that wanes over a few years, so people can be infected again. Most transmission is from carriers who never fall ill, which this model does not separate: read the infectious group as carriers and cases together."
+      },
       "aliases": [
         "meningitis",
         "neisseria meningitidis",
@@ -3312,6 +3352,11 @@
     },
     "hepatitis_a": {
       "display_name": "Hepatitis A",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before people become infectious, and long-lasting immunity after recovery."
+      },
       "aliases": [
         "hepatitis a",
         "hep a",
@@ -3628,6 +3673,11 @@
     },
     "ebola": {
       "display_name": "Ebola",
+      "default_model": {
+        "model": "seir",
+        "basis": "starsim_library",
+        "reason": "A latent period, then an infectious period that ends in recovery or death. Starsim's library has the same core and adds severe disease and transmission from unburied bodies, which are not represented."
+      },
       "aliases": [
         "ebola virus disease",
         "evd"
@@ -4041,6 +4091,11 @@
     },
     "dengue": {
       "display_name": "Dengue",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before people become infectious, and lasting immunity to the infecting serotype. Starsim's library models dengue with mosquitoes and four serotypes, which EpiChat does not have."
+      },
       "aliases": [
         "dengue fever",
         "breakbone fever"
@@ -4369,6 +4424,11 @@
     },
     "rsv": {
       "display_name": "RSV",
+      "default_model": {
+        "model": "seirs",
+        "basis": "starsim_library",
+        "reason": "A latent period, and immunity that wanes within a year or two, so people are infected again. Starsim's library models RSV with the same structure, plus maternal antibodies in babies and a yearly cycle, which are not part of this default."
+      },
       "aliases": [
         "respiratory syncytial virus",
         "respiratory syncytial virus infection"
@@ -4699,6 +4759,11 @@
     },
     "cholera": {
       "display_name": "Cholera",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A short latent period, then an infectious period. Starsim's library also separates carriers without symptoms and has a water reservoir; the database has no cited share of infections without symptoms, so the default leaves that group out."
+      },
       "aliases": [
         "vibrio cholerae"
       ],
@@ -4741,6 +4806,11 @@
     },
     "polio": {
       "display_name": "Polio",
+      "default_model": {
+        "model": "seir",
+        "basis": "starsim_library",
+        "reason": "A latent period before shedding starts, then an infectious period. Starsim's library has the same stages and counts paralysis as a rare outcome, which is not represented."
+      },
       "aliases": [
         "poliomyelitis",
         "poliovirus"
@@ -4783,6 +4853,11 @@
     },
     "tuberculosis": {
       "display_name": "Tuberculosis",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before active, infectious disease: a rough approximation. Starsim's library uses a model of the whole spectrum of tuberculosis disease, which EpiChat does not have."
+      },
       "aliases": [
         "tb",
         "mycobacterium tuberculosis"
@@ -4826,6 +4901,11 @@
     },
     "mpox": {
       "display_name": "Mpox",
+      "default_model": {
+        "model": "seir",
+        "basis": "epichat",
+        "reason": "A latent period before people become infectious, and lasting immunity after recovery."
+      },
       "aliases": [
         "monkeypox"
       ],

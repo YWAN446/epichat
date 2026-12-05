@@ -28,7 +28,7 @@ describe("the service's levers through configure_simulation (follow-up spec 7.1,
         it(`${c.network}, day ${c.anchor}: ${diagnostic.id} lever ${index + 1} (${lever.label}) is applied as it is and recorded`, async () => {
           const previous = { id: "run-1", effectiveParams: params({}), stats, statsAgents: stats, popScale: 1, diagnostics: c.diagnostics } as unknown as PreviousRun;
           const deps = makeDeps({ previousRun: previous });
-          await configureSimulation({ disease: c.disease ?? "influenza", r0: 2.5, network_type: c.network } as never, deps);
+          await configureSimulation({ disease: c.disease ?? "influenza", model: "sir", r0: 2.5, network_type: c.network } as never, deps);
           deps.scenario.hasRun = true;
           const entries = lever.interventions ?? [];
           const input = { ...(entries.length ? { interventions: entries } : {}), ...(Object.keys(lever.patch).length ? { advanced: lever.patch } : {}) };

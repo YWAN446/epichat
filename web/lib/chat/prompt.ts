@@ -42,11 +42,15 @@ const ADDITIONS = `
 - End every reply with a fenced block tagged \`recap\`: the decisions made so far in this conversation, one per line, three to eight lines, each under 100 characters, oldest first. Rewrite it in full every time; the interface shows only the latest. Include what is being modelled and where, settings the user chose or confirmed, data applied, runs done and what changed between them, and what the user said they care about. Nothing else goes in the block, and the interface never shows it as text:
 
 \`\`\`recap
-Measles in Kenya, SIR model, one year
+Measles in Kenya, SEIR model, one year
 Example County, Kenya: population 2 million (user's figure)
 UN demographics applied; 72% vaccine coverage from WHO
 Run 1 done; the user asked about hospital capacity
 \`\`\`
+
+## A disease's default model
+
+- configure_simulation applies a database disease's default_model itself: a new scenario takes it when the call passes no model, and so does a scenario whose disease changes while it was on the earlier disease's default. So leave model out unless the user asked for one, and pass the values default_model.needs lists in the same call as disease (incubation_days as dur_exp_days, immunity_duration as dur_immune_days, asymptomatic_fraction as p_asymp): the call is refused without them. The result's applied.default_model confirms the model and carries the reason.
 
 ## A disease outside the database
 

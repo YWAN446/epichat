@@ -120,12 +120,17 @@ export async function configureSimulation(input: ConfigureSimulationArgs, deps: 
   const diseaseBefore = deps.scenario.disease;
   // the pages this conversation's searches returned or fetched, read before a new scenario clears them
   const seen = deps.scenario.webSources.map((source) => source.url);
-  const outcome = await configure(input, deps, seen);
+  const outcome = await configure(input, deps, seen, diseaseBefore);
   if (outcome.isError && input.start_new_scenario !== true) deps.scenario.disease = diseaseBefore;
   return outcome;
 }
 
-async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[]): Promise<ToolOutcome> {
+/** The configure_simulation field that carries each database parameter a model needs. */
+const NEED_FIELDS: Record<string, string> = { incubation_days: "dur_exp_days", immunity_duration: "dur_immune_days", asymptomatic_fraction: "p_asymp" };
+/** And the parameter's path, for a value that comes through the advanced patch. */
+const NEED_PATHS: Record<string, string> = { incubation_days: "disease.dur_exp", immunity_duration: "disease.dur_immune", asymptomatic_fraction: "disease.p_asymp" };
+
+async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[], diseaseBefore: string | null): Promise<ToolOutcome> {
   if (given(input.seed_fraction) && given(input.seed_count)) return errorOutcome("CONFIG ERROR: seed_fraction and seed_count are mutually exclusive; pass one of them.");
   const newScenario = input.start_new_scenario === true;
   if (newScenario) {
@@ -202,9 +207,22 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     applied.disease = scenario.disease;
   }
   const model = given(input.model) ? input.model : input.disease_type;
+  // The disease's default model (2026-12-05): a new scenario for a database disease, or a scenario given another database disease,
+  // takes that disease's model unless the call names one. A model the call names is the user's.
+  // Review of the default model: a model set through advanced is named too; and on a change of disease the model follows only when
+  // it was the earlier disease's default, so a model the user chose, or a scenario that had no disease, keeps its model.
+  const entry = scenario.disease ? lookup(scenario.disease) : null;
+  const named = given(model) || (given(input.advanced) && Object.hasOwn(input.advanced, "disease.model"));
+  const diseaseWas = diseaseBefore ? lookup(diseaseBefore) : null;
+  const followed = before !== null && given(input.disease) && scenario.disease !== diseaseBefore && diseaseWas?.default_model?.model === before.disease.model;
+  const defaulted = !named && entry?.default_model && (fresh || followed) ? entry.default_model : null;
   if (given(model)) {
     disease.model = model;
     applied.model = model;
+  } else if (defaulted) {
+    disease.model = defaulted.model;
+    applied.model = defaulted.model;
+    applied.default_model = { model: defaulted.model, reason: defaulted.reason, follows_starsim_library: defaulted.follows_starsim_library };
   }
   if (given(input.n_agents)) {
     run.n_agents = input.n_agents;
@@ -415,6 +433,16 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     if (keys.some((k) => k.startsWith("network.contacts.")) && !keys.includes("network.contacts_source")) (base.network as Obj).contacts_source = "user";
   }
 
+  if (defaulted) {
+    // The values a default model needs come with it, in the same call: a field, a chosen reference or an advanced path. Nothing is
+    // guessed (the asymptomatic share has a generic default) and nothing is kept from the disease the scenario had before.
+    const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
+    const passed = (need: string) => given((input as Record<string, unknown>)[NEED_FIELDS[need]]) || chosen?.parameter === need || Object.keys(patch).some((path) => path === NEED_PATHS[need] || path.startsWith(`${NEED_PATHS[need]}.`));
+    const missing = defaulted.needs.filter((need) => !passed(need));
+    if (missing.length > 0) {
+      return errorOutcome(`CONFIG ERROR: ${entry!.display_name}'s default model is ${defaulted.model}, which needs ${missing.join(" and ")} from lookup_disease: pass ${missing.map((n) => NEED_FIELDS[n]).join(" and ")} in the same call as disease. Pass model only when the user asked for a different one.`);
+    }
+  }
   // Place data: a US state runs with its own ages (the Census's), as shares; leaving the state goes back to the country's ages
   // when its data was fetched, or to the default. Ages the same call sets by hand stay.
   const agesByHand = given(input.advanced) && Object.keys(input.advanced).some((k) => k.startsWith("demographics.age_"));
