@@ -1812,7 +1812,7 @@
    "default": null,
    "bounds": [
     1,
-    1000000
+    2000000000
    ],
    "choices": null,
    "models": [],
@@ -2184,13 +2184,13 @@
    "path": "run.n_agents",
    "module": "run",
    "label": "Agents",
-   "description": "Number of simulated people; results scale to the real population.",
+   "description": "Number of simulated people for a run as agents, at most 1,000,000; results scale to the real population. A compartmental run uses the population itself and is sent it here (schema_v2.MAX_AGENTS).",
    "kind": "integer",
    "unit": null,
    "default": 10000,
    "bounds": [
     10,
-    1000000
+    2000000000
    ],
    "choices": null,
    "models": [],
@@ -2328,7 +2328,7 @@
    "default": null,
    "bounds": [
     0.0,
-    1000000.0
+    2000000000.0
    ],
    "choices": null,
    "models": [],

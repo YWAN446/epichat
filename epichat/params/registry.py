@@ -12,6 +12,9 @@ Kind = Literal["number", "integer", "bool", "enum", "string"]
 Tier = Literal["core", "advanced", "expert"]
 Affects = Literal["timing", "peak", "final_size", "deaths", "duration", "endemicity", "stochasticity"]
 
+# Counts of people (initial cases, a treatment's daily capacity, a peak to fit, and the size of a compartmental run, which is the
+# population itself since 2026-12-05) go up to this; a run as agents has its own limit, schema_v2.MAX_AGENTS.
+MAX_PEOPLE = 2_000_000_000
 MODELS = ("sir", "seir", "sis", "sirs", "seirs", "seiar")
 LATENT_MODELS = ("seir", "seirs", "seiar")
 WANING_MODELS = ("sirs", "seirs")
@@ -250,7 +253,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "the delivery's or modifier's start=ss.days(start_day)", ("timing",)),
     ParamSpec("interventions[].capacity", "interventions", "Treatment capacity", "Most people treated per day; the web app converts it to agents at the run's "
               "scale.", "integer", "people per day",
-              None, (1, 1_000_000), None, (), "core", None, "ss.treat(capacity=ss.perday(...))", ("peak", "final_size")),
+              None, (1, MAX_PEOPLE), None, (), "core", None, "ss.treat(capacity=ss.perday(...))", ("peak", "final_size")),
     ParamSpec("interventions[].scale", "interventions", "Scale", "Seasonality: size of the yearly cycle (0.2 means transmission moves "
               "between 80% and 120% of beta); contact_reduction and transmission_reduction: the fraction removed over the window (0.3 "
               "keeps 70%; 1 removes everything); behavior_response: the largest reduction.", "number", None, 0.2, (0.0, 1.0), None, (), "core", None,
@@ -290,8 +293,9 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("interventions[].layer", "interventions", "Layer", "Which hybrid layer a contact reduction scales: household, school, work, "
               "community, or all; the random and age-structured networks take all only.", "enum", None, "all", None,
               ("all", "household", "school", "work", "community"), (), "core", None, "ss.modify(beta, network=...)", ("peak", "final_size")),
-    ParamSpec("run.n_agents", "run", "Agents", "Number of simulated people; results scale to the real population.", "integer", None, 10000,
-              (10, 1_000_000), None, (), "core", None, "ss.Sim(solver='abm', n_agents=...) or ss.Sim(solver='ode', total_pop=...)", ("stochasticity",)),
+    ParamSpec("run.n_agents", "run", "Agents", "Number of simulated people for a run as agents, at most 1,000,000; results scale to the real "
+              "population. A compartmental run uses the population itself and is sent it here (schema_v2.MAX_AGENTS).", "integer", None, 10000,
+              (10, MAX_PEOPLE), None, (), "core", None, "ss.Sim(solver='abm', n_agents=...) or ss.Sim(solver='ode', total_pop=...)", ("stochasticity",)),
     ParamSpec("run.sim_dur_years", "run", "Duration", "Length of the run in years.", "number", "years", 1.0, (0.01, 20.0), None, (), "core",
               None, "ss.Sim(stop=ss.days(round(365 * years)))", ("duration",)),
     ParamSpec("run.n_replicates", "run", "Replicates", "How many times to run as agents, each with its own random seed; the chart shows "
@@ -308,7 +312,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "peak_infections (in agents).", "enum", None, None, None, ("attack_rate", "peak_day", "peak_infections"), (), "advanced",
               None, "epichat.sim.fit", ("peak", "final_size", "timing")),
     ParamSpec("run.fit.value", "run", "Fit value", "The value to reach: a fraction for attack_rate, a day for peak_day, agents for "
-              "peak_infections.", "number", None, None, (0.0, 1_000_000.0), None, (), "advanced", None, "epichat.sim.fit",
+              "peak_infections.", "number", None, None, (0.0, float(MAX_PEOPLE)), None, (), "advanced", None, "epichat.sim.fit",
               ("peak", "final_size", "timing")),
     ParamSpec("run.fit.lever", "run", "Fit lever", "The parameter the fit moves within its bounds: disease.beta or network.network_beta "
               "(the outcome rises with them), or disease.rel_sus_cv or the behaviour response's scale (the attack rate and the peak fall "

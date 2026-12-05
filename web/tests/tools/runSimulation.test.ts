@@ -41,7 +41,7 @@ describe("run_simulation", () => {
 
   it("runs with the population scale, records the run, and returns stats without the series", async () => {
     const deps = makeDeps({ simulate: success(), runId: "run-9" });
-    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000 } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000, solver: "abm" } as never, deps);
     deps.scenario.totalPopulation = 213_000_000;
     deps.scenario.dataSources.push(rf("total_population", 213_000_000, "UN WPP 2024"));
     deps.scenario.reportCurrent = true;
@@ -63,7 +63,7 @@ describe("run_simulation", () => {
 
   it("uses pop_scale 1 without a population and rounds the reported scale", async () => {
     const deps = makeDeps({ simulate: success({ population: 10000, pop_scale: 1 }) });
-    await configureSimulation({ disease: "dengue", model: "sir" } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", solver: "abm" } as never, deps);
     deps.scenario.totalPopulation = 12345;
     await runSimulation({}, deps);
     expect(deps.runs[0].popScale).toBeCloseTo(1.2345, 9);
@@ -125,7 +125,7 @@ describe("run_simulation: diagnostics and the comparison", () => {
     const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10 };
     const previous = { id: "run-8", effectiveParams: params({ n_agents: 50000, dur_inf: 10 }), stats: { ...agents, peak_infections: 800 * 4260, total_infected: 5000 * 4260, total_deaths: 10 * 4260 }, statsAgents: agents, popScale: 4260, diagnostics: [] };
     const deps = makeDeps({ simulate: success({ diagnostics, effective_params: params({ n_agents: 50000, dur_inf: 8 }) }), previousRun: previous });
-    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000 } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000, solver: "abm" } as never, deps);
     deps.scenario.totalPopulation = 213_000_000;
     deps.scenario.hasRun = true;
     const out = await runSimulation({}, deps);
@@ -165,7 +165,7 @@ describe("run_simulation: diagnostics and the comparison", () => {
     const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10 };
     const previous = { id: "run-8", effectiveParams: params({ n_agents: 50000 }), stats: agents, statsAgents: agents, popScale: 1, diagnostics: [] };
     const deps = makeDeps({ simulate: success(), previousRun: previous });
-    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000 } as never, deps);
+    await configureSimulation({ disease: "dengue", model: "sir", n_agents: 50000, solver: "abm" } as never, deps);
     deps.scenario.totalPopulation = 213_000_000; // fetched between the runs: scale 1 → 4260
     deps.scenario.hasRun = true;
     const body = JSON.parse((await runSimulation({}, deps)).content);
@@ -277,7 +277,7 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   }
 
   it("seeds are people", async () => {
-    const deps = await setUp(2_000_000, { seed_count: 1000 });
+    const deps = await setUp(2_000_000, { seed_count: 1000, solver: "abm" });
     expect(deps.scenario.params!.disease.seed.value).toBe(1000);
     await runSimulation({}, deps);
     expect((deps.sent[0] as { disease: { seed: { value: number } } }).disease.seed.value).toBe(5);
@@ -299,14 +299,32 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
     expect((out.payload as { effective_params: { disease: { seed: { value: number } } } }).effective_params.disease.seed.value).toBe(20);   // the configured count is kept (final review 3)
   });
 
-  it("a compartmental run starts with exactly the cases asked, without asking or a note (owner's test 2026-12-04)", async () => {
-    const deps = await setUp(50_000_000, { seed_count: 20, solver: "ode" });
+  it("a compartmental run is on the whole population: its size, its counts in people, and no scale (the owner's decision, 2026-12-05)", async () => {
+    const deps = await setUp(50_000_000, { seed_count: 20, treatment_capacity: 300, solver: "ode" });
     const out = await runSimulation({}, deps);
-    const sent = (deps.sent[0] as { disease: { seed: { mode: string; value: number } } }).disease.seed;
-    expect(sent.mode).toBe("fraction");
-    expect(sent.value).toBeCloseTo(20 / 50_000_000, 15);
-    expect(JSON.parse(out.content).count_notes).toEqual([]);
-    expect(JSON.parse(out.content).stats).toMatchObject({ seeds_day0: 20, seeds: 20 });       // not the 0 agents the service counts (review)
+    const sent = deps.sent[0] as { run: { n_agents: number; solver: string }; disease: { seed: { mode: string; value: number } }; interventions: { capacity: number }[] };
+    expect(sent.run).toMatchObject({ n_agents: 50_000_000, solver: "ode" });
+    expect(sent.disease.seed).toMatchObject({ mode: "count", value: 20 });          // the cases asked, not a share and not agents
+    expect(sent.interventions[0].capacity).toBe(300);                               // people a day, not rounded to agents
+    expect(deps.simulated[0].popScale).toBe(1);
+    const body = JSON.parse(out.content);
+    expect(body.count_notes).toEqual([]);
+    expect(body.pop_scale).toBe(1);
+    expect(body.run_size).toEqual({ compartmental: true, population: 50_000_000 });
+    expect(deps.runs[0].popScale).toBe(1);
+    expect(deps.scenario.params?.run.n_agents).toBe(10000);                         // the scenario keeps its agents for a run as agents
+  });
+
+  it("a scenario that needs agents, or has no population, runs at its agents as before", async () => {
+    const hybrid = await setUp(50_000_000, { network_type: "hybrid", solver: "ode" });
+    await runSimulation({}, hybrid);
+    expect((hybrid.sent[0] as { run: { n_agents: number } }).run.n_agents).toBe(10000);
+    expect(hybrid.simulated[0].popScale).toBe(5000);
+    const bare = makeDeps({ simulate: success() });
+    await configureSimulation({ n_agents: 10000, solver: "ode" } as never, bare);
+    await runSimulation({}, bare);
+    expect((bare.sent[0] as { run: { n_agents: number } }).run.n_agents).toBe(10000);
+    expect(bare.simulated[0].popScale).toBe(1);
   });
 
   it("choosing a compartmental model does not change the run-mode advice (review 2026-12-04)", async () => {
@@ -336,20 +354,20 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   });
 
   it("capacity is people a day", async () => {
-    const deps = await setUp(2_000_000, { treatment_capacity: 300 });
+    const deps = await setUp(2_000_000, { treatment_capacity: 300, solver: "abm" });
     const out = await runSimulation({}, deps);
     expect((deps.sent[0] as { interventions: { type: string; capacity: number }[] }).interventions.find((i) => i.type === "treatment")!.capacity).toBe(1);
     expect(JSON.parse(out.content).count_notes).toContain("Treatment capacity 300 people a day runs as 1 agent a day, about 200 people a day.");
   });
 
   it("capacity below one agent", async () => {
-    const deps = await setUp(50_000_000, { treatment_capacity: 300 });
+    const deps = await setUp(50_000_000, { treatment_capacity: 300, solver: "abm" });
     const out = await runSimulation({}, deps);
     expect(JSON.parse(out.content).count_notes).toContain("Treatment capacity 300 people a day is below one agent a day at this run size; it runs as 1 agent a day, about 5,000 people a day.");
   });
 
   it("peak fit stored in people", async () => {
-    const deps = await setUp(2_000_000, { fit: { target: "peak_infections", value: 20000 } });
+    const deps = await setUp(2_000_000, { fit: { target: "peak_infections", value: 20000 }, solver: "abm" });
     expect(deps.scenario.params!.run.fit?.value).toBe(20000);
     await runSimulation({}, deps);
     expect((deps.sent[0] as { run: { fit: { value: number } } }).run.fit.value).toBe(100);
@@ -357,13 +375,13 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
 
   it("a peak fit's wanted and achieved come back in people (final review 1)", async () => {
     const fit = { target: "peak_infections", wanted: 4, achieved: 5, lever: "disease.beta", value: 9.5, runs: 4 };
-    const deps = await setUp(55_000_000, { fit: { target: "peak_infections", value: 20000 } }, { stats: { ...STATS, fit }, stats_agents: { ...STATS, n_agents: 10000, fit } });
+    const deps = await setUp(55_000_000, { fit: { target: "peak_infections", value: 20000 }, solver: "abm" }, { stats: { ...STATS, fit }, stats_agents: { ...STATS, n_agents: 10000, fit } });
     const body = JSON.parse((await runSimulation({}, deps)).content);
     expect(body.stats.fit).toMatchObject({ wanted: 20000, achieved: 27500 });
   });
 
   it("run_size", async () => {
-    const deps = await setUp(2_000_000, {});
+    const deps = await setUp(2_000_000, { solver: "abm" });
     const body = JSON.parse((await runSimulation({}, deps)).content);
     expect(body.run_size).toEqual({ agents: 10000, people_per_agent: 200, population: 2_000_000 });
     expect(body.count_notes).toEqual([]);
@@ -372,7 +390,7 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   it("diagnostic levers come back in people", async () => {
     const diagnostics = [{ id: "early_dieout", severity: "warning" as const, title: "t", evidence: {},
       levers: [{ patch: { "disease.seed.mode": "count", "disease.seed.value": 5 }, current: { "disease.seed.mode": "count", "disease.seed.value": 1 }, direction: "increase" as const, rationale: "r", basis: "rule" as const }] }];
-    const deps = await setUp(2_000_000, {}, { diagnostics });
+    const deps = await setUp(2_000_000, { solver: "abm" }, { diagnostics });
     const body = JSON.parse((await runSimulation({}, deps)).content);
     expect(body.diagnostics[0].levers[0].patch).toEqual({ "disease.seed.mode": "count", "disease.seed.value": 1000 });
     expect(body.diagnostics[0].levers[0].current).toEqual({ "disease.seed.mode": "count", "disease.seed.value": 200 });

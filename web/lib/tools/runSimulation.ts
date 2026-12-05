@@ -6,7 +6,7 @@ import type { SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, type SmallSeed } from "@/lib/sim/units";
+import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
 import { headlineStats, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
@@ -125,14 +125,20 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const small = seedHold(scenario, input, deps.limits.maxAgentYears);
   if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: SMALL_SEED_HELD } };
   if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(ruleView(scenario.params, popScale)).recommended } };
-  const params = scenario.params;
+  // The owner's decision of 2026-12-05: a compartmental run uses the real population itself. It is sent the population as its
+  // size and its counts in people, so nothing is rounded to agents and nothing is scaled back; the scenario keeps its agents for
+  // a later run as agents. From here on `params` and `scale` are the run's.
+  const population = scalingPopulation(scenario);
+  const whole = population !== null && popScale > 1 && !willRunAsAgents(scenario.params, popScale);
+  const params = whole ? { ...scenario.params, run: { ...scenario.params.run, n_agents: population } } : scenario.params;
+  const scale = whole ? 1 : popScale;
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
   const previous = scenario.hasRun ? await deps.previousRun() : null;
-  const result = inPeople(await deps.sim.simulate(toAgentUnits(params, popScale), popScale, deps.contextText, disease), popScale, params);
+  const result = inPeople(await deps.sim.simulate(toAgentUnits(params, scale), scale, deps.contextText, disease), scale, params);
   const warnings = [...paramWarnings(scenario, params, deps.contextText), ...runNotes(params)];
   const dataSources = [...scenario.dataSources];
-  const runId = await deps.onRun({ params, popScale, result, warnings, dataSources });
+  const runId = await deps.onRun({ params, popScale: scale, result, warnings, dataSources });
 
   if (!result.ok) {
     const detail = result.kind === "timeout" ? `${result.detail} Fewer agents or a shorter duration usually fixes this.` : result.detail;
@@ -159,15 +165,15 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // what the assistant reads: a run with replicates by its means
   const summary = result.stats.replicate_summary;
   const told = { stats: headlineStats(result.stats), attack_rate_pct: summary ? summary.attack_rate_pct.mean : attack_rate_pct };
-  const pop_scale = pyRound(popScale, 2);
-  const run_size = { agents: n, people_per_agent: pop_scale, population: result.population };
-  const count_notes = countNotes(params, popScale);
+  const pop_scale = pyRound(scale, 2);
+  const run_size = whole ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
+  const count_notes = countNotes(params, scale);
   const band_shown = (result.replicates?.n ?? 0) > 1;
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
   // The per-replicate stats travel; the bands went into the series the chart draws (round-1 spec 5). An ODE run has none.
   const replicates = result.replicates ? { n: result.replicates.n, seeds: result.replicates.seeds, representative: result.replicates.representative, stats: result.replicates.stats } : undefined;
   const diagnostics = result.diagnostics ?? [];
-  const compare = previous ? compareRuns(previous, result, popScale) : null;
+  const compare = previous ? compareRuns(previous, result, scale) : null;
   // Follow-up spec 8.4, as reviewed: the panel shows the run's effective values after a run, so a value the run changed from what
   // was configured (a fitted lever, demographics the service filled, a repair) is tagged as the run's, and
   // every other value keeps the source of what was configured.

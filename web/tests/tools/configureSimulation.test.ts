@@ -707,7 +707,7 @@ describe("a peak fit after a run (final review 2)", () => {
     const { runSimulation } = await import("@/lib/tools/runSimulation");
     const deps = makeDeps();
     deps.scenario.totalPopulation = 55_000_000;                          // 5,500 people per agent
-    await run(deps, { disease: "measles", model: "sir", n_agents: 10000, fit: { target: "peak_infections", value: 20000 } });
+    await run(deps, { disease: "measles", model: "sir", n_agents: 10000, solver: "abm", fit: { target: "peak_infections", value: 20000 } });
     const fitted = { target: "peak_infections", wanted: 4, achieved: 4, lever: "disease.beta", value: 9.5, runs: 4 };
     const sent = deps.scenario.params!;
     const effective = { ...sent, run: { ...sent.run, fit: { ...sent.run.fit!, value: 4 } } };   // what the service echoes, in agents
