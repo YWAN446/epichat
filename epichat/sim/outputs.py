@@ -9,7 +9,7 @@ import starsim as ss
 from epichat.params.r0 import r0_is_approximate
 
 from .builder import build_sim
-from .model import LIBRARY
+from .model import LIBRARY, coarse_age_groups
 
 SERIES_KEYS = ("n_susceptible", "n_exposed", "n_infectious", "n_infected", "n_asymptomatic", "n_recovered",
                "new_infections", "cum_infections", "new_deaths", "cum_deaths", "new_deaths_all", "cum_deaths_all",
@@ -50,8 +50,9 @@ def model_r0(params) -> float | None:
     if r0_is_approximate(params):
         return None
     try:
-        sim = build_sim(params.model_copy(update={"interventions": []})).init()
-        return float(sim.diseases[0].R0())
+        with coarse_age_groups():
+            sim = build_sim(params.model_copy(update={"interventions": []})).init()
+            return float(sim.diseases[0].R0())
     except Exception:
         return None
 

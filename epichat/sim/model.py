@@ -6,6 +6,8 @@ treatment delay), in which case the same disease runs as agents. Age groups and 
 disease, and susceptibility and fatality by group are values by level (ss.by) in its rates, so they hold under either solver."""
 from __future__ import annotations
 
+import contextlib
+
 import numpy as np
 import starsim as ss
 from scipy import stats
@@ -39,6 +41,22 @@ def to_dist(d: Duration):
 DEATH_AGE_EDGES = (5, 30, 45, 55, 75, 85)
 
 
+_coarse_ages = False
+
+
+@contextlib.contextmanager
+def coarse_age_groups():
+    """Build without the extra age groups (DEATH_AGE_EDGES). For Starsim's R0 of a scenario: its next-generation calculation grows
+    steeply with the number of compartments (8 s instead of 0.2 s for COVID-19 in Kenya, 44 s on production), and the extra groups
+    change R0 by less than 0.1%."""
+    global _coarse_ages
+    before, _coarse_ages = _coarse_ages, True
+    try:
+        yield
+    finally:
+        _coarse_ages = before
+
+
 def death_by_age(p: SimParamsV2) -> np.ndarray | None:
     """The death rate (per person per year) at each single age 0 to 100, for a scenario with births and deaths, a country's UN
     pyramid and its death rates by age: the UN's pattern across ages, scaled so that on the scenario's pyramid the deaths add up
@@ -58,7 +76,7 @@ def age_edges(p: SimParamsV2) -> list[int]:
     """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group, plus
     finer groups for a compartmental run whose deaths are by age."""
     edges = set(AGE_EDGES)
-    if p.disease.library is None and not runs_as_agents(p) and death_by_age(p) is not None:
+    if not _coarse_ages and p.disease.library is None and not runs_as_agents(p) and death_by_age(p) is not None:
         edges |= set(DEATH_AGE_EDGES)
     for i in p.interventions:
         if i.type == "vaccine":
