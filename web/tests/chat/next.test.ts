@@ -10,7 +10,7 @@ describe("next block", () => {
     expect(parseNext("no block here")).toBeNull();
     expect(parseNext("```next\n\n```")).toEqual([]);
     expect(parseNext("```next\nstage: configure\nRun it\n```")).toEqual(["Run it"]);
-    expect(parseNext("```next\n" + "x".repeat(100) + "\n```")![0]).toHaveLength(80);
+    expect(parseNext("```next\n" + "x".repeat(150) + "\n```")![0]).toHaveLength(120);
     expect(parseNext("```next\nold\n```\ntext\n```next\nnew\n```")).toEqual(["new"]);
   });
 

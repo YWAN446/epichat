@@ -1,13 +1,13 @@
 /**
  * The two hidden blocks a reply ends with: ```recap (decisions so far, 8 lines
- * of 120 characters) then ```next (one to three suggested replies of 80).
+ * of 120 characters) then ```next (one to three suggested replies, cut at 120 characters; the cut was 80 and took the last word off a reply two characters over).
  */
 import { parseFenced, withoutFenced } from "./fenced";
 
 export const HIDDEN_TAGS = ["next", "recap"];
 
 export function parseNext(text: string): string[] | null {
-  return parseFenced(text, "next", { maxItems: 3, maxChars: 80 });
+  return parseFenced(text, "next", { maxItems: 3, maxChars: 120 });
 }
 
 export function parseRecap(text: string): string[] | null {
