@@ -58,4 +58,5 @@ def test_aggregation_matches_an_explicit_single_age_sum_on_the_bundled_sample():
         children = range(0, 18)
         expected = sum(pop[a] * sum(m16[band(a), band(b)] * pop[b] / band_pop(band(b)) for b in children) for a in children) / pop[list(children)].sum()
         assert c[0][0] == pytest.approx(expected, rel=1e-9)
-        assert np.allclose(tables.contact_matrix(iso3), c, atol=1e-4)      # the bundled table is this function's output, rounded
+        # the bundled table is the sum of its four settings, each this function's output rounded to four decimals
+        assert np.abs(tables.contact_matrix(iso3) - c).max() < 2.5e-4

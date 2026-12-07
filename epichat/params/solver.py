@@ -98,7 +98,8 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
     if (R0 > 1 and g.use_demographics and p.run.sim_dur_years > 1
             and p.run.sim_dur_years > BIRTHS_FACTOR * (1 / R0 - escape_root(R0)) / (g.birth_rate / 1000)):
         out.append("births")
-    if own and any(i.type in ("contact_reduction", "transmission_reduction") and i.end_day is not None and i.end_day < run_days
+    # (a reduction on one setting leaves most contacts: a school closure takes R0 down by 3% to 20%, never below 1 on its own)
+    if own and any(i.type in ("contact_reduction", "transmission_reduction") and i.layer == "all" and i.end_day is not None and i.end_day < run_days
            and i.end_day - i.start_day >= d.dur_inf.mean_days and r_start > 1
            and r0.r0_reduced(p, i.scale) * (1 - r0.immune_at_start(p)) < 1 for i in p.interventions):
         out.append("temporary_measure")

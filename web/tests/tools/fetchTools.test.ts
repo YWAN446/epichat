@@ -41,6 +41,33 @@ describe("fetch_demographics", () => {
     expect(deps.queries[0]).toEqual({ source: "un_wpp", indicators: [55, 59, 71, 49], locationId: 404 });
   });
 
+  it("tags the matrix with its study, says when a place has none, and then takes a school closure only with one (network audit)", async () => {
+    const closure = { interventions: [{ type: "contact_reduction", layer: "school", scale: 1, start_day: 30, end_day: 72 }] };
+    const japan = await configured(makeDeps({ unWpp: kenya }), { disease: "influenza" });
+    const jp = JSON.parse((await fetchDemographics({ country_iso3: "JPN" }, japan)).content);
+    expect(jp.applied.contact_matrix).toBe("prem_2017:JPN");                 // Prem 2021 has no Japan: Starsim's data gives the 2017 one
+    expect(japan.scenario.params!.network.contacts_source).toBe("prem_2017:JPN");
+    expect((await configureSimulation(closure as never, japan)).isError).toBeFalsy();
+    expect(japan.scenario.params!.network.network_type).toBe("age_structured");
+    const somalia = await configured(makeDeps({ unWpp: kenya }), { disease: "influenza" });
+    const so = JSON.parse((await fetchDemographics({ country_iso3: "SOM" }, somalia)).content);
+    expect(so.applied.contact_matrix).toBeUndefined();
+    expect(so.applied.contact_matrix_note).toMatch(/No contact matrix exists for this place/);
+    expect((await configureSimulation(closure as never, somalia)).content).toMatch(/needs contacts by setting/);
+    // review: Kenya's settings do not stay under another country's name
+    const moved = await configured(makeDeps({ unWpp: kenya }), { disease: "influenza" });
+    await fetchDemographics({ country_iso3: "KEN" }, moved);
+    expect((await configureSimulation(closure as never, moved)).isError).toBeFalsy();
+    const refused = await fetchDemographics({ country_iso3: "SOM" }, moved);
+    expect(refused.content).toMatch(/nothing was applied\. The scenario reduces school contacts.*none exists for SOM/);
+    expect(moved.scenario.params!.demographics.country).toBe("KEN");
+    expect((await configureSimulation({ country_iso3: "TZA" } as never, moved)).content).toMatch(/still Kenya's while its country is /);
+    await configureSimulation({ remove_interventions: ["contact_reduction"] } as never, moved);
+    const reset = JSON.parse((await fetchDemographics({ country_iso3: "SOM" }, moved)).content);
+    expect(reset.applied.contact_matrix_note).toMatch(/back to the illustrative default \(they were KEN's\)/);
+    expect(moved.scenario.params!.network).toMatchObject({ contacts_source: "polymod_default", contacts: { children_children: 7 } });
+  });
+
   it("falls back to the sim service when the UN call returns nothing", async () => {
     const deps = await configured(makeDeps({ unWpp: [], fallback: { birth_rate: 27.3, death_rate: 7.2, source: "UN WPP 2024 — KEN (2022)" } }), { disease: "dengue" });
     const out = await fetchDemographics({ country_iso3: "KEN" }, deps);

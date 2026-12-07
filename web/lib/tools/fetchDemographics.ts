@@ -3,6 +3,7 @@ import { resolved, type ResolvedField } from "@/lib/data/types";
 import { unLocationId } from "@/lib/data/unWpp";
 import { US_STATE_AGES, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
+import { layerProblem } from "./contactSettings";
 import { CONTACT_PAIRS, approxR0, recalibrateBeta, validateParams } from "@/lib/sim/params";
 import { commaInt, pyRound } from "@/lib/sim/pyformat";
 import { detectDisease } from "@/lib/disease/db";
@@ -20,13 +21,18 @@ const isRecord = (v: unknown): v is Record<string, number> => typeof v === "obje
 /** Citations of the bundled tables (Part 2, section 10); "bundled" marks them for the parameter sources. */
 export const BUNDLED_PYRAMID = "UN World Population Prospects 2024, population by single year of age, medium variant (bundled table)";
 export const BUNDLED_HOUSEHOLDS = "UN DESA Population Division, Household Size and Composition 2026 (bundled table)";
-export const BUNDLED_MATRICES = "Prem, van Zandvoort et al. 2021, synthetic contact matrices for 177 countries, all locations (bundled table)";
+export const BUNDLED_MATRICES = "Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim's data (bundled table)";
 
 /** Ported from epichat/agent.py fetch_demographics; the CSV fallback is the sim service's route. */
 export async function fetchDemographics(input: FetchDemographicsArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;
   if (!scenario.params) return errorOutcome(NEEDS_CONFIG);
   const iso3 = input.country_iso3.trim().toUpperCase();
+  // a reduction on one setting runs on the country's own contacts: a place without a matrix cannot take it over (review)
+  const onSetting = scenario.params.interventions.find((i) => i.type === "contact_reduction" && i.layer !== "all");
+  if (onSetting && scenario.params.network.network_type !== "hybrid" && !countryDemographics(iso3)?.contacts) {
+    return errorOutcome(`FETCH ERROR: nothing was applied. The scenario reduces ${onSetting.layer} contacts, which needs the country's own contact matrix, and none exists for ${iso3}. Remove that reduction or change it to layer all first, then fetch again.`);
+  }
   try {
     let fields: ResolvedField[] = [];
     let source: "un_wpp" | "sim_fallback" = "un_wpp";
@@ -87,9 +93,21 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
       }
       if (bundled.contacts) {
         network.contacts = Object.fromEntries(CONTACT_PAIRS.map((k, i) => [k, bundled.contacts![i]]));
-        network.contacts_source = `prem_2021:${iso3}`;
-        applied.contact_matrix = `prem_2021:${iso3}`;
-        fields.push(resolved("contact_matrix", `prem_2021:${iso3}`, BUNDLED_MATRICES));
+        const tag = `${bundled.contacts_study ?? "prem_2021"}:${iso3}`;
+        network.contacts_source = tag;
+        applied.contact_matrix = tag;
+        fields.push(resolved("contact_matrix", tag, BUNDLED_MATRICES));
+      } else {
+        // network audit, 2026-12-07: 50 places have no synthetic matrix, and the fetch said nothing
+        // and a matrix fetched for another country does not stay under this one's name (review)
+        const other = /^prem_(?:2021|2017):([A-Z]{3})$/.exec(String(network.contacts_source ?? ""));
+        if (other && other[1] !== iso3) {
+          delete network.contacts;
+          network.contacts_source = "polymod_default";
+          applied.contact_matrix_note = `No contact matrix exists for this place, so the contacts by age are back to the illustrative default (they were ${other[1]}'s), with the place's own ages.`;
+        } else {
+          applied.contact_matrix_note = `No contact matrix exists for this place: the contacts by age stay ${network.contacts_source === "user" ? "as set by hand" : "the illustrative default"}, with the place's own ages.`;
+        }
       }
     }
     // Place data: a US state keeps its own ages (the Census's) when its country's data is fetched; the contacts stay national
@@ -105,6 +123,8 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     demographics.country = iso3;
     const validated = validateParams(base);
     if (!validated.ok) throw new Error(validated.error);
+    const unsettled = layerProblem(validated.params);
+    if (unsettled) throw new Error(unsettled);
     let params = validated.params;
     if (params.network.network_type !== before.network.network_type) applied.network_type = params.network.network_type;
     if (Math.abs(approxR0(params) - r0Before) > 1e-9 * Math.max(1, r0Before)) {

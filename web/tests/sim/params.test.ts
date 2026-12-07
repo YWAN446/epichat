@@ -220,7 +220,7 @@ describe("interventions and the fit (Part 2, section 7)", () => {
     const leaky = must({ schema_version: 2, interventions: [{ type: "vaccine", coverage: 0.4, start_day: 0, efficacy: 0.6 }] });
     expect(leaky.disease.initial_immune_frac).toBe(0);
     expect(leaky.interventions[0]).toMatchObject({ efficacy: 0.6, start_day: 0 });
-    expect(validateParams({ schema_version: 2, interventions: [{ type: "contact_reduction", layer: "school", scale: 0.5 }] })).toEqual({ ok: false, error: expect.stringContaining("layer school needs the hybrid network") });
+    expect(validateParams({ schema_version: 2, interventions: [{ type: "contact_reduction", layer: "school", scale: 0.5 }] })).toEqual({ ok: false, error: expect.stringContaining("layer school needs contacts by setting") });
     expect(validateParams({ schema_version: 2, interventions: [{ type: "transmission_reduction", scale: 0.5, start_day: 40, end_day: 10 }] })).toEqual({ ok: false, error: expect.stringContaining("end_day") });
     expect(must({ schema_version: 2, run: { fit: { target: "attack_rate", value: 0.3 } } }).run.fit).toEqual({ target: "attack_rate", value: 0.3, lever: "disease.beta" });
     expect(validateParams({ schema_version: 2, run: { fit: { target: "attack_rate", value: 1.5 } } })).toEqual({ ok: false, error: expect.stringContaining("fraction") });

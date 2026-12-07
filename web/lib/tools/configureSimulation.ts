@@ -18,6 +18,7 @@ import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
 import { errorOutcome, given, paramWarnings, upsertIntervention } from "./shared";
+import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
 import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
@@ -610,6 +611,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   const validated = validateParams(base);
   if (!validated.ok) return errorOutcome(`CONFIG ERROR: ${validated.error}`);
+  const unsettled = layerProblem(validated.params);
+  if (unsettled) return errorOutcome(`CONFIG ERROR: ${unsettled}`);
   let params: SimParams = validated.params;
   // Round-1 spec 1: an agent never stands for less than one person, so a small area lowers the run size
   const population = scalingPopulation({ area: nextArea, totalPopulation: scenario.totalPopulation });

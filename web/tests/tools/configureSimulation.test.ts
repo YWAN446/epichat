@@ -449,7 +449,7 @@ describe("configure_simulation interventions and fit (Part 2, 7.4, 7.7)", () => 
     expect(bad.isError).toBe(true);
     const random = makeDeps();
     const refused = await run(random, { disease: "measles", model: "sir", interventions: [{ type: "contact_reduction", layer: "school", scale: 0 }] });
-    expect(refused.content).toContain("layer school needs the hybrid network");
+    expect(refused.content).toContain("layer school needs contacts by setting");
   });
 
   it("sets and clears the fit, keeping a peak size in people (round-1 spec 3: converted when a run starts)", async () => {

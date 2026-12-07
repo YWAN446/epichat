@@ -17,6 +17,7 @@ import numpy as np
 
 from epichat.disease_db import _num, _range_of, lookup
 from epichat.params.indicators import has_vaccine
+from epichat.params import tables
 from epichat.params.r0 import R0Unreachable, age_shares, approx_r0, immune_at_start, calibrate_beta, clamp_beta, weighted_cfr
 from epichat.params.registry import DEATH_MODELS, REGISTRY_BY_PATH, WANING_MODELS
 from epichat.params.schema_v2 import SimParamsV2
@@ -452,7 +453,9 @@ def _what_if(run: _Run, faded: bool) -> Diagnostic | None:
     # routine vaccination of birth cohorts does not stand in the way of offering a campaign: the two run side by side
     has = {(i.type, i.layer if i.type == "contact_reduction" else None) for i in p.interventions if not (i.type == "vaccine" and i.kind == "routine")}
     types = {kind for kind, _ in has}
-    hybrid = p.network.network_type == "hybrid"
+    # contacts by setting: the hybrid network, or the age-structured one with a country's own matrix
+    hybrid = p.network.network_type == "hybrid" or (p.network.network_type == "age_structured"
+                                                     and tables.source_layers(p.network.contacts_source, p.network.contacts.as_rows()) is not None)
 
     def window(days: int) -> dict:
         return {"start_day": anchor, "end_day": min(anchor + days, last)}
