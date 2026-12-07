@@ -106,7 +106,7 @@ describe("parameter rows", () => {
 
   it("writes each intervention as one line", () => {
     expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.72, start_day: 60 }, { type: "treatment", coverage: 1, capacity: 252 }, { type: "seasonality", scale: 0.3 }] }))).toEqual([
-      "Vaccination: 72% coverage from day 60",
+      "Vaccination campaign: 72% coverage from day 60",
       "Treatment: 100% coverage, capacity 252 people a day",
       "Seasonality: amplitude 0.3, shift 0",
     ]);
@@ -115,7 +115,7 @@ describe("parameter rows", () => {
     expect(interventionLines(fromStart)).toEqual(["Treatment: 80% coverage, no capacity limit"]);
     expect(parameterRows(fromStart)).toContainEqual(["Initially immune", "50%"]);
     expect(interventionLines(params({}))).toEqual([]);
-    expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.8, start_day: 60 }] }))).toEqual(["Vaccination: 80% coverage from day 60"]);
+    expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.8, start_day: 60 }] }))).toEqual(["Vaccination campaign: 80% coverage from day 60"]);
     expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.5, start_day: 0 }] }))).toEqual([]); // day 0 is initial immunity, never a line
   });
 });
@@ -198,7 +198,7 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
       { type: "contact_reduction", scale: 0.4, start_day: 0, end_day: 60 },
     ] });
     expect(interventionLines(more)).toEqual([
-      "Vaccination: 50% coverage, days 30\u2013120",
+      "Vaccination campaign: 50% coverage, days 30\u2013120",
       "Vaccination campaign: 88% coverage on day 0, efficacy 93%",
       "Treatment: 80% coverage, no capacity limit, \u00d70.3 transmissibility while waiting, from day 20",
       "Community contacts reduced by 50% from day 10",

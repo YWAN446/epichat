@@ -2,8 +2,8 @@ import { z } from "zod";
 import indicators from "@/data/vaccine_indicators.json";
 import stateCoverage from "@/data/us_state_vaccination.json";
 import { detectDisease, lookup } from "@/lib/disease/db";
-import { getVaccine, validateParams } from "@/lib/sim/params";
-import { NEEDS_CONFIG, errorMessage, errorOutcome, recordSources, upsertIntervention } from "./shared";
+import { isRoutineVaccine, validateParams } from "@/lib/sim/params";
+import { NEEDS_CONFIG, errorMessage, errorOutcome, recordSources } from "./shared";
 import { near, pruneReferences, scenarioReferences, scenarioSources } from "./sources";
 import type { ResolvedField } from "@/lib/data/types";
 import type { ToolDeps, ToolOutcome } from "./types";
@@ -71,7 +71,8 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
     // Review: a figure fetched earlier (the country's, or another state's before the area changed) gives way to this one while the
     // scenario still stands on it; a coverage the user set stays theirs. The earlier figure's rows leave the data sources.
     const earlier = scenario.dataSources.filter(isVaccinationCoverage);
-    const vaccine = getVaccine(scenario.params);
+    // the coverage at the start: routine vaccination of the children born during the run is another entry, left alone (review)
+    const vaccine = scenario.params.interventions.find((i) => i.type === "vaccine" && !isRoutineVaccine(i)) ?? null;
     const immune = scenario.params.disease.initial_immune_frac;
     const standsOnEarlier = earlier.some((f) => {
       const was = Math.min(0.99, Number(f.value) / 100);
@@ -84,7 +85,8 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
       const efficacy = entry?.summaries.vaccine_efficacy?.typical;
       let next: Record<string, unknown>;
       if (typeof efficacy === "number" && efficacy > 0 && efficacy <= 1 && (vaccine || immune === 0)) {
-        const interventions = upsertIntervention(scenario.params.interventions as unknown as Record<string, unknown>[], "vaccine", { kind: "campaign", coverage, start_day: 0, end_day: 0, efficacy });
+        const kept = (scenario.params.interventions as unknown as Record<string, unknown>[]).filter((i) => i.type !== "vaccine" || isRoutineVaccine(i));
+        const interventions = [...kept, { type: "vaccine", kind: "campaign", coverage, start_day: 0, end_day: 0, efficacy }];
         next = { ...scenario.params, interventions };
         applied.applied_vaccine_efficacy = efficacy;
       } else {

@@ -179,6 +179,12 @@ function windowText(start: number, end: number | null): string {
   return end === start ? ` on day ${fmtValue(start)}` : `, days ${fmtValue(start)}–${fmtValue(end)}`;
 }
 
+/** "9 months", "1 year", "5 years", "18 months". */
+function monthsText(months: number): string {
+  if (months % 12 !== 0 || months === 0) return `${fmtValue(months)} months`;
+  return months === 12 ? "1 year" : `${fmtValue(months / 12)} years`;
+}
+
 function agesText(min: number | null, max: number | null): string {
   if (min !== null && max !== null) return `ages ${fmtValue(min)}–${fmtValue(max)}`;
   return min !== null ? `ages ${fmtValue(min)} and over` : `ages under ${fmtValue(max)}`;
@@ -200,7 +206,10 @@ export function interventionLines(p: SimParams): string[] {
     const efficacy = i.efficacy < 1 ? [`efficacy ${formatQuantity(i.efficacy, "fraction")}`] : [];
     if (i.type === "vaccine") {
       // A day-0 vaccine at full efficacy is disease.initial_immune_frac after validation (spec 18); a listed one has a window or a partial efficacy.
-      const head = `Vaccination${i.kind === "campaign" ? " campaign" : ""}: ${coverage}${windowText(i.start_day, i.end_day)}`;
+      const routine = i.at_age_months !== null;
+      const head = routine
+        ? `Routine vaccination: ${i.coverage === null ? "coverage not set" : `${formatQuantity(i.coverage, "fraction")} of each birth cohort`} at ${monthsText(i.at_age_months as number)}${windowText(i.start_day, i.end_day)}`
+        : `Vaccination${i.kind === "campaign" ? " campaign" : ""}: ${coverage}${windowText(i.start_day, i.end_day)}`;
       const rest = [
         ...efficacy,
         ...(i.age_min !== null || i.age_max !== null ? [agesText(i.age_min, i.age_max)] : []),

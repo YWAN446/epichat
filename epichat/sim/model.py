@@ -72,19 +72,37 @@ def death_by_age(p: SimParamsV2) -> np.ndarray | None:
     return mx * (g.death_rate / 1000) / crude if crude > 0 else None
 
 
-def age_edges(p: SimParamsV2) -> list[int]:
-    """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group, plus
-    finer groups for a compartmental run whose deaths are by age."""
+ROUTINE_AGE_MONTHS = 12     # routine vaccination with no age given
+
+
+def routine_age_years(i) -> float:
+    """The age, in years, at which a routine vaccine is given."""
+    return (i.at_age_months or ROUTINE_AGE_MONTHS) / 12
+
+
+def span(values: np.ndarray, lo: float, hi: float) -> np.ndarray:
+    """The part of each single year of age (values[a] is for ages a to a+1) that lies in [lo, hi): whole years, and the fraction of a
+    year an edge cuts (a routine vaccine's age in months), taking people as even within a year."""
+    ages = np.arange(len(values))
+    return values * np.clip(np.minimum(hi, ages + 1) - np.maximum(lo, ages), 0.0, 1.0)
+
+
+def age_edges(p: SimParamsV2) -> list[float]:
+    """The lower edges of the age groups: the three bands, plus the age limits of any vaccine, so its eligibility is a group (the age
+    a routine vaccine is given at can be a fraction of a year), plus finer groups for a compartmental run whose deaths are by age."""
     edges = set(AGE_EDGES)
     if not _coarse_ages and p.disease.library is None and not runs_as_agents(p) and death_by_age(p) is not None:
         edges |= set(DEATH_AGE_EDGES)
     for i in p.interventions:
         if i.type == "vaccine":
             edges |= {a for a in (i.age_min, i.age_max) if a is not None}
+            if i.kind == "routine":
+                age = routine_age_years(i)
+                edges.add(int(age) if age == int(age) else age)
     return sorted(edges)
 
 
-def age_group_shares(p: SimParamsV2, edges: list[int]) -> dict[int, float]:
+def age_group_shares(p: SimParamsV2, edges: list[float]) -> dict[float, float]:
     """The share of people in each age group: from the UN pyramid when the scenario has one, else the three shares, uniform within
     each band."""
     g = p.demographics
@@ -92,7 +110,7 @@ def age_group_shares(p: SimParamsV2, edges: list[int]) -> dict[int, float]:
     bounds = list(zip(edges, edges[1:] + [tables.MAX_AGE + 1]))
     if hist is not None:
         hist = np.asarray(hist, dtype=float) / np.sum(hist)
-        shares = [hist[lo:hi].sum() for lo, hi in bounds]
+        shares = [span(hist, lo, hi).sum() for lo, hi in bounds]
     else:
         band_shares = age_shares(p)
         shares = [sum(s * max(0.0, min(hi, b) - max(lo, a)) / (b - a) for s, (a, b) in zip(band_shares, AGE_BANDS)) for lo, hi in bounds]
@@ -108,7 +126,7 @@ def band_of(age: int) -> int:
 def needs_ages(p: SimParamsV2) -> bool:
     d = p.disease
     return (p.network.network_type == "age_structured" or d.rel_sus_age.as_tuple() != (1.0, 1.0, 1.0) or d.p_death_age.any_set()
-            or any(i.type == "vaccine" and (i.age_min is not None or i.age_max is not None) for i in p.interventions)
+            or any(i.type == "vaccine" and (i.age_min is not None or i.age_max is not None or i.kind == "routine") for i in p.interventions)
             or p.demographics.use_demographics)
 
 

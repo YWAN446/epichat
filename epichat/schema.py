@@ -14,7 +14,9 @@ class Intervention(BaseModel):
     end_day: Optional[int] = Field(default=None, ge=0)           # null: the run's end (Part 2, 7.1)
     efficacy: float = Field(default=1.0, ge=0.0, le=1.0)
     # vaccine
+    # routine: this share of each birth cohort, vaccinated on reaching at_age_months; campaign: this share of the eligible over a window
     kind: Literal["routine", "campaign"] = "routine"
+    at_age_months: Optional[int] = Field(default=None, ge=1, le=1200)
     leaky: bool = True
     age_min: Optional[int] = Field(default=None, ge=0, le=120)
     age_max: Optional[int] = Field(default=None, ge=0, le=120)
@@ -51,12 +53,28 @@ class Intervention(BaseModel):
             raise ValueError("interventions[].age_min must be below age_max")
         if self.type == "behavior_response" and self.layer != "all":
             raise ValueError("interventions[].layer must be all for a behavior_response")
+        if self.type == "vaccine":
+            self._settle_kind()
         return self
+
+    def _settle_kind(self) -> None:
+        """Routine vaccination is given at one age, to a share of each birth cohort (owner, 2026-12-07; Starsim's ss.at_age). An entry
+        with at_age_months is routine. A routine entry without one is the older shape: at day 0 with nothing else it is the immunity at
+        the start (is_day0_immunity, folded by SimParamsV2); otherwise it is a campaign, on day 0 alone when it had no window (the
+        protection from the start it used to be), else over its window."""
+        if self.at_age_months is not None:
+            if self.age_min is not None or self.age_max is not None:
+                raise ValueError("routine vaccination is given at one age (interventions[].at_age_months); age_min and age_max are for a campaign")
+            self.kind = "routine"
+        elif self.kind == "routine" and not self.is_day0_immunity():
+            self.kind = "campaign"
+            if self.start_day == 0 and self.end_day is None:
+                self.end_day = 0
 
     def is_v1_vaccine(self) -> bool:
         """A vaccine entry the v1 shape can express: routine, full efficacy, leaky, no window, no ages, no waning."""
         return (self.type == "vaccine" and self.kind == "routine" and self.end_day is None and self.efficacy >= 1.0 and self.leaky
-                and self.age_min is None and self.age_max is None and self.protection_days is None)
+                and self.age_min is None and self.age_max is None and self.protection_days is None and self.at_age_months is None)
 
     def is_day0_immunity(self) -> bool:
         """Part 1 section 18 and Part 2 7.1: a v1-shaped day-0 vaccine is disease.initial_immune_frac; any other day-0 entry (an efficacy
