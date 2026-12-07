@@ -112,9 +112,11 @@ const NETWORK: RowSpec[] = [
   {
     label: "Contact matrix", paths: ["network.contacts_source", ...CONTACT_CELLS], always: true,
     text: (p) => contactsSourceLabel(p.network.contacts_source),
-    // a person of the row's group has this many contacts a day with the column's group
-    grid: (p) => ({ columns: ["from / to", ...CONTACT_GROUPS], rows: CONTACT_GROUPS.map((source) => [source, ...CONTACT_GROUPS.map((target) => contact(p, source, target))]) }),
-    detail: (p) => `${contactsSourceLabel(p.network.contacts_source)}: ${CONTACT_GROUPS.map((source) => `${source} ${CONTACT_GROUPS.map((target) => contact(p, source, target)).join(" / ")}`).join(", ")} a day with ${CONTACT_GROUPS.join(" / ")}`,
+    // a person of the row's group has this many contacts a day with the column's group. The stored cell network.contacts.<s>_<t>
+    // is what a person of t has with s (registry.py), so the row's own contacts are the cells that end in the row's group
+    // (network audit, 2026-12-07: the grid read the other way round, an elderly person's contacts with children as a child's).
+    grid: (p) => ({ columns: ["a person among / contacts a day with", ...CONTACT_GROUPS], rows: CONTACT_GROUPS.map((person) => [person, ...CONTACT_GROUPS.map((other) => contact(p, other, person))]) }),
+    detail: (p) => `${contactsSourceLabel(p.network.contacts_source)}: ${CONTACT_GROUPS.map((person) => `${person} ${CONTACT_GROUPS.map((other) => contact(p, other, person)).join(" / ")}`).join(", ")} a day with ${CONTACT_GROUPS.join(" / ")}`,
   },
   { label: "Household size", paths: ["network.household_size"], text: (p) => `${fmtValue(p.network.household_size)} people` },
   {
@@ -156,7 +158,7 @@ const RUN: RowSpec[] = [
   { label: "Agents", paths: ["run.n_agents"], text: (p) => (p.run.solver === "ode" && !agentsRequired(p) ? NO_AGENTS : commaInt(p.run.n_agents)) },
   { label: "Duration", paths: ["run.sim_dur_years"], text: (p) => formatQuantity(p.run.sim_dur_years, "years") },
   { label: "Replicates", paths: ["run.n_replicates"], text: (p) => fmtValue(p.run.n_replicates) },
-  { label: "Run as", paths: ["run.solver"], text: (p) => (p.run.solver === null ? "not chosen yet" : SOLVER_LABELS[p.run.solver]) },
+  { label: "Run as", paths: ["run.solver"], text: (p) => (agentsRequired(p) ? `${SOLVER_LABELS.abm}, which this scenario needs` : p.run.solver === null ? "not chosen yet" : SOLVER_LABELS[p.run.solver]) },
   // the service runs an unset seed as seed 1 (and 1, 2, 3… for replicates), so an unchanged scenario reruns identically
   { label: "Random seed", paths: ["run.rand_seed"], text: (p) => (p.run.rand_seed === null ? "1 (not set)" : fmtValue(p.run.rand_seed)) },
   {

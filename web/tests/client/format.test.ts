@@ -163,7 +163,7 @@ describe("network rows and field labels (Part 2, section 5)", () => {
     aged.network = { ...aged.network, network_type: "age_structured", contacts_source: "prem_2021:KEN" };
     expect(parameterRows(aged)).toContainEqual(["Contact matrix", "Prem 2021, Kenya"]);
     aged.network.contacts_source = "polymod_default";
-    expect(parameterRows(aged)).toContainEqual(["Contact matrix", "POLYMOD default (European)"]);
+    expect(parameterRows(aged)).toContainEqual(["Contact matrix", "illustrative default (not a country's)"]);
     const lasting = params({ disease_type: "sir" });
     lasting.network = { ...lasting.network, contact_duration_days: 7, contacts_dist: "poisson" };
     expect(parameterRows(lasting)).toContainEqual(["Contact duration", "7 days"]);
