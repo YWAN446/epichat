@@ -99,7 +99,8 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
             and p.run.sim_dur_years > BIRTHS_FACTOR * (1 / R0 - escape_root(R0)) / (g.birth_rate / 1000)):
         out.append("births")
     if own and any(i.type in ("contact_reduction", "transmission_reduction") and i.end_day is not None and i.end_day < run_days
-           and i.end_day - i.start_day >= d.dur_inf.mean_days and r_start > 1 and r_start * (1 - i.scale) < 1 for i in p.interventions):
+           and i.end_day - i.start_day >= d.dur_inf.mean_days and r_start > 1
+           and r0.r0_reduced(p, i.scale) * (1 - r0.immune_at_start(p)) < 1 for i in p.interventions):
         out.append("temporary_measure")
     seeds = seed_count(p)
     chance = dieout_chance(p, r_start)

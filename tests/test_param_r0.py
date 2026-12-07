@@ -1,5 +1,7 @@
 """R0 and beta: each contact transmits at network_beta × beta / 365 a day over the transmission-weighted mean days of an infection."""
 import numpy as np
+import math
+
 import pytest
 
 from epichat.params import r0
@@ -150,10 +152,53 @@ def test_hybrid_r0_sums_the_layers_weighted_by_their_transmissibility():
     assert school == pytest.approx(0.29 * 12 / 18 + 0.61 * 4 / 47) and work == pytest.approx(0.61 * 43 / 47)
     assert r0.age_range_share(shares, 0, 95) == pytest.approx(1.0)
     contacts = 3.0 * 2.0 + 0.6 * 20 * school + 0.6 * 16 * work + 0.3 * 20
-    assert r0.hybrid_contacts(p) == pytest.approx(contacts) and r0.approx_r0(p) == pytest.approx(contacts * RATE * 10)
+    assert r0.hybrid_contacts(p) == pytest.approx(contacts)
+    # network audit, 2026-12-07: a contact on a network can be infected once, so each layer's contacts count once: 1 - exp(-rate x days)
+    once = lambda c, b: c * (1 - math.exp(-RATE * b * 10))
+    assert r0.approx_r0(p) == pytest.approx(once(2.0, 3.0) + once(20 * school, 0.6) + once(16 * work, 0.6) + once(20, 0.3))
+    assert r0.approx_r0(p) < contacts * RATE * 10                      # under the rate formula, which the run never delivered
+    assert r0.max_r0(p) == pytest.approx(2.0 + 20 * school + 16 * work + 20, rel=1e-3)          # at most every contact
+    poisson = v2(network={"contacts_dist": "poisson"})
+    assert r0.approx_r0(poisson) == pytest.approx(poisson.network.n_contacts * 10 * (1 - math.exp(-RATE)))
+    assert r0.approx_r0(r0.with_r0(poisson, 15.0)) == pytest.approx(15.0, rel=1e-6) and r0.r0_is_approximate(poisson)
+    gamma = v2(network={"network_type": "hybrid"}, disease={"dur_inf": {"mean_days": 8, "dist": "gamma", "sd_days": 2.4}})
+    lognormal = v2(network={"network_type": "hybrid"}, disease={"dur_inf": {"mean_days": 8, "dist": "lognormal", "sd_days": 2.4}})
+    constant = v2(network={"network_type": "hybrid"}, disease={"dur_inf": {"mean_days": 8}})
+    assert r0.approx_r0(gamma) == pytest.approx(r0.approx_r0(lognormal), rel=0.01) and r0.approx_r0(gamma) < r0.approx_r0(constant)   # spread lowers it a little
     assert r0.r0_is_approximate(p) and r0.r0_is_approximate(v2(network={"contact_duration_days": 7}))
     assert not r0.r0_is_approximate(v2()) and not r0.r0_is_approximate(v2(network={"network_type": "age_structured"}))
     with pytest.raises(r0.R0Unreachable) as e:
         r0.calibrate_beta(p, 1000.0)
     assert e.value.levers == r0.HYBRID_LEVERS
     assert r0.approx_r0(r0.with_r0(p, 2.5)) == pytest.approx(2.5, rel=1e-5)
+
+
+@pytest.mark.parametrize("network, floor", [({"contacts_dist": "poisson"}, 0.55), ({"network_type": "hybrid"}, 0.555)])
+def test_a_run_on_a_network_of_real_contacts_delivers_the_r0(network, floor):
+    """Network audit, 2026-12-07: at R0 1.5 the well-mixed final size is 58%. With the rate formula a run with Poisson contacts
+    ended at 54% and one on the hybrid network at 54% (clustered, so it stays a little under); counting each contact once brings
+    them back (59% and 58%)."""
+    from epichat.sim.builder import build_sim
+    from epichat.sim.outputs import extract
+    d = dict(model="seir", dur_exp=dict(mean_days=2, dist="gamma", sd_days=0.6), dur_inf=dict(mean_days=4, dist="gamma", sd_days=1.2), seed=dict(mode="fraction", value=0.002))
+    p = r0.with_r0(v2(schema_version=2, disease=d, network=network, run=dict(n_agents=30_000, sim_dur_years=1, rand_seed=1, solver="abm")), 1.5)
+    linear = 365 * 1.5 / r0.contact_scale(p)
+    assert p.disease.beta > linear * 1.03                      # solved higher than the rate formula's
+    sim = build_sim(p)
+    sim.run()
+    attack = extract(sim, p)["stats"]["total_infected"] / 30_000
+    assert floor < attack < 0.61
+
+
+def test_variation_in_susceptibility_counts_on_a_network_of_real_contacts():
+    """Review: with rel_sus_cv 1 a run on the hybrid network delivered 12.3 for an asked 15, because the most susceptible contacts
+    are certain to be infected either way. The formula averages over the model's five susceptibility classes."""
+    from epichat.sim.model import susceptibility_levels
+    assert r0.susceptibility_levels(1.0) == pytest.approx(susceptibility_levels(1.0), abs=1e-10) and r0.susceptibility_levels(0.0) == (1.0,)
+    for network in ({"network_type": "hybrid"}, {"contacts_dist": "poisson"}):
+        plain, varied = r0.with_r0(v2(network=network), 15.0), r0.with_r0(v2(network=network, disease={"rel_sus_cv": 1.0}), 15.0)
+        assert varied.disease.beta > plain.disease.beta * 1.2 and r0.approx_r0(varied) == pytest.approx(15.0, rel=1e-6)
+    mixed = v2(disease={"rel_sus_cv": 1.0})
+    assert r0.approx_r0(mixed) == pytest.approx(r0.approx_r0(v2()))                 # well mixed: the mean is 1, the R0 is unchanged
+    assert r0.r0_reduced(r0.with_r0(v2(network={"network_type": "hybrid"}), 15.0), 0.5) > 8.5      # half the rate leaves well over half the R0
+    assert r0.r0_reduced(r0.with_r0(v2(), 15.0), 0.5) == pytest.approx(7.5)

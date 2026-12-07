@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from epichat.params.paths import get_path, set_path
+from epichat.params.r0 import R0Unreachable, approx_r0, saturates, with_r0
 from epichat.params.registry import REGISTRY_BY_PATH
 from epichat.params.schema_v2 import SimParamsV2
 
@@ -97,7 +98,14 @@ def peaks_later(p: SimParamsV2, out: dict) -> bool:
 def _with_lever(p: SimParamsV2, lever: str, value: float) -> SimParamsV2:
     body = p.model_dump()
     set_lever(body, lever, value)
-    return SimParamsV2.model_validate(body)
+    moved = SimParamsV2.model_validate(body)
+    if lever == "disease.rel_sus_cv" and saturates(p) is not None:
+        # on a network of real contacts the variation lowers the R0 a beta gives: hold the R0 where it was set (review)
+        try:
+            return with_r0(moved, approx_r0(p))
+        except R0Unreachable:
+            return moved
+    return moved
 
 
 def fit_lever(p: SimParamsV2, seed: int) -> tuple[SimParamsV2, dict | None]:

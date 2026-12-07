@@ -1043,23 +1043,23 @@
      "solver": null
     }
    },
-   "approx_r0": 13.281371047,
-   "max_r0": 162.340927781,
+   "approx_r0": 12.448007134,
+   "max_r0": 84.904002743,
    "weighted_cfr": 0.0,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 9.239814
+     "beta": 9.309449
     },
     {
      "target_r0": 3.0,
-     "beta": 18.479628
+     "beta": 18.760689
     },
     {
      "target_r0": 15.0,
-     "beta": 92.398141
+     "beta": 99.97752
     },
     {
      "target_r0": 5000.0,
@@ -1068,7 +1068,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 13.281371047,
+     "r0_before": 12.448007134,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -1323,10 +1323,10 @@
        "solver": null
       }
      },
-     "beta": 69.644857
+     "beta": 65.274863
     },
     {
-     "r0_before": 13.281371047,
+     "r0_before": 12.448007134,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -1744,32 +1744,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1116.436267748,
-   "max_r0": 7266.180411682,
+   "approx_r0": 46.037116808,
+   "max_r0": 46.404801872,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.206436
+     "beta": 0.212746
     },
     {
      "target_r0": 3.0,
-     "beta": 0.412872
+     "beta": 0.438892
     },
     {
      "target_r0": 15.0,
-     "beta": 2.064358
+     "beta": 2.92818
     },
     {
      "target_r0": 5000.0,
-     "beta": 688.119441
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1116.436267748,
+     "r0_before": 46.037116808,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -2066,10 +2066,10 @@
        "solver": null
       }
      },
-     "beta": 153.6483
+     "beta": 59.946
     },
     {
-     "r0_before": 1116.436267748,
+     "r0_before": 46.037116808,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -2554,23 +2554,23 @@
      "solver": null
     }
    },
-   "approx_r0": 340.746604668,
-   "max_r0": 2111.342465753,
+   "approx_r0": 183.896951433,
+   "max_r0": 330.070181723,
    "weighted_cfr": 0.027019,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.710448
+     "beta": 0.71293
     },
     {
      "target_r0": 3.0,
-     "beta": 1.420897
+     "beta": 1.430864
     },
     {
      "target_r0": 15.0,
-     "beta": 7.104485
+     "beta": 7.362093
     },
     {
      "target_r0": 5000.0,
@@ -2579,7 +2579,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 340.746604668,
+     "r0_before": 183.896951433,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -2926,10 +2926,10 @@
        "solver": null
       }
      },
-     "beta": 190.683056
+     "beta": 102.909412
     },
     {
-     "r0_before": 340.746604668,
+     "r0_before": 183.896951433,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -3443,23 +3443,23 @@
      "solver": null
     }
    },
-   "approx_r0": 514.58799833,
-   "max_r0": 2023.274881357,
+   "approx_r0": 32.502001907,
+   "max_r0": 32.687558662,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.741372
+     "beta": 0.766769
     },
     {
      "target_r0": 3.0,
-     "beta": 1.482745
+     "beta": 1.588596
     },
     {
      "target_r0": 15.0,
-     "beta": 7.413723
+     "beta": 11.445398
     },
     {
      "target_r0": 5000.0,
@@ -3468,7 +3468,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 514.58799833,
+     "r0_before": 32.502001907,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -3773,10 +3773,10 @@
        "solver": null
       }
      },
-     "beta": 563.851206
+     "beta": 35.613526
     },
     {
-     "r0_before": 514.58799833,
+     "r0_before": 32.502001907,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -4306,23 +4306,23 @@
      "solver": null
     }
    },
-   "approx_r0": 499.960561976,
-   "max_r0": 2934.192387728,
+   "approx_r0": 19.136944761,
+   "max_r0": 19.533055244,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.511214
+     "beta": 0.553911
     },
     {
      "target_r0": 3.0,
-     "beta": 1.022428
+     "beta": 1.212344
     },
     {
      "target_r0": 15.0,
-     "beta": 5.112139
+     "beta": 29.773936
     },
     {
      "target_r0": 5000.0,
@@ -4331,7 +4331,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 499.960561976,
+     "r0_before": 19.136944761,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -4752,10 +4752,10 @@
        "solver": null
       }
      },
-     "beta": 484.28129
+     "beta": 18.536791
     },
     {
-     "r0_before": 499.960561976,
+     "r0_before": 19.136944761,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -5962,23 +5962,23 @@
      "solver": null
     }
    },
-   "approx_r0": 4.083859329,
-   "max_r0": 1055.015456202,
+   "approx_r0": 3.812491113,
+   "max_r0": 36.308834615,
    "weighted_cfr": 0.00029,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.42178
+     "beta": 1.459538
     },
     {
      "target_r0": 3.0,
-     "beta": 2.84356
+     "beta": 2.999823
     },
     {
      "target_r0": 15.0,
-     "beta": 14.217801
+     "beta": 19.704312
     },
     {
      "target_r0": 5000.0,
@@ -5987,7 +5987,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 4.083859329,
+     "r0_before": 3.812491113,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -6350,10 +6350,10 @@
        "solver": null
       }
      },
-     "beta": 13.079815
+     "beta": 12.210675
     },
     {
-     "r0_before": 4.083859329,
+     "r0_before": 3.812491113,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -8072,7 +8072,7 @@
        "solver": null
       }
      },
-     "beta": 118.165933
+     "beta": 182.104
     },
     {
      "r0_before": 222.213717294,
@@ -8466,23 +8466,23 @@
      "solver": null
     }
    },
-   "approx_r0": 391.749741644,
-   "max_r0": 1330.769766806,
+   "approx_r0": 39.458504873,
+   "max_r0": 43.534869189,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.127167
+     "beta": 1.167181
     },
     {
      "target_r0": 3.0,
-     "beta": 2.254334
+     "beta": 2.421081
     },
     {
      "target_r0": 15.0,
-     "beta": 11.271672
+     "beta": 17.504458
     },
     {
      "target_r0": 5000.0,
@@ -8491,7 +8491,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 391.749741644,
+     "r0_before": 39.458504873,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -8702,10 +8702,10 @@
        "solver": null
       }
      },
-     "beta": 294.3783
+     "beta": 667.548286
     },
     {
-     "r0_before": 391.749741644,
+     "r0_before": 39.458504873,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -9326,7 +9326,7 @@
        "solver": null
       }
      },
-     "beta": 118.891951
+     "beta": 144.1227
     },
     {
      "r0_before": 126.481125353,
@@ -9688,23 +9688,23 @@
      "solver": null
     }
    },
-   "approx_r0": 30.7914048,
-   "max_r0": 461.589041096,
+   "approx_r0": 20.627002394,
+   "max_r0": 58.450076381,
    "weighted_cfr": 0.01,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 3.249644
+     "beta": 3.325124
     },
     {
      "target_r0": 3.0,
-     "beta": 6.499288
+     "beta": 6.809747
     },
     {
      "target_r0": 15.0,
-     "beta": 32.496439
+     "beta": 42.540881
     },
     {
      "target_r0": 5000.0,
@@ -9713,7 +9713,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 30.7914048,
+     "r0_before": 20.627002394,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -9908,10 +9908,10 @@
        "solver": null
       }
      },
-     "beta": 109.129563
+     "beta": 73.105328
     },
     {
-     "r0_before": 30.7914048,
+     "r0_before": 20.627002394,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -10302,23 +10302,23 @@
      "solver": null
     }
    },
-   "approx_r0": 201.27188303,
-   "max_r0": 799.135887683,
+   "approx_r0": 37.673334269,
+   "max_r0": 40.818620681,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.877027
+     "beta": 1.932289
     },
     {
      "target_r0": 3.0,
-     "beta": 3.754055
+     "beta": 3.982218
     },
     {
      "target_r0": 15.0,
-     "beta": 18.770275
+     "beta": 26.494094
     },
     {
      "target_r0": 5000.0,
@@ -10327,7 +10327,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 201.27188303,
+     "r0_before": 37.673334269,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -11124,7 +11124,7 @@
        "solver": null
       }
      },
-     "beta": 141.947961
+     "beta": 366.421829
     },
     {
      "r0_before": 25.62162876,
@@ -11536,23 +11536,23 @@
      "solver": null
     }
    },
-   "approx_r0": 74.809669156,
-   "max_r0": 329.737117808,
+   "approx_r0": 41.531397777,
+   "max_r0": 57.233939925,
    "weighted_cfr": 0.1,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 4.549078
+     "beta": 4.610727
     },
     {
      "target_r0": 3.0,
-     "beta": 9.098157
+     "beta": 9.349288
     },
     {
      "target_r0": 15.0,
-     "beta": 45.490784
+     "beta": 52.882739
     },
     {
      "target_r0": 5000.0,
@@ -11561,7 +11561,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 74.809669156,
+     "r0_before": 41.531397777,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -11824,10 +11824,10 @@
        "solver": null
       }
      },
-     "beta": 79.04981
+     "beta": 43.885358
     },
     {
-     "r0_before": 74.809669156,
+     "r0_before": 41.531397777,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -12587,7 +12587,7 @@
        "solver": null
       }
      },
-     "beta": 159.769355
+     "beta": 294.7801
     },
     {
      "r0_before": 229.26043251,
@@ -13227,7 +13227,7 @@
        "solver": null
       }
      },
-     "beta": 52.2384
+     "beta": 81.9719
     },
     {
      "r0_before": 37.388816267,
@@ -13793,7 +13793,7 @@
        "solver": null
       }
      },
-     "beta": 22.541683
+     "beta": 41.5902
     },
     {
      "r0_before": 47.721784264,
@@ -14611,7 +14611,7 @@
        "solver": null
       }
      },
-     "beta": 20.301688
+     "beta": 25.102481
     },
     {
      "r0_before": 6.869009623,
@@ -16247,7 +16247,7 @@
        "solver": null
       }
      },
-     "beta": 67.945433
+     "beta": 110.91
     },
     {
      "r0_before": 238.892956654,
@@ -16583,23 +16583,23 @@
      "solver": null
     }
    },
-   "approx_r0": 506.755086465,
-   "max_r0": 2927.377428108,
+   "approx_r0": 53.54641352,
+   "max_r0": 54.420904159,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.512404
+     "beta": 0.522495
     },
     {
      "target_r0": 3.0,
-     "beta": 1.024808
+     "beta": 1.066093
     },
     {
      "target_r0": 15.0,
-     "beta": 5.12404
+     "beta": 6.39162
     },
     {
      "target_r0": 5000.0,
@@ -16608,7 +16608,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 506.755086465,
+     "r0_before": 53.54641352,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -16855,10 +16855,10 @@
        "solver": null
       }
      },
-     "beta": 173.1089
+     "beta": 287.02355
     },
     {
-     "r0_before": 506.755086465,
+     "r0_before": 53.54641352,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -18135,23 +18135,23 @@
      "solver": null
     }
    },
-   "approx_r0": 127.086941589,
-   "max_r0": 1465.205479452,
+   "approx_r0": 101.152669283,
+   "max_r0": 266.284510179,
    "weighted_cfr": 0.03179,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.023747
+     "beta": 1.026629
     },
     {
      "target_r0": 3.0,
-     "beta": 2.047494
+     "beta": 2.059067
     },
     {
      "target_r0": 15.0,
-     "beta": 10.237472
+     "beta": 10.535822
     },
     {
      "target_r0": 5000.0,
@@ -18160,7 +18160,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 127.086941589,
+     "r0_before": 101.152669283,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -18363,10 +18363,10 @@
        "solver": null
       }
      },
-     "beta": 110.363719
+     "beta": 87.842107
     },
     {
-     "r0_before": 127.086941589,
+     "r0_before": 101.152669283,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -18685,32 +18685,32 @@
      "solver": null
     }
    },
-   "approx_r0": 2903.848623128,
-   "max_r0": 9915.399285085,
+   "approx_r0": 47.642396297,
+   "max_r0": 51.846355889,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.15128
+     "beta": 0.159816
     },
     {
      "target_r0": 3.0,
-     "beta": 0.30256
+     "beta": 0.338554
     },
     {
      "target_r0": 15.0,
-     "beta": 1.512798
+     "beta": 2.957014
     },
     {
      "target_r0": 5000.0,
-     "beta": 504.266127
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 2903.848623128,
+     "r0_before": 47.642396297,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -18913,10 +18913,10 @@
        "solver": null
       }
      },
-     "beta": 292.8625
+     "beta": 37.092086
     },
     {
-     "r0_before": 2903.848623128,
+     "r0_before": 47.642396297,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -19529,7 +19529,7 @@
        "solver": null
       }
      },
-     "beta": 109.392315
+     "beta": 199.6622
     },
     {
      "r0_before": 43.997644039,
@@ -20123,7 +20123,7 @@
        "solver": null
       }
      },
-     "beta": 47.666454
+     "beta": 71.1064
     },
     {
      "r0_before": 61.606681756,
@@ -20775,7 +20775,7 @@
        "solver": null
       }
      },
-     "beta": 18.210612
+     "beta": 19.36783
     },
     {
      "r0_before": 1.74293913,
@@ -21487,7 +21487,7 @@
        "solver": null
       }
      },
-     "beta": 49.794169
+     "beta": 91.872
     },
     {
      "r0_before": 27.749945334,
@@ -21895,32 +21895,32 @@
      "solver": null
     }
    },
-   "approx_r0": 2243.405609126,
-   "max_r0": 7936.690630902,
+   "approx_r0": 44.261331705,
+   "max_r0": 44.262329781,
    "weighted_cfr": 0.017664,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.188996
+     "beta": 0.195935
     },
     {
      "target_r0": 3.0,
-     "beta": 0.377991
+     "beta": 0.406909
     },
     {
      "target_r0": 15.0,
-     "beta": 1.889956
+     "beta": 2.96521
     },
     {
      "target_r0": 5000.0,
-     "beta": 629.985498
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 2243.405609126,
+     "r0_before": 44.261331705,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -22175,10 +22175,10 @@
        "solver": null
       }
      },
-     "beta": 928.671584
+     "beta": 18.322251
     },
     {
-     "r0_before": 2243.405609126,
+     "r0_before": 44.261331705,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -22433,7 +22433,7 @@
        "solver": null
       }
      },
-     "beta": 480.5264
+     "beta": 480.526447
     }
    ],
    "solver": {
@@ -26757,7 +26757,7 @@
        "solver": null
       }
      },
-     "beta": 34.31937
+     "beta": 654.15255
     },
     {
      "r0_before": 27.696355922,
@@ -27139,23 +27139,23 @@
      "solver": null
     }
    },
-   "approx_r0": 494.998394929,
-   "max_r0": 1921.562701101,
+   "approx_r0": 282.554034233,
+   "max_r0": 542.498463884,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.780615
+     "beta": 0.78252
     },
     {
      "target_r0": 3.0,
-     "beta": 1.561229
+     "beta": 1.568869
     },
     {
      "target_r0": 15.0,
-     "beta": 7.806147
+     "beta": 8.000896
     },
     {
      "target_r0": 5000.0,
@@ -27164,7 +27164,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 494.998394929,
+     "r0_before": 282.554034233,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -27367,10 +27367,10 @@
        "solver": null
       }
      },
-     "beta": 613.045569
+     "beta": 349.937496
     },
     {
-     "r0_before": 494.998394929,
+     "r0_before": 282.554034233,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -27736,23 +27736,23 @@
      "solver": null
     }
    },
-   "approx_r0": 476.226942694,
-   "max_r0": 2909.514114765,
+   "approx_r0": 17.998792402,
+   "max_r0": 18.106679691,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.51555
+     "beta": 0.549516
     },
     {
      "target_r0": 3.0,
-     "beta": 1.0311
+     "beta": 1.17877
     },
     {
      "target_r0": 15.0,
-     "beta": 5.1555
+     "beta": 19.649362
     },
     {
      "target_r0": 5000.0,
@@ -27761,7 +27761,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 476.226942694,
+     "r0_before": 17.998792402,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -28058,10 +28058,10 @@
        "solver": null
       }
      },
-     "beta": 163.6792
+     "beta": 231.812252
     },
     {
-     "r0_before": 476.226942694,
+     "r0_before": 17.998792402,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -28474,32 +28474,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1597.305034739,
-   "max_r0": 8010.725575658,
+   "approx_r0": 55.304721757,
+   "max_r0": 55.30643026,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.187249
+     "beta": 0.190326
     },
     {
      "target_r0": 3.0,
-     "beta": 0.374498
+     "beta": 0.387057
     },
     {
      "target_r0": 15.0,
-     "beta": 1.87249
+     "beta": 2.249077
     },
     {
      "target_r0": 5000.0,
-     "beta": 624.163186
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1597.305034739,
+     "r0_before": 55.304721757,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -28702,10 +28702,10 @@
        "solver": null
       }
      },
-     "beta": 199.3958
+     "beta": 168.664893
     },
     {
-     "r0_before": 1597.305034739,
+     "r0_before": 55.304721757,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -28908,7 +28908,7 @@
        "solver": null
       }
      },
-     "beta": 338.9729
+     "beta": 338.972926
     }
    ],
    "solver": {
@@ -29654,23 +29654,23 @@
      "solver": null
     }
    },
-   "approx_r0": 2.960376284,
-   "max_r0": 90.304105706,
+   "approx_r0": 2.583171756,
+   "max_r0": 23.843540383,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 16.61054
+     "beta": 17.937427
     },
     {
      "target_r0": 3.0,
-     "beta": 33.221081
+     "beta": 38.988469
     },
     {
      "target_r0": 15.0,
-     "beta": 166.105404
+     "beta": 409.795055
     },
     {
      "target_r0": 5000.0,
@@ -29679,7 +29679,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 2.960376284,
+     "r0_before": 2.583171756,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -30531,7 +30531,7 @@
        "solver": null
       }
      },
-     "beta": 40.376166
+     "beta": 77.3129
     },
     {
      "r0_before": 35.037694581,
@@ -30977,32 +30977,32 @@
      "solver": null
     }
    },
-   "approx_r0": 4530.453884555,
-   "max_r0": 49876.245372648,
+   "approx_r0": 55.561096177,
+   "max_r0": 55.689976435,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.030074
+     "beta": 0.03078
     },
     {
      "target_r0": 3.0,
-     "beta": 0.060149
+     "beta": 0.063043
     },
     {
      "target_r0": 15.0,
-     "beta": 0.300744
+     "beta": 0.391813
     },
     {
      "target_r0": 5000.0,
-     "beta": 100.248123
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 4530.453884555,
+     "r0_before": 55.561096177,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -31249,10 +31249,10 @@
        "solver": null
       }
      },
-     "beta": 640.141057
+     "beta": 8.219822
     },
     {
-     "r0_before": 4530.453884555,
+     "r0_before": 55.561096177,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -31831,7 +31831,7 @@
        "solver": null
       }
      },
-     "beta": 134.72964
+     "beta": 395.168166
     },
     {
      "r0_before": 29.036935249,
@@ -32911,7 +32911,7 @@
        "solver": null
       }
      },
-     "beta": 46.197707
+     "beta": 71.805837
     },
     {
      "r0_before": 8.864524271,
@@ -33453,7 +33453,7 @@
        "solver": null
       }
      },
-     "beta": 101.680152
+     "beta": 275.584383
     },
     {
      "r0_before": 23.014737157,
@@ -34808,7 +34808,7 @@
        "solver": null
       }
      },
-     "beta": 152.456293
+     "beta": 181.7082
     },
     {
      "r0_before": 191.213283335,
@@ -35181,23 +35181,23 @@
      "solver": null
     }
    },
-   "approx_r0": 444.041386188,
-   "max_r0": 1545.599233495,
+   "approx_r0": 46.013892413,
+   "max_r0": 50.705477106,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.970497
+     "beta": 0.998902
     },
     {
      "target_r0": 3.0,
-     "beta": 1.940995
+     "beta": 2.058481
     },
     {
      "target_r0": 15.0,
-     "beta": 9.704974
+     "beta": 13.739321
     },
     {
      "target_r0": 5000.0,
@@ -35206,7 +35206,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 444.041386188,
+     "r0_before": 46.013892413,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -35511,10 +35511,10 @@
        "solver": null
       }
      },
-     "beta": 287.294
+     "beta": 191.615226
     },
     {
-     "r0_before": 444.041386188,
+     "r0_before": 46.013892413,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -36853,32 +36853,32 @@
      "solver": null
     }
    },
-   "approx_r0": 3471.339561462,
-   "max_r0": 14719.207222695,
+   "approx_r0": 39.451048908,
+   "max_r0": 39.451054374,
    "weighted_cfr": 0.0676,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.101908
+     "beta": 0.104465
     },
     {
      "target_r0": 3.0,
-     "beta": 0.203815
+     "beta": 0.214353
     },
     {
      "target_r0": 15.0,
-     "beta": 1.019077
+     "beta": 1.369457
     },
     {
      "target_r0": 5000.0,
-     "beta": 339.692208
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 3471.339561462,
+     "r0_before": 39.451048908,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -37097,10 +37097,10 @@
        "solver": null
       }
      },
-     "beta": 235.8374
+     "beta": 32.639378
     },
     {
-     "r0_before": 3471.339561462,
+     "r0_before": 39.451048908,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -37319,7 +37319,7 @@
        "solver": null
       }
      },
-     "beta": 400.9236
+     "beta": 400.939941
     }
    ],
    "solver": {
@@ -37439,23 +37439,23 @@
      "solver": null
     }
    },
-   "approx_r0": 176.73243247,
-   "max_r0": 3996.879805103,
+   "approx_r0": 35.341404682,
+   "max_r0": 44.550164056,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.375293
+     "beta": 0.387791
     },
     {
      "target_r0": 3.0,
-     "beta": 0.750585
+     "beta": 0.802557
     },
     {
      "target_r0": 15.0,
-     "beta": 3.752927
+     "beta": 5.65116
     },
     {
      "target_r0": 5000.0,
@@ -37464,7 +37464,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 176.73243247,
+     "r0_before": 35.341404682,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -37675,10 +37675,10 @@
        "solver": null
       }
      },
-     "beta": 205.776257
+     "beta": 41.149334
     },
     {
-     "r0_before": 176.73243247,
+     "r0_before": 35.341404682,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -38005,23 +38005,23 @@
      "solver": null
     }
    },
-   "approx_r0": 31.050428702,
-   "max_r0": 347.879406849,
+   "approx_r0": 29.828749158,
+   "max_r0": 233.70082028,
    "weighted_cfr": 0.034919,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 4.311839
+     "beta": 4.320326
     },
     {
      "target_r0": 3.0,
-     "beta": 8.623678
+     "beta": 8.657704
     },
     {
      "target_r0": 15.0,
-     "beta": 43.11839
+     "beta": 43.985348
     },
     {
      "target_r0": 5000.0,
@@ -38030,7 +38030,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 31.050428702,
+     "r0_before": 29.828749158,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -38233,10 +38233,10 @@
        "solver": null
       }
      },
-     "beta": 154.130425
+     "beta": 148.066162
     },
     {
-     "r0_before": 31.050428702,
+     "r0_before": 29.828749158,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -39521,7 +39521,7 @@
        "solver": null
       }
      },
-     "beta": 100.950205
+     "beta": 199.1787
     },
     {
      "r0_before": 85.009651142,
@@ -39899,23 +39899,23 @@
      "solver": null
     }
    },
-   "approx_r0": 1160.125938231,
-   "max_r0": 4963.810638479,
+   "approx_r0": 29.581420804,
+   "max_r0": 29.581420804,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.302187
+     "beta": 0.310345
     },
     {
      "target_r0": 3.0,
-     "beta": 0.604374
+     "beta": 0.638219
     },
     {
      "target_r0": 15.0,
-     "beta": 3.021872
+     "beta": 4.256554
     },
     {
      "target_r0": 5000.0,
@@ -39924,7 +39924,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 1160.125938231,
+     "r0_before": 29.581420804,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -40135,10 +40135,10 @@
        "solver": null
       }
      },
-     "beta": 233.7168
+     "beta": 61.866953
     },
     {
-     "r0_before": 1160.125938231,
+     "r0_before": 29.581420804,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -40349,7 +40349,7 @@
        "solver": null
       }
      },
-     "beta": 397.3186
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -40516,32 +40516,32 @@
      "solver": null
     }
    },
-   "approx_r0": 84.285558455,
-   "max_r0": 10126.702605363,
+   "approx_r0": 23.357020467,
+   "max_r0": 44.942887003,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.148123
+     "beta": 0.155745
     },
     {
      "target_r0": 3.0,
-     "beta": 0.296246
+     "beta": 0.328456
     },
     {
      "target_r0": 15.0,
-     "beta": 1.481232
+     "beta": 2.897681
     },
     {
      "target_r0": 5000.0,
-     "beta": 493.744133
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 84.285558455,
+     "r0_before": 23.357020467,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -41626,23 +41626,23 @@
      "solver": null
     }
    },
-   "approx_r0": 479.04367403,
-   "max_r0": 3170.557629923,
+   "approx_r0": 30.254263654,
+   "max_r0": 36.213565051,
    "weighted_cfr": 0.02029,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.473103
+     "beta": 0.500536
     },
     {
      "target_r0": 3.0,
-     "beta": 0.946206
+     "beta": 1.063535
     },
     {
      "target_r0": 15.0,
-     "beta": 4.731029
+     "beta": 10.831296
     },
     {
      "target_r0": 5000.0,
@@ -41651,7 +41651,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 479.04367403,
+     "r0_before": 30.254263654,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -41854,10 +41854,10 @@
        "solver": null
       }
      },
-     "beta": 518.876316
+     "beta": 37.088872
     },
     {
-     "r0_before": 479.04367403,
+     "r0_before": 30.254263654,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -42172,23 +42172,23 @@
      "solver": null
     }
    },
-   "approx_r0": 226.315631027,
-   "max_r0": 1313.167561644,
+   "approx_r0": 152.347476592,
+   "max_r0": 283.815911444,
    "weighted_cfr": 0.0,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.142276
+     "beta": 1.145612
     },
     {
      "target_r0": 3.0,
-     "beta": 2.284552
+     "beta": 2.297945
     },
     {
      "target_r0": 15.0,
-     "beta": 11.422762
+     "beta": 11.767815
     },
     {
      "target_r0": 5000.0,
@@ -42197,7 +42197,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 226.315631027,
+     "r0_before": 152.347476592,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -42392,10 +42392,10 @@
        "solver": null
       }
      },
-     "beta": 269.443425
+     "beta": 181.379544
     },
     {
-     "r0_before": 226.315631027,
+     "r0_before": 152.347476592,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -42736,23 +42736,23 @@
      "solver": null
     }
    },
-   "approx_r0": 81.895069926,
-   "max_r0": 1022.760219178,
+   "approx_r0": 70.780511443,
+   "max_r0": 292.293526564,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.466619
+     "beta": 1.470693
     },
     {
      "target_r0": 3.0,
-     "beta": 2.933239
+     "beta": 2.949589
     },
     {
      "target_r0": 15.0,
-     "beta": 14.666194
+     "beta": 15.086888
     },
     {
      "target_r0": 5000.0,
@@ -42761,7 +42761,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 81.895069926,
+     "r0_before": 70.780511443,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -43024,10 +43024,10 @@
        "solver": null
       }
      },
-     "beta": 117.871485
+     "beta": 101.874313
     },
     {
-     "r0_before": 81.895069926,
+     "r0_before": 70.780511443,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -43799,7 +43799,7 @@
        "solver": null
       }
      },
-     "beta": 85.15133
+     "beta": 101.2483
     },
     {
      "r0_before": 111.362429669,
@@ -44282,23 +44282,23 @@
      "solver": null
     }
    },
-   "approx_r0": 90.655683326,
-   "max_r0": 1251.139387731,
+   "approx_r0": 17.7564147,
+   "max_r0": 26.471810209,
    "weighted_cfr": 0.06361,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.198907
+     "beta": 1.295222
     },
     {
      "target_r0": 3.0,
-     "beta": 2.397814
+     "beta": 2.818572
     },
     {
      "target_r0": 15.0,
-     "beta": 11.989072
+     "beta": 41.488356
     },
     {
      "target_r0": 5000.0,
@@ -44307,7 +44307,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 90.655683326,
+     "r0_before": 17.7564147,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -44612,10 +44612,10 @@
        "solver": null
       }
      },
-     "beta": 193.77815
+     "beta": 37.954655
     },
     {
-     "r0_before": 90.655683326,
+     "r0_before": 17.7564147,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -45108,32 +45108,32 @@
      "solver": null
     }
    },
-   "approx_r0": 94.787327503,
-   "max_r0": 5222.816372662,
+   "approx_r0": 31.574984934,
+   "max_r0": 35.449228132,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.287201
+     "beta": 0.294609
     },
     {
      "target_r0": 3.0,
-     "beta": 0.574403
+     "beta": 0.605007
     },
     {
      "target_r0": 15.0,
-     "beta": 2.872014
+     "beta": 3.923946
     },
     {
      "target_r0": 5000.0,
-     "beta": 957.337889
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 94.787327503,
+     "r0_before": 31.574984934,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -45480,10 +45480,10 @@
        "solver": null
       }
      },
-     "beta": 39.118156
+     "beta": 13.030805
     },
     {
-     "r0_before": 94.787327503,
+     "r0_before": 31.574984934,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -46552,23 +46552,23 @@
      "solver": null
     }
    },
-   "approx_r0": 693.034071318,
-   "max_r0": 3070.812064986,
+   "approx_r0": 34.739946518,
+   "max_r0": 34.87025578,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.48847
+     "beta": 0.502132
     },
     {
      "target_r0": 3.0,
-     "beta": 0.97694
+     "beta": 1.033539
     },
     {
      "target_r0": 15.0,
-     "beta": 4.884701
+     "beta": 6.895361
     },
     {
      "target_r0": 5000.0,
@@ -46577,7 +46577,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 693.034071318,
+     "r0_before": 34.739946518,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -46932,10 +46932,10 @@
        "solver": null
       }
      },
-     "beta": 225.6843
+     "beta": 54.996589
     },
     {
-     "r0_before": 693.034071318,
+     "r0_before": 34.739946518,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -47432,23 +47432,23 @@
      "solver": null
     }
    },
-   "approx_r0": 458.262271594,
-   "max_r0": 3387.977726027,
+   "approx_r0": 328.254874573,
+   "max_r0": 664.291608013,
    "weighted_cfr": 0.0039,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.442742
+     "beta": 0.443261
     },
     {
      "target_r0": 3.0,
-     "beta": 0.885484
+     "beta": 0.887563
     },
     {
      "target_r0": 15.0,
-     "beta": 4.42742
+     "beta": 4.480048
     },
     {
      "target_r0": 5000.0,
@@ -47457,7 +47457,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 458.262271594,
+     "r0_before": 328.254874573,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -47712,10 +47712,10 @@
        "solver": null
       }
      },
-     "beta": 301.292823
+     "beta": 215.817107
     },
     {
-     "r0_before": 458.262271594,
+     "r0_before": 328.254874573,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -48404,7 +48404,7 @@
        "solver": null
       }
      },
-     "beta": 96.457549
+     "beta": 200.119
     },
     {
      "r0_before": 467.883933773,
@@ -48858,32 +48858,32 @@
      "solver": null
     }
    },
-   "approx_r0": 426.793548799,
-   "max_r0": 5429.22499821,
+   "approx_r0": 42.763540494,
+   "max_r0": 42.809716312,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.276283
+     "beta": 0.281762
     },
     {
      "target_r0": 3.0,
-     "beta": 0.552565
+     "beta": 0.575049
     },
     {
      "target_r0": 15.0,
-     "beta": 2.762825
+     "beta": 3.477281
     },
     {
      "target_r0": 5000.0,
-     "beta": 920.941755
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 426.793548799,
+     "r0_before": 42.763540494,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -49230,10 +49230,10 @@
        "solver": null
       }
      },
-     "beta": 447.196747
+     "beta": 44.807885
     },
     {
-     "r0_before": 426.793548799,
+     "r0_before": 42.763540494,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -49722,23 +49722,23 @@
      "solver": null
     }
    },
-   "approx_r0": 923.777688383,
-   "max_r0": 4417.703993214,
+   "approx_r0": 56.532496793,
+   "max_r0": 57.245233792,
    "weighted_cfr": 0.1197,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.339543
+     "beta": 0.344827
     },
     {
      "target_r0": 3.0,
-     "beta": 0.679086
+     "beta": 0.700656
     },
     {
      "target_r0": 15.0,
-     "beta": 3.395429
+     "beta": 4.043319
     },
     {
      "target_r0": 5000.0,
@@ -49747,7 +49747,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 923.777688383,
+     "r0_before": 56.532496793,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -50002,10 +50002,10 @@
        "solver": null
       }
      },
-     "beta": 209.1081
+     "beta": 66.312181
     },
     {
-     "r0_before": 923.777688383,
+     "r0_before": 56.532496793,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -50456,23 +50456,23 @@
      "solver": null
     }
    },
-   "approx_r0": 205.269321294,
-   "max_r0": 926.487888836,
+   "approx_r0": 28.269585344,
+   "max_r0": 35.685900731,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.619017
+     "beta": 1.708186
     },
     {
      "target_r0": 3.0,
-     "beta": 3.238035
+     "beta": 3.617486
     },
     {
      "target_r0": 15.0,
-     "beta": 16.190174
+     "beta": 34.208703
     },
     {
      "target_r0": 5000.0,
@@ -50481,7 +50481,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 205.269321294,
+     "r0_before": 28.269585344,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -52116,7 +52116,7 @@
        "solver": null
       }
      },
-     "beta": 109.141543
+     "beta": 201.37
     },
     {
      "r0_before": 77.304532648,
@@ -52674,23 +52674,23 @@
      "solver": null
     }
    },
-   "approx_r0": 383.791988335,
-   "max_r0": 1587.504811982,
+   "approx_r0": 32.050928254,
+   "max_r0": 35.037293445,
    "weighted_cfr": 0.043856,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.944879
+     "beta": 0.988795
     },
     {
      "target_r0": 3.0,
-     "beta": 1.889758
+     "beta": 2.075057
     },
     {
      "target_r0": 15.0,
-     "beta": 9.44879
+     "beta": 17.534145
     },
     {
      "target_r0": 5000.0,
@@ -52699,7 +52699,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 383.791988335,
+     "r0_before": 32.050928254,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -53062,10 +53062,10 @@
        "solver": null
       }
      },
-     "beta": 241.758
+     "beta": 89.671844
     },
     {
-     "r0_before": 383.791988335,
+     "r0_before": 32.050928254,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -54016,7 +54016,7 @@
        "solver": null
       }
      },
-     "beta": 15.139649
+     "beta": 26.532776
     },
     {
      "r0_before": 16.188755199,
@@ -54942,7 +54942,7 @@
        "solver": null
       }
      },
-     "beta": 22.348574
+     "beta": 29.76642
     },
     {
      "r0_before": 8.815041715,
@@ -55648,7 +55648,7 @@
        "solver": null
       }
      },
-     "beta": 158.207783
+     "beta": 201.9304
     },
     {
      "r0_before": 65.202518578,
@@ -57764,7 +57764,7 @@
        "solver": null
       }
      },
-     "beta": 116.126843
+     "beta": 254.8491
     },
     {
      "r0_before": 44.835794563,
@@ -58507,7 +58507,7 @@
        "solver": null
       }
      },
-     "beta": 158.112696
+     "beta": 281.2121
     },
     {
      "r0_before": 427.347124547,
@@ -59976,7 +59976,7 @@
        "solver": null
       }
      },
-     "beta": 54.342493
+     "beta": 68.496038
     },
     {
      "r0_before": 7.323822597,
@@ -60526,7 +60526,7 @@
        "solver": null
       }
      },
-     "beta": 122.358775
+     "beta": 234.9655
     },
     {
      "r0_before": 161.748095939,
@@ -61154,7 +61154,7 @@
        "solver": null
       }
      },
-     "beta": 116.630177
+     "beta": 183.9994
     },
     {
      "r0_before": 152.647382473,
@@ -62232,23 +62232,23 @@
      "solver": null
     }
    },
-   "approx_r0": 163.115213052,
-   "max_r0": 820.054794521,
+   "approx_r0": 125.753531031,
+   "max_r0": 279.98750792,
    "weighted_cfr": 0.050173,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.829146
+     "beta": 1.833745
     },
     {
      "target_r0": 3.0,
-     "beta": 3.658292
+     "beta": 3.676749
     },
     {
      "target_r0": 15.0,
-     "beta": 18.291461
+     "beta": 18.765698
     },
     {
      "target_r0": 5000.0,
@@ -62257,7 +62257,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 163.115213052,
+     "r0_before": 125.753531031,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -62460,10 +62460,10 @@
        "solver": null
       }
      },
-     "beta": 506.180631
+     "beta": 390.239515
     },
     {
-     "r0_before": 163.115213052,
+     "r0_before": 125.753531031,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -62858,23 +62858,23 @@
      "solver": null
     }
    },
-   "approx_r0": 320.362397175,
-   "max_r0": 1841.975153273,
+   "approx_r0": 26.589037783,
+   "max_r0": 35.692670221,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.814343
+     "beta": 0.878381
     },
     {
      "target_r0": 3.0,
-     "beta": 1.628686
+     "beta": 1.908909
     },
     {
      "target_r0": 15.0,
-     "beta": 8.143432
+     "beta": 26.721029
     },
     {
      "target_r0": 5000.0,
@@ -62883,7 +62883,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 320.362397175,
+     "r0_before": 26.589037783,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -63238,10 +63238,10 @@
        "solver": null
       }
      },
-     "beta": 489.666143
+     "beta": 40.640698
     },
     {
-     "r0_before": 320.362397175,
+     "r0_before": 26.589037783,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -63712,23 +63712,23 @@
      "solver": null
     }
    },
-   "approx_r0": 535.713143275,
-   "max_r0": 2096.750071233,
+   "approx_r0": 208.784759719,
+   "max_r0": 296.363238785,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.715393
+     "beta": 0.718401
     },
     {
      "target_r0": 3.0,
-     "beta": 1.430786
+     "beta": 1.442875
     },
     {
      "target_r0": 15.0,
-     "beta": 7.153928
+     "beta": 7.467681
     },
     {
      "target_r0": 5000.0,
@@ -63737,7 +63737,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 535.713143275,
+     "r0_before": 208.784759719,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -63940,10 +63940,10 @@
        "solver": null
       }
      },
-     "beta": 553.412386
+     "beta": 215.682728
     },
     {
-     "r0_before": 535.713143275,
+     "r0_before": 208.784759719,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -64490,7 +64490,7 @@
        "solver": null
       }
      },
-     "beta": 98.22327
+     "beta": 181.2254
     },
     {
      "r0_before": 239.825206351,
@@ -65052,7 +65052,7 @@
        "solver": null
       }
      },
-     "beta": 73.676586
+     "beta": 135.2131
     },
     {
      "r0_before": 158.66486381,
@@ -66325,7 +66325,7 @@
        "solver": null
       }
      },
-     "beta": 107.566619
+     "beta": 229.8374
     },
     {
      "r0_before": 56.059250301,
@@ -67625,7 +67625,7 @@
        "solver": null
       }
      },
-     "beta": 129.055255
+     "beta": 238.1115
     },
     {
      "r0_before": 85.308203553,
@@ -68011,23 +68011,23 @@
      "solver": null
     }
    },
-   "approx_r0": 1410.882586978,
-   "max_r0": 4799.27949363,
+   "approx_r0": 53.495573696,
+   "max_r0": 53.550059739,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.312547
+     "beta": 0.318537
     },
     {
      "target_r0": 3.0,
-     "beta": 0.625094
+     "beta": 0.649641
     },
     {
      "target_r0": 15.0,
-     "beta": 3.125469
+     "beta": 3.892511
     },
     {
      "target_r0": 5000.0,
@@ -68036,7 +68036,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 1410.882586978,
+     "r0_before": 53.495573696,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -68247,10 +68247,10 @@
        "solver": null
       }
      },
-     "beta": 293.978
+     "beta": 92.157014
     },
     {
-     "r0_before": 1410.882586978,
+     "r0_before": 53.495573696,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -68805,7 +68805,7 @@
        "solver": null
       }
      },
-     "beta": 158.709928
+     "beta": 281.1729
     },
     {
      "r0_before": 212.40550407,
@@ -70008,23 +70008,23 @@
      "solver": null
     }
    },
-   "approx_r0": 449.960358623,
-   "max_r0": 2719.321140979,
+   "approx_r0": 49.620108864,
+   "max_r0": 52.564173784,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.551608
+     "beta": 0.577543
     },
     {
      "target_r0": 3.0,
-     "beta": 1.103217
+     "beta": 1.212111
     },
     {
      "target_r0": 15.0,
-     "beta": 5.516083
+     "beta": 9.707289
     },
     {
      "target_r0": 5000.0,
@@ -70033,7 +70033,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 449.960358623,
+     "r0_before": 49.620108864,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -70388,10 +70388,10 @@
        "solver": null
       }
      },
-     "beta": 334.686662
+     "beta": 36.908115
     },
     {
-     "r0_before": 449.960358623,
+     "r0_before": 49.620108864,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -70866,23 +70866,23 @@
      "solver": null
     }
    },
-   "approx_r0": 172.71105248,
-   "max_r0": 1171.84,
+   "approx_r0": 143.866976169,
+   "max_r0": 439.389410908,
    "weighted_cfr": 0.036329,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.280038
+     "beta": 1.282155
     },
     {
      "target_r0": 3.0,
-     "beta": 2.560076
+     "beta": 2.568562
     },
     {
      "target_r0": 15.0,
-     "beta": 12.800382
+     "beta": 13.016234
     },
     {
      "target_r0": 5000.0,
@@ -70891,7 +70891,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 172.71105248,
+     "r0_before": 143.866976169,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -71094,10 +71094,10 @@
        "solver": null
       }
      },
-     "beta": 214.322463
+     "beta": 178.52896
     },
     {
-     "r0_before": 172.71105248,
+     "r0_before": 143.866976169,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -71884,7 +71884,7 @@
        "solver": null
       }
      },
-     "beta": 27.207944
+     "beta": 49.861231
     },
     {
      "r0_before": 15.143119126,
@@ -72421,23 +72421,23 @@
      "solver": null
     }
    },
-   "approx_r0": 927.223639173,
-   "max_r0": 3484.404153418,
+   "approx_r0": 55.836000228,
+   "max_r0": 55.900260006,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.43049
+     "beta": 0.437192
     },
     {
      "target_r0": 3.0,
-     "beta": 0.860979
+     "beta": 0.888343
     },
     {
      "target_r0": 15.0,
-     "beta": 4.304897
+     "beta": 5.128817
     },
     {
      "target_r0": 5000.0,
@@ -72446,7 +72446,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 927.223639173,
+     "r0_before": 55.836000228,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -72759,10 +72759,10 @@
        "solver": null
       }
      },
-     "beta": 266.1068
+     "beta": 265.299438
     },
     {
-     "r0_before": 927.223639173,
+     "r0_before": 55.836000228,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -74926,23 +74926,23 @@
      "solver": null
     }
    },
-   "approx_r0": 125.720088288,
-   "max_r0": 1035.413286155,
+   "approx_r0": 44.581241104,
+   "max_r0": 56.290556657,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.448697
+     "beta": 1.480328
     },
     {
      "target_r0": 3.0,
-     "beta": 2.897394
+     "beta": 3.026676
     },
     {
      "target_r0": 15.0,
-     "beta": 14.486969
+     "beta": 18.403342
     },
     {
      "target_r0": 5000.0,
@@ -74951,7 +74951,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 125.720088288,
+     "r0_before": 44.581241104,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -75154,10 +75154,10 @@
        "solver": null
       }
      },
-     "beta": 178.550489
+     "beta": 63.315278
     },
     {
-     "r0_before": 125.720088288,
+     "r0_before": 44.581241104,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -75472,23 +75472,23 @@
      "solver": null
     }
    },
-   "approx_r0": 28.045127828,
-   "max_r0": 2177.805650737,
+   "approx_r0": 13.308629816,
+   "max_r0": 33.567597301,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.688767
+     "beta": 0.730177
     },
     {
      "target_r0": 3.0,
-     "beta": 1.377533
+     "beta": 1.555393
     },
     {
      "target_r0": 15.0,
-     "beta": 6.887667
+     "beta": 16.765292
     },
     {
      "target_r0": 5000.0,
@@ -75497,7 +75497,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 28.045127828,
+     "r0_before": 13.308629816,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -75692,10 +75692,10 @@
        "solver": null
       }
      },
-     "beta": 56.835835
+     "beta": 26.971069
     },
     {
-     "r0_before": 28.045127828,
+     "r0_before": 13.308629816,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -76312,7 +76312,7 @@
        "solver": null
       }
      },
-     "beta": 271.44288
+     "beta": 290.0196
     },
     {
      "r0_before": 170.920419722,
@@ -76686,23 +76686,23 @@
      "solver": null
     }
    },
-   "approx_r0": 1294.540659016,
-   "max_r0": 4870.995698895,
+   "approx_r0": 47.156554428,
+   "max_r0": 52.842446461,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.307945
+     "beta": 0.320082
     },
     {
      "target_r0": 3.0,
-     "beta": 0.615891
+     "beta": 0.666671
     },
     {
      "target_r0": 15.0,
-     "beta": 3.079453
+     "beta": 5.061524
     },
     {
      "target_r0": 5000.0,
@@ -76711,7 +76711,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 1294.540659016,
+     "r0_before": 47.156554428,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -76914,10 +76914,10 @@
        "solver": null
       }
      },
-     "beta": 265.7651
+     "beta": 232.970639
     },
     {
-     "r0_before": 1294.540659016,
+     "r0_before": 47.156554428,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -77617,7 +77617,7 @@
        "solver": null
       }
      },
-     "beta": 176.966304
+     "beta": 260.6205
     },
     {
      "r0_before": 403.878970176,
@@ -78125,23 +78125,23 @@
      "solver": null
     }
    },
-   "approx_r0": 521.15306965,
-   "max_r0": 2809.90494231,
+   "approx_r0": 40.792892621,
+   "max_r0": 40.793073286,
    "weighted_cfr": 0.00639,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.533826
+     "beta": 0.543959
     },
     {
      "target_r0": 3.0,
-     "beta": 1.067652
+     "beta": 1.109243
     },
     {
      "target_r0": 15.0,
-     "beta": 5.338259
+     "beta": 6.665548
     },
     {
      "target_r0": 5000.0,
@@ -78150,7 +78150,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 521.15306965,
+     "r0_before": 40.792892621,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -78521,10 +78521,10 @@
        "solver": null
       }
      },
-     "beta": 793.38034
+     "beta": 62.101292
     },
     {
-     "r0_before": 521.15306965,
+     "r0_before": 40.792892621,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -78895,7 +78895,7 @@
        "solver": null
       }
      },
-     "beta": 315.299
+     "beta": 315.307617
     }
    ],
    "solver": {
@@ -79015,23 +79015,23 @@
      "solver": null
     }
    },
-   "approx_r0": 219.137876725,
-   "max_r0": 1379.174581284,
+   "approx_r0": 35.219575573,
+   "max_r0": 36.861130591,
    "weighted_cfr": 0.0195,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.087607
+     "beta": 1.115562
     },
     {
      "target_r0": 3.0,
-     "beta": 2.175214
+     "beta": 2.290694
     },
     {
      "target_r0": 15.0,
-     "beta": 10.876071
+     "beta": 14.838404
     },
     {
      "target_r0": 5000.0,
@@ -79040,7 +79040,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 219.137876725,
+     "r0_before": 35.219575573,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -79251,10 +79251,10 @@
        "solver": null
       }
      },
-     "beta": 615.746291
+     "beta": 98.962002
     },
     {
-     "r0_before": 219.137876725,
+     "r0_before": 35.219575573,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -80037,7 +80037,7 @@
        "solver": null
       }
      },
-     "beta": 41.21726
+     "beta": 94.928465
     },
     {
      "r0_before": 21.663411409,
@@ -80587,23 +80587,23 @@
      "solver": null
     }
    },
-   "approx_r0": 94.590427739,
-   "max_r0": 917.36949912,
+   "approx_r0": 17.094899966,
+   "max_r0": 25.174485497,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.63511
+     "beta": 1.791031
     },
     {
      "target_r0": 3.0,
-     "beta": 3.27022
+     "beta": 3.962576
     },
     {
      "target_r0": 15.0,
-     "beta": 16.3511
+     "beta": 66.599275
     },
     {
      "target_r0": 5000.0,
@@ -80612,7 +80612,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 94.590427739,
+     "r0_before": 17.094899966,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -80967,10 +80967,10 @@
        "solver": null
       }
      },
-     "beta": 215.078954
+     "beta": 38.870246
     },
     {
-     "r0_before": 94.590427739,
+     "r0_before": 17.094899966,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -81445,23 +81445,23 @@
      "solver": null
     }
    },
-   "approx_r0": 111.807983864,
-   "max_r0": 1350.536961534,
+   "approx_r0": 30.021526086,
+   "max_r0": 39.197365998,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.110669
+     "beta": 1.144616
     },
     {
      "target_r0": 3.0,
-     "beta": 2.221339
+     "beta": 2.362485
     },
     {
      "target_r0": 15.0,
-     "beta": 11.106693
+     "beta": 16.349891
     },
     {
      "target_r0": 5000.0,
@@ -81470,7 +81470,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 111.807983864,
+     "r0_before": 30.021526086,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -81681,10 +81681,10 @@
        "solver": null
       }
      },
-     "beta": 121.733427
+     "beta": 32.686604
     },
     {
-     "r0_before": 111.807983864,
+     "r0_before": 30.021526086,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -82951,7 +82951,7 @@
        "solver": null
       }
      },
-     "beta": 100.915223
+     "beta": 186.5122
     },
     {
      "r0_before": 191.065143751,
@@ -83819,23 +83819,23 @@
      "solver": null
     }
    },
-   "approx_r0": 43.617407389,
-   "max_r0": 172.398502903,
+   "approx_r0": 23.714950512,
+   "max_r0": 43.330007074,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 8.700772
+     "beta": 8.96008
     },
     {
      "target_r0": 3.0,
-     "beta": 17.401543
+     "beta": 18.472883
     },
     {
      "target_r0": 15.0,
-     "beta": 87.007716
+     "beta": 122.939192
     },
     {
      "target_r0": 5000.0,
@@ -83844,7 +83844,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 43.617407389,
+     "r0_before": 23.714950512,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -84047,10 +84047,10 @@
        "solver": null
       }
      },
-     "beta": 253.0034
+     "beta": 572.445156
     },
     {
-     "r0_before": 43.617407389,
+     "r0_before": 23.714950512,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -84399,23 +84399,23 @@
      "solver": null
     }
    },
-   "approx_r0": 15.613779958,
-   "max_r0": 246.526490959,
+   "approx_r0": 12.211560777,
+   "max_r0": 43.525260239,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 6.084539
+     "beta": 6.246464
     },
     {
      "target_r0": 3.0,
-     "beta": 12.169078
+     "beta": 12.83751
     },
     {
      "target_r0": 15.0,
-     "beta": 60.845388
+     "beta": 83.348869
     },
     {
      "target_r0": 5000.0,
@@ -84424,7 +84424,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 15.613779958,
+     "r0_before": 12.211560777,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -84687,10 +84687,10 @@
        "solver": null
       }
      },
-     "beta": 125.915442
+     "beta": 98.478657
     },
     {
-     "r0_before": 15.613779958,
+     "r0_before": 12.211560777,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -86087,7 +86087,7 @@
        "solver": null
       }
      },
-     "beta": 145.74713
+     "beta": 268.9086
     },
     {
      "r0_before": 66.21123069,
@@ -86565,23 +86565,23 @@
      "solver": null
     }
    },
-   "approx_r0": 207.046011013,
-   "max_r0": 2745.578691257,
+   "approx_r0": 36.381810803,
+   "max_r0": 37.08915552,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.546333
+     "beta": 0.559884
     },
     {
      "target_r0": 3.0,
-     "beta": 1.092666
+     "beta": 1.148563
     },
     {
      "target_r0": 15.0,
-     "beta": 5.463329
+     "beta": 7.347544
     },
     {
      "target_r0": 5000.0,
@@ -86590,7 +86590,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 207.046011013,
+     "r0_before": 36.381810803,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -86785,10 +86785,10 @@
        "solver": null
       }
      },
-     "beta": 471.233984
+     "beta": 82.80452
     },
     {
-     "r0_before": 207.046011013,
+     "r0_before": 36.381810803,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -87099,23 +87099,23 @@
      "solver": null
     }
    },
-   "approx_r0": 198.454596474,
-   "max_r0": 838.791358914,
+   "approx_r0": 32.469517449,
+   "max_r0": 38.2079669,
    "weighted_cfr": 0.044638,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.788287
+     "beta": 1.898943
     },
     {
      "target_r0": 3.0,
-     "beta": 3.576575
+     "beta": 4.03668
     },
     {
      "target_r0": 15.0,
-     "beta": 17.882874
+     "beta": 33.969055
     },
     {
      "target_r0": 5000.0,
@@ -87124,7 +87124,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 198.454596474,
+     "r0_before": 32.469517449,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -87327,10 +87327,10 @@
        "solver": null
       }
      },
-     "beta": 236.5959
+     "beta": 360.237531
     },
     {
-     "r0_before": 198.454596474,
+     "r0_before": 32.469517449,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -87708,23 +87708,23 @@
      "solver": null
     }
    },
-   "approx_r0": 919.897864097,
-   "max_r0": 3342.625400874,
+   "approx_r0": 25.807749985,
+   "max_r0": 29.602777153,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.448749
+     "beta": 0.512428
     },
     {
      "target_r0": 3.0,
-     "beta": 0.897498
+     "beta": 1.188915
     },
     {
      "target_r0": 15.0,
-     "beta": 4.487491
+     "beta": 25.011528
     },
     {
      "target_r0": 5000.0,
@@ -87733,7 +87733,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 919.897864097,
+     "r0_before": 25.807749985,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -88054,10 +88054,10 @@
        "solver": null
       }
      },
-     "beta": 320.286478
+     "beta": 8.985642
     },
     {
-     "r0_before": 919.897864097,
+     "r0_before": 25.807749985,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -88570,23 +88570,23 @@
      "solver": null
     }
    },
-   "approx_r0": 158.598961951,
-   "max_r0": 714.028601629,
+   "approx_r0": 43.117424219,
+   "max_r0": 49.635085628,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 2.100756
+     "beta": 2.153042
     },
     {
      "target_r0": 3.0,
-     "beta": 4.201512
+     "beta": 4.415651
     },
     {
      "target_r0": 15.0,
-     "beta": 21.007562
+     "beta": 27.67249
     },
     {
      "target_r0": 5000.0,
@@ -88595,7 +88595,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 158.598961951,
+     "r0_before": 43.117424219,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -88953,7 +88953,7 @@
      "beta": 222.1185
     },
     {
-     "r0_before": 158.598961951,
+     "r0_before": 43.117424219,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -89718,7 +89718,7 @@
        "solver": null
       }
      },
-     "beta": 185.038051
+     "beta": 284.5929
     },
     {
      "r0_before": 126.209153991,
@@ -90324,7 +90324,7 @@
        "solver": null
       }
      },
-     "beta": 126.335309
+     "beta": 179.0331
     },
     {
      "r0_before": 98.099820926,
@@ -90654,23 +90654,23 @@
      "solver": null
     }
    },
-   "approx_r0": 214.318604054,
-   "max_r0": 1442.536139726,
+   "approx_r0": 52.752662987,
+   "max_r0": 57.747837326,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.039835
+     "beta": 1.057623
     },
     {
      "target_r0": 3.0,
-     "beta": 2.079671
+     "beta": 2.152338
     },
     {
      "target_r0": 15.0,
-     "beta": 10.398353
+     "beta": 12.596234
     },
     {
      "target_r0": 5000.0,
@@ -90679,7 +90679,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 214.318604054,
+     "r0_before": 52.752662987,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -90882,10 +90882,10 @@
        "solver": null
       }
      },
-     "beta": 148.5707
+     "beta": 504.578669
     },
     {
-     "r0_before": 214.318604054,
+     "r0_before": 52.752662987,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -91226,23 +91226,23 @@
      "solver": null
     }
    },
-   "approx_r0": 355.057096201,
-   "max_r0": 1473.08442155,
+   "approx_r0": 26.206941064,
+   "max_r0": 31.862831172,
    "weighted_cfr": 0.0642,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.018272
+     "beta": 1.170227
     },
     {
      "target_r0": 3.0,
-     "beta": 2.036543
+     "beta": 2.686988
     },
     {
      "target_r0": 15.0,
-     "beta": 10.182716
+     "beta": 35.598346
     },
     {
      "target_r0": 5000.0,
@@ -91251,7 +91251,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 355.057096201,
+     "r0_before": 26.206941064,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -91498,10 +91498,10 @@
        "solver": null
       }
      },
-     "beta": 351.87295
+     "beta": 28.766906
     },
     {
-     "r0_before": 355.057096201,
+     "r0_before": 26.206941064,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -92108,7 +92108,7 @@
        "solver": null
       }
      },
-     "beta": 127.751648
+     "beta": 235.7063
     },
     {
      "r0_before": 44.926457744,
@@ -92678,7 +92678,7 @@
        "solver": null
       }
      },
-     "beta": 208.327213
+     "beta": 290.5232
     },
     {
      "r0_before": 514.583362815,
@@ -93236,7 +93236,7 @@
        "solver": null
       }
      },
-     "beta": 42.54964
+     "beta": 142.12608
     },
     {
      "r0_before": 30.800373375,
@@ -93558,32 +93558,32 @@
      "solver": null
     }
    },
-   "approx_r0": 108.082738656,
-   "max_r0": 5235.349272259,
+   "approx_r0": 31.634992377,
+   "max_r0": 37.72787234,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.286514
+     "beta": 0.295542
     },
     {
      "target_r0": 3.0,
-     "beta": 0.573028
+     "beta": 0.610456
     },
     {
      "target_r0": 15.0,
-     "beta": 2.865138
+     "beta": 4.188518
     },
     {
      "target_r0": 5000.0,
-     "beta": 955.046118
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 108.082738656,
+     "r0_before": 31.634992377,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -93786,10 +93786,10 @@
        "solver": null
       }
      },
-     "beta": 78.969893
+     "beta": 23.113885
     },
     {
-     "r0_before": 108.082738656,
+     "r0_before": 31.634992377,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -96645,7 +96645,7 @@
        "solver": null
       }
      },
-     "beta": 157.747316
+     "beta": 229.0278
     },
     {
      "r0_before": 97.128207455,
@@ -96967,23 +96967,23 @@
      "solver": null
     }
    },
-   "approx_r0": 686.075135865,
-   "max_r0": 4313.909677282,
+   "approx_r0": 23.882460493,
+   "max_r0": 23.885177305,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.347712
+     "beta": 0.363981
     },
     {
      "target_r0": 3.0,
-     "beta": 0.695425
+     "beta": 0.764023
     },
     {
      "target_r0": 15.0,
-     "beta": 3.477124
+     "beta": 6.636167
     },
     {
      "target_r0": 5000.0,
@@ -96992,7 +96992,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 686.075135865,
+     "r0_before": 23.882460493,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -97195,10 +97195,10 @@
        "solver": null
       }
      },
-     "beta": 159.0379
+     "beta": 114.554745
     },
     {
-     "r0_before": 686.075135865,
+     "r0_before": 23.882460493,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -97401,7 +97401,7 @@
        "solver": null
       }
      },
-     "beta": 270.3644
+     "beta": 270.364404
     }
    ],
    "solver": {
@@ -98093,23 +98093,23 @@
      "solver": null
     }
    },
-   "approx_r0": 21.031965117,
-   "max_r0": 2512.269326027,
+   "approx_r0": 20.465619748,
+   "max_r0": 458.907460068,
    "weighted_cfr": 0.006081,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.59707
+     "beta": 0.598244
     },
     {
      "target_r0": 3.0,
-     "beta": 1.194139
+     "beta": 1.198847
     },
     {
      "target_r0": 15.0,
-     "beta": 5.970697
+     "beta": 6.090707
     },
     {
      "target_r0": 5000.0,
@@ -98118,7 +98118,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 21.031965117,
+     "r0_before": 20.465619748,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -98373,10 +98373,10 @@
        "solver": null
       }
      },
-     "beta": 13.866572
+     "beta": 13.493176
     },
     {
-     "r0_before": 21.031965117,
+     "r0_before": 20.465619748,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -99527,32 +99527,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1215.912967946,
-   "max_r0": 9704.548518203,
+   "approx_r0": 51.816763909,
+   "max_r0": 52.983495874,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.154567
+     "beta": 0.158831
     },
     {
      "target_r0": 3.0,
-     "beta": 0.309133
+     "beta": 0.326746
     },
     {
      "target_r0": 15.0,
-     "beta": 1.545667
+     "beta": 2.140929
     },
     {
      "target_r0": 5000.0,
-     "beta": 515.22232
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1215.912967946,
+     "r0_before": 51.816763909,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -100086,23 +100086,23 @@
      "solver": null
     }
    },
-   "approx_r0": 161.419450757,
-   "max_r0": 1047.241854247,
+   "approx_r0": 142.082630626,
+   "max_r0": 525.493176303,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.432334
+     "beta": 1.434105
     },
     {
      "target_r0": 3.0,
-     "beta": 2.864668
+     "beta": 2.871764
     },
     {
      "target_r0": 15.0,
-     "beta": 14.323339
+     "beta": 14.502845
     },
     {
      "target_r0": 5000.0,
@@ -100111,7 +100111,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 161.419450757,
+     "r0_before": 142.082630626,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -100424,10 +100424,10 @@
        "solver": null
       }
      },
-     "beta": 364.981016
+     "beta": 321.259071
     },
     {
-     "r0_before": 161.419450757,
+     "r0_before": 142.082630626,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -101767,7 +101767,7 @@
        "solver": null
       }
      },
-     "beta": 177.310651
+     "beta": 241.8762
     },
     {
      "r0_before": 107.097804711,
@@ -102195,32 +102195,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1363.881742822,
-   "max_r0": 14638.573439864,
+   "approx_r0": 52.909405707,
+   "max_r0": 54.428426661,
    "weighted_cfr": 0.00061,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.102469
+     "beta": 0.105761
     },
     {
      "target_r0": 3.0,
-     "beta": 0.204938
+     "beta": 0.218536
     },
     {
      "target_r0": 15.0,
-     "beta": 1.02469
+     "beta": 1.481666
     },
     {
      "target_r0": 5000.0,
-     "beta": 341.563337
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1363.881742822,
+     "r0_before": 52.909405707,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -102431,10 +102431,10 @@
        "solver": null
       }
      },
-     "beta": 592.884134
+     "beta": 22.999903
     },
     {
-     "r0_before": 1363.881742822,
+     "r0_before": 52.909405707,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -103079,7 +103079,7 @@
        "solver": null
       }
      },
-     "beta": 88.951058
+     "beta": 152.2883
     },
     {
      "r0_before": 164.656206505,
@@ -104367,23 +104367,23 @@
      "solver": null
     }
    },
-   "approx_r0": 145.068637228,
-   "max_r0": 520.878745555,
+   "approx_r0": 12.8352252,
+   "max_r0": 14.21072448,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 2.879749
+     "beta": 3.301374
     },
     {
      "target_r0": 3.0,
-     "beta": 5.759498
+     "beta": 7.718842
     },
     {
      "target_r0": 15.0,
-     "beta": 28.797489
+     "beta": null
     },
     {
      "target_r0": 5000.0,
@@ -104392,7 +104392,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 145.068637228,
+     "r0_before": 12.8352252,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -104587,10 +104587,10 @@
        "solver": null
       }
      },
-     "beta": 278.5075
+     "beta": 358.992889
     },
     {
-     "r0_before": 145.068637228,
+     "r0_before": 12.8352252,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -104935,23 +104935,23 @@
      "solver": null
     }
    },
-   "approx_r0": 268.934815538,
-   "max_r0": 4947.137700584,
+   "approx_r0": 31.009424033,
+   "max_r0": 42.394622102,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.303206
+     "beta": 0.318031
     },
     {
      "target_r0": 3.0,
-     "beta": 0.606411
+     "beta": 0.66922
     },
     {
      "target_r0": 15.0,
-     "beta": 3.032056
+     "beta": 5.918372
     },
     {
      "target_r0": 5000.0,
@@ -104960,7 +104960,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 268.934815538,
+     "r0_before": 31.009424033,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -105231,10 +105231,10 @@
        "solver": null
       }
      },
-     "beta": 327.564346
+     "beta": 40.459882
     },
     {
-     "r0_before": 268.934815538,
+     "r0_before": 31.009424033,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -105697,23 +105697,23 @@
      "solver": null
     }
    },
-   "approx_r0": 25.430867461,
-   "max_r0": 127.68929159,
+   "approx_r0": 15.199701552,
+   "max_r0": 28.01957419,
    "weighted_cfr": 0.0146,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 11.747265
+     "beta": 12.240368
     },
     {
      "target_r0": 3.0,
-     "beta": 23.494531
+     "beta": 25.5501
     },
     {
      "target_r0": 15.0,
-     "beta": 117.472654
+     "beta": 194.838296
     },
     {
      "target_r0": 5000.0,
@@ -105722,7 +105722,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 25.430867461,
+     "r0_before": 15.199701552,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -106562,7 +106562,7 @@
        "solver": null
       }
      },
-     "beta": 150.857657
+     "beta": 242.4094
     },
     {
      "r0_before": 392.50346452,
@@ -107359,7 +107359,7 @@
        "solver": null
       }
      },
-     "beta": 124.027666
+     "beta": 274.5186
     },
     {
      "r0_before": 283.28337509,
@@ -107779,23 +107779,23 @@
      "solver": null
     }
    },
-   "approx_r0": 7.475984495,
-   "max_r0": 34.681413699,
+   "approx_r0": 5.863492438,
+   "max_r0": 13.503341567,
    "weighted_cfr": 0.1,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 43.250832
+     "beta": 45.624403
     },
     {
      "target_r0": 3.0,
-     "beta": 86.501664
+     "beta": 96.754133
     },
     {
      "target_r0": 15.0,
-     "beta": 432.508321
+     "beta": null
     },
     {
      "target_r0": 5000.0,
@@ -107804,7 +107804,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 7.475984495,
+     "r0_before": 5.863492438,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -107999,10 +107999,10 @@
        "solver": null
       }
      },
-     "beta": 74.296279
+     "beta": 58.271345
     },
     {
-     "r0_before": 7.475984495,
+     "r0_before": 5.863492438,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -108541,7 +108541,7 @@
        "solver": null
       }
      },
-     "beta": 164.68969
+     "beta": 240.748
     },
     {
      "r0_before": 92.004590191,
@@ -109307,7 +109307,7 @@
        "solver": null
       }
      },
-     "beta": 16.679473
+     "beta": 31.6476
     },
     {
      "r0_before": 56.4084249,
@@ -109845,23 +109845,23 @@
      "solver": null
     }
    },
-   "approx_r0": 50.841880856,
-   "max_r0": 336.85869589,
+   "approx_r0": 41.889526257,
+   "max_r0": 132.052807243,
    "weighted_cfr": 0.0422,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 4.452906
+     "beta": 4.480486
     },
     {
      "target_r0": 3.0,
-     "beta": 8.905811
+     "beta": 9.01691
     },
     {
      "target_r0": 15.0,
-     "beta": 44.529057
+     "beta": 47.473314
     },
     {
      "target_r0": 5000.0,
@@ -109870,7 +109870,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 50.841880856,
+     "r0_before": 41.889526257,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -110217,10 +110217,10 @@
        "solver": null
       }
      },
-     "beta": 121.251463
+     "beta": 99.901228
     },
     {
-     "r0_before": 50.841880856,
+     "r0_before": 41.889526257,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -111052,7 +111052,7 @@
        "solver": null
       }
      },
-     "beta": 1.545622
+     "beta": 1.807207
     },
     {
      "r0_before": 1.868683904,
@@ -111708,7 +111708,7 @@
        "solver": null
       }
      },
-     "beta": 24.802051
+     "beta": 47.742151
     },
     {
      "r0_before": 20.166617384,
@@ -112356,7 +112356,7 @@
        "solver": null
       }
      },
-     "beta": 151.910102
+     "beta": 280.2795
     },
     {
      "r0_before": 78.680816735,
@@ -114446,7 +114446,7 @@
        "solver": null
       }
      },
-     "beta": 28.580158
+     "beta": 56.733585
     },
     {
      "r0_before": 20.984751055,
@@ -115212,7 +115212,7 @@
        "solver": null
       }
      },
-     "beta": 110.824293
+     "beta": 208.0298
     },
     {
      "r0_before": 49.854448892,
@@ -115708,23 +115708,23 @@
      "solver": null
     }
    },
-   "approx_r0": 90.884220468,
-   "max_r0": 505.931506849,
+   "approx_r0": 72.185730143,
+   "max_r0": 176.39148423,
    "weighted_cfr": 0.1,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 2.964828
+     "beta": 2.976633
     },
     {
      "target_r0": 3.0,
-     "beta": 5.929656
+     "beta": 5.977127
     },
     {
      "target_r0": 15.0,
-     "beta": 29.648282
+     "beta": 30.88839
     },
     {
      "target_r0": 5000.0,
@@ -115733,7 +115733,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 90.884220468,
+     "r0_before": 72.185730143,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -115996,10 +115996,10 @@
        "solver": null
       }
      },
-     "beta": 97.958902
+     "beta": 77.804869
     },
     {
-     "r0_before": 90.884220468,
+     "r0_before": 72.185730143,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -116382,32 +116382,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1973.342704674,
-   "max_r0": 7129.506894601,
+   "approx_r0": 44.217388889,
+   "max_r0": 44.217388889,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.210393
+     "beta": 0.214348
     },
     {
      "target_r0": 3.0,
-     "beta": 0.420786
+     "beta": 0.436993
     },
     {
      "target_r0": 15.0,
-     "beta": 2.103932
+     "beta": 2.612199
     },
     {
      "target_r0": 5000.0,
-     "beta": 701.310774
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1973.342704674,
+     "r0_before": 44.217388889,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -116618,10 +116618,10 @@
        "solver": null
       }
      },
-     "beta": 928.721587
+     "beta": 21.432148
     },
     {
-     "r0_before": 1973.342704674,
+     "r0_before": 44.217388889,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -116832,7 +116832,7 @@
        "solver": null
       }
      },
-     "beta": 470.535
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -117353,7 +117353,7 @@
        "solver": null
       }
      },
-     "beta": 68.160398
+     "beta": 103.1548
     },
     {
      "r0_before": 65.257762916,
@@ -117869,23 +117869,23 @@
      "solver": null
     }
    },
-   "approx_r0": 318.60248007,
-   "max_r0": 3205.733651187,
+   "approx_r0": 21.41294937,
+   "max_r0": 26.700585907,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.467912
+     "beta": 0.513312
     },
     {
      "target_r0": 3.0,
-     "beta": 0.935823
+     "beta": 1.135463
     },
     {
      "target_r0": 15.0,
-     "beta": 4.679116
+     "beta": 19.636714
     },
     {
      "target_r0": 5000.0,
@@ -117894,7 +117894,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 318.60248007,
+     "r0_before": 21.41294937,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -118249,10 +118249,10 @@
        "solver": null
       }
      },
-     "beta": 212.915543
+     "beta": 14.309838
     },
     {
-     "r0_before": 318.60248007,
+     "r0_before": 21.41294937,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -118757,32 +118757,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1640.545364953,
-   "max_r0": 5647.953934052,
+   "approx_r0": 42.871607959,
+   "max_r0": 42.87164539,
    "weighted_cfr": 0.001519,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.265583
+     "beta": 0.274671
     },
     {
      "target_r0": 3.0,
-     "beta": 0.531166
+     "beta": 0.568942
     },
     {
      "target_r0": 15.0,
-     "beta": 2.655829
+     "beta": 4.020955
     },
     {
      "target_r0": 5000.0,
-     "beta": 885.276342
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1640.545364953,
+     "r0_before": 42.871607959,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -119045,10 +119045,10 @@
        "solver": null
       }
      },
-     "beta": 812.724366
+     "beta": 21.238547
     },
     {
-     "r0_before": 1640.545364953,
+     "r0_before": 42.871607959,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -119311,7 +119311,7 @@
        "solver": null
       }
      },
-     "beta": 493.7942
+     "beta": 493.652344
     }
    ],
    "solver": {
@@ -119655,7 +119655,7 @@
        "solver": null
       }
      },
-     "beta": 58.920825
+     "beta": 97.1111
     },
     {
      "r0_before": 55.573720108,
@@ -120193,7 +120193,7 @@
        "solver": null
       }
      },
-     "beta": 10.365471
+     "beta": 26.802573
     },
     {
      "r0_before": 26.391555279,
@@ -120562,32 +120562,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1138.620449322,
-   "max_r0": 8544.179649082,
+   "approx_r0": 45.885625169,
+   "max_r0": 45.933782506,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.175558
+     "beta": 0.180864
     },
     {
      "target_r0": 3.0,
-     "beta": 0.351116
+     "beta": 0.373041
     },
     {
      "target_r0": 15.0,
-     "beta": 1.755581
+     "beta": 2.494215
     },
     {
      "target_r0": 5000.0,
-     "beta": 585.193688
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1138.620449322,
+     "r0_before": 45.885625169,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -121038,32 +121038,32 @@
      "solver": null
     }
    },
-   "approx_r0": 3689.534609877,
-   "max_r0": 12322.14006756,
+   "approx_r0": 50.243484634,
+   "max_r0": 50.243484634,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.121732
+     "beta": 0.123829
     },
     {
      "target_r0": 3.0,
-     "beta": 0.243464
+     "beta": 0.252039
     },
     {
      "target_r0": 15.0,
-     "beta": 1.217321
+     "beta": 1.479266
     },
     {
      "target_r0": 5000.0,
-     "beta": 405.77367
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 3689.534609877,
+     "r0_before": 50.243484634,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -121310,10 +121310,10 @@
        "solver": null
       }
      },
-     "beta": 299.4232
+     "beta": 27.131016
     },
     {
-     "r0_before": 3689.534609877,
+     "r0_before": 50.243484634,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -121560,7 +121560,7 @@
        "solver": null
       }
      },
-     "beta": 509.0194
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -122282,23 +122282,23 @@
      "solver": null
     }
    },
-   "approx_r0": 110.400884252,
-   "max_r0": 750.246575342,
+   "approx_r0": 99.98508967,
+   "max_r0": 408.491634799,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.999343
+     "beta": 2.002086
     },
     {
      "target_r0": 3.0,
-     "beta": 3.998685
+     "beta": 4.009677
     },
     {
      "target_r0": 15.0,
-     "beta": 19.993427
+     "beta": 20.272323
     },
     {
      "target_r0": 5000.0,
@@ -122307,7 +122307,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 110.400884252,
+     "r0_before": 99.98508967,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -122662,10 +122662,10 @@
        "solver": null
       }
      },
-     "beta": 374.474679
+     "beta": 339.144787
     },
     {
-     "r0_before": 110.400884252,
+     "r0_before": 99.98508967,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -124360,7 +124360,7 @@
        "solver": null
       }
      },
-     "beta": 80.033197
+     "beta": 134.768
     },
     {
      "r0_before": 111.353504772,
@@ -125170,7 +125170,7 @@
        "solver": null
       }
      },
-     "beta": 31.154617
+     "beta": 44.413373
     },
     {
      "r0_before": 11.401310703,
@@ -125720,23 +125720,23 @@
      "solver": null
     }
    },
-   "approx_r0": 325.793733317,
-   "max_r0": 1164.473972603,
+   "approx_r0": 168.211112222,
+   "max_r0": 215.094586665,
    "weighted_cfr": 0.000623,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.288135
+     "beta": 1.292629
     },
     {
      "target_r0": 3.0,
-     "beta": 2.576271
+     "beta": 2.594332
     },
     {
      "target_r0": 15.0,
-     "beta": 12.881353
+     "beta": 13.350541
     },
     {
      "target_r0": 5000.0,
@@ -125745,7 +125745,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 325.793733317,
+     "r0_before": 168.211112222,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -126116,10 +126116,10 @@
        "solver": null
       }
      },
-     "beta": 177.99462
+     "beta": 91.900703
     },
     {
-     "r0_before": 325.793733317,
+     "r0_before": 168.211112222,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -127591,23 +127591,23 @@
      "solver": null
     }
    },
-   "approx_r0": 360.088112733,
-   "max_r0": 1274.321148493,
+   "approx_r0": 260.174667311,
+   "max_r0": 507.126922196,
    "weighted_cfr": 0.101588,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.177097
+     "beta": 1.178865
     },
     {
      "target_r0": 3.0,
-     "beta": 2.354195
+     "beta": 2.361277
     },
     {
      "target_r0": 15.0,
-     "beta": 11.770973
+     "beta": 11.950636
     },
     {
      "target_r0": 5000.0,
@@ -127616,7 +127616,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 360.088112733,
+     "r0_before": 260.174667311,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -127929,10 +127929,10 @@
        "solver": null
       }
      },
-     "beta": 580.250026
+     "beta": 419.248379
     },
     {
-     "r0_before": 360.088112733,
+     "r0_before": 260.174667311,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -129174,23 +129174,23 @@
      "solver": null
     }
    },
-   "approx_r0": 401.469951066,
-   "max_r0": 3156.920117779,
+   "approx_r0": 37.023330801,
+   "max_r0": 37.064550827,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.475147
+     "beta": 0.486665
     },
     {
      "target_r0": 3.0,
-     "beta": 0.950293
+     "beta": 0.997803
     },
     {
      "target_r0": 15.0,
-     "beta": 4.751466
+     "beta": 6.351157
     },
     {
      "target_r0": 5000.0,
@@ -129199,7 +129199,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 401.469951066,
+     "r0_before": 37.023330801,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -129402,10 +129402,10 @@
        "solver": null
       }
      },
-     "beta": 541.78479
+     "beta": 49.963086
     },
     {
-     "r0_before": 401.469951066,
+     "r0_before": 37.023330801,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -129952,7 +129952,7 @@
        "solver": null
       }
      },
-     "beta": 134.140151
+     "beta": 256.8941
     },
     {
      "r0_before": 95.71584559,
@@ -130655,7 +130655,7 @@
        "solver": null
       }
      },
-     "beta": 136.995972
+     "beta": 225.9438
     },
     {
      "r0_before": 92.338183586,
@@ -131373,7 +131373,7 @@
        "solver": null
       }
      },
-     "beta": 106.004558
+     "beta": 188.6812
     },
     {
      "r0_before": 39.017908411,
@@ -132120,7 +132120,7 @@
        "solver": null
       }
      },
-     "beta": 121.773505
+     "beta": 195.0929
     },
     {
      "r0_before": 282.189643056,
@@ -132772,7 +132772,7 @@
        "solver": null
       }
      },
-     "beta": 119.040907
+     "beta": 375.563858
     },
     {
      "r0_before": 11.986080323,
@@ -133562,7 +133562,7 @@
        "solver": null
       }
      },
-     "beta": 110.601977
+     "beta": 189.4529
     },
     {
      "r0_before": 31.950433691,
@@ -134272,7 +134272,7 @@
        "solver": null
       }
      },
-     "beta": 31.69178
+     "beta": 91.72388
     },
     {
      "r0_before": 29.620406925,
@@ -134666,32 +134666,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1011.408621289,
-   "max_r0": 6633.296854814,
+   "approx_r0": 47.647068301,
+   "max_r0": 51.038548795,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.226132
+     "beta": 0.239484
     },
     {
      "target_r0": 3.0,
-     "beta": 0.452264
+     "beta": 0.506984
     },
     {
      "target_r0": 15.0,
-     "beta": 2.261319
+     "beta": 4.017025
     },
     {
      "target_r0": 5000.0,
-     "beta": 753.772989
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1011.408621289,
+     "r0_before": 47.647068301,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -135038,10 +135038,10 @@
        "solver": null
       }
      },
-     "beta": 152.4745
+     "beta": 93.421333
     },
     {
-     "r0_before": 1011.408621289,
+     "r0_before": 47.647068301,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -136467,7 +136467,7 @@
        "solver": null
       }
      },
-     "beta": 137.688187
+     "beta": 242.6596
     },
     {
      "r0_before": 78.420065026,
@@ -136903,32 +136903,32 @@
      "solver": null
     }
    },
-   "approx_r0": 4081.386182002,
-   "max_r0": 14216.805739694,
+   "approx_r0": 48.159529785,
+   "max_r0": 48.159529787,
    "weighted_cfr": 0.130663,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.105509
+     "beta": 0.107389
     },
     {
      "target_r0": 3.0,
-     "beta": 0.211018
+     "beta": 0.218714
     },
     {
      "target_r0": 15.0,
-     "beta": 1.055089
+     "beta": 1.292997
     },
     {
      "target_r0": 5000.0,
-     "beta": 351.696442
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 4081.386182002,
+     "r0_before": 48.159529785,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -137139,10 +137139,10 @@
        "solver": null
       }
      },
-     "beta": 287.0818
+     "beta": 21.775435
     },
     {
-     "r0_before": 4081.386182002,
+     "r0_before": 48.159529785,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -137353,7 +137353,7 @@
        "solver": null
       }
      },
-     "beta": 488.0391
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -137520,23 +137520,23 @@
      "solver": null
     }
    },
-   "approx_r0": 370.812541972,
-   "max_r0": 4701.226638515,
+   "approx_r0": 27.603451264,
+   "max_r0": 27.620765957,
    "weighted_cfr": 0.162389,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.319066
+     "beta": 0.329516
     },
     {
      "target_r0": 3.0,
-     "beta": 0.638131
+     "beta": 0.681777
     },
     {
      "target_r0": 15.0,
-     "beta": 3.190657
+     "beta": 4.931635
     },
     {
      "target_r0": 5000.0,
@@ -137545,7 +137545,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 370.812541972,
+     "r0_before": 27.603451264,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -137850,10 +137850,10 @@
        "solver": null
       }
      },
-     "beta": 165.521328
+     "beta": 12.749417
     },
     {
-     "r0_before": 370.812541972,
+     "r0_before": 27.603451264,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -138158,7 +138158,7 @@
        "solver": null
       }
      },
-     "beta": 134.0887
+     "beta": 134.088699
     }
    ],
    "solver": {
@@ -138490,7 +138490,7 @@
        "solver": null
       }
      },
-     "beta": 68.253332
+     "beta": 444.037052
     },
     {
      "r0_before": 35.202303499,
@@ -138876,23 +138876,23 @@
      "solver": null
     }
    },
-   "approx_r0": 56.330340358,
-   "max_r0": 315.655890411,
+   "approx_r0": 43.372134138,
+   "max_r0": 100.401796863,
    "weighted_cfr": 0.0,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 4.75201
+     "beta": 4.787405
     },
     {
      "target_r0": 3.0,
-     "beta": 9.50402
+     "beta": 9.646974
     },
     {
      "target_r0": 15.0,
-     "beta": 47.520102
+     "beta": 51.398646
     },
     {
      "target_r0": 5000.0,
@@ -138901,7 +138901,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 56.330340358,
+     "r0_before": 43.372134138,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -139248,10 +139248,10 @@
        "solver": null
       }
      },
-     "beta": 351.861255
+     "beta": 270.91925
     },
     {
-     "r0_before": 56.330340358,
+     "r0_before": 43.372134138,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -139710,32 +139710,32 @@
      "solver": null
     }
    },
-   "approx_r0": 2447.782683294,
-   "max_r0": 17486.485227998,
+   "approx_r0": 41.233551189,
+   "max_r0": 41.285851064,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.085781
+     "beta": 0.087573
     },
     {
      "target_r0": 3.0,
-     "beta": 0.171561
+     "beta": 0.178935
     },
     {
      "target_r0": 15.0,
-     "beta": 0.857805
+     "beta": 1.098804
     },
     {
      "target_r0": 5000.0,
-     "beta": 285.935106
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 2447.782683294,
+     "r0_before": 41.233551189,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -139930,10 +139930,10 @@
        "solver": null
       }
      },
-     "beta": 655.77442
+     "beta": 11.046695
     },
     {
-     "r0_before": 2447.782683294,
+     "r0_before": 41.233551189,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -140299,32 +140299,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1519.721373238,
-   "max_r0": 10655.484115774,
+   "approx_r0": 56.394929103,
+   "max_r0": 56.395602837,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.140773
+     "beta": 0.143808
     },
     {
      "target_r0": 3.0,
-     "beta": 0.281545
+     "beta": 0.293953
     },
     {
      "target_r0": 15.0,
-     "beta": 1.407726
+     "beta": 1.784051
     },
     {
      "target_r0": 5000.0,
-     "beta": 469.241936
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1519.721373238,
+     "r0_before": 56.394929103,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -140637,7 +140637,7 @@
        "solver": null
       }
      },
-     "beta": 242.4598
+     "beta": 242.460251
     }
    ],
    "solver": {
@@ -140804,23 +140804,23 @@
      "solver": null
     }
    },
-   "approx_r0": 134.652558943,
-   "max_r0": 4383.278393684,
+   "approx_r0": 20.356657868,
+   "max_r0": 25.309900896,
    "weighted_cfr": 0.0,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.34221
+     "beta": 0.367699
     },
     {
      "target_r0": 3.0,
-     "beta": 0.684419
+     "beta": 0.794904
     },
     {
      "target_r0": 15.0,
-     "beta": 3.422096
+     "beta": 10.217744
     },
     {
      "target_r0": 5000.0,
@@ -140829,7 +140829,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 134.652558943,
+     "r0_before": 20.356657868,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -141643,7 +141643,7 @@
        "solver": null
       }
      },
-     "beta": 31.845435
+     "beta": 41.811673
     },
     {
      "r0_before": 5.322400812,
@@ -142303,7 +142303,7 @@
        "solver": null
       }
      },
-     "beta": 61.935551
+     "beta": 91.5584
     },
     {
      "r0_before": 72.331140974,
@@ -142877,7 +142877,7 @@
        "solver": null
       }
      },
-     "beta": 151.059995
+     "beta": 265.2578
     },
     {
      "r0_before": 207.524726511,
@@ -143266,23 +143266,23 @@
      "solver": null
     }
    },
-   "approx_r0": 36.042067268,
-   "max_r0": 916.587845696,
+   "approx_r0": 16.927245445,
+   "max_r0": 24.431076131,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.636504
+     "beta": 1.708829
     },
     {
      "target_r0": 3.0,
-     "beta": 3.273009
+     "beta": 3.578076
     },
     {
      "target_r0": 15.0,
-     "beta": 16.365044
+     "beta": 30.370193
     },
     {
      "target_r0": 5000.0,
@@ -143291,7 +143291,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 36.042067268,
+     "r0_before": 16.927245445,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -143596,10 +143596,10 @@
        "solver": null
       }
      },
-     "beta": 105.19404
+     "beta": 49.404639
     },
     {
-     "r0_before": 36.042067268,
+     "r0_before": 16.927245445,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -145272,7 +145272,7 @@
        "solver": null
       }
      },
-     "beta": 60.216077
+     "beta": 99.2976
     },
     {
      "r0_before": 295.794038026,
@@ -145654,23 +145654,23 @@
      "solver": null
     }
    },
-   "approx_r0": 73.238442411,
-   "max_r0": 377.260273973,
+   "approx_r0": 64.308900439,
+   "max_r0": 205.409356236,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 3.976035
+     "beta": 3.986902
     },
     {
      "target_r0": 3.0,
-     "beta": 7.95207
+     "beta": 7.995699
     },
     {
      "target_r0": 15.0,
-     "beta": 39.760349
+     "beta": 40.884143
     },
     {
      "target_r0": 5000.0,
@@ -145679,7 +145679,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 73.238442411,
+     "r0_before": 64.308900439,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -145882,10 +145882,10 @@
        "solver": null
       }
      },
-     "beta": 264.658093
+     "beta": 232.389854
     },
     {
-     "r0_before": 73.238442411,
+     "r0_before": 64.308900439,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -146276,23 +146276,23 @@
      "solver": null
     }
    },
-   "approx_r0": 302.338933817,
-   "max_r0": 3766.233750685,
+   "approx_r0": 34.224258133,
+   "max_r0": 34.724373522,
    "weighted_cfr": 0.14229,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.398276
+     "beta": 0.407976
     },
     {
      "target_r0": 3.0,
-     "beta": 0.796552
+     "beta": 0.836649
     },
     {
      "target_r0": 15.0,
-     "beta": 3.982759
+     "beta": 5.374665
     },
     {
      "target_r0": 5000.0,
@@ -146301,7 +146301,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 302.338933817,
+     "r0_before": 34.224258133,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -146811,32 +146811,32 @@
      "solver": null
     }
    },
-   "approx_r0": 3544.04123113,
-   "max_r0": 21927.759460288,
+   "approx_r0": 51.571796688,
+   "max_r0": 51.57179669,
    "weighted_cfr": 0.005,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.068406
+     "beta": 0.069676
     },
     {
      "target_r0": 3.0,
-     "beta": 0.136813
+     "beta": 0.142014
     },
     {
      "target_r0": 15.0,
-     "beta": 0.684064
+     "beta": 0.846072
     },
     {
      "target_r0": 5000.0,
-     "beta": 228.021472
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 3544.04123113,
+     "r0_before": 51.571796688,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -147133,10 +147133,10 @@
        "solver": null
       }
      },
-     "beta": 617.926306
+     "beta": 8.991873
     },
     {
-     "r0_before": 3544.04123113,
+     "r0_before": 51.571796688,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -147433,7 +147433,7 @@
        "solver": null
       }
      },
-     "beta": 274.76
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -148203,23 +148203,23 @@
      "solver": null
     }
    },
-   "approx_r0": 6.98488846,
-   "max_r0": 775.01369863,
+   "approx_r0": 6.815221616,
+   "max_r0": 140.84996679,
    "weighted_cfr": 0.0895,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.93545
+     "beta": 1.945786
     },
     {
      "target_r0": 3.0,
-     "beta": 3.870899
+     "beta": 3.912541
     },
     {
      "target_r0": 15.0,
-     "beta": 19.354497
+     "beta": 20.459657
     },
     {
      "target_r0": 5000.0,
@@ -148228,7 +148228,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 6.98488846,
+     "r0_before": 6.815221616,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -148591,10 +148591,10 @@
        "solver": null
       }
      },
-     "beta": 6.552937
+     "beta": 6.393762
     },
     {
-     "r0_before": 6.98488846,
+     "r0_before": 6.815221616,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -149149,32 +149149,32 @@
      "solver": null
     }
    },
-   "approx_r0": 577.318485385,
-   "max_r0": 6455.520454887,
+   "approx_r0": 30.821764385,
+   "max_r0": 31.016501182,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.232359
+     "beta": 0.239747
     },
     {
      "target_r0": 3.0,
-     "beta": 0.464719
+     "beta": 0.495496
     },
     {
      "target_r0": 15.0,
-     "beta": 2.323593
+     "beta": 3.500491
     },
     {
      "target_r0": 5000.0,
-     "beta": 774.530889
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 577.318485385,
+     "r0_before": 30.821764385,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -149529,10 +149529,10 @@
        "solver": null
       }
      },
-     "beta": 89.4302
+     "beta": 118.4965
     },
     {
-     "r0_before": 577.318485385,
+     "r0_before": 30.821764385,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -151369,23 +151369,23 @@
      "solver": null
     }
    },
-   "approx_r0": 210.440800475,
-   "max_r0": 1820.367034521,
+   "approx_r0": 101.891539051,
+   "max_r0": 141.159639844,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.82401
+     "beta": 0.829403
     },
     {
      "target_r0": 3.0,
-     "beta": 1.648019
+     "beta": 1.669768
     },
     {
      "target_r0": 15.0,
-     "beta": 8.240096
+     "beta": 8.821943
     },
     {
      "target_r0": 5000.0,
@@ -151394,7 +151394,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 210.440800475,
+     "r0_before": 101.891539051,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -151749,10 +151749,10 @@
        "solver": null
       }
      },
-     "beta": 134.703811
+     "beta": 65.221091
     },
     {
-     "r0_before": 210.440800475,
+     "r0_before": 101.891539051,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -152679,7 +152679,7 @@
        "solver": null
       }
      },
-     "beta": 32.745408
+     "beta": 45.881381
     },
     {
      "r0_before": 6.324304549,
@@ -153237,23 +153237,23 @@
      "solver": null
     }
    },
-   "approx_r0": 34.337394323,
-   "max_r0": 1574.575342466,
+   "approx_r0": 31.97409114,
+   "max_r0": 279.740190222,
    "weighted_cfr": 0.1,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.952638
+     "beta": 0.955675
     },
     {
      "target_r0": 3.0,
-     "beta": 1.905276
+     "beta": 1.917472
     },
     {
      "target_r0": 15.0,
-     "beta": 9.526378
+     "beta": 9.841277
     },
     {
      "target_r0": 5000.0,
@@ -153262,7 +153262,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 34.337394323,
+     "r0_before": 31.97409114,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -153633,10 +153633,10 @@
        "solver": null
       }
      },
-     "beta": 31.711718
+     "beta": 29.529129
     },
     {
-     "r0_before": 34.337394323,
+     "r0_before": 31.97409114,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -154773,32 +154773,32 @@
      "solver": null
     }
    },
-   "approx_r0": 3956.283991086,
-   "max_r0": 16273.316108628,
+   "approx_r0": 53.988120555,
+   "max_r0": 53.988120567,
    "weighted_cfr": 0.00739,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.092175
+     "beta": 0.093845
     },
     {
      "target_r0": 3.0,
-     "beta": 0.184351
+     "beta": 0.19118
     },
     {
      "target_r0": 15.0,
-     "beta": 0.921754
+     "beta": 1.131681
     },
     {
      "target_r0": 5000.0,
-     "beta": 307.251452
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 3956.283991086,
+     "r0_before": 53.988120555,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -155153,10 +155153,10 @@
        "solver": null
       }
      },
-     "beta": 990.432191
+     "beta": 14.252489
     },
     {
-     "r0_before": 3956.283991086,
+     "r0_before": 53.988120555,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -155511,7 +155511,7 @@
        "solver": null
       }
      },
-     "beta": 413.2952
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -156000,7 +156000,7 @@
        "solver": null
       }
      },
-     "beta": 39.530508
+     "beta": 60.0198
     },
     {
      "r0_before": 70.184020752,
@@ -156785,7 +156785,7 @@
        "solver": null
       }
      },
-     "beta": 3.664131
+     "beta": 3.954687
     },
     {
      "r0_before": 2.300671703,
@@ -157256,23 +157256,23 @@
      "solver": null
     }
    },
-   "approx_r0": 76.637089832,
-   "max_r0": 3470.049754002,
+   "approx_r0": 30.770430767,
+   "max_r0": 35.581787234,
    "weighted_cfr": 0.01,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.43227
+     "beta": 0.442479
     },
     {
      "target_r0": 3.0,
-     "beta": 0.864541
+     "beta": 0.906643
     },
     {
      "target_r0": 15.0,
-     "beta": 4.322705
+     "beta": 5.742457
     },
     {
      "target_r0": 5000.0,
@@ -157281,7 +157281,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 76.637089832,
+     "r0_before": 30.770430767,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -157594,10 +157594,10 @@
        "solver": null
       }
      },
-     "beta": 100.811697
+     "beta": 44.673226
     },
     {
-     "r0_before": 76.637089832,
+     "r0_before": 30.770430767,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -159924,7 +159924,7 @@
        "solver": null
       }
      },
-     "beta": 38.731014
+     "beta": 59.052804
     },
     {
      "r0_before": 9.826001853,
@@ -160297,32 +160297,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1676.363852407,
-   "max_r0": 5792.885877295,
+   "approx_r0": 63.347162997,
+   "max_r0": 63.347163121,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.258938
+     "beta": 0.262574
     },
     {
      "target_r0": 3.0,
-     "beta": 0.517877
+     "beta": 0.532676
     },
     {
      "target_r0": 15.0,
-     "beta": 2.589383
+     "beta": 3.021318
     },
     {
      "target_r0": 5000.0,
-     "beta": 863.127654
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1676.363852407,
+     "r0_before": 63.347162997,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -160630,7 +160630,7 @@
      "beta": 289.3832
     },
     {
-     "r0_before": 1676.363852407,
+     "r0_before": 63.347162997,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -160935,7 +160935,7 @@
        "solver": null
       }
      },
-     "beta": 491.9514
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -161609,23 +161609,23 @@
      "solver": null
     }
    },
-   "approx_r0": 273.304741137,
-   "max_r0": 1151.214867123,
+   "approx_r0": 225.570883015,
+   "max_r0": 570.256314049,
    "weighted_cfr": 0.001,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.302971
+     "beta": 1.304411
     },
     {
      "target_r0": 3.0,
-     "beta": 2.605943
+     "beta": 2.611711
     },
     {
      "target_r0": 15.0,
-     "beta": 13.029714
+     "beta": 13.175553
     },
     {
      "target_r0": 5000.0,
@@ -161634,7 +161634,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 273.304741137,
+     "r0_before": 225.570883015,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -161845,10 +161845,10 @@
        "solver": null
       }
      },
-     "beta": 592.698279
+     "beta": 489.180955
     },
     {
-     "r0_before": 273.304741137,
+     "r0_before": 225.570883015,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -162247,32 +162247,32 @@
      "solver": null
     }
    },
-   "approx_r0": 1874.470427387,
-   "max_r0": 10251.75260092,
+   "approx_r0": 51.687463356,
+   "max_r0": 51.687463357,
    "weighted_cfr": 0.1,
    "approximate": true,
    "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.146316
+     "beta": 0.14901
     },
     {
      "target_r0": 3.0,
-     "beta": 0.292633
+     "beta": 0.303656
     },
     {
      "target_r0": 15.0,
-     "beta": 1.463164
+     "beta": 1.801982
     },
     {
      "target_r0": 5000.0,
-     "beta": 487.721485
+     "beta": null
     }
    ],
    "recalibrate": [
     {
-     "r0_before": 1874.470427387,
+     "r0_before": 51.687463356,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -162619,10 +162619,10 @@
        "solver": null
       }
      },
-     "beta": 182.8439
+     "beta": 36.851827
     },
     {
-     "r0_before": 1874.470427387,
+     "r0_before": 51.687463356,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -162969,7 +162969,7 @@
        "solver": null
       }
      },
-     "beta": 310.8346
+     "beta": 500.0
     }
    ],
    "solver": {
@@ -163140,23 +163140,23 @@
      "solver": null
     }
    },
-   "approx_r0": 28.062911682,
-   "max_r0": 3688.993543238,
+   "approx_r0": 17.624702791,
+   "max_r0": 40.641236428,
    "weighted_cfr": 0.001,
    "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 0.406615
+     "beta": 0.418441
     },
     {
      "target_r0": 3.0,
-     "beta": 0.81323
+     "beta": 0.86237
     },
     {
      "target_r0": 15.0,
-     "beta": 4.06615
+     "beta": 5.885049
     },
     {
      "target_r0": 5000.0,
@@ -163165,7 +163165,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 28.062911682,
+     "r0_before": 17.624702791,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -165565,7 +165565,7 @@
        "solver": null
       }
      },
-     "beta": 96.944657
+     "beta": 168.5326
     },
     {
      "r0_before": 125.702886137,
@@ -165989,23 +165989,23 @@
      "solver": null
     }
    },
-   "approx_r0": 21.834377811,
-   "max_r0": 400.657250959,
+   "approx_r0": 20.833243194,
+   "max_r0": 198.882707988,
    "weighted_cfr": 0.0,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 0,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 3.743848
+     "beta": 3.756125
     },
     {
      "target_r0": 3.0,
-     "beta": 7.487697
+     "beta": 7.537004
     },
     {
      "target_r0": 15.0,
-     "beta": 37.438484
+     "beta": 38.712585
     },
     {
      "target_r0": 5000.0,
@@ -166014,7 +166014,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 21.834377811,
+     "r0_before": 20.833243194,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -166217,10 +166217,10 @@
        "solver": null
       }
      },
-     "beta": 44.348361
+     "beta": 42.314931
     },
     {
-     "r0_before": 21.834377811,
+     "r0_before": 20.833243194,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -167717,7 +167717,7 @@
        "solver": null
       }
      },
-     "beta": 129.739032
+     "beta": 292.6116
     },
     {
      "r0_before": 458.955200979,
@@ -168094,23 +168094,23 @@
      "solver": null
     }
    },
-   "approx_r0": 357.689219137,
-   "max_r0": 1487.260273973,
+   "approx_r0": 261.971223566,
+   "max_r0": 507.788382582,
    "weighted_cfr": 0.0,
-   "approximate": false,
+   "approximate": true,
    "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
-     "beta": 1.008566
+     "beta": 1.009962
     },
     {
      "target_r0": 3.0,
-     "beta": 2.017132
+     "beta": 2.022726
     },
     {
      "target_r0": 15.0,
-     "beta": 10.085659
+     "beta": 10.227623
     },
     {
      "target_r0": 5000.0,
@@ -168119,7 +168119,7 @@
    ],
    "recalibrate": [
     {
-     "r0_before": 357.689219137,
+     "r0_before": 261.971223566,
      "before": {
       "schema_version": 2,
       "disease": {
@@ -168432,10 +168432,10 @@
        "solver": null
       }
      },
-     "beta": 459.022595
+     "beta": 336.187686
     },
     {
-     "r0_before": 357.689219137,
+     "r0_before": 261.971223566,
      "before": {
       "schema_version": 2,
       "disease": {

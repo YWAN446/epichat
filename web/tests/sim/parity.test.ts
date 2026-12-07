@@ -28,6 +28,9 @@ describe("parity with the Python package", () => {
     expect(parity.warnings.length).toBeGreaterThanOrEqual(300);
   });
 
+  // a beta solved by halving (the hybrid network, Poisson contacts) sits where the R0 is nearly flat near its ceiling, so the
+  // last bit of an exp() moves the sixth decimal of a beta in the hundreds: the two agree to a part in ten million
+  const SAME = 1e-7;
   it("approx_r0, max_r0, calibrate_beta and recalibrate_beta agree within 1e-6", () => {
     for (const c of parity.params) {
       const p = must(c.input);
@@ -39,9 +42,9 @@ describe("parity with the Python package", () => {
       for (const k of c.calibrate) {
         const beta = calibrateOrNull(p, k.target_r0);
         if (k.beta === null) expect(beta).toBeNull();
-        else expect(beta).toBeCloseTo(k.beta, 6);
+        else expect(Math.abs(beta! - k.beta) / Math.max(1, k.beta)).toBeLessThan(SAME);
       }
-      for (const r of c.recalibrate) expect(recalibrateBeta(must(r.after_input), r.r0_before, must(r.before)).disease.beta).toBeCloseTo(r.beta, 6);
+      for (const r of c.recalibrate) expect(Math.abs(recalibrateBeta(must(r.after_input), r.r0_before, must(r.before)).disease.beta - r.beta) / Math.max(1, r.beta)).toBeLessThan(SAME);
     }
   });
 

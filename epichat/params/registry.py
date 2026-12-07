@@ -173,11 +173,11 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "no effect on the age-structured and hybrid networks.", "integer", "per day", 4, (1, 100), None, (), "core", "average_contacts_daily",
               "beta × n_contacts with well-mixed contact, or ss.RandomNet(n_contacts=...)", ("peak", "final_size")),
     ParamSpec("network.contacts_dist", "network", "Contacts distribution", "constant: everyone has exactly n_contacts a day; poisson: the daily "
-              "number varies around n_contacts (the run is then agents). Random network only; the R0 is unchanged.", "enum", None, "constant", None,
+              "number varies around n_contacts (the run is then agents). Random network only. Each day's contact can be infected once, so the transmission rate is solved higher to hold the R0 (5% higher at R0 1.5, a third at R0 15).", "enum", None, "constant", None,
               ("constant", "poisson"), (), "advanced", None, "ss.RandomNet(n_contacts=ss.constant or ss.poisson)", ("stochasticity",)),
     ParamSpec("network.contact_duration_days", "network", "Contact duration", "Days a random-network contact lasts before it is replaced; 0 "
               "remakes every contact daily. Longer contacts slow spread by local depletion: the run is then agents on a network "
-              "and the R0 shown is approximate.", "number", "days", 0.0, (0.0, 365.0), None, (), "advanced", None, "ss.RandomNet(dur=ss.days(...))",
+              "and delivers less than the R0 shown, which no formula corrects (at R0 15 with week-long contacts, about 6).", "number", "days", 0.0, (0.0, 365.0), None, (), "advanced", None, "ss.RandomNet(dur=ss.days(...))",
               ("peak", "final_size")),
     ParamSpec("network.network_beta", "network", "Network transmission multiplier", "Multiplies the per-contact transmission rate; "
               "1 leaves beta as it is.", "number", None, 1.0, (0.01, 10.0), None, (), "advanced", None,

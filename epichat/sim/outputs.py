@@ -45,7 +45,7 @@ def seeds(sim: ss.Sim) -> tuple[float, float]:
 
 def model_r0(params) -> float | None:
     """Starsim's R0 for the scenario before any intervention (its R0() takes a sim's modifiers at the start, so a reduction from
-    day 0 would lower it). None on the hybrid network or with lasting contacts: Starsim's R0() is the well-mixed one (it refuses the
+    day 0 would lower it). None on the hybrid network and with Poisson or lasting contacts: Starsim's R0() is the well-mixed one (it refuses the
     hybrid network), which is not theirs."""
     if r0_is_approximate(params):
         return None
