@@ -4,6 +4,7 @@ import { parameterGroups } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { VACCINATED_UNDER_AGE, fetchVaccinationCoverage } from "@/lib/tools/fetchVaccinationCoverage";
+import { scenarioSources } from "@/lib/tools/sources";
 import { makeDeps, rf } from "./helpers";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
@@ -24,6 +25,12 @@ describe("the shares immune at the start hold for their ages", () => {
     expect(out.applied).toMatchObject({ applied_vaccine_coverage: 0.88, applied_to_ages_under: 40 });
     expect(parameterRows(deps.scenario.params!)).toContainEqual(["Initially immune", "88% of people under 40"]);
     expect(deps.scenario.params!.interventions).toEqual([]);
+    // live pass, 2026-12-07: the age the fetch set read "set in chat" beside "fetched"
+    const sources = scenarioSources(deps.scenario, "");
+    expect(sources["disease.initial_immune_frac"]).toBe(sources["disease.vaccinated_under_age"]);
+    expect(sources["disease.vaccinated_under_age"]).toBe("fetch");
+    await run(deps, { advanced: { "disease.vaccinated_under_age": 60 } });
+    expect(scenarioSources(deps.scenario, "")["disease.vaccinated_under_age"]).not.toBe("fetch");
   });
 
   it("a campaign goes on top, a refetch keeps an age the user changed, and the user's own coverage is for everyone", async () => {

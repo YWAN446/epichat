@@ -59,6 +59,9 @@ const bundledContacts = (scenario: Scenario): number[] | undefined => {
   return iso3 ? (countryDemographics(iso3)?.contacts ?? undefined) : undefined;
 };
 
+/** A fetched coverage is of recent birth cohorts: it is applied to people under this age (the owner, 2026-12-07: 40 for now). */
+export const VACCINATED_UNDER_AGE = 40;
+
 /** What each fetch tool writes, by path (lib/tools/fetch*.ts): the value is a fetch only while it still equals what was fetched. */
 const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
   "demographics.birth_rate": (s) => sourceValue(s, "birth_rate"),
@@ -76,6 +79,8 @@ const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
     const coverage = s.dataSources.find((f) => f.field.endsWith("_coverage") && f.field !== "uhc_coverage");
     return coverage ? Math.min(0.99, Number(coverage.value) / 100) : undefined;
   },
+  // the age the fetch applies its coverage under: the fetch's own while it is still that age (live pass, 2026-12-07: it read "set in chat")
+  "disease.vaccinated_under_age": (s) => (s.dataSources.some((f) => f.field.endsWith("_coverage") && f.field !== "uhc_coverage") ? VACCINATED_UNDER_AGE : undefined),
 };
 
 const DURATIONS = ["dur_exp", "dur_inf", "dur_immune"] as const;
