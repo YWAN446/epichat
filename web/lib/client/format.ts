@@ -221,9 +221,9 @@ export function interventionLines(p: SimParams): string[] {
     if (i.type === "treatment") {
       const waiting = i.rel_trans_treated < 1 ? [`${i.rel_trans_treated === 0.5 ? "half" : `×${fmtValue(i.rel_trans_treated)}`} transmissibility while waiting`] : [];
       const parts = [
-        `Treatment: ${coverage}`,
+        `Treatment: ${i.coverage === null ? "all cases" : `${formatQuantity(i.coverage, "fraction")} of cases`}`,
         i.capacity === null ? "no capacity limit" : `capacity ${fmtValue(i.capacity)} people a day`,
-        ...(i.delay_days > 0 ? [`after ${formatQuantity(i.delay_days, "days")}`] : []),
+        i.delay_days > 0 ? `from ${formatQuantity(i.delay_days, "days")} after becoming infectious` : "from when they become infectious",
         ...efficacy,
         ...waiting,
         ...(i.symptomatic_only ? ["symptomatic only"] : []),

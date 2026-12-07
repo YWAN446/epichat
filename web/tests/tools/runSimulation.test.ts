@@ -300,7 +300,7 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   });
 
   it("a compartmental run is on the whole population: its size, its counts in people, and no scale (the owner's decision, 2026-12-05)", async () => {
-    const deps = await setUp(50_000_000, { seed_count: 20, treatment_capacity: 300, solver: "ode" });
+    const deps = await setUp(50_000_000, { seed_count: 20, solver: "ode", interventions: [{ type: "treatment", coverage: 1, delay_days: 0, capacity: 300 }] });   // no delay: a delay runs as agents
     const out = await runSimulation({}, deps);
     const sent = deps.sent[0] as { run: { n_agents: number; solver: string }; disease: { seed: { mode: string; value: number } }; interventions: { capacity: number }[] };
     expect(sent.run).toMatchObject({ n_agents: 50_000_000, solver: "ode" });

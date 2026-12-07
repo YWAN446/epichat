@@ -107,12 +107,12 @@ describe("parameter rows", () => {
   it("writes each intervention as one line", () => {
     expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.72, start_day: 60 }, { type: "treatment", coverage: 1, capacity: 252 }, { type: "seasonality", scale: 0.3 }] }))).toEqual([
       "Vaccination campaign: 72% coverage from day 60",
-      "Treatment: 100% coverage, capacity 252 people a day",
+      "Treatment: 100% of cases, capacity 252 people a day, from when they become infectious",
       "Seasonality: amplitude 0.3, shift 0",
     ]);
     // a vaccine from the start is initial immunity (spec 6.1): a Parameters row, not an intervention line
     const fromStart = params({ interventions: [{ type: "vaccine", coverage: 0.5 }, { type: "treatment", coverage: 0.8 }] });
-    expect(interventionLines(fromStart)).toEqual(["Treatment: 80% coverage, no capacity limit"]);
+    expect(interventionLines(fromStart)).toEqual(["Treatment: 80% of cases, no capacity limit, from when they become infectious"]);
     expect(parameterRows(fromStart)).toContainEqual(["Initially immune", "50%"]);
     expect(interventionLines(params({}))).toEqual([]);
     expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.8, start_day: 60 }] }))).toEqual(["Vaccination campaign: 80% coverage from day 60"]);
@@ -185,7 +185,7 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
     ] });
     expect(interventionLines(hybrid)).toEqual([
       "Vaccination campaign: 70% coverage, days 10\u201340, efficacy 80%, ages 5\u201317, protection 180 days",
-      "Treatment: 100% coverage, capacity 20 people a day, after 3 days, efficacy 70%, half transmissibility while waiting, symptomatic only",
+      "Treatment: 100% of cases, capacity 20 people a day, from 3 days after becoming infectious, efficacy 70%, half transmissibility while waiting, symptomatic only",
       "School contacts reduced by 100% from day 30 to day 72",
       "Transmission reduced by 30% from day 0 to day 90",
       "Seasonality: amplitude 0.3, shift 0",
@@ -200,7 +200,7 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
     expect(interventionLines(more)).toEqual([
       "Vaccination campaign: 50% coverage, days 30\u2013120",
       "Vaccination campaign: 88% coverage on day 0, efficacy 93%",
-      "Treatment: 80% coverage, no capacity limit, \u00d70.3 transmissibility while waiting, from day 20",
+      "Treatment: 80% of cases, no capacity limit, from when they become infectious, \u00d70.3 transmissibility while waiting, from day 20",
       "Community contacts reduced by 50% from day 10",
       "All contacts reduced by 40% from day 0 to day 60",
     ]);

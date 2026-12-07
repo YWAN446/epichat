@@ -2,7 +2,7 @@ import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
@@ -467,7 +467,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     applied.vaccine_start_day = campaignOnTop ? 0 : startDay;
   }
   if (given(input.treatment_capacity)) {
-    interventions = upsertIntervention(interventions, "treatment", { coverage: 1.0, capacity: input.treatment_capacity });
+    // the capacity alone: an existing treatment keeps its other fields; a new one treats every case, the assumed days after becoming infectious
+    const current = interventions.find((i) => i.type === "treatment");
+    const delay = assumedTreatmentDelay(Number((disease.dur_inf as Duration | undefined)?.mean_days ?? 10));
+    if (current === undefined) applied.treatment_delay_days = { days: delay, assumed: true };
+    interventions = upsertIntervention(interventions, "treatment", current === undefined ? { coverage: 1.0, delay_days: delay, capacity: input.treatment_capacity } : { ...current, capacity: input.treatment_capacity });
     applied.treatment_capacity = input.treatment_capacity;
   }
   if (given(input.seasonality_scale)) {
@@ -482,6 +486,19 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       if (typeof raw === "object" && raw !== null && raw.kind === "routine" && (raw.at_age_months === undefined || raw.at_age_months === null)) {
         raw = { ...raw, at_age_months: routineAgeMonths(scenario.disease) };
         applied.routine_age_months = { months: raw.at_age_months, assumed: true };
+      }
+      // a treatment with no delay given: the assumed days from becoming infectious to treatment (the result says so)
+      // (review) the delay of the treatment it replaces is kept, as is the capacity set by treatment_capacity in this call
+      if (typeof raw === "object" && raw !== null && raw.type === "treatment") {
+        const earlier = interventions.find((i) => i.type === "treatment");
+        if (given(input.treatment_capacity) && (raw.capacity === undefined || raw.capacity === null)) raw = { ...raw, capacity: input.treatment_capacity };
+        if (raw.delay_days !== undefined && raw.delay_days !== null) delete applied.treatment_delay_days;
+        else if (earlier !== undefined && applied.treatment_delay_days === undefined) raw = { ...raw, delay_days: earlier.delay_days ?? 0 };
+        else {
+          const delay = assumedTreatmentDelay(Number((disease.dur_inf as Duration | undefined)?.mean_days ?? 10));
+          raw = { ...raw, delay_days: delay };
+          applied.treatment_delay_days = { days: delay, assumed: true };
+        }
       }
       const parsed = InterventionSchema.safeParse(raw);
       if (!parsed.success) return errorOutcome(`CONFIG ERROR: interventions entry ${JSON.stringify(raw)}: ${parsed.error.issues.map((i) => i.message).join("; ")}`);
@@ -693,6 +710,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);
+  for (const i of params.interventions) {
+    if (i.type === "treatment" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
+      warnings.push(`The treatment starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
+    }
+  }
   const approx_r0 = pyRound(approxR0(params), 2);
   const webOnly = webValues.length > 0 && webR0 === undefined && !given(input.r0);
   if (((chosen && chosen.parameter !== "r0") || webOnly) && before) {
