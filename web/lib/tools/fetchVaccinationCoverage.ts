@@ -4,7 +4,7 @@ import stateCoverage from "@/data/us_state_vaccination.json";
 import { detectDisease, lookup } from "@/lib/disease/db";
 import { isRoutineVaccine, validateParams } from "@/lib/sim/params";
 import { NEEDS_CONFIG, errorMessage, errorOutcome, recordSources } from "./shared";
-import { near, pruneReferences, scenarioReferences, scenarioSources } from "./sources";
+import { VACCINATED_UNDER_AGE, near, pruneReferences, scenarioReferences, scenarioSources } from "./sources";
 import type { ResolvedField } from "@/lib/data/types";
 import type { ToolDeps, ToolOutcome } from "./types";
 
@@ -55,8 +55,7 @@ async function fetchCoverage(codes: string[], iso3: string, deps: ToolDeps): Pro
  * Ported from epichat/agent.py fetch_vaccination_coverage. Routine coverage is pre-existing immunity at the start (spec 6.1):
  * disease.initial_immune_frac; when the database carries the vaccine's efficacy it is a day-0 campaign with that efficacy instead (Part 2, 7.4).
  */
-/** A fetched coverage is of recent birth cohorts: it is applied to people under this age (the owner, 2026-12-07: 40 for now). */
-export const VACCINATED_UNDER_AGE = 40;
+export { VACCINATED_UNDER_AGE };
 
 export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;
