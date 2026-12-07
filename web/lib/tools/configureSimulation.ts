@@ -2,7 +2,7 @@ import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isV1Vaccine, recalibrateBeta, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
@@ -426,7 +426,9 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     // A day-0 vaccine lives in disease.initial_immune_frac (spec 6.1, section 18); a later start is a routine campaign. An entry with an
     // efficacy, a window, ages or waning (the database efficacy path, Part 2 7.4) keeps them and takes the new coverage or start (2C review, I6).
     const immune = Number(disease.initial_immune_frac ?? 0);
-    const existing = interventions.find((i) => i.type === "vaccine");
+    // routine vaccination of birth cohorts is its own entry: the shortcut fields are the coverage at the start, or a campaign
+    const notRoutine = (i: Obj) => !isRoutineVaccine(i);
+    const existing = interventions.find((i) => i.type === "vaccine" && notRoutine(i));
     const campaignOnTop = immune > 0 && existing !== undefined && !isV1Vaccine(existing as unknown as Intervention);
     if (campaignOnTop && given(input.vaccine_start_day)) {
       // Review of the follow-up's phase B: routine immunity and a campaign on top of it (what_if offers one) are two things, and a
@@ -440,22 +442,25 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     if (!given(coverage)) {
       return errorOutcome("CONFIG ERROR: a vaccination campaign needs a coverage level — pass vaccine_coverage alongside vaccine_start_day.");
     }
-    const rich = existing !== undefined && !isV1Vaccine(existing as unknown as Intervention);
+    // the shortcut's own campaign (a coverage from a start day, nothing else) is not rich: start day 0 takes it back to immunity at the start (review)
+    const e = existing as unknown as Intervention | undefined;
+    const shortcut = e !== undefined && e.kind === "campaign" && e.end_day == null && (e.efficacy ?? 1) >= 1 && e.leaky !== false && e.age_min == null && e.age_max == null && e.protection_days == null;
+    const rich = existing !== undefined && !isV1Vaccine(existing as unknown as Intervention) && !shortcut;
     if (campaignOnTop) {
       disease.initial_immune_frac = Math.min(coverage, 0.99);        // the routine coverage; the campaign keeps its own
     } else if (rich) {
-      interventions = interventions.filter((i) => i.type !== "vaccine");
+      interventions = interventions.filter((i) => i.type !== "vaccine" || !notRoutine(i));
       // the window moves with the start: a one-day campaign stays one day, a window that would end before the new start ends on it
       const endDay = existing.end_day as number | null | undefined;
       const end = endDay === null || endDay === undefined ? null : Math.max(endDay, startDay);
-      interventions = upsertIntervention(interventions, "vaccine", { ...existing, coverage, start_day: startDay, end_day: end });
+      interventions = [...interventions, { ...existing, coverage, start_day: startDay, end_day: end }];
       disease.initial_immune_frac = 0;
     } else if (startDay > 0) {
-      interventions = interventions.filter((i) => i.type !== "vaccine");
-      interventions = upsertIntervention(interventions, "vaccine", { coverage, start_day: startDay });
+      // a campaign reaching the coverage between its start and the run's end
+      interventions = [...interventions.filter((i) => i.type !== "vaccine" || !notRoutine(i)), { type: "vaccine", kind: "campaign", coverage, start_day: startDay }];
       disease.initial_immune_frac = 0;
     } else {
-      interventions = interventions.filter((i) => i.type !== "vaccine");
+      interventions = interventions.filter((i) => i.type !== "vaccine" || !notRoutine(i));
       disease.initial_immune_frac = Math.min(coverage, 0.99);
     }
     applied.vaccine_coverage = coverage;
@@ -471,17 +476,33 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   if (given(input.interventions)) {
     // Part 2, 7.4: structured entries, each replacing the one of its type (and layer for a contact reduction)
-    for (const raw of input.interventions) {
+    for (const given_ of input.interventions) {
+      let raw = given_ as Obj;
+      // "routine" asked for by name with no age: the disease's usual age (the result says so, for the assistant to tell the user)
+      if (typeof raw === "object" && raw !== null && raw.kind === "routine" && (raw.at_age_months === undefined || raw.at_age_months === null)) {
+        raw = { ...raw, at_age_months: routineAgeMonths(scenario.disease) };
+        applied.routine_age_months = { months: raw.at_age_months, assumed: true };
+      }
       const parsed = InterventionSchema.safeParse(raw);
       if (!parsed.success) return errorOutcome(`CONFIG ERROR: interventions entry ${JSON.stringify(raw)}: ${parsed.error.issues.map((i) => i.message).join("; ")}`);
       const entry = parsed.data as unknown as Obj;
-      interventions = upsertIntervention(interventions, String(entry.type), entry, entry.type === "contact_reduction" ? String(entry.layer) : undefined);
+      if (entry.type === "vaccine") {
+        // one routine entry and one other (a campaign, or the coverage at the start with an efficacy): each replaces its own kind
+        const routine = isRoutineVaccine(entry);
+        interventions = [...interventions.filter((i) => i.type !== "vaccine" || isRoutineVaccine(i) !== routine), entry];
+      } else {
+        interventions = upsertIntervention(interventions, String(entry.type), entry, entry.type === "contact_reduction" ? String(entry.layer) : undefined);
+      }
     }
     applied.interventions = input.interventions;
   }
   if (given(input.remove_interventions)) {
     for (const key of input.remove_interventions) {
       const [type, layer] = key.split(":");
+      if (type === "vaccine" && (layer === "routine" || layer === "campaign")) {      // vaccine:routine or vaccine:campaign drops one of the two
+        interventions = interventions.filter((i) => !(i.type === "vaccine" && isRoutineVaccine(i) === (layer === "routine")));
+        continue;
+      }
       interventions = interventions.filter((i) => !(i.type === type && (layer === undefined || (i.layer ?? "all") === layer)));
     }
     applied.remove_interventions = input.remove_interventions;

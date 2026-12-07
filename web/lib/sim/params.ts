@@ -80,7 +80,9 @@ export const InterventionSchema = z.preprocess(
       start_day: z.number().int().min(0).default(0),
       end_day: nullable(z.number().int().min(0)),
       efficacy: z.number().min(0).max(1).default(1),
+      // routine: this share of each birth cohort, vaccinated on reaching at_age_months; campaign: this share of the eligible over a window
       kind: z.enum(["routine", "campaign"]).default("routine"),
+      at_age_months: nullable(z.number().int().min(1).max(1200)),
       leaky: z.boolean().default(true),
       age_min: nullable(z.number().int().min(0).max(120)),
       age_max: nullable(z.number().int().min(0).max(120)),
@@ -101,12 +103,31 @@ export const InterventionSchema = z.preprocess(
       if (i.end_day !== null && i.end_day < i.start_day) issue(ctx, "interventions[].end_day must not be before start_day");
       if (i.age_min !== null && i.age_max !== null && i.age_min >= i.age_max) issue(ctx, "interventions[].age_min must be below age_max");
       if (i.type === "behavior_response" && i.layer !== "all") issue(ctx, "interventions[].layer must be all for a behavior_response");
+      if (i.type === "vaccine" && i.at_age_months !== null && (i.age_min !== null || i.age_max !== null)) {
+        issue(ctx, "routine vaccination is given at one age (interventions[].at_age_months); age_min and age_max are for a campaign");
+      }
+    })
+    .transform((i) => {
+      // epichat/schema.py _settle_kind: an entry with at_age_months is routine; a routine entry without one is the immunity at the
+      // start (day 0, nothing else: folded below) or a campaign, on day 0 alone when it had no window, else over its window
+      if (i.type !== "vaccine") return i;
+      if (i.at_age_months !== null) return { ...i, kind: "routine" as const };
+      if (i.kind !== "routine" || (plainVaccine(i) && i.start_day <= 0)) return i;
+      return { ...i, kind: "campaign" as const, end_day: i.start_day === 0 && i.end_day === null ? 0 : i.end_day };
     }),
 );
 export type Intervention = z.infer<typeof InterventionSchema>;
-/** A vaccine entry the v1 shape can express: routine, full efficacy, leaky, no window, no ages, no waning. */
-export const isV1Vaccine = (i: Intervention): boolean =>
-  i.type === "vaccine" && i.kind === "routine" && i.end_day === null && i.efficacy >= 1 && i.leaky && i.age_min === null && i.age_max === null && i.protection_days === null;
+type VaccineShape = Pick<Intervention, "type" | "kind" | "end_day" | "efficacy" | "leaky" | "age_min" | "age_max" | "protection_days" | "at_age_months">;
+function plainVaccine(i: VaccineShape): boolean {
+  return i.type === "vaccine" && i.kind === "routine" && i.end_day === null && i.efficacy >= 1 && i.leaky && i.age_min === null && i.age_max === null && i.protection_days === null
+    && i.at_age_months === null;
+}
+/** Routine vaccination: a share of each birth cohort, at one age. */
+export const isRoutineVaccine = (i: { type?: unknown; at_age_months?: unknown }): boolean => i.type === "vaccine" && i.at_age_months !== null && i.at_age_months !== undefined;
+/** Routine vaccination's age when none is given: measles' first dose is at 9 months in most countries. */
+export const routineAgeMonths = (disease: string | null | undefined): number => (disease === "measles" ? 9 : 12);
+/** A vaccine entry the v1 shape can express: routine, full efficacy, leaky, no window, no ages, no waning, no age of delivery. */
+export const isV1Vaccine = (i: Intervention): boolean => plainVaccine(i);
 /** Part 1 section 18 and Part 2 7.1: a v1-shaped day-0 vaccine is disease.initial_immune_frac; any other day-0 entry keeps its fields (2C review, I4). */
 export const isDay0Immunity = (i: Intervention): boolean => isV1Vaccine(i) && i.start_day <= 0;
 /** A treatment entry the v1 SimpleTreatment can run (the parity baseline depends on it). */
@@ -328,6 +349,10 @@ export const SimParamsSchema = z
         for (const limit of [i.age_min, i.age_max]) {
           if (limit !== null && limit !== undefined && !edges.includes(limit)) issue(ctx, `a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of ${edges.join(", ")}, not ${limit}`);
         }
+        const months = edges.filter((e) => e > 0).map((e) => 12 * e);
+        if (isRoutineVaccine(i) && !months.includes(i.at_age_months as number)) {
+          issue(ctx, `a library disease (disease.library) has fixed age groups: routine vaccination (at_age_months) must be at one of ${months.join(", ")} months, not ${i.at_age_months}`);
+        }
       }
     }
     if (p.run.n_agents > MAX_AGENTS && (p.run.solver !== "ode" || structureNeedsAgents(p))) {
@@ -343,6 +368,9 @@ export const SimParamsSchema = z
       if (p.disease.initial_immune_frac > 0 && Math.abs(p.disease.initial_immune_frac - coverage) > 1e-9) {
         issue(ctx, "a vaccine with start_day 0 and disease.initial_immune_frac were both given with different values; set one of them");
       }
+    }
+    if (p.interventions.some(isRoutineVaccine) && !p.demographics.use_demographics) {
+      issue(ctx, "routine vaccination (interventions[].at_age_months) reaches each birth cohort as it comes to the age, so the scenario needs births and deaths (demographics.use_demographics); without them use a campaign");
     }
     const responses = p.interventions.filter((i) => i.type === "behavior_response");
     if (responses.length > 1) issue(ctx, "interventions may hold one behavior_response entry");

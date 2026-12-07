@@ -310,6 +310,9 @@ class SimParamsV2(BaseModel):
                     if limit is not None and limit not in edges:
                         raise ValueError(f"a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of "
                                          f"{', '.join(str(e) for e in edges)}, not {limit:g}")
+                if i.type == "vaccine" and i.at_age_months is not None and i.at_age_months not in [12 * e for e in edges if e > 0]:
+                    raise ValueError(f"a library disease (disease.library) has fixed age groups: routine vaccination (at_age_months) must be at one of "
+                                     f"{', '.join(str(12 * e) for e in edges if e > 0)} months, not {i.at_age_months}")
         days = sim_days(self.run.sim_dur_years)
         if seed.day > days:
             raise ValueError(f"disease.seed.day ({seed.day}) must be within the simulation ({days} days)")
@@ -320,6 +323,9 @@ class SimParamsV2(BaseModel):
                 raise ValueError("a vaccine with start_day 0 and disease.initial_immune_frac were both given with different values; set one of them")
             self.disease.initial_immune_frac = coverage
             self.interventions = [i for i in self.interventions if not i.is_day0_immunity()]
+        if any(i.type == "vaccine" and i.kind == "routine" for i in self.interventions) and not self.demographics.use_demographics:
+            raise ValueError("routine vaccination (interventions[].at_age_months) reaches each birth cohort as it comes to the age, so the scenario "
+                             "needs births and deaths (demographics.use_demographics); without them use a campaign")
         responses = [i for i in self.interventions if i.type == "behavior_response"]
         if len(responses) > 1:
             raise ValueError("interventions may hold one behavior_response entry")

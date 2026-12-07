@@ -250,8 +250,8 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "rises and recovers as it falls: people being careful, not a measure).", "enum", None, None, None,
               ("vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response"), (), "core", None,
               "ss.vaccinate, ss.treat, ss.Delivery and ss.modify", ("peak", "final_size", "timing")),
-    ParamSpec("interventions[].coverage", "interventions", "Coverage", "Vaccine, routine: the share of everyone in the eligible ages "
-              "vaccinated each year; vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including "
+    ParamSpec("interventions[].coverage", "interventions", "Coverage", "Vaccine, routine: the share of each birth cohort "
+              "vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including "
               "people already immune. Treatment: share of infectious people treated each day.", "number", "fraction", None, (0.0, 1.0), None, (), "core", None,
               "ss.vaccinate(coverage=...) or ss.treat(coverage=...)", ("peak", "final_size")),
     ParamSpec("interventions[].start_day", "interventions", "Start day", "Day the intervention begins. A vaccine starting on day 0 is "
@@ -268,9 +268,13 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               None, 0.0, (0.0, 1.0), None, (), "advanced", None, "ss.seasonal(peak=...)", ("timing",)),
     ParamSpec("interventions[].end_day", "interventions", "End day", "Day the intervention ends; unset means the run's end.", "integer",
               "days", None, (0, 7300), None, (), "core", None, "the delivery's or modifier's stop", ("timing",)),
-    ParamSpec("interventions[].kind", "interventions", "Vaccine delivery", "routine: coverage is the yearly probability each eligible "
-              "person is vaccinated; campaign: the coverage is reached uniformly over the window.", "enum", None, "routine", None,
-              ("routine", "campaign"), (), "advanced", None, "ss.vaccinate(at=...) or a daily rate over the window", ("timing", "final_size")),
+    ParamSpec("interventions[].kind", "interventions", "Vaccine delivery", "routine: the coverage is the share of each birth cohort "
+              "vaccinated on reaching at_age_months (needs births and deaths); campaign: the coverage is reached evenly over the window, "
+              "or at once on a one-day window. An entry with at_age_months is routine; one without is a campaign.", "enum", None, "routine", None,
+              ("routine", "campaign"), (), "advanced", None, "ss.vaccinate(who=ss.at_age(...), coverage=...) or a daily rate over the window", ("timing", "final_size")),
+    ParamSpec("interventions[].at_age_months", "interventions", "Routine vaccination age", "Age in months at which a routine vaccine is given "
+              "(measles: 9 or 12; 12 when unknown).", "integer", "months", None, (1, 1200), None, (), "advanced", None,
+              "ss.vaccinate(who=ss.at_age(ss.months(...)))", ("final_size",)),
     ParamSpec("interventions[].efficacy", "interventions", "Efficacy", "Vaccine: protection against infection, 1 means full; treatment: "
               "the share of treated cases cured. Illustrative unless the database carries it.", "number", "fraction", 1.0, (0.0, 1.0),
               None, (), "advanced", None, "ss.Vaccine(efficacy=...) or ss.Treatment(cure=...)", ("final_size", "peak")),

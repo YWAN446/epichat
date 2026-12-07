@@ -211,7 +211,7 @@ describe("interventions and the fit (Part 2, section 7)", () => {
       { type: "vaccine", coverage: 0.5, start_day: 30 }, { type: "treatment", coverage: 0.8, capacity: 20 },
       { type: "contact_reduction", layer: "school", scale: 0, start_day: 30, end_day: 72 }, { type: "transmission_reduction", scale: 0.3, end_day: 90 },
       { type: "seasonality", scale: 0.2, peak_day: 91 }] });
-    expect(p.interventions[0]).toMatchObject({ kind: "routine", end_day: null, efficacy: 1, leaky: true, age_min: null, age_max: null, protection_days: null });
+    expect(p.interventions[0]).toMatchObject({ kind: "campaign", end_day: null, efficacy: 1, leaky: true, age_min: null, age_max: null, protection_days: null });
     expect(p.interventions[1]).toMatchObject({ delay_days: 0, rel_trans_treated: 1, symptomatic_only: false, efficacy: 1 });
     expect(p.interventions[2]).toMatchObject({ layer: "school", scale: 0, start_day: 30, end_day: 72 });
     expect(p.interventions[4].shift).toBeCloseTo(91 / 365, 9);

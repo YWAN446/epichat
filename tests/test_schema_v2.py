@@ -28,7 +28,7 @@ def test_every_leaf_has_exactly_one_param_spec():
     leaves = {p for p in paths.flatten(full) if not p.startswith("interventions")} - {"schema_version"}
     registered = {p for p in REGISTRY_BY_PATH if not p.startswith("interventions[]")}
     assert leaves == registered
-    assert {p.split(".", 1)[1] for p in REGISTRY_BY_PATH if p.startswith("interventions[]")} == {"type", "coverage", "start_day", "capacity", "scale", "shift", "end_day", "kind", "efficacy", "leaky", "age_min", "age_max", "protection_days", "delay_days", "rel_trans_treated", "symptomatic_only", "layer", "half_prevalence", "memory_days"}
+    assert {p.split(".", 1)[1] for p in REGISTRY_BY_PATH if p.startswith("interventions[]")} == {"type", "coverage", "start_day", "capacity", "scale", "shift", "end_day", "kind", "at_age_months", "efficacy", "leaky", "age_min", "age_max", "protection_days", "delay_days", "rel_trans_treated", "symptomatic_only", "layer", "half_prevalence", "memory_days"}
 
 
 def test_bounds_come_from_the_registry():
@@ -170,7 +170,7 @@ def test_intervention_entries_gain_their_fields_with_defaults():
                           {"type": "seasonality", "scale": 0.2, "peak_day": 365 // 4}],
            network={"network_type": "hybrid"})
     vaccine, treatment, closure, masks, season = p.interventions
-    assert (vaccine.kind, vaccine.end_day, vaccine.efficacy, vaccine.leaky, vaccine.age_min, vaccine.age_max, vaccine.protection_days) == ("routine", None, 1.0, True, None, None, None)
+    assert (vaccine.kind, vaccine.end_day, vaccine.efficacy, vaccine.leaky, vaccine.age_min, vaccine.age_max, vaccine.protection_days) == ("campaign", None, 1.0, True, None, None, None)
     assert (treatment.delay_days, treatment.rel_trans_treated, treatment.symptomatic_only, treatment.efficacy) == (0, 1.0, False, 1.0)
     assert treatment.is_v1_treatment() and not v2(interventions=[{"type": "treatment", "delay_days": 2}]).interventions[0].is_v1_treatment()
     assert (closure.layer, closure.scale, closure.start_day, closure.end_day) == ("school", 0.0, 30, 72)

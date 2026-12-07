@@ -1782,7 +1782,7 @@
    "path": "interventions[].coverage",
    "module": "interventions",
    "label": "Coverage",
-   "description": "Vaccine, routine: the share of everyone in the eligible ages vaccinated each year; vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including people already immune. Treatment: share of infectious people treated each day.",
+   "description": "Vaccine, routine: the share of each birth cohort vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including people already immune. Treatment: share of infectious people treated each day.",
    "kind": "number",
    "unit": "fraction",
    "default": null,
@@ -1924,7 +1924,7 @@
    "path": "interventions[].kind",
    "module": "interventions",
    "label": "Vaccine delivery",
-   "description": "routine: coverage is the yearly probability each eligible person is vaccinated; campaign: the coverage is reached uniformly over the window.",
+   "description": "routine: the coverage is the share of each birth cohort vaccinated on reaching at_age_months (needs births and deaths); campaign: the coverage is reached evenly over the window, or at once on a one-day window. An entry with at_age_months is routine; one without is a campaign.",
    "kind": "enum",
    "unit": null,
    "default": "routine",
@@ -1936,9 +1936,32 @@
    "models": [],
    "tier": "advanced",
    "db_field": null,
-   "starsim_target": "ss.vaccinate(at=...) or a daily rate over the window",
+   "starsim_target": "ss.vaccinate(who=ss.at_age(...), coverage=...) or a daily rate over the window",
    "affects": [
     "timing",
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "interventions[].at_age_months",
+   "module": "interventions",
+   "label": "Routine vaccination age",
+   "description": "Age in months at which a routine vaccine is given (measles: 9 or 12; 12 when unknown).",
+   "kind": "integer",
+   "unit": "months",
+   "default": null,
+   "bounds": [
+    1,
+    1200
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.vaccinate(who=ss.at_age(ss.months(...)))",
+   "affects": [
     "final_size"
    ],
    "requires": [],

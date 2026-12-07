@@ -406,6 +406,8 @@ def _r0_reference(run: _Run) -> float | None:
     p = run.params
     transmitting = p.disease.dur_inf.mean_days + (p.disease.dur_exp.mean_days if p.disease.dur_exp is not None else 0.0)
     for i in p.interventions:                 # a vaccine entry here is a campaign, or one with ages, waning or a partial efficacy: not folded into initial_immune_frac
+        if i.type == "vaccine" and i.kind == "routine":      # reaches the children born in the run as they come to the age: not the seeds' contacts
+            continue
         if i.type in ("treatment", "behavior_response", "contact_reduction", "transmission_reduction", "vaccine") and i.start_day <= transmitting:
             return None
     reference = run.r_eff
@@ -447,7 +449,8 @@ def _what_if(run: _Run, faded: bool) -> Diagnostic | None:
     if anchor is None:
         return None
     last = max(run.days - 1, anchor)
-    has = {(i.type, i.layer if i.type == "contact_reduction" else None) for i in p.interventions}
+    # routine vaccination of birth cohorts does not stand in the way of offering a campaign: the two run side by side
+    has = {(i.type, i.layer if i.type == "contact_reduction" else None) for i in p.interventions if not (i.type == "vaccine" and i.kind == "routine")}
     types = {kind for kind, _ in has}
     hybrid = p.network.network_type == "hybrid"
 

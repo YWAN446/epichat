@@ -21,7 +21,7 @@ from epichat.sim.model import LIBRARY, make_library_disease
 from epichat.params.schema_v2 import LIBRARY_AGE_EDGES, SimParamsV2, sim_days
 from epichat.params.solver import needs_agents, runs_as_agents, well_mixed
 
-from .model import AGE_EDGES, age_edges, death_by_age, make_disease, needs_ages
+from .model import AGE_EDGES, age_edges, death_by_age, make_disease, needs_ages, routine_age_years, span
 
 LAYERS = {"household": "h", "school": "s", "work": "w", "community": "c"}
 
@@ -73,14 +73,15 @@ def build_people(params: SimParamsV2, n: int):
 LIFETABLE_LAST_AGE = 150      # where an agent's life table ends
 
 
-def group_death_rates(mx: np.ndarray, hist: np.ndarray, edges: list[int]) -> list[float]:
+def group_death_rates(mx: np.ndarray, hist: np.ndarray, edges: list[float]) -> list[float]:
     """The death rate of each age group (given by its lower edges; the last is open): its ages' rates weighted by the people at
     each age. Starsim's own life table takes a plain mean over the group, which overstates a wide group whose people are mostly young."""
-    def rate(lo: int, hi: int) -> float:
-        lo = min(lo, tables.MAX_AGE)                 # a group that starts above the table's last age (a vaccine's age limit) takes its rate
-        hi = max(hi, lo + 1)
-        people = hist[lo:hi].sum()
-        return float((mx[lo:hi] * hist[lo:hi]).sum() / people) if people > 0 else float(mx[lo:hi].mean())
+    def rate(lo: float, hi: float) -> float:
+        if lo >= tables.MAX_AGE:                     # a group that starts above the table's last age (a vaccine's age limit) takes its rate
+            lo, hi = tables.MAX_AGE, tables.MAX_AGE + 1
+        people = span(hist, lo, hi)                  # an edge can cut a year (the age a routine vaccine is given at)
+        years = span(np.ones(len(mx)), lo, hi)
+        return float((mx * people).sum() / people.sum()) if people.sum() > 0 else float((mx * years).sum() / years.sum())
     return [rate(lo, hi) for lo, hi in zip(edges, list(edges[1:]) + [tables.MAX_AGE + 1])]
 
 
@@ -179,14 +180,15 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease) -> list:
             product = ss.Vaccine(efficacy=i.efficacy, leaky=i.leaky, waning=waning, name=f"{name}_vaccine")
             who = age_condition(i.age_min, i.age_max)
             coverage = i.coverage or 0.0
-            # a day-0 routine entry not folded into initial immunity (ages, waning, a partial efficacy) is protection from the start
-            day0 = i.kind == "routine" and i.start_day == 0 and i.end_day is None
-            if day0 or (i.kind == "campaign" and i.end_day is not None and i.end_day <= i.start_day):
+            if i.kind == "routine":     # this share of each birth cohort, on reaching the age (Starsim's own routine delivery)
+                months = round(routine_age_years(i) * 12)
+                at = ss.at_age(ss.months(months)) if months % 12 else ss.at_age(ss.years(months // 12))
+                out.append(ss.vaccinate(product, coverage=coverage, who=at, name=name, **window(i, run_days)))
+            elif i.end_day is not None and i.end_day <= i.start_day:        # one day: the share of the eligible, at once
                 out.append(ss.vaccinate(product, coverage=coverage, when=ss.days(i.start_day), who=who, name=name))
-            else:                       # routine: the coverage a year; campaign: the coverage over its window (unset: the run's end)
+            else:                       # a campaign: the coverage reached evenly over its window (unset: the run's end)
                 end = run_days if i.end_day is None else min(i.end_day, run_days)
-                days = (end - i.start_day + 1) if i.kind == "campaign" else 365
-                out.append(ss.vaccinate(product, rate=per_day(coverage, days), who=who, name=name, **window(i, run_days)))
+                out.append(ss.vaccinate(product, rate=per_day(coverage, end - i.start_day + 1), who=who, name=name, **window(i, run_days)))
         elif i.type == "treatment":
             prob = i.coverage if i.coverage is not None else 1.0
             capacity = ss.perday(i.capacity) if i.capacity is not None else None

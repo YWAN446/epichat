@@ -174,6 +174,16 @@ describe("fetch_health_system", () => {
 });
 
 describe("fetch_vaccination_coverage", () => {
+  it("applies the coverage at the start beside routine vaccination, and a refetch leaves the routine entry (review, 2026-12-07)", async () => {
+    const routine = { type: "vaccine", coverage: 0.8, start_day: 0, at_age_months: 9 };
+    const deps = await configured(makeDeps({ unicef: [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")] }), { disease: "measles", advanced: { "demographics.use_demographics": true }, interventions: [routine] });
+    await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps);
+    expect(deps.scenario.params!.disease.initial_immune_frac).toBe(0.88);
+    expect(deps.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "routine", at_age_months: 9, coverage: 0.8 })]);
+    await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps);
+    expect(deps.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "routine", at_age_months: 9, coverage: 0.8 })]);
+  });
+
   it("adds a vaccine intervention once", async () => {
     const deps = await configured(makeDeps({ unicef: [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")] }), { disease: "measles" });
     const first = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
