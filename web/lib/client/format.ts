@@ -142,7 +142,7 @@ export function networkLabel(n: SimParams["network"]): string {
 
 /** "POLYMOD default (European)", "Prem 2021, Kenya" or "user-set" (Part 2, 5.3). */
 export function contactsSourceLabel(source: string): string {
-  if (source === "polymod_default") return "POLYMOD default (European)";
+  if (source === "polymod_default") return "illustrative default (not a country's)";
   const prem = /^prem_2021:([A-Z]{3})$/.exec(source);
   if (prem) return `Prem 2021, ${countryName(prem[1])}`;
   return source === "user" ? "user-set" : source;

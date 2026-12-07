@@ -79,11 +79,18 @@ describe("the Parameters section's rows come from the registry (follow-up spec 8
   it("shows the contact matrix as a grid on the age-structured network and the layers as a table on the hybrid one", () => {
     const aged = parameterGroups(params({ schema_version: 2, network: { network_type: "age_structured" } }))[1];
     const matrix = aged.rows.find((r) => r.label === "Contact matrix")!;
-    expect(matrix.value).toBe("POLYMOD default (European)");
+    expect(matrix.value).toBe("illustrative default (not a country's)");
     expect(matrix.paths).toHaveLength(10);
-    expect(matrix.grid).toEqual({ columns: ["from / to", "children", "adults", "elderly"], rows: [["children", "7", "2.5", "0.5"], ["adults", "2.5", "9", "1.5"], ["elderly", "0.5", "1.5", "3.5"]] });
+    expect(matrix.grid).toEqual({ columns: ["a person among / contacts a day with", "children", "adults", "elderly"], rows: [["children", "7", "2.5", "0.5"], ["adults", "2.5", "9", "1.5"], ["elderly", "0.5", "1.5", "3.5"]] });
+    // each row is a person's own contacts: the stored cell <s>_<t> is what a person of t has with s (network audit, 2026-12-07)
+    const kenya = parameterGroups(params({ schema_version: 2, network: { network_type: "age_structured", contacts: { children_elderly: 2.36, elderly_children: 0.47 } } }))[1].rows.find((r) => r.label === "Contact matrix")!;
+    expect(kenya.grid!.rows[0][3]).toBe("0.47");                  // a child's contacts with the elderly
+    expect(kenya.grid!.rows[2][1]).toBe("2.36");                  // an elderly person's contacts with children
+    expect(kenya.detail).toMatch(/children 7 \/ 2\.5 \/ 0\.47, .* elderly 2\.36 \/ 1\.5 \/ 3\.5 a day with/);
+    const forced = parameterGroups(params({ schema_version: 2, network: { network_type: "hybrid" }, run: { solver: "ode" } })).flatMap((g) => g.rows).find((r) => r.label === "Run as")!;
+    expect(forced.value).toBe("agents (simulated people), which this scenario needs");
     expect(matrix.shown).toBe(true);                                                         // the only description of the contacts on this network, default or not
-    expect(matrix.detail).toBe("POLYMOD default (European): children 7 / 2.5 / 0.5, adults 2.5 / 9 / 1.5, elderly 0.5 / 1.5 / 3.5 a day with children / adults / elderly");
+    expect(matrix.detail).toBe("illustrative default (not a country's): children 7 / 2.5 / 0.5, adults 2.5 / 9 / 1.5, elderly 0.5 / 1.5 / 3.5 a day with children / adults / elderly");
     expect(aged.rows.map((r) => r.label)).not.toContain("Contacts per day");
     const hybrid = parameterGroups(params({ schema_version: 2, network: { network_type: "hybrid", household_size: 4.9, school_contacts: 30 } }))[1];
     expect(hybrid.rows.find((r) => r.label === "Household size")).toMatchObject({ value: "4.9 people", shown: true });
@@ -200,6 +207,7 @@ describe("a covered parameter is a displayed parameter (review of phase C)", () 
         for (const row of group.rows) {
           for (const path of row.paths) {
             if (OTHER[path] === null) continue;
+            if (path === "run.solver" && network === "hybrid") continue;          // the hybrid network runs as agents whatever was chosen, and the row says so
             const current = getPath(before as unknown as Record<string, unknown>, path);
             const next = path in OTHER ? OTHER[path] : typeof current === "boolean" ? !current : typeof current === "number" ? another(path, current) : undefined;
             expect(next, `no perturbation for ${path}`).not.toBeUndefined();

@@ -34,7 +34,7 @@ TEXTS = {
     "temporary_measure": "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model "
                          "always rebounds when the measure ends.",
     "replicates": "Several replicates are asked for, and only agents vary from run to run.",
-    "same_answer": "Nothing here depends on chance, so both give the same epidemic: a compartmental model gives it as its exact "
+    "same_answer": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact "
                    "average curve, agents as individual people.",
 }
 

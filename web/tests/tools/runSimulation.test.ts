@@ -317,7 +317,10 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
 
   it("runs what the run-mode rule calls compartmental, and nothing else, on the whole population (review)", async () => {
     // lasting contacts need agents only on the random network: on the age-structured one this is a compartmental run
-    const lasting = await setUp(55_000_000, { network_type: "age_structured", advanced: { "network.contact_duration_days": 3 }, solver: "ode" });
+    // (the setting is the random network's, left over from before the switch: it is refused on the age-structured one itself)
+    const lasting = await setUp(55_000_000, { advanced: { "network.contact_duration_days": 3 } });
+    expect((await configureSimulation({ network_type: "age_structured", advanced: { "network.contacts_dist": "poisson" } } as never, lasting)).content).toMatch(/applies to the random network only; this scenario is on the age-structured network/);
+    expect((await configureSimulation({ network_type: "age_structured", solver: "ode" } as never, lasting)).isError).toBeFalsy();
     const out = await runSimulation({}, lasting);
     expect(out.isError).toBeFalsy();
     expect((lasting.sent[0] as { run: { n_agents: number } }).run.n_agents).toBe(55_000_000);

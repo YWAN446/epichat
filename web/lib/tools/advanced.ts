@@ -10,13 +10,18 @@ type Obj = Record<string, unknown>;
  * leaves the object untouched; the message names the first path that fails.
  * The caller validates the whole object afterwards (rule 5).
  */
+const RANDOM_ONLY = ["network.n_contacts", "network.contacts_dist", "network.contact_duration_days"];
+
 export function applyAdvanced(base: Obj, patch: Record<string, unknown>): string | null {
   const model = String(patch["disease.model"] ?? getPath(base, "disease.model") ?? "sir");
+  const network = String(patch["network.network_type"] ?? getPath(base, "network.network_type") ?? "random");
   const entries = Object.entries(patch);
   for (const [path, value] of entries) {
     if (path.startsWith("interventions[]")) return `${path} is set through configure_simulation's interventions field, not through advanced`;
     const spec = specFor(path);
     if (!spec) return `unknown parameter path "${path}"; call describe_parameters for the list`;
+    // network audit, 2026-12-07: contacts per day on the age-structured network was accepted and did nothing
+    if (RANDOM_ONLY.includes(path) && network !== "random") return `${path} applies to the random network only; this scenario is on the ${network.replace("_", "-")} network, whose contacts come from ${network === "hybrid" ? "its household, school, work and community layers" : "its contact matrix (network.contacts.*)"}`;
     if (!appliesTo(spec, model)) return `${path} does not apply to the ${model} model (it applies to ${spec.models.join(", ")})`;
     const problem = checkValue(spec, value);
     if (problem) return `${path} ${problem}`;
