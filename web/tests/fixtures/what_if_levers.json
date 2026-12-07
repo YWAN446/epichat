@@ -125,7 +125,7 @@
      "title": "Nearly everyone was infected: only the depletion of susceptibles limits this epidemic",
      "evidence": {
       "attack_rate": 0.86,
-      "r_eff": 12.69
+      "r_eff": 9.31
      },
      "levers": [
       {
@@ -368,7 +368,7 @@
      "title": "Nearly everyone was infected: only the depletion of susceptibles limits this epidemic",
      "evidence": {
       "attack_rate": 0.86,
-      "r_eff": 12.69
+      "r_eff": 9.31
      },
      "levers": [
       {

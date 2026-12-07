@@ -372,7 +372,7 @@
   189 countries) and the layers' sizes and transmissibilities as
   parameters. Schools and workplaces are fixed groups whose members all
   meet. The model runs as agents in households and other groups,
-  and the R₀ formula is an approximation.
+  and the transmission rate is solved so that each contact is counted once, which the runs deliver within a few percent.
 </p>
 <p>
   At the same R₀ the final size is close on every network: the networks
@@ -536,7 +536,7 @@
   <tbody>
     <tr><td>Invalid simulation code</td><td>The model never writes code; tools pass structured values through one registry and schema</td></tr>
     <tr><td>Parameter hallucination</td><td>Values come from you, the database, fetched data or a chosen reference, each tagged with its source; out-of-range values are flagged; illustrative assumptions are labelled; held-back values are never quoted</td></tr>
-    <tr><td>Wrong R₀ on a structured network</td><td>β calibrated exactly on the random and age-structured networks, where Starsim's own R₀ agrees; approximate on the hybrid network</td></tr>
+    <tr><td>Wrong R₀ on a structured network</td><td>β calibrated exactly on the random and age-structured networks, where Starsim's own R₀ agrees; on the hybrid network and with Poisson contacts each contact is counted once, which runs deliver within a few percent; not held with contacts that last several days</td></tr>
     <tr><td>Implausible results</td><td>Diagnostics on every run, each with suggested fixes</td></tr>
     <tr><td>Execution failure</td><td>Up to two automatic repairs of the configuration, with a visible repair log</td></tr>
     <tr><td>Runaway runs and cost</td><td>A 270-second run limit, a cap of 5,000,000 agent-years per run as agents, a daily turn limit per participant and a monthly budget</td></tr>

@@ -540,7 +540,7 @@ export function spectralRadius3(m: number[][]): number {
 export const CONTACT_SPECTRAL_RADIUS = spectralRadius3(CONTACT_MATRIX);
 export const RANDOM_LEVERS = ["network.n_contacts", "disease.dur_inf.mean_days"] as const;
 export const AGE_LEVERS = ["network.network_beta", "disease.dur_inf.mean_days"] as const;
-export const HYBRID_LEVERS = ["network.household_size", "network.community_contacts", "disease.dur_inf.mean_days"] as const;
+export const HYBRID_LEVERS = ["network.household_size", "network.community_contacts"] as const;       // its ceiling is the number of contacts
 /** The shares path draws ages uniformly within these bands (the builder). */
 const AGE_BANDS: [number, number][] = [[0, 18], [18, 65], [65, 95]];
 
@@ -562,10 +562,20 @@ export function hybridContacts(p: SimParams): number {
     + lb.work * n.work_contacts * ageRangeShare(s, n.work_age_min, n.work_age_max) + lb.community * n.community_contacts;
 }
 
-/** No closed form holds with lasting contacts or on the hybrid network: those run as agents on a network, and the formula is an approximation. */
+/** Starsim's own R0() is not the scenario's on a network of real contacts (the hybrid network, Poisson or lasting contacts): those run as agents.
+ *  On the hybrid network and with Poisson contacts the R0 here counts each contact once; with lasting contacts no formula holds (epichat/params/r0.py). */
 export function r0IsApproximate(p: SimParams): boolean {
   if (p.disease.library !== null) return false;      // the run scales the library disease's rate until Starsim's own R0() is the target
-  return p.network.network_type === "hybrid" || p.network.contact_duration_days > 0;
+  const n = p.network;
+  return n.network_type === "hybrid" || n.contact_duration_days > 0 || (n.network_type === "random" && n.contacts_dist === "poisson");
+}
+
+/** How a contact saturates on the scenario's network (r0.py saturates): "lasting" on the hybrid network, "daily" with fresh Poisson contacts, else null. */
+export function saturates(p: SimParams): "lasting" | "daily" | null {
+  const n = p.network;
+  if (n.network_type === "hybrid") return "lasting";
+  if (n.network_type === "random" && n.contacts_dist === "poisson" && n.contact_duration_days === 0) return "daily";
+  return null;
 }
 
 /** Transmissions per contact per day at network_beta 1, for a per-year beta. */
@@ -627,17 +637,155 @@ export function contactScale(p: SimParams): number {
   return contacts * n.network_beta * effectiveDays(p.disease);
 }
 
+// 16-point Gauss-Hermite nodes and weights (weights over sqrt(pi)), for a lognormal infectious period: r0.py's GH_X, GH_W
+const GH_X = [-4.688738939305819, -3.869447904860123, -3.176999161979956, -2.5462021578474814, -1.9517879909162539, -1.3802585391988809, -0.8229514491446559, -0.27348104613815244,
+  0.27348104613815244, 0.8229514491446559, 1.3802585391988809, 1.9517879909162539, 2.5462021578474814, 3.176999161979956, 3.869447904860123, 4.688738939305819];
+const GH_W = [1.4978147231618314e-10, 1.3094732162868187e-07, 1.5300032162487316e-05, 0.0005259849265739094, 0.007266937601184743, 0.04728475235401403, 0.15833837275094964, 0.28656852123801213,
+  0.28656852123801213, 0.15833837275094964, 0.04728475235401403, 0.007266937601184743, 0.0005259849265739094, 1.5300032162487316e-05, 1.3094732162868187e-07, 1.4978147231618314e-10];
+
+/** E[exp(-a × T)] for the infectious period T: the chance a contact kept through it escapes at rate a a day (r0.py never_infected). */
+function neverInfected(dur: DiseaseParams["dur_inf"], a: number): number {
+  const m = dur.mean_days;
+  if (dur.dist === "constant" || dur.sd_days === null || dur.sd_days === undefined) return Math.exp(-a * m);
+  const sd = dur.sd_days;
+  if (dur.dist === "gamma") return Math.pow(1 + (a * sd * sd) / m, -(m * m) / (sd * sd));
+  const sigma2 = Math.log(1 + (sd * sd) / (m * m));
+  const mu = Math.log(m) - sigma2 / 2;
+  let total = 0;
+  for (let i = 0; i < GH_X.length; i += 1) total += GH_W[i] * Math.exp(-a * Math.exp(mu + Math.sqrt(2 * sigma2) * GH_X[i]));
+  return total;
+}
+
+/** ln Γ(x) for x > 0 (Lanczos, g = 7): Python's math.lgamma to about 1e-14. */
+function lgamma(x: number): number {
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  const y = x - 1;
+  let sum = c[0];
+  for (let i = 1; i < 9; i += 1) sum += c[i] / (y + i);
+  const t = y + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (y + 0.5) * Math.log(t) - t + Math.log(sum);
+}
+
+/** The regularized lower incomplete gamma function P(a, x): r0.py gamma_p, step for step. */
+function gammaP(a: number, x: number): number {
+  if (x <= 0) return 0;
+  const front = Math.exp(-x + a * Math.log(x) - lgamma(a));
+  if (x < a + 1) {
+    let term = 1 / a;
+    let total = term;
+    for (let n = 1; n < 2000; n += 1) {
+      term *= x / (a + n);
+      total += term;
+      if (term < total * 1e-16) break;
+    }
+    return total * front;
+  }
+  const tiny = 1e-300;
+  let b = x + 1 - a;
+  let c = 1 / tiny;
+  let d = 1 / b;
+  let h = d;
+  for (let i = 1; i < 2000; i += 1) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b;
+    if (Math.abs(d) < tiny) d = tiny;
+    c = b + an / c;
+    if (Math.abs(c) < tiny) c = tiny;
+    d = 1 / d;
+    const delta = d * c;
+    h *= delta;
+    if (Math.abs(delta - 1) < 1e-16) break;
+  }
+  return 1 - front * h;
+}
+
+const SUS_LEVELS = 5;
+const LEVELS = new Map<number, number[]>();
+/** The mean of each of five equal-probability classes of a gamma with mean 1 and this coefficient of variation: the susceptibility
+ *  classes the model is built with (r0.py susceptibility_levels); [1] for none. */
+export function susceptibilityLevels(cv: number): number[] {
+  if (cv <= 0) return [1];
+  const known = LEVELS.get(cv);
+  if (known) return known;
+  const a = 1 / (cv * cv);
+  const upper = [0];
+  for (let k = 1; k < SUS_LEVELS; k += 1) {
+    let lo = 0;
+    let hi = a + 1;
+    while (gammaP(a, hi) < k / SUS_LEVELS) hi *= 2;
+    for (let i = 0; i < 200; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (mid === lo || mid === hi) break;
+      if (gammaP(a, mid) < k / SUS_LEVELS) lo = mid;
+      else hi = mid;
+    }
+    upper.push(gammaP(a + 1, hi));
+  }
+  upper.push(1);
+  const levels = Array.from({ length: SUS_LEVELS }, (_, k) => (upper[k + 1] - upper[k]) * SUS_LEVELS);
+  if (LEVELS.size < 64) LEVELS.set(cv, levels);
+  return levels;
+}
+
+/** The expected infections of one daily contact slot at per-contact rate a a day (r0.py infections_per_contact). */
+function infectionsPerContact(p: SimParams, a: number, how: "lasting" | "daily"): number {
+  const d = p.disease;
+  const tracks: [number, number][] = d.model === "seiar" ? [[1 - d.p_asymp, 1], [d.p_asymp, d.rel_trans_asymp]] : [[1, 1]];
+  const latent = exposedDays(d);
+  const shares = ageShares(p);
+  const byAge = [d.rel_sus_age.children, d.rel_sus_age.adults, d.rel_sus_age.elderly];
+  const levels = susceptibilityLevels(d.rel_sus_cv);
+  let total = 0;
+  for (let g = 0; g < 3; g += 1) {
+    for (const level of levels) {
+      const r = byAge[g] * level;
+      for (const [weight, f] of tracks) {
+        const got = how === "lasting"
+          ? 1 - neverInfected(d.dur_inf, a * r * f) * Math.exp(-a * r * d.rel_trans_exposed * latent)
+          : infectiousDays(d) * (1 - Math.exp(-a * r * f)) + latent * (1 - Math.exp(-a * r * d.rel_trans_exposed));
+        total += (shares[g] * weight * got) / levels.length;
+      }
+    }
+  }
+  return total;
+}
+
+/** The R0 a beta gives on the scenario's network (r0.py r0_at): the rate formula where contact is well mixed or by a matrix and with lasting
+ *  contacts (approximate there); each contact counted once on the hybrid network and with Poisson contacts. */
+export function r0At(p: SimParams, beta: number): number {
+  const how = saturates(p);
+  if (how === null) return contactScale(p) * perContactRate(beta);
+  const n = p.network;
+  const a = perContactRate(beta) * n.network_beta;
+  if (how === "daily") return n.n_contacts * infectionsPerContact(p, a, how);
+  const s = ageShares(p);
+  const lb = n.layer_beta;
+  const layers: [number, number][] = [[n.household_size, lb.household], [n.school_contacts * ageRangeShare(s, n.school_age_min, n.school_age_max), lb.school],
+    [n.work_contacts * ageRangeShare(s, n.work_age_min, n.work_age_max), lb.work], [n.community_contacts, lb.community]];
+  let total = 0;
+  for (const [c, b] of layers) total += c * infectionsPerContact(p, a * b, how);
+  return total;
+}
+
 /** The registry's upper bound on disease.beta. */
 export const BETA_MAX = 1000;
 
 export function approxR0(p: SimParams): number {
   if (p.disease.library !== null) return p.disease.r0_target ?? 0;
-  return contactScale(p) * perContactRate(p.disease.beta);
+  return r0At(p, p.disease.beta);
+}
+
+/** The R0 with the per-contact rate cut by a share (r0.py r0_reduced): on a network of real contacts less than proportionally. */
+export function r0Reduced(p: SimParams, scale: number): number {
+  if (p.disease.library !== null) return (p.disease.r0_target ?? 0) * (1 - scale);
+  return r0At(p, p.disease.beta * (1 - scale));
 }
 
 /** The R0 at the largest beta the registry allows. */
 export function maxR0(p: SimParams): number {
-  return contactScale(p) * perContactRate(BETA_MAX);
+  return r0At(p, BETA_MAX);
 }
 
 export class R0UnreachableError extends Error {
@@ -658,7 +806,17 @@ export function calibrateBeta(p: SimParams, targetR0: number): number {
     const levers = p.network.network_type === "hybrid" ? HYBRID_LEVERS : p.network.network_type === "age_structured" ? AGE_LEVERS : RANDOM_LEVERS;
     throw new R0UnreachableError(targetR0, maxR0(p), levers);
   }
-  return (365 * targetR0) / scale;
+  if (saturates(p) === null) return (365 * targetR0) / scale;
+  let lo = 0;
+  let hi = BETA_MAX;          // r0At rises with beta: halve the bracket until the R0 is the target to a part in a million million, as r0.py does
+  for (let i = 0; i < 200; i += 1) {
+    const mid = (lo + hi) / 2;
+    const value = r0At(p, mid);
+    if (Math.abs(value - targetR0) <= 1e-12 * targetR0 || mid === lo || mid === hi) return mid;
+    if (value < targetR0) lo = mid;
+    else hi = mid;
+  }
+  return hi;
 }
 
 /** The agent's clamp-and-round applied to every calibrated beta. */

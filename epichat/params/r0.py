@@ -4,10 +4,15 @@ beta is a rate per contact per year, scaled by network_beta, so each contact tra
 network_beta × beta / 365 per day. An infection transmits for D_eff days: the mean infectious period scaled
 by the asymptomatic factor, plus the mean latent period at rel_trans_exposed. With well-mixed contacts
 R0 = n_contacts × rate × D_eff; with the age-structured contact matrix R0 = rho(C · diag(rel_sus)) × rate × D_eff.
-Both are exact for the compartmental run Starsim chooses for these networks (its own R0() agrees). On the
-hybrid network, or with lasting contacts, the run is agents on a network and the formula is an approximation."""
+Both are exact for the compartmental run Starsim chooses for these networks (its own R0() agrees). On a network of real
+contacts a contact can be infected once, so the rate formula overstates what a run delivers (network audit, 2026-12-07): on the
+hybrid network and with Poisson contacts the R0 counts each contact once (r0_at), which the runs deliver within a few percent;
+with contacts lasting some days no formula holds and the rate formula stays, as an upper bound."""
 from __future__ import annotations
 
+
+import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -19,7 +24,7 @@ CONTACT_MATRIX = np.array(CONTACT_DEFAULTS)          # the POLYMOD-like default 
 CONTACT_SPECTRAL_RADIUS = float(np.linalg.eigvals(CONTACT_MATRIX).real.max())
 RANDOM_LEVERS = ("network.n_contacts", "disease.dur_inf.mean_days")
 AGE_LEVERS = ("network.network_beta", "disease.dur_inf.mean_days")
-HYBRID_LEVERS = ("network.household_size", "network.community_contacts", "disease.dur_inf.mean_days")
+HYBRID_LEVERS = ("network.household_size", "network.community_contacts")       # its ceiling is the number of contacts: longer illness adds little
 AGE_BANDS = ((0.0, 18.0), (18.0, 65.0), (65.0, 95.0))    # the shares path draws ages uniformly within these bands (builder)
 DEFAULT_AGE_SHARES = (0.29, 0.61, 0.10)   # Starsim's default ages: the world's population
 
@@ -121,10 +126,140 @@ def hybrid_contacts(p: SimParamsV2) -> float:
 
 
 def r0_is_approximate(p: SimParamsV2) -> bool:
-    """No closed form holds with lasting contacts or on the hybrid network: those run as agents on a network."""
+    """Starsim's own R0() is not the scenario's on a network of real contacts (the hybrid network, Poisson or lasting contacts): those
+    run as agents. On the hybrid network and with Poisson contacts the R0 here counts each contact once (saturating); with lasting
+    contacts no formula holds and the run delivers less than the R0 shown."""
     if p.disease.library is not None:
         return False            # the run's transmission rate is scaled until Starsim's own R0() is the target
-    return p.network.network_type == "hybrid" or p.network.contact_duration_days > 0
+    n = p.network
+    return n.network_type == "hybrid" or n.contact_duration_days > 0 or (n.network_type == "random" and n.contacts_dist == "poisson")
+
+
+def saturates(p: SimParamsV2) -> str | None:
+    """How a contact saturates on the scenario's network (network audit, 2026-12-07). On a network of real contacts a contact can be
+    infected once, so transmission is a chance, not a rate: "lasting" on the hybrid network (a contact kept through the infection:
+    1 - exp(-rate x days)), "daily" with fresh Poisson contacts (1 - exp(-rate) each day). None where contact is well mixed or
+    by a matrix, and with contacts lasting some days, where no formula holds."""
+    n = p.network
+    if n.network_type == "hybrid":
+        return "lasting"
+    if n.network_type == "random" and n.contacts_dist == "poisson" and n.contact_duration_days == 0:
+        return "daily"
+    return None
+
+
+# 16-point Gauss-Hermite nodes and weights (weights over sqrt(pi)), for a lognormal infectious period; the web app has the same
+GH_X = (-4.688738939305819, -3.869447904860123, -3.176999161979956, -2.5462021578474814, -1.9517879909162539, -1.3802585391988809,
+        -0.8229514491446559, -0.27348104613815244, 0.27348104613815244, 0.8229514491446559, 1.3802585391988809, 1.9517879909162539,
+        2.5462021578474814, 3.176999161979956, 3.869447904860123, 4.688738939305819)
+GH_W = (1.4978147231618314e-10, 1.3094732162868187e-07, 1.5300032162487316e-05, 0.0005259849265739094, 0.007266937601184743,
+        0.04728475235401403, 0.15833837275094964, 0.28656852123801213, 0.28656852123801213, 0.15833837275094964, 0.04728475235401403,
+        0.007266937601184743, 0.0005259849265739094, 1.5300032162487316e-05, 1.3094732162868187e-07, 1.4978147231618314e-10)
+
+
+def never_infected(dur, a: float) -> float:
+    """E[exp(-a x T)] for the infectious period T: the chance a contact kept through it escapes at rate a a day."""
+    m = float(dur.mean_days)
+    if dur.dist == "constant" or dur.sd_days is None:
+        return math.exp(-a * m)
+    sd = float(dur.sd_days)
+    if dur.dist == "gamma":
+        return (1.0 + a * sd * sd / m) ** (-(m * m) / (sd * sd))
+    sigma2 = math.log(1.0 + (sd * sd) / (m * m))
+    mu = math.log(m) - sigma2 / 2.0
+    return sum(w * math.exp(-a * math.exp(mu + math.sqrt(2.0 * sigma2) * x)) for x, w in zip(GH_X, GH_W))
+
+
+def gamma_p(a: float, x: float) -> float:
+    """The regularized lower incomplete gamma function P(a, x): a series below a + 1, a continued fraction above (the web app's
+    gammaP is the same steps, so the two agree; scipy's gammainc to about 1e-13)."""
+    if x <= 0.0:
+        return 0.0
+    front = math.exp(-x + a * math.log(x) - math.lgamma(a))
+    if x < a + 1.0:
+        term = total = 1.0 / a
+        for n in range(1, 2000):
+            term *= x / (a + n)
+            total += term
+            if term < total * 1e-16:
+                break
+        return total * front
+    tiny = 1e-300
+    b = x + 1.0 - a
+    c = 1.0 / tiny
+    d = 1.0 / b
+    h = d
+    for i in range(1, 2000):
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        d = tiny if abs(d) < tiny else d
+        c = b + an / c
+        c = tiny if abs(c) < tiny else c
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-16:
+            break
+    return 1.0 - front * h
+
+
+SUS_LEVELS = 5              # epichat/sim/model.py's: equal-probability classes that stand for a gamma-distributed susceptibility
+
+
+@lru_cache(maxsize=64)
+def susceptibility_levels(cv: float) -> tuple[float, ...]:
+    """The mean of each of SUS_LEVELS equal-probability classes of a gamma with mean 1 and coefficient of variation cv: the
+    susceptibility classes the model is built with (epichat/sim/model.py susceptibility_levels, which uses scipy), (1,) for none."""
+    if cv <= 0:
+        return (1.0,)
+    a = 1.0 / (cv * cv)
+    upper = [0.0]
+    for k in range(1, SUS_LEVELS):
+        lo, hi = 0.0, a + 1.0
+        while gamma_p(a, hi) < k / SUS_LEVELS:
+            hi *= 2.0
+        for _ in range(200):
+            mid = (lo + hi) / 2.0
+            if mid == lo or mid == hi:
+                break
+            if gamma_p(a, mid) < k / SUS_LEVELS:
+                lo = mid
+            else:
+                hi = mid
+        upper.append(gamma_p(a + 1.0, hi))
+    upper.append(1.0)
+    return tuple((upper[k + 1] - upper[k]) * SUS_LEVELS for k in range(SUS_LEVELS))
+
+
+def infections_per_contact(p: SimParamsV2, a: float, how: str) -> float:
+    """The expected infections of one daily contact slot at per-contact rate a a day: over the tracks (seiar: symptomatic and
+    asymptomatic), the age groups' susceptibility and the susceptibility classes (rel_sus_cv). "lasting": the chance the one
+    contact is infected at all; "daily": a fresh contact each day, each infected with chance 1 - exp(-rate). The age groups are
+    weighted by their share of everyone in every layer (schools' contacts are younger: a few percent off with rel_sus_age far
+    from 1), and the latent period is taken at its mean."""
+    d = p.disease
+    tracks = [(1.0 - d.p_asymp, 1.0), (d.p_asymp, d.rel_trans_asymp)] if d.model == "seiar" else [(1.0, 1.0)]
+    latent = exposed_days(d)
+    levels = susceptibility_levels(d.rel_sus_cv)
+    total = 0.0
+    for share, by_age in zip(age_shares(p), d.rel_sus_age.as_tuple()):
+        for level in levels:
+            r = by_age * level
+            for weight, f in tracks:
+                if how == "lasting":
+                    got = 1.0 - never_infected(d.dur_inf, a * r * f) * math.exp(-a * r * d.rel_trans_exposed * latent)
+                else:
+                    got = infectious_days(d) * (1.0 - math.exp(-a * r * f)) + latent * (1.0 - math.exp(-a * r * d.rel_trans_exposed))
+                total += share * weight * got / len(levels)
+    return total
+
+
+def layer_contacts(p: SimParamsV2) -> list[tuple[float, float]]:
+    """The hybrid network's layers as (mean daily contacts, the layer's beta): hybrid_contacts' terms."""
+    n, s, lb = p.network, age_shares(p), p.network.layer_beta
+    return [(n.household_size, lb.household), (n.school_contacts * age_range_share(s, n.school_age_min, n.school_age_max), lb.school),
+            (n.work_contacts * age_range_share(s, n.work_age_min, n.work_age_max), lb.work), (n.community_contacts, lb.community)]
 
 
 def contact_scale(p: SimParamsV2) -> float:
@@ -142,6 +277,18 @@ def contact_scale(p: SimParamsV2) -> float:
     return contacts * n.network_beta * effective_days(p.disease)
 
 
+def r0_at(p: SimParamsV2, beta: float) -> float:
+    """The R0 a beta gives on the scenario's network: the rate formula (contact_scale) where contact is well mixed or by a matrix,
+    and with lasting contacts (approximate there); each contact counted once on the hybrid network and with Poisson contacts."""
+    how = saturates(p)
+    if how is None:
+        return contact_scale(p) * per_contact_rate(beta)
+    a = per_contact_rate(beta) * p.network.network_beta
+    if how == "lasting":
+        return sum(c * infections_per_contact(p, a * b, how) for c, b in layer_contacts(p))
+    return p.network.n_contacts * infections_per_contact(p, a, how)
+
+
 def weighted_cfr(p: SimParamsV2) -> float:
     """The population case fatality ratio: the groups' values weighted by their shares (the scalar where a group has none)."""
     return float(sum(s * q for s, q in zip(age_shares(p), p.disease.death_probabilities())))
@@ -153,11 +300,19 @@ BETA_MAX = 1000.0      # the registry's upper bound on disease.beta
 def approx_r0(p: SimParamsV2) -> float:
     if p.disease.library is not None:
         return float(p.disease.r0_target)      # exact: the builder scales the library disease's rate to it
-    return contact_scale(p) * per_contact_rate(p.disease.beta)
+    return r0_at(p, p.disease.beta)
+
+
+def r0_reduced(p: SimParamsV2, scale: float) -> float:
+    """The R0 with the per-contact rate cut by a share (a contact or transmission reduction): on a network of real contacts less
+    than proportionally, since contacts that were certain to be infected mostly still are."""
+    if p.disease.library is not None:
+        return float(p.disease.r0_target) * (1.0 - scale)
+    return r0_at(p, p.disease.beta * (1.0 - scale))
 
 
 def max_r0(p: SimParamsV2) -> float:
-    return contact_scale(p) * per_contact_rate(BETA_MAX)
+    return r0_at(p, BETA_MAX)
 
 
 def calibrate_beta(p: SimParamsV2, target_r0: float) -> float:
@@ -165,7 +320,21 @@ def calibrate_beta(p: SimParamsV2, target_r0: float) -> float:
     if scale <= 0 or target_r0 > max_r0(p):
         levers = {"hybrid": HYBRID_LEVERS, "age_structured": AGE_LEVERS}.get(p.network.network_type, RANDOM_LEVERS)
         raise R0Unreachable(target_r0, max_r0(p), levers)
-    return 365.0 * target_r0 / scale
+    if saturates(p) is None:
+        return 365.0 * target_r0 / scale
+    # r0_at rises with beta: halve the bracket until the R0 is the target to a part in a million million. Near its ceiling the R0 is
+    # flat to the last bit, so stopping there (not at the bracket's last bit) keeps this and the web app on the same beta.
+    lo, hi = 0.0, BETA_MAX
+    for _ in range(200):
+        mid = (lo + hi) / 2.0
+        value = r0_at(p, mid)
+        if abs(value - target_r0) <= 1e-12 * target_r0 or mid == lo or mid == hi:
+            return mid
+        if value < target_r0:
+            lo = mid
+        else:
+            hi = mid
+    return hi
 
 
 def clamp_beta(beta: float) -> float:

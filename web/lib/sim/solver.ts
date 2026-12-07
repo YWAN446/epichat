@@ -2,7 +2,7 @@
  * How a scenario runs: as agents or as a compartmental model (docs/superpowers/specs/2026-11-20-run-mode-choice-design.md).
  * The exact mirror of epichat/params/solver.py, texts included: the parity fixture compares the two on every case.
  */
-import { approxR0, immuneAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
+import { approxR0, immuneAtStart, r0Reduced, simDays, WANING_MODELS, type SimParams } from "./params";
 import { pyRound } from "./pyformat";
 
 export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay"] as const;
@@ -73,7 +73,7 @@ function agentReasons(p: SimParams): SolverReason[] {
   const g = p.demographics;
   if (R0 > 1 && g.use_demographics && p.run.sim_dur_years > 1 && p.run.sim_dur_years > (BIRTHS_FACTOR * (1 / R0 - escapeRoot(R0))) / (g.birth_rate / 1000)) out.push("births");
   if (own && p.interventions.some((i) => (i.type === "contact_reduction" || i.type === "transmission_reduction") && i.end_day !== null && i.end_day < runDays
-    && i.end_day - i.start_day >= d.dur_inf.mean_days && rStart > 1 && rStart * (1 - i.scale) < 1)) out.push("temporary_measure");
+    && i.end_day - i.start_day >= d.dur_inf.mean_days && rStart > 1 && r0Reduced(p, i.scale) * (1 - immuneAtStart(p)) < 1)) out.push("temporary_measure");
   const seeds = d.seed.mode === "count" ? d.seed.value : d.seed.value * p.run.n_agents;
   const chance = dieoutChance(p, rStart, seeds);
   if (rStart > 1 && chance >= EARLY_DIEOUT_CHANCE) out.push("early_dieout");

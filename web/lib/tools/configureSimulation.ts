@@ -656,7 +656,9 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     // Part 2, 5.9: a change of the network's structure (its type, its matrix, the age shares) alters what R0 a beta implies; hold the R0
     // the user confirmed when the new network can carry it. A change of contact counts or multipliers keeps beta, as in Part 1.
     const r0Before = approxR0(before);
-    const structural = (path: string) => path === "network.network_type" || path.startsWith("network.contacts") || path.startsWith("demographics.age_");
+    // (contact_duration_days decides whether Poisson contacts are counted once; rel_sus_cv lowers the R0 a beta gives on a network of real contacts: review)
+    const structural = (path: string) => path === "network.network_type" || path.startsWith("network.contacts") || path.startsWith("demographics.age_")
+      || path === "network.contact_duration_days" || path === "disease.rel_sus_cv";
     const formulaInputsChanged = changedPaths(before as unknown as Obj, params as unknown as Obj).some((c) => structural(c.path));
     if (formulaInputsChanged && Math.abs(approxR0(params) - r0Before) > 1e-9 * Math.max(1, r0Before)) {
       const held = recalibrateBeta(params, r0Before, before);
