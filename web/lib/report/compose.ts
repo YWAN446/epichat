@@ -82,7 +82,7 @@ function figureCaption(banded: ReportRun[]): string {
 }
 
 /** Round-1 spec 4: a run's doses (or treatments) given, summed over its vaccine (or treatment) interventions; null when it has none. */
-function delivered(run: ReportRun, type: "vaccine" | "treatment"): number | null {
+function delivered(run: ReportRun, type: "vaccine" | "treatment" | "testing" | "cured_testing"): number | null {
   const entries = Object.entries(run.stats.delivered ?? {}).filter(([name]) => name.startsWith(`${type}_`));
   return entries.length > 0 ? entries.reduce((sum, [, n]) => sum + n, 0) : null;
 }
@@ -91,7 +91,7 @@ const padded = (cells: string[], n: number): string[] => [...cells, ...Array<str
 
 function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const severity = runs.some((run) => run.stats.peak_hospital !== undefined);
-  const extra = ([["vaccine", "Doses"], ["treatment", "Treatments given"]] as const).filter(([type]) => runs.some((run) => delivered(run, type) !== null));
+  const extra = ([["vaccine", "Doses"], ["treatment", "Treatments given"], ["testing", "Tests"], ["cured_testing", "Cured after a positive test"]] as const).filter(([type]) => runs.some((run) => delivered(run, type) !== null));
   const blocks: ReportBlock[] = [
     {
       kind: "table",

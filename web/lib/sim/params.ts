@@ -23,7 +23,7 @@ export const WANING_MODELS: readonly DiseaseType[] = ["sirs", "seirs"];
 export const NETWORK_TYPES = ["random", "age_structured", "hybrid"] as const;
 export const CONTACTS_DISTS = ["constant", "poisson"] as const;
 export const AGE_SOURCES = ["default", "shares", "un_wpp"] as const;
-export const INTERVENTION_TYPES = ["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response"] as const;
+export const INTERVENTION_TYPES = ["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing"] as const;
 export const LAYERS = ["all", "household", "school", "work", "community"] as const;
 export const FIT_TARGETS = ["attack_rate", "peak_day", "peak_infections"] as const;
 export const FIT_LEVERS = ["disease.beta", "network.network_beta", "disease.rel_sus_cv", "behavior_response.scale"] as const;
@@ -36,6 +36,10 @@ const TYPE_ALIASES: Record<string, string> = {
   vaccinate: "vaccine",
   treat: "treatment",
   treatment_intervention: "treatment",
+  screening: "testing",
+  test: "testing",
+  mass_testing: "testing",
+  test_and_treat: "testing",
   seasonal: "seasonality",
   school_closure: "contact_reduction",
   distancing: "contact_reduction",
@@ -93,6 +97,9 @@ export const InterventionSchema = z.preprocess(
       delay_days: z.number().int().min(0).max(365).default(0),   // configure_simulation writes assumedTreatmentDelay when none is given
       rel_trans_treated: z.number().min(0).max(1).default(1),
       symptomatic_only: z.boolean().default(false),
+      every_days: z.number().int().min(1).max(365).default(7),
+      sensitivity: z.number().min(0).max(1).default(1),
+      specificity: z.number().min(0).max(1).default(1),
       scale: z.number().min(0).max(1).default(0.2),
       shift: z.number().min(0).max(1).default(0),
       layer: z.enum(LAYERS).default("all"),
@@ -103,6 +110,7 @@ export const InterventionSchema = z.preprocess(
       if (i.end_day !== null && i.end_day < i.start_day) issue(ctx, "interventions[].end_day must not be before start_day");
       if (i.age_min !== null && i.age_max !== null && i.age_min >= i.age_max) issue(ctx, "interventions[].age_min must be below age_max");
       if (i.type === "behavior_response" && i.layer !== "all") issue(ctx, "interventions[].layer must be all for a behavior_response");
+      if (i.type === "testing" && i.coverage === null) issue(ctx, "testing needs coverage: the share of people tested in each round");
       if (i.type === "vaccine" && i.at_age_months !== null && (i.age_min !== null || i.age_max !== null)) {
         issue(ctx, "routine vaccination is given at one age (interventions[].at_age_months); age_min and age_max are for a campaign");
       }

@@ -163,7 +163,7 @@ def random_params(rng: random.Random) -> SimParamsV2 | None:
     interventions = []
     if rng.random() < 0.6:
         for _ in range(rng.randint(1, 3)):
-            kind = rng.choice(["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response"])
+            kind = rng.choice(["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing"])
             if kind == "behavior_response" and any(i["type"] == "behavior_response" for i in interventions):
                 kind = "seasonality"                                             # one behaviour response per scenario
             if kind == "vaccine":
@@ -173,6 +173,9 @@ def random_params(rng: random.Random) -> SimParamsV2 | None:
             elif kind == "treatment":
                 interventions.append({"type": "treatment", "coverage": round(rng.uniform(0.1, 1.0), 2), "capacity": rng.choice([None, 20, 200]),
                                       "delay_days": rng.choice([0, 0, 2]), "efficacy": rng.choice([1.0, 0.7]), "rel_trans_treated": rng.choice([1.0, 0.5])})
+            elif kind == "testing":
+                interventions.append({"type": rng.choice(["testing", "screening"]), "coverage": round(rng.uniform(0.05, 0.6), 2), "every_days": rng.choice([1, 7, 14]),
+                                      "sensitivity": rng.choice([1.0, 0.85]), "specificity": rng.choice([1.0, 0.98]), "efficacy": rng.choice([1.0, 0.8])})
             elif kind == "seasonality":
                 interventions.append({"type": "seasonality", "scale": round(rng.uniform(0, 0.5), 2)})
             elif kind == "behavior_response":
