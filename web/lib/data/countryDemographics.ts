@@ -5,7 +5,7 @@
  */
 import FILE from "@/data/country_demographics.json";
 
-export type CountryDemographics = { shares: Record<string, [number, number, number]>; household_size: number | null; contacts: number[] | null };
+export type CountryDemographics = { shares: Record<string, [number, number, number]>; household_size: number | null; contacts: number[] | null; contacts_study: string | null };
 
 const COUNTRIES = (FILE as unknown as { version: number; countries: Record<string, CountryDemographics> }).countries;
 

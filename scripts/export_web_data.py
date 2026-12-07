@@ -88,7 +88,8 @@ def country_demographics_payload() -> dict:
         shares = {str(year): [round(100 * v, 1) for v in tables.age_shares(iso3, year)] for year in tables.AGE_YEARS}
         m = tables.contact_matrix(iso3)
         countries[iso3] = {"shares": shares, "household_size": tables.household_size(iso3),
-                           "contacts": None if m is None else [round(float(v), 4) for v in m.flatten()]}
+                           "contacts": None if m is None else [round(float(v), 4) for v in m.flatten()],
+                           "contacts_study": tables.contact_study(iso3)}          # prem_2021, or prem_2017 where 2021 lacks the country
     return {"version": 1, "countries": countries}
 
 

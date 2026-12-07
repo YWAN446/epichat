@@ -72,7 +72,7 @@ function agentReasons(p: SimParams): SolverReason[] {
   if (own && R0 > 1 && WANING_MODELS.includes(d.model) && d.dur_immune !== null && runDays > WANING_FACTOR * d.dur_immune.mean_days) out.push("waning");
   const g = p.demographics;
   if (R0 > 1 && g.use_demographics && p.run.sim_dur_years > 1 && p.run.sim_dur_years > (BIRTHS_FACTOR * (1 / R0 - escapeRoot(R0))) / (g.birth_rate / 1000)) out.push("births");
-  if (own && p.interventions.some((i) => (i.type === "contact_reduction" || i.type === "transmission_reduction") && i.end_day !== null && i.end_day < runDays
+  if (own && p.interventions.some((i) => (i.type === "contact_reduction" || i.type === "transmission_reduction") && i.layer === "all" && i.end_day !== null && i.end_day < runDays
     && i.end_day - i.start_day >= d.dur_inf.mean_days && rStart > 1 && r0Reduced(p, i.scale) * (1 - immuneAtStart(p)) < 1)) out.push("temporary_measure");
   const seeds = d.seed.mode === "count" ? d.seed.value : d.seed.value * p.run.n_agents;
   const chance = dieoutChance(p, rStart, seeds);

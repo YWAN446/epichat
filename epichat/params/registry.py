@@ -164,7 +164,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "holds for people of this age and over only; unset means everyone.", "integer", "years", None, (1, 120), None, (), "advanced", None,
               "ss.Disease(init=dict(R=ss.by(age=[...])))", ("final_size",)),
     ParamSpec("network.network_type", "network", "Contact network", "random: everyone has n_contacts fresh random contacts a day; "
-              "age_structured: three age groups mixing by a contact matrix (POLYMOD-like by default, the country's Prem 2021 matrix after "
+              "age_structured: three age groups mixing by a contact matrix (POLYMOD-like by default, the country's own matrix (Prem et al.) after "
               "fetch_demographics); hybrid: households, schools, workplaces and community as in Covasim, with schools and workplaces as "
               "fixed groups whose members all meet, the structure layer interventions act on. At the same R0 the final size is close on every network.", "enum", None, "random", None,
               ("random", "age_structured", "hybrid"), (), "core", None,
@@ -184,12 +184,12 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "a factor of the disease's beta", ("peak", "final_size")),
     *[ParamSpec(f"network.contacts.{s}_{t}", "network", f"Contacts, {GROUP_LABELS[s]} to {GROUP_LABELS[t]}",
                 f"Contacts per day a target among the {GROUP_LABELS[t]} has with sources among the {GROUP_LABELS[s]} on the age-structured "
-                "network (rows source, columns target; POLYMOD-like default, the country's Prem 2021 value after fetch_demographics).",
+                "network (rows source, columns target; POLYMOD-like default, the country's own value (Prem et al.) after fetch_demographics).",
                 "number", "per day", CONTACT_DEFAULTS[i][j], (0.0, 50.0), None, (), "advanced", None, "ss.contacts(matrix=...)",
                 ("peak", "final_size"))
       for i, s in enumerate(CONTACT_GROUPS) for j, t in enumerate(CONTACT_GROUPS)],
     ParamSpec("network.contacts_source", "network", "Contact matrix source", "Where the contact matrix came from: polymod_default (European), "
-              "prem_2021:<ISO3> (the country's synthetic matrix) or user.", "string", None, "polymod_default", None, None, (), "expert", None,
+              "prem_2021:<ISO3> or prem_2017:<ISO3> (the country's synthetic matrix, Prem et al.) or user.", "string", None, "polymod_default", None, None, (), "expert", None,
               "fetch_demographics", ()),
     ParamSpec("network.household_size", "network", "Household size", "Mean household size on the hybrid network (Poisson); the country's value "
               "after fetch_demographics.", "number", "people", 2.0, (1.0, 10.0), None, (), "core", None,
@@ -315,8 +315,9 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("interventions[].memory_days", "interventions", "Memory of the response", "behavior_response: the number of days over which "
               "the share infectious is averaged.", "integer", "days", 7, (1, 90), None, (), "advanced", None, "ss.modify(beta, multiply=the response's factor)",
               ("peak", "timing")),
-    ParamSpec("interventions[].layer", "interventions", "Layer", "Which hybrid layer a contact reduction scales: household, school, work, "
-              "community, or all; the random and age-structured networks take all only.", "enum", None, "all", None,
+    ParamSpec("interventions[].layer", "interventions", "Layer", "Which setting a contact reduction scales: household, school, work, "
+              "community, or all. A setting needs the age-structured network with a country's own matrix (Prem's four settings, in either "
+              "run mode) or the hybrid network; elsewhere all only.", "enum", None, "all", None,
               ("all", "household", "school", "work", "community"), (), "core", None, "ss.modify(beta, network=...)", ("peak", "final_size")),
     ParamSpec("run.n_agents", "run", "Agents", "Number of simulated people for a run as agents, at most 1,000,000; results scale to the real "
               "population. A compartmental run does not use it: it runs on the whole population.", "integer", None, 10000,

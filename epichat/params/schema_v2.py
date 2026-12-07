@@ -9,7 +9,11 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from epichat.schema import Intervention
 
+from . import tables
 from .registry import LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
+
+LAYER_NEEDS = ("the age-structured network with a country's own contact matrix (fetch_demographics sets it, unchanged since), "
+               "or the hybrid network; elsewhere use all")
 
 Model = Literal["sir", "seir", "sis", "sirs", "seirs", "seiar"]
 # A disease of Starsim's library (starsim.library) run in place of EpiChat's own structures (the trial of 2026-12-05). Its own
@@ -351,8 +355,9 @@ class SimParamsV2(BaseModel):
         if self.run.fit is not None and self.run.fit.lever == "behavior_response.scale" and not responses:
             raise ValueError("run.fit.lever behavior_response.scale needs a behavior_response entry in interventions")
         if self.network.network_type != "hybrid":
+            # the age-structured network has Prem's four settings while its matrix is a country's own (network audit, 2026-12-07)
+            layered = self.network.network_type == "age_structured" and tables.source_layers(self.network.contacts_source, self.network.contacts.as_rows()) is not None
             for i in self.interventions:
-                if i.type == "contact_reduction" and i.layer != "all":
-                    raise ValueError(f"interventions[].layer {i.layer} needs the hybrid network; the {self.network.network_type} network has "
-                                     "no layers, use all")
+                if i.type == "contact_reduction" and i.layer != "all" and not layered:
+                    raise ValueError(f"interventions[].layer {i.layer} needs contacts by setting: {LAYER_NEEDS}")
         return self

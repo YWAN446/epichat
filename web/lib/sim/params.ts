@@ -426,7 +426,9 @@ export const SimParamsSchema = z
     if (p.run.fit && p.run.fit.lever === "behavior_response.scale" && responses.length === 0) issue(ctx, "run.fit.lever behavior_response.scale needs a behavior_response entry in interventions");
     if (p.network.network_type !== "hybrid") {
       for (const i of p.interventions) {
-        if (i.type === "contact_reduction" && i.layer !== "all") issue(ctx, `interventions[].layer ${i.layer} needs the hybrid network; the ${p.network.network_type} network has no layers, use all`);
+        // the age-structured network has Prem's four settings while its matrix is a country's own (the Python package also checks the cells are unchanged)
+        const layered = p.network.network_type === "age_structured" && /^prem_(2021|2017):[A-Z]{3}$/.test(p.network.contacts_source);
+        if (i.type === "contact_reduction" && i.layer !== "all" && !layered) issue(ctx, `interventions[].layer ${i.layer} needs contacts by setting: ${LAYER_NEEDS}`);
       }
     }
   })
@@ -768,6 +770,9 @@ export function r0At(p: SimParams, beta: number): number {
   for (const [c, b] of layers) total += c * infectionsPerContact(p, a * b, how);
   return total;
 }
+
+/** schema_v2.py LAYER_NEEDS. */
+const LAYER_NEEDS = "the age-structured network with a country's own contact matrix (fetch_demographics sets it, unchanged since), or the hybrid network; elsewhere use all";
 
 /** The registry's upper bound on disease.beta. */
 export const BETA_MAX = 1000;

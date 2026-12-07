@@ -24,7 +24,8 @@ from epichat.params.solver import needs_agents, runs_as_agents, well_mixed
 
 from .model import AGE_EDGES, age_edges, death_by_age, make_disease, needs_ages, routine_age_years, span
 
-LAYERS = {"household": "h", "school": "s", "work": "w", "community": "c"}
+LAYERS = {"household": "h", "school": "s", "work": "w", "community": "c"}                           # the hybrid network's layers
+SETTINGS = {"household": "home", "school": "school", "work": "work", "community": "community"}      # the age-structured network's (Prem)
 
 
 def resolve_seed(params: SimParamsV2, seed: int | None) -> int:
@@ -39,6 +40,17 @@ def build_network(params: SimParamsV2):
     n = params.network
     if n.network_type == "age_structured":
         # EpiChat's rows are sources and columns targets; Starsim's matrix[i, j] is the contacts a person in i has with people in j
+        if any(i.type == "contact_reduction" and i.layer != "all" for i in params.interventions):
+            # a measure on one setting: the country's matrix as Prem's four settings, which add up to it (schema_v2 checked they
+            # exist), each its own mixing so that ss.modify(beta, network=...) reaches one. Runs in both modes, the same as one matrix.
+            # Only the settings a measure names are split off; the rest stay one mixing (as agents each mixing costs about as
+            # much as the whole network: review).
+            layers = tables.source_layers(n.contacts_source, n.contacts.as_rows())
+            named = [layer for layer in tables.CONTACT_LAYERS
+                     if any(i.type == "contact_reduction" and i.layer != "all" and SETTINGS[i.layer] == layer for i in params.interventions)]
+            rest = sum(layers[layer] for layer in tables.CONTACT_LAYERS if layer not in named)
+            nets = [ss.contacts(ages=list(AGE_EDGES), matrix=layers[layer].T, name=layer) for layer in named]
+            return nets + ([ss.contacts(ages=list(AGE_EDGES), matrix=rest.T, name="other")] if len(named) < len(tables.CONTACT_LAYERS) else [])
         return ss.contacts(ages=list(AGE_EDGES), matrix=np.array(n.contacts.as_rows()).T, name="contacts")
     if n.network_type == "hybrid":
         # Starsim v4's hybrid population: schools and workplaces are fixed groups whose members all meet, of Poisson size, so the
@@ -256,7 +268,8 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
         elif i.type == "transmission_reduction":
             out.append(ss.modify(disease.pars.beta, multiply=1 - i.scale, name=name, **window(i, run_days)))
         elif i.type == "contact_reduction":
-            network = dict(network=LAYERS[i.layer]) if i.layer != "all" else {}
+            names = LAYERS if params.network.network_type == "hybrid" else SETTINGS
+            network = dict(network=names[i.layer]) if i.layer != "all" else {}
             out.append(ss.modify(disease.pars.beta, multiply=1 - i.scale, name=name, **network, **window(i, run_days)))
         elif i.type == "behavior_response":
             multiply = behavior_multiplier(disease.name, i.scale, i.half_prevalence, i.memory_days)

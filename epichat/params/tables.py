@@ -120,18 +120,51 @@ def household_size(iso3: str) -> float | None:
     return _households().get(iso3.upper())
 
 
+CONTACT_LAYERS = ("home", "school", "work", "community")       # Prem's four settings; "all" is their sum
+
+
 @lru_cache(maxsize=1)
-def _contacts() -> dict[str, np.ndarray]:
+def _contacts() -> dict[str, dict[str, np.ndarray]]:
+    """iso3 -> setting -> the three-group matrix (rows source, columns target), from scripts/fetch_contact_matrices.py."""
     groups = ("children", "adults", "elderly")
-    out: dict[str, np.ndarray] = {}
+    out: dict[str, dict[str, np.ndarray]] = {}
     for r in _rows("contact_matrices.csv"):
-        out.setdefault(r["iso3"], np.zeros((3, 3)))[groups.index(r["source"]), groups.index(r["target"])] = float(r["contacts"])
+        out.setdefault(r["iso3"], {}).setdefault(r["layer"], np.zeros((3, 3)))[groups.index(r["source"]), groups.index(r["target"])] = float(r["contacts"])
     return out
 
 
+@lru_cache(maxsize=1)
+def _contact_studies() -> dict[str, str]:
+    return {r["iso3"]: r["study"] for r in _rows("contact_matrices.csv")}
+
+
 def contact_matrix(iso3: str) -> np.ndarray | None:
+    """The country's matrix over all settings: Prem 2021, or Prem 2017 where 2021 lacks the country (contact_study)."""
     m = _contacts().get(iso3.upper())
-    return None if m is None else m.copy()
+    return None if m is None else m["all"].copy()
+
+
+def contact_layers(iso3: str) -> dict[str, np.ndarray] | None:
+    """The country's matrix in each of Prem's four settings; they add up to contact_matrix."""
+    m = _contacts().get(iso3.upper())
+    return None if m is None else {layer: m[layer].copy() for layer in CONTACT_LAYERS}
+
+
+def contact_study(iso3: str) -> str | None:
+    """"prem_2021" or "prem_2017": the tag before the colon in network.contacts_source."""
+    return _contact_studies().get(iso3.upper())
+
+
+def source_layers(contacts_source: str, rows) -> dict[str, np.ndarray] | None:
+    """The four settings of an age-structured network whose matrix is still the bundled one of the country its source names
+    (prem_2021:KEN); None for the default matrix, a user's, or a bundled one whose cells were changed since."""
+    study, _, iso3 = contacts_source.partition(":")
+    if not iso3 or contact_study(iso3) != study:
+        return None
+    layers = contact_layers(iso3)
+    if layers is None or not np.allclose(sum(layers.values()), np.asarray(rows, dtype=float), atol=1e-3):
+        return None
+    return layers
 
 
 def group_fractions(pop: np.ndarray) -> np.ndarray:
