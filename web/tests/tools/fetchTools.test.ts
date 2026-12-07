@@ -189,7 +189,7 @@ describe("fetch_vaccination_coverage", () => {
     const first = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
     expect(deps.scenario.params!.disease.initial_immune_frac).toBe(0.88); // routine coverage is pre-existing immunity at the start
     expect(getVaccine(deps.scenario.params!)).toBeNull();
-    expect(first.applied).toEqual({ mcv1_coverage: 88, applied_vaccine_coverage: 0.88 });
+    expect(first.applied).toEqual({ mcv1_coverage: 88, applied_vaccine_coverage: 0.88, applied_to_ages_under: 40 });   // recent birth cohorts: the people under 40
     expect(deps.queries[0]).toEqual({ source: "unicef", indicatorCodes: ["IM_MCV1", "IM_MCV2"], locationCode: "KEN" });
     expect(first.citations).toEqual(["WHO/UNICEF estimates, KEN, 2025"]);
     const second = await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps);

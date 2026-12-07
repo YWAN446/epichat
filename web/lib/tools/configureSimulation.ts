@@ -44,7 +44,7 @@ export const ConfigureSimulationInput = z.strictObject({
   seed_fraction: opt(z.number()),
   seed_count: opt(z.number()),
   vaccine_coverage: opt(z.number()),
-  past_infection: opt(z.strictObject({ share: z.number(), source_title: opt(z.string()), source_url: opt(z.string()), year: opt(z.number().int()) })),
+  past_infection: opt(z.strictObject({ share: z.number(), min_age: opt(z.number().int()), source_title: opt(z.string()), source_url: opt(z.string()), year: opt(z.number().int()) })),
   vaccine_start_day: opt(z.number()),
   treatment_capacity: opt(z.number()),
   seasonality_scale: opt(z.number()),
@@ -322,14 +322,18 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       if (!/^https?:\/\/\S+$/.test(url)) return errorOutcome("CONFIG ERROR: past_infection: source_url must be an http or https address.");
       if (!seen.some((address) => sameUrl(address, url))) return errorOutcome(`CONFIG ERROR: past_infection: ${url} is not a page your web searches returned or you fetched in this conversation. Cite the page the figure came from, exactly as given.`);
     }
+    const minAge = given(input.past_infection.min_age) ? input.past_infection.min_age : null;
+    if (minAge !== null && (minAge < 1 || minAge > 120)) return errorOutcome(`CONFIG ERROR: past_infection.min_age is an age in years from 1 to 120, not ${minAge}.`);
     disease.past_infection_frac = share;
+    disease.past_infection_min_age = share > 0 ? minAge : null;      // the ages the share holds for: everyone unless given
     const year = given(input.past_infection.year) ? ` (${input.past_infection.year})` : "";
     pastInfection = { share, citation: url ? `${title}${year}. ${url}` : null };
-    applied.past_infection = { share, ...(url && share > 0 ? { source: title } : {}) };
+    applied.past_infection = { share, ...(minAge !== null && share > 0 ? { ages_from: minAge } : {}), ...(url && share > 0 ? { source: title } : {}) };
     if (given(input.advanced) && Object.hasOwn(input.advanced, "disease.past_infection_frac")) return errorOutcome("CONFIG ERROR: pass one of past_infection and advanced[\"disease.past_infection_frac\"], not both.");
   } else if (before !== null && before.disease.past_infection_frac > 0 && given(input.disease) && scenario.disease !== diseaseBefore && !(given(input.advanced) && Object.hasOwn(input.advanced, "disease.past_infection_frac"))) {
     // review: a share of people infected before is one disease's; another disease starts without it, and the result says so
     disease.past_infection_frac = 0;
+    disease.past_infection_min_age = null;
     applied.past_infection_cleared = true;
   }
   if (given(input.seed_count)) {
@@ -463,6 +467,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       interventions = interventions.filter((i) => i.type !== "vaccine" || !notRoutine(i));
       disease.initial_immune_frac = Math.min(coverage, 0.99);
     }
+    // a coverage the user gives holds for everyone: the age limit of a fetched figure goes, unless this call sets one
+    if (given(input.vaccine_coverage) && !(given(input.advanced) && Object.hasOwn(input.advanced, "disease.vaccinated_under_age"))) disease.vaccinated_under_age = null;
     applied.vaccine_coverage = coverage;
     applied.vaccine_start_day = campaignOnTop ? 0 : startDay;
   }
@@ -595,6 +601,13 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     }
   }
 
+  // an age limit goes with its share: none without one, and none for a library disease, whose shares hold for everyone (review)
+  const settled = base.disease as Obj | undefined;
+  if (settled) {
+    const library = settled.library !== undefined && settled.library !== null;
+    if (library || !(Number(settled.initial_immune_frac ?? 0) > 0)) settled.vaccinated_under_age = null;
+    if (library || !(Number(settled.past_infection_frac ?? 0) > 0)) settled.past_infection_min_age = null;
+  }
   const validated = validateParams(base);
   if (!validated.ok) return errorOutcome(`CONFIG ERROR: ${validated.error}`);
   let params: SimParams = validated.params;

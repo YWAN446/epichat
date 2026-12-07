@@ -90,7 +90,7 @@ def dieout_chance(p: SimParamsV2, r_start: float) -> float:
 def agent_reasons(p: SimParamsV2) -> list[dict]:
     R0 = r0.approx_r0(p)
     d, run_days, out = p.disease, sim_days(p.run.sim_dur_years), []
-    r_start = R0 * (1 - d.immune_at_start)       # R at the start, for what happens early: die-out, a measure from the start
+    r_start = R0 * (1 - r0.immune_at_start(p))       # R at the start, for what happens early: die-out, a measure from the start
     own = d.library is None      # a library disease has its own states and durations: the model and dur_* here are not its
     if own and R0 > 1 and d.model in WANING_MODELS and d.dur_immune is not None and run_days > WANING_FACTOR * d.dur_immune.mean_days:
         out.append("waning")

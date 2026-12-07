@@ -47,6 +47,19 @@ def age_histogram(iso3: str, year: int = 2024) -> np.ndarray | None:
     return None if h is None else h.copy()
 
 
+CUMULATIVE_AGES = tuple(range(0, MAX_AGE + 1, 5))
+
+
+def age_cumulative(iso3: str, year: int = 2024) -> list[float] | None:
+    """The share of people younger than each of CUMULATIVE_AGES (0, 5, ..., 100), from the pyramid, to five decimals: what the web
+    app carries (web/data/country_demographics.json) to estimate the share of people in a stretch of ages as this package does."""
+    h = age_histogram(iso3, year)
+    if h is None:
+        return None
+    total = float(h.sum())
+    return [round(float(h[:age].sum()) / total, 5) for age in CUMULATIVE_AGES]
+
+
 @lru_cache(maxsize=1)
 def _mx() -> dict[tuple[str, int], np.ndarray]:
     out: dict[tuple[str, int], np.ndarray] = {}

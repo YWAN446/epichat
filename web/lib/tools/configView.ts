@@ -12,7 +12,7 @@ export function configView(params: SimParams, disease: string | null): ConfigPay
     country: params.demographics.country,
     n_agents: params.run.n_agents,
     // immunity from past infection, and the share immune at the start once vaccination is counted with it (2026-12-05)
-    ...(params.disease.past_infection_frac > 0 ? { past_infection: { share: params.disease.past_infection_frac, immune_at_start: pyRound(immuneAtStart(params.disease), 4) } } : {}),
+    ...(params.disease.past_infection_frac > 0 ? { past_infection: { share: params.disease.past_infection_frac, ...(params.disease.past_infection_min_age !== null ? { ages_from: params.disease.past_infection_min_age } : {}), immune_at_start: pyRound(immuneAtStart(params), 4) } } : {}),
     // a compartmental run is on the whole population: its agents are not used (2026-12-05)
     ...(params.run.solver === "ode" && !agentsRequired(params) ? { compartmental: true } : {}),
     sim_dur_years: params.run.sim_dur_years,

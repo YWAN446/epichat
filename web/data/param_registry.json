@@ -817,6 +817,52 @@
    "networks": []
   },
   {
+   "path": "disease.vaccinated_under_age",
+   "module": "disease",
+   "label": "Vaccinated: ages under",
+   "description": "The vaccinated share (disease.initial_immune_frac) holds for people under this age only; unset means everyone. A fetched coverage is of recent birth cohorts, so the fetch sets 40: older people are left to the past-infection share.",
+   "kind": "integer",
+   "unit": "years",
+   "default": null,
+   "bounds": [
+    1,
+    120
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.Disease(init=dict(R=ss.by(age=[...])))",
+   "affects": [
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "disease.past_infection_min_age",
+   "module": "disease",
+   "label": "Past infection: ages from",
+   "description": "The past-infection share (disease.past_infection_frac) holds for people of this age and over only; unset means everyone.",
+   "kind": "integer",
+   "unit": "years",
+   "default": null,
+   "bounds": [
+    1,
+    120
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.Disease(init=dict(R=ss.by(age=[...])))",
+   "affects": [
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
    "path": "network.network_type",
    "module": "network",
    "label": "Contact network",

@@ -156,6 +156,13 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "vaccination: the two are taken as independent, so the share immune at the start is 1 - (1 - vaccinated) x (1 - infected "
               "before). It wanes like any other immunity.", "number", "fraction", 0.0, (0.0, 0.99), None, (), "advanced", None,
               "ss.Disease(init=dict(R=...))", ("final_size",)),
+    ParamSpec("disease.vaccinated_under_age", "disease", "Vaccinated: ages under", "The vaccinated share (disease.initial_immune_frac) holds for "
+              "people under this age only; unset means everyone. A fetched coverage is of recent birth cohorts, so the fetch sets 40: older "
+              "people are left to the past-infection share.", "integer", "years", None, (1, 120), None, (), "advanced", None,
+              "ss.Disease(init=dict(R=ss.by(age=[...])))", ("final_size",)),
+    ParamSpec("disease.past_infection_min_age", "disease", "Past infection: ages from", "The past-infection share (disease.past_infection_frac) "
+              "holds for people of this age and over only; unset means everyone.", "integer", "years", None, (1, 120), None, (), "advanced", None,
+              "ss.Disease(init=dict(R=ss.by(age=[...])))", ("final_size",)),
     ParamSpec("network.network_type", "network", "Contact network", "random: everyone has n_contacts fresh random contacts a day; "
               "age_structured: three age groups mixing by a contact matrix (POLYMOD-like by default, the country's Prem 2021 matrix after "
               "fetch_demographics); hybrid: households, schools, workplaces and community as in Covasim, with schools and workplaces as "

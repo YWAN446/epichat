@@ -55,6 +55,9 @@ async function fetchCoverage(codes: string[], iso3: string, deps: ToolDeps): Pro
  * Ported from epichat/agent.py fetch_vaccination_coverage. Routine coverage is pre-existing immunity at the start (spec 6.1):
  * disease.initial_immune_frac; when the database carries the vaccine's efficacy it is a day-0 campaign with that efficacy instead (Part 2, 7.4).
  */
+/** A fetched coverage is of recent birth cohorts: it is applied to people under this age (the owner, 2026-12-07: 40 for now). */
+export const VACCINATED_UNDER_AGE = 40;
+
 export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;
   if (!scenario.params) return errorOutcome(NEEDS_CONFIG);
@@ -90,7 +93,14 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
         next = { ...scenario.params, interventions };
         applied.applied_vaccine_efficacy = efficacy;
       } else {
-        next = { ...scenario.params, disease: { ...scenario.params.disease, initial_immune_frac: coverage } };
+        // The figure is the coverage of recent birth cohorts, so it holds for the people under VACCINATED_UNDER_AGE (the owner,
+        // 2026-12-07); older people are left to the past-infection share. A refetch keeps the age as it is (one the user changed, or
+        // everyone in a scenario saved before the age limit: old scenarios are not migrated); a library
+        // disease takes the share for everyone.
+        const first = !standsOnEarlier;
+        const under = scenario.params.disease.library !== null ? null : first ? VACCINATED_UNDER_AGE : scenario.params.disease.vaccinated_under_age;
+        next = { ...scenario.params, disease: { ...scenario.params.disease, initial_immune_frac: coverage, vaccinated_under_age: under } };
+        if (under !== null) applied.applied_to_ages_under = under;
       }
       const validated = validateParams(next);
       if (!validated.ok) throw new Error(validated.error);

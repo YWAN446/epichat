@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import tables
 from .registry import CONTACT_DEFAULTS, LATENT_MODELS
 from .schema_v2 import DiseaseParams, SimParamsV2
 
@@ -29,6 +30,36 @@ def age_shares(p: SimParamsV2) -> tuple[float, float, float]:
     if g.age_pct_under18 is not None and g.age_pct_18_64 is not None and g.age_pct_over65 is not None:
         return (g.age_pct_under18 / 100.0, g.age_pct_18_64 / 100.0, g.age_pct_over65 / 100.0)
     return DEFAULT_AGE_SHARES
+
+
+def share_under(p: SimParamsV2, age: float) -> float:
+    """The share of people younger than this age: from the country's pyramid when the scenario has one (its shares under each
+    five-year age, straight lines between), else from the three shares with ages uniform within the bands. The web app does the
+    same (web/lib/sim/params.ts shareUnder)."""
+    g = p.demographics
+    cumulative = tables.age_cumulative(g.country, g.demographics_year) if g.age_source == "un_wpp" and g.country else None
+    if cumulative is not None:
+        ages = tables.CUMULATIVE_AGES
+        if age >= ages[-1]:
+            return 1.0
+        k = int(age // 5)
+        return cumulative[k] + (cumulative[k + 1] - cumulative[k]) * (age - ages[k]) / 5
+    return sum(s * max(0.0, min(age, b) - a) / (b - a) for s, (a, b) in zip(age_shares(p), AGE_BANDS))
+
+
+def immune_at_start(p: SimParamsV2) -> float:
+    """The share of everyone immune at the start: the shares of each stretch of ages between the age limits (schema_v2
+    immune_share), weighted by the people in it (web/lib/sim/params.ts immuneAtStart)."""
+    d = p.disease
+    limits = sorted(set(d.immune_ages()))
+    if not limits:
+        return d.immune_at_start
+    edges = [0.0] + [float(a) for a in limits] + [float("inf")]
+    total = 0.0
+    for lo, hi in zip(edges, edges[1:]):
+        people = (1.0 if hi == float("inf") else share_under(p, hi)) - share_under(p, lo)
+        total += people * d.immune_share(lo, hi)
+    return total
 
 
 def exposed_days(d: DiseaseParams) -> float:

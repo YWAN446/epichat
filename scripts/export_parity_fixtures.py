@@ -282,6 +282,11 @@ def solver_cases() -> list[dict]:
         _solver_input(r0_target=0.9, interventions=[{"type": "transmission_reduction", "scale": 0.3, "start_day": 0, "end_day": 30}]),
         _solver_input(r0_target=15.0, disease__initial_immune_frac=0.92),
         _solver_input(disease__initial_immune_frac=0.5, interventions=[{"type": "transmission_reduction", "scale": 0.3, "start_day": 0, "end_day": 30}]),
+        # the shares immune at the start held for some ages only (2026-12-07): R at the start is the estimate over the age groups
+        _solver_input(r0_target=15.0, disease__initial_immune_frac=0.92, disease__vaccinated_under_age=40),
+        _solver_input(r0_target=15.0, disease__initial_immune_frac=0.92, disease__vaccinated_under_age=40, disease__past_infection_frac=0.95, disease__past_infection_min_age=40),
+        _solver_input(r0_target=4.0, disease__initial_immune_frac=0.9, disease__vaccinated_under_age=120, disease__past_infection_frac=0.5, disease__past_infection_min_age=18,
+                      demographics__age_pct_under18=44.0, demographics__age_pct_18_64=53.0, demographics__age_pct_over65=3.0),
         _solver_input(r0_target=1.5),
         _solver_input(r0_target=1.5, disease__seed={"mode": "count", "value": 5}),
         # a library disease (2026-12-05): the leftover model and durations give no reason; births, replicates and few seeds still do

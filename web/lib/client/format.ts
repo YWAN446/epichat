@@ -297,6 +297,7 @@ const FIELDS: Record<string, FieldSpec> = {
   uhc_coverage: { label: "UHC service coverage index", unit: "of 100" },
   applied_vaccine_coverage: { label: "Vaccine coverage applied", kind: "percent_of_one" },
   applied_vaccine_efficacy: { label: "Vaccine efficacy applied", kind: "percent_of_one" },
+  applied_to_ages_under: { label: "Coverage applied to people under", unit: "years" },
   behavior_response_min_factor: { label: "Strongest reduction by the behaviour response", kind: "reduction" },
   fit: { label: "Fit", kind: "fit" },
   interventions: { label: "Interventions set", kind: "interventions" },

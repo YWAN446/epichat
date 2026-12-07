@@ -67,7 +67,7 @@ export type ConfigPayload = {
   /** Spec 9.1: what this call changed, by path; absent on payloads stored before it existed, empty on a fresh scenario. */
   changed?: PathChange[];
   approx_r0: number;
-  config: { disease: string | null; disease_type: string; /** Set when Starsim's library model runs in place of disease_type. */ library?: string; country: string | null; n_agents: number; /** The share immune from past infection, and with vaccination the share immune at the start. */ past_infection?: { share: number; immune_at_start: number }; /** Set for a compartmental run, which is on the whole population and uses no agents. */ compartmental?: boolean; sim_dur_years: number; dur_inf: number; dur_exp: number | null; interventions: string[] };
+  config: { disease: string | null; disease_type: string; /** Set when Starsim's library model runs in place of disease_type. */ library?: string; country: string | null; n_agents: number; /** The share immune from past infection, and with vaccination the share immune at the start. */ past_infection?: { share: number; ages_from?: number; immune_at_start: number }; /** Set for a compartmental run, which is on the whole population and uses no agents. */ compartmental?: boolean; sim_dur_years: number; dur_inf: number; dur_exp: number | null; interventions: string[] };
   warnings: string[];
   new_scenario: boolean;
   /** Round-1 spec 1: the new scenario kept the settings (a change of area); the panel keeps its data. */

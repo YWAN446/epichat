@@ -66,7 +66,7 @@ function agentReasons(p: SimParams): SolverReason[] {
   const R0 = approxR0(p);
   const d = p.disease;
   const runDays = simDays(p.run.sim_dur_years);
-  const rStart = R0 * (1 - immuneAtStart(d));
+  const rStart = R0 * (1 - immuneAtStart(p));
   const out: string[] = [];
   const own = d.library === null;          // a library disease has its own states and durations: the model and dur_* here are not its
   if (own && R0 > 1 && WANING_MODELS.includes(d.model) && d.dur_immune !== null && runDays > WANING_FACTOR * d.dur_immune.mean_days) out.push("waning");
