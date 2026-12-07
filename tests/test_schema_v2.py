@@ -28,7 +28,7 @@ def test_every_leaf_has_exactly_one_param_spec():
     leaves = {p for p in paths.flatten(full) if not p.startswith("interventions")} - {"schema_version"}
     registered = {p for p in REGISTRY_BY_PATH if not p.startswith("interventions[]")}
     assert leaves == registered
-    assert {p.split(".", 1)[1] for p in REGISTRY_BY_PATH if p.startswith("interventions[]")} == {"type", "coverage", "start_day", "capacity", "scale", "shift", "end_day", "kind", "at_age_months", "efficacy", "leaky", "age_min", "age_max", "protection_days", "delay_days", "rel_trans_treated", "symptomatic_only", "layer", "half_prevalence", "memory_days"}
+    assert {p.split(".", 1)[1] for p in REGISTRY_BY_PATH if p.startswith("interventions[]")} == {"type", "coverage", "start_day", "capacity", "scale", "shift", "end_day", "kind", "at_age_months", "every_days", "sensitivity", "specificity", "efficacy", "leaky", "age_min", "age_max", "protection_days", "delay_days", "rel_trans_treated", "symptomatic_only", "layer", "half_prevalence", "memory_days"}
 
 
 def test_bounds_come_from_the_registry():

@@ -247,12 +247,13 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "waning), treatment (capacity-limited, with a delay and an efficacy), seasonality (a yearly cycle in transmission), "
               "contact_reduction (a layer's contacts scaled over a window: school closure, distancing), transmission_reduction (every "
               "contact's transmissibility scaled over a window: masks), behavior_response (transmission falls as the share infectious "
-              "rises and recovers as it falls: people being careful, not a measure).", "enum", None, None, None,
-              ("vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response"), (), "core", None,
-              "ss.vaccinate, ss.treat, ss.Delivery and ss.modify", ("peak", "final_size", "timing")),
+              "rises and recovers as it falls: people being careful, not a measure), testing (a share of everyone tested in rounds, the "
+              "positives treated).", "enum", None, None, None,
+              ("vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing"), (), "core", None,
+              "ss.vaccinate, ss.treat, ss.screen, ss.Delivery and ss.modify", ("peak", "final_size", "timing")),
     ParamSpec("interventions[].coverage", "interventions", "Coverage", "Vaccine, routine: the share of each birth cohort "
               "vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including "
-              "people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached.", "number", "fraction", None, (0.0, 1.0), None, (), "core", None,
+              "people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached. Testing: the share of everyone tested in each round.", "number", "fraction", None, (0.0, 1.0), None, (), "core", None,
               "ss.vaccinate(coverage=...) or ss.treat(rate=the daily rate that treats this share)", ("peak", "final_size")),
     ParamSpec("interventions[].start_day", "interventions", "Start day", "Day the intervention begins. A vaccine starting on day 0 is "
               "stored as disease.initial_immune_frac instead.", "integer", "days", 0, (0, 7300), None, (), "core", None,
@@ -275,7 +276,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("interventions[].at_age_months", "interventions", "Routine vaccination age", "Age in months at which a routine vaccine is given "
               "(measles: 9 or 12; 12 when unknown).", "integer", "months", None, (1, 1200), None, (), "advanced", None,
               "ss.vaccinate(who=ss.at_age(ss.months(...)))", ("final_size",)),
-    ParamSpec("interventions[].efficacy", "interventions", "Efficacy", "Vaccine: protection against infection, 1 means full; treatment: "
+    ParamSpec("interventions[].efficacy", "interventions", "Efficacy", "Vaccine: protection against infection, 1 means full; treatment and testing: "
               "the share of treated cases cured. Illustrative unless the database carries it.", "number", "fraction", 1.0, (0.0, 1.0),
               None, (), "advanced", None, "ss.Vaccine(efficacy=...) or ss.Treatment(cure=...)", ("final_size", "peak")),
     ParamSpec("interventions[].leaky", "interventions", "Leaky protection", "true: every recipient keeps 1 - efficacy of their "
@@ -294,6 +295,13 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "ss.modify(rel_trans, multiply=..., who=...)", ("peak", "final_size")),
     ParamSpec("interventions[].symptomatic_only", "interventions", "Treat symptomatic only", "seiar: leave asymptomatic people untreated.",
               "bool", None, False, None, None, ("seiar",), "advanced", None, "ss.treat(who=I)", ("final_size",)),
+    ParamSpec("interventions[].every_days", "interventions", "Days between testing rounds", "testing: a round of tests every this many days, "
+              "from start_day.", "integer", "days", 7, (1, 365), None, (), "advanced", None, "ss.screen(when=ss.schedule(every=ss.days(...)))", ("peak", "final_size")),
+    ParamSpec("interventions[].sensitivity", "interventions", "Test sensitivity", "testing: the chance that an infectious person tests positive.",
+              "number", "fraction", 1.0, (0.0, 1.0), None, (), "advanced", None, "ss.Diagnostic(sensitivity=...)", ("final_size",)),
+    ParamSpec("interventions[].specificity", "interventions", "Test specificity", "testing: the chance that a person who is not infectious tests "
+              "negative; below 1, some positives are people who are not infectious, and treating them changes nothing.", "number", "fraction", 1.0, (0.0, 1.0), None, (), "advanced", None,
+              "ss.Diagnostic(specificity=...)", ()),
     ParamSpec("interventions[].half_prevalence", "interventions", "Half-point of the response", "behavior_response: the share of people "
               "infectious at which half of the largest reduction applies.", "number", "fraction", 0.01, (0.0001, 0.5), None, (), "advanced",
               None, "ss.modify(beta, multiply=the response's factor)", ("peak", "final_size", "timing")),

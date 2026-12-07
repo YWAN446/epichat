@@ -134,6 +134,10 @@ def extract(sim: ss.Sim, params) -> dict:
         name = f"{i.type}_{k}"
         if i.type in ("vaccine", "treatment") and name in sim.results and "delivered" in sim.results[name]:
             delivered[name] = int(round(float(_values(sim.results[name].delivered).sum())))
+        if i.type == "testing" and name in sim.results:          # tests given, positive results, and the infectious people cured
+            delivered[name] = int(round(float(_values(sim.results[name].delivered).sum())))
+            delivered[f"positive_{name}"] = int(round(float(_values(sim.results[name].positive).sum())))
+            delivered[f"cured_{name}"] = int(round(float(_values(sim.results[f"{name}_treatment"].cured).sum())))
     if delivered:
         stats["delivered"] = delivered
     response = next((i for i in params.interventions if i.type == "behavior_response"), None)

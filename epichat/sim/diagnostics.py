@@ -408,7 +408,7 @@ def _r0_reference(run: _Run) -> float | None:
     for i in p.interventions:                 # a vaccine entry here is a campaign, or one with ages, waning or a partial efficacy: not folded into initial_immune_frac
         if i.type == "vaccine" and i.kind == "routine":      # reaches the children born in the run as they come to the age: not the seeds' contacts
             continue
-        if i.type in ("treatment", "behavior_response", "contact_reduction", "transmission_reduction", "vaccine") and i.start_day <= transmitting:
+        if i.type in ("treatment", "testing", "behavior_response", "contact_reduction", "transmission_reduction", "vaccine") and i.start_day <= transmitting:
             return None
     reference = run.r_eff
     for i in p.interventions:

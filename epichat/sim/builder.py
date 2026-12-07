@@ -164,6 +164,14 @@ def treatment_rate(share: float, dur, delay_days: int, agents: bool = False) -> 
     return ss.perday(hi)
 
 
+def cure_of(disease, states, efficacy: float, split: bool = False):
+    """A treatment's cure, for the people in these states. Where the disease's recovery leads to two states (SIS with an immunity
+    boost) Starsim needs to be told where the cured go: back to susceptible, with no boost from an illness cut short."""
+    if split:
+        return {state >> disease.S: efficacy for state in states}
+    return {state: efficacy for state in states}
+
+
 def age_condition(age_min: int | None, age_max: int | None):
     cond = None
     if age_min is not None:
@@ -190,6 +198,7 @@ def behavior_multiplier(disease: str, scale: float, half_prevalence: float, memo
 
 def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool = True) -> list:
     d = params.disease
+    split = d.model == "sis" and d.sis_imm_boost > 0          # recovery leads to two states (model.py): the cured go back to susceptible
     run_days = sim_days(params.run.sim_dur_years)
     library = LIBRARY.get(d.library) if d.library else None
     S = disease.S
@@ -227,12 +236,23 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
             if i.delay_days > 0:           # from delay_days after becoming infectious (time_in: Starsim runs this as agents)
                 states = [s & (s.time_in >= ss.days(i.delay_days)) for s in states]
             eligible = functools.reduce(operator.or_, states)   # offered each day from the delay to recovery, at the rate that treats this share of them
-            out.append(ss.treat(ss.Treatment(cure=i.efficacy, name=f"{name}_product"), who=eligible, rate=treatment_rate(share, d.dur_inf, i.delay_days, agents), capacity=capacity,
+            out.append(ss.treat(ss.Treatment(cure=cure_of(disease, [I] if A is None else [I, A], i.efficacy, split), name=f"{name}_product"), who=eligible, rate=treatment_rate(share, d.dur_inf, i.delay_days, agents), capacity=capacity,
                                 name=name, **window(i, run_days)))
             if i.rel_trans_treated < 1:    # as if isolated from when treatment is offered (after any delay) until treated or recovered
                 out.append(ss.modify(disease.rel_trans, multiply=i.rel_trans_treated, who=eligible, name=f"{name}_isolation", **window(i, run_days)))
         elif i.type == "seasonality":
             out.append(ss.modify(disease.pars.beta, multiply=ss.seasonal(amplitude=i.scale, peak=i.shift), name=name))
+        elif i.type == "testing":
+            # a round of tests every every_days: this share of everyone, infectious or not; the positives are treated at once. Starsim's
+            # screening and a treatment triggered by its positive result, in both run modes. The modes differ by some points of people
+            # infected (review: 0.65 compartmental against 0.58-0.61 as agents for SIR, 0.69-0.71 for SEIR), from the order of the
+            # steps within a day: an agent can be tested on the day of infection, or transmit on its first infectious day before the round.
+            detects = {state: i.sensitivity for state in ([I] if A is None else [I, A])}
+            test = ss.Diagnostic(sensitivity=detects, specificity=i.specificity, name=f"{name}_test")
+            screening = ss.screen(test, coverage=i.coverage, when=ss.schedule(every=ss.days(i.every_days)), name=name, **window(i, run_days))
+            out.append(screening)
+            # the cure is for the states the test detects: a false positive in the latent period is not cured (review)
+            out.append(ss.treat(ss.Treatment(cure=cure_of(disease, detects, i.efficacy, split), name=f"{name}_cure"), when=screening.positive, name=f"{name}_treatment"))
         elif i.type == "transmission_reduction":
             out.append(ss.modify(disease.pars.beta, multiply=1 - i.scale, name=name, **window(i, run_days)))
         elif i.type == "contact_reduction":

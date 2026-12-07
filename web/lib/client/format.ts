@@ -231,6 +231,16 @@ export function interventionLines(p: SimParams): string[] {
       const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
       return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
     }
+    if (i.type === "testing") {
+      const parts = [
+        `Testing: ${formatQuantity(i.coverage ?? 0, "fraction")} of people ${i.every_days === 1 ? "every day" : `every ${formatQuantity(i.every_days, "days")}`}`,
+        `positives treated${i.efficacy < 1 ? ` (efficacy ${formatQuantity(i.efficacy, "fraction")})` : ""}`,
+        ...(i.sensitivity < 1 ? [`sensitivity ${formatQuantity(i.sensitivity, "fraction")}`] : []),
+        ...(i.specificity < 1 ? [`specificity ${formatQuantity(i.specificity, "fraction")}`] : []),
+      ];
+      const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
+      return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
+    }
     if (i.type === "contact_reduction") return `${LAYER_WORDS[i.layer] ?? words(i.layer)} contacts reduced by ${formatQuantity(i.scale, "fraction")} ${spanText(i.start_day, i.end_day)}`;
     if (i.type === "transmission_reduction") return `Transmission reduced by ${formatQuantity(i.scale, "fraction")} ${spanText(i.start_day, i.end_day)}`;
     if (i.type === "behavior_response") {

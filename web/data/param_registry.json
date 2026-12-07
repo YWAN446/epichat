@@ -1753,7 +1753,7 @@
    "path": "interventions[].type",
    "module": "interventions",
    "label": "Intervention type",
-   "description": "vaccine (routine or campaign, with efficacy, age range and waning), treatment (capacity-limited, with a delay and an efficacy), seasonality (a yearly cycle in transmission), contact_reduction (a layer's contacts scaled over a window: school closure, distancing), transmission_reduction (every contact's transmissibility scaled over a window: masks), behavior_response (transmission falls as the share infectious rises and recovers as it falls: people being careful, not a measure).",
+   "description": "vaccine (routine or campaign, with efficacy, age range and waning), treatment (capacity-limited, with a delay and an efficacy), seasonality (a yearly cycle in transmission), contact_reduction (a layer's contacts scaled over a window: school closure, distancing), transmission_reduction (every contact's transmissibility scaled over a window: masks), behavior_response (transmission falls as the share infectious rises and recovers as it falls: people being careful, not a measure), testing (a share of everyone tested in rounds, the positives treated).",
    "kind": "enum",
    "unit": null,
    "default": null,
@@ -1764,12 +1764,13 @@
     "seasonality",
     "contact_reduction",
     "transmission_reduction",
-    "behavior_response"
+    "behavior_response",
+    "testing"
    ],
    "models": [],
    "tier": "core",
    "db_field": null,
-   "starsim_target": "ss.vaccinate, ss.treat, ss.Delivery and ss.modify",
+   "starsim_target": "ss.vaccinate, ss.treat, ss.screen, ss.Delivery and ss.modify",
    "affects": [
     "peak",
     "final_size",
@@ -1782,7 +1783,7 @@
    "path": "interventions[].coverage",
    "module": "interventions",
    "label": "Coverage",
-   "description": "Vaccine, routine: the share of each birth cohort vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached.",
+   "description": "Vaccine, routine: the share of each birth cohort vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached. Testing: the share of everyone tested in each round.",
    "kind": "number",
    "unit": "fraction",
    "default": null,
@@ -1971,7 +1972,7 @@
    "path": "interventions[].efficacy",
    "module": "interventions",
    "label": "Efficacy",
-   "description": "Vaccine: protection against infection, 1 means full; treatment: the share of treated cases cured. Illustrative unless the database carries it.",
+   "description": "Vaccine: protection against infection, 1 means full; treatment and testing: the share of treated cases cured. Illustrative unless the database carries it.",
    "kind": "number",
    "unit": "fraction",
    "default": 1.0,
@@ -2147,6 +2148,74 @@
    "affects": [
     "final_size"
    ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "interventions[].every_days",
+   "module": "interventions",
+   "label": "Days between testing rounds",
+   "description": "testing: a round of tests every this many days, from start_day.",
+   "kind": "integer",
+   "unit": "days",
+   "default": 7,
+   "bounds": [
+    1,
+    365
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.screen(when=ss.schedule(every=ss.days(...)))",
+   "affects": [
+    "peak",
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "interventions[].sensitivity",
+   "module": "interventions",
+   "label": "Test sensitivity",
+   "description": "testing: the chance that an infectious person tests positive.",
+   "kind": "number",
+   "unit": "fraction",
+   "default": 1.0,
+   "bounds": [
+    0.0,
+    1.0
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.Diagnostic(sensitivity=...)",
+   "affects": [
+    "final_size"
+   ],
+   "requires": [],
+   "networks": []
+  },
+  {
+   "path": "interventions[].specificity",
+   "module": "interventions",
+   "label": "Test specificity",
+   "description": "testing: the chance that a person who is not infectious tests negative; below 1, some positives are people who are not infectious, and treating them changes nothing.",
+   "kind": "number",
+   "unit": "fraction",
+   "default": 1.0,
+   "bounds": [
+    0.0,
+    1.0
+   ],
+   "choices": null,
+   "models": [],
+   "tier": "advanced",
+   "db_field": null,
+   "starsim_target": "ss.Diagnostic(specificity=...)",
+   "affects": [],
    "requires": [],
    "networks": []
   },
