@@ -118,10 +118,27 @@ class DiseaseParams(BaseModel):
     seed: Seed = Field(default_factory=lambda: Seed(value=REGISTRY_BY_PATH["disease.seed.value"].default))
     initial_immune_frac: float = _field("disease.initial_immune_frac")
     past_infection_frac: float = _field("disease.past_infection_frac")
+    # The ages each share holds for (the owner, 2026-12-07): a fetched vaccination coverage is of recent birth cohorts, so it is the
+    # share of the people under vaccinated_under_age; older people are left to the past-infection share, which can be given for the
+    # people of past_infection_min_age and over. None: everyone.
+    vaccinated_under_age: Optional[int] = Field(default=None, ge=1, le=120)
+    past_infection_min_age: Optional[int] = Field(default=None, ge=1, le=120)
+
+    def immune_share(self, lo: float, hi: float) -> float:
+        """The share immune at the start among people aged lo to hi (a group on one side of each age limit): vaccination and past
+        infection, taken as independent."""
+        vaccinated = self.initial_immune_frac if self.vaccinated_under_age is None or hi <= self.vaccinated_under_age else 0.0
+        infected = self.past_infection_frac if self.past_infection_min_age is None or lo >= self.past_infection_min_age else 0.0
+        return 1 - (1 - vaccinated) * (1 - infected)
+
+    def immune_ages(self) -> list[int]:
+        """The age limits that matter: one whose share is above 0."""
+        return [age for age, share in ((self.vaccinated_under_age, self.initial_immune_frac), (self.past_infection_min_age, self.past_infection_frac))
+                if age is not None and share > 0]
 
     @property
     def immune_at_start(self) -> float:
-        """The share immune at the start: vaccination (initial_immune_frac) and past infection, taken as independent."""
+        """The share immune at the start when both shares hold for everyone; with an age limit, r0.immune_at_start(params)."""
         return 1 - (1 - self.initial_immune_frac) * (1 - self.past_infection_frac)
 
     def death_probabilities(self) -> tuple[float, float, float]:
@@ -297,6 +314,8 @@ class SimParamsV2(BaseModel):
             n = self.network
             if not (n.network_type == "random" and n.contact_duration_days == 0 and n.contacts_dist == "constant"):
                 raise ValueError("a library disease (disease.library) runs on the random network with fresh, fixed contacts each day")
+            if self.disease.vaccinated_under_age is not None or self.disease.past_infection_min_age is not None:
+                raise ValueError("a library disease (disease.library) takes the shares immune at the start for everyone: leave disease.vaccinated_under_age and disease.past_infection_min_age unset")
             unsupported = sorted({i.type for i in self.interventions if i.type not in LIBRARY_INTERVENTIONS})
             if unsupported:
                 raise ValueError(f"a library disease (disease.library) does not take {', '.join(unsupported)}; it takes {', '.join(LIBRARY_INTERVENTIONS)}")

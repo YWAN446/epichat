@@ -178,6 +178,7 @@ describe("a covered parameter is a displayed parameter (review of phase C)", () 
     "network.network_type": null, "network.contacts_dist": "poisson", "network.contacts_source": "user", "run.solver": "ode",
     "demographics.country": "BRA", "demographics.demographics_source": "another source", "demographics.age_source": "shares",
     "demographics.age_pct_under18": null, "demographics.age_pct_18_64": null, "demographics.age_pct_over65": null,   // the three move together, below
+    "disease.vaccinated_under_age": null, "disease.past_infection_min_age": null,   // shown with their shares only (tests/tools/immuneByAge.test.ts)
     "run.fit.target": "peak_infections", "run.fit.lever": "network.network_beta", "run.fit.value": 0.4, "run.n_agents": 20000,
     "network.school_age_max": 20, "network.work_age_min": 25, "network.school_age_min": 5, "network.work_age_max": 60,
   };

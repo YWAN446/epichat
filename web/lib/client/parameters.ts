@@ -93,11 +93,13 @@ const DISEASE: RowSpec[] = [
   { label: "Immunity waning", paths: ["disease.sis_waning"], text: (p) => `${fmtValue(p.disease.sis_waning)} per year` },
   { label: "Immunity boost", paths: ["disease.sis_imm_boost"], text: (p) => fmtValue(p.disease.sis_imm_boost) },
   { label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(p.disease.seed) },
-  { label: "Initially immune", paths: ["disease.initial_immune_frac"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") },
+  { label: "Initially immune", paths: ["disease.initial_immune_frac", "disease.vaccinated_under_age"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") + (p.disease.vaccinated_under_age !== null && p.disease.initial_immune_frac > 0 ? ` of people under ${p.disease.vaccinated_under_age}` : "") },
   {
-    label: "Immune from past infection", paths: ["disease.past_infection_frac"],
+    label: "Immune from past infection", paths: ["disease.past_infection_frac", "disease.past_infection_min_age"],
     // with vaccination too, the share the run starts with: the two taken as independent
-    text: (p) => formatQuantity(p.disease.past_infection_frac, "fraction") + (p.disease.past_infection_frac > 0 && p.disease.initial_immune_frac > 0 ? ` (with vaccination, ${formatQuantity(immuneAtStart(p.disease), "fraction")} immune at the start)` : ""),
+    text: (p) => formatQuantity(p.disease.past_infection_frac, "fraction")
+      + (p.disease.past_infection_min_age !== null && p.disease.past_infection_frac > 0 ? ` of people ${p.disease.past_infection_min_age} and over` : "")
+      + (p.disease.past_infection_frac > 0 && p.disease.initial_immune_frac > 0 ? ` (with vaccination, ${p.disease.vaccinated_under_age !== null || p.disease.past_infection_min_age !== null ? `about ${formatQuantity(Math.round(immuneAtStart(p) * 100) / 100, "fraction")}` : formatQuantity(immuneAtStart(p), "fraction")} of everyone immune at the start)` : ""),
   },
 ];
 

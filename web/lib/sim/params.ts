@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { pyRound } from "./pyformat";
+import COUNTRY_AGES from "@/data/country_ages.json";
 import { boundsOf, defaultOf } from "./registry";
 
 export const DEFAULT_BETA = 22.8125;
@@ -216,12 +217,18 @@ export const DiseaseSchema = z
     seed: SeedSchema.prefault({ value: defaultOf<number>("disease.seed.value") }),
     initial_immune_frac: withDefault("disease.initial_immune_frac"),
     past_infection_frac: withDefault("disease.past_infection_frac"),
+    // the ages each share holds for (schema_v2.py): vaccination for people under an age, past infection for people of an age and over
+    vaccinated_under_age: nullable(z.number().int().min(1).max(120)),
+    past_infection_min_age: nullable(z.number().int().min(1).max(120)),
   })
   .superRefine((d, ctx) => {
     if (d.library !== null) {
       if (d.r0_target === null) issue(ctx, "disease.r0_target is required when disease.library is set");
       else if (d.r0_target < LIBRARY_R0_BOUNDS[0] || d.r0_target > LIBRARY_R0_BOUNDS[1]) issue(ctx, `disease.r0_target must be between ${LIBRARY_R0_BOUNDS[0]} and ${LIBRARY_R0_BOUNDS[1]}`);
       if (d.rel_sus_cv > 0) issue(ctx, "disease.rel_sus_cv is not available with disease.library");
+      if (d.vaccinated_under_age !== null || d.past_infection_min_age !== null) {
+        issue(ctx, "a library disease (disease.library) takes the shares immune at the start for everyone: leave disease.vaccinated_under_age and disease.past_infection_min_age unset");
+      }
       return;
     }
     if (d.r0_target !== null) issue(ctx, "disease.r0_target is only for a library disease (disease.library)");
@@ -329,8 +336,39 @@ export const RunSchema = z.object({
 const isDayZeroVaccine = (i: Intervention) => isDay0Immunity(i);
 
 /** The most simulated people in a run as agents; a compartmental run is sent the population itself (2026-12-05). */
-/** The share immune at the start: vaccination (initial_immune_frac) and past infection, taken as independent (schema_v2 immune_at_start). */
-export const immuneAtStart = (d: { initial_immune_frac: number; past_infection_frac: number }): number => 1 - (1 - d.initial_immune_frac) * (1 - d.past_infection_frac);
+const PYRAMID_YEARS = [2024, 2030];
+/** epichat/params/r0.py share_under: the share of people younger than this age, from the country's pyramid when the scenario has one
+ *  (its shares under each five-year age, straight lines between), else from the three shares with ages uniform within the bands. */
+export function shareUnder(p: SimParams, age: number): number {
+  const g = p.demographics;
+  const country = g.age_source === "un_wpp" && g.country ? (COUNTRY_AGES.countries as Record<string, Record<string, number[] | null>>)[g.country.toUpperCase()] : undefined;
+  const year = PYRAMID_YEARS.reduce((best, y) => (Math.abs(y - g.demographics_year) < Math.abs(best - g.demographics_year) ? y : best));
+  const cumulative = country?.[String(year)] ?? null;
+  if (cumulative) {
+    if (age >= 100) return 1;
+    const k = Math.floor(age / 5);
+    return cumulative[k] + ((cumulative[k + 1] - cumulative[k]) * (age - 5 * k)) / 5;
+  }
+  return ageRangeShare(ageShares(p), 0, age);
+}
+
+/** The share of everyone immune at the start: vaccination and past infection, taken as independent, each over the ages it holds for,
+ *  weighted by the people of those ages (epichat/params/r0.py immune_at_start). */
+export function immuneAtStart(p: SimParams): number {
+  const d = p.disease;
+  const limits = [...new Set([[d.vaccinated_under_age, d.initial_immune_frac], [d.past_infection_min_age, d.past_infection_frac]]
+    .filter(([age, share]) => age !== null && (share as number) > 0).map(([age]) => age as number))].sort((a, b) => a - b);
+  if (limits.length === 0) return 1 - (1 - d.initial_immune_frac) * (1 - d.past_infection_frac);
+  const edges = [0, ...limits, Infinity];
+  let total = 0;
+  for (let i = 0; i + 1 < edges.length; i += 1) {
+    const [lo, hi] = [edges[i], edges[i + 1]];
+    const vaccinated = d.vaccinated_under_age === null || hi <= d.vaccinated_under_age ? d.initial_immune_frac : 0;
+    const infected = d.past_infection_min_age === null || lo >= d.past_infection_min_age ? d.past_infection_frac : 0;
+    total += ((hi === Infinity ? 1 : shareUnder(p, hi)) - shareUnder(p, lo)) * (1 - (1 - vaccinated) * (1 - infected));
+  }
+  return total;
+}
 
 export const MAX_AGENTS = 1_000_000;
 /** The largest count of people the schema takes (the registry's MAX_PEOPLE): above it a compartmental run is scaled, as before. */

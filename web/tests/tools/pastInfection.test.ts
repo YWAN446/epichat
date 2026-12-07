@@ -39,7 +39,7 @@ describe("immunity from past infection", () => {
     const both = JSON.parse((await run(deps, { vaccine_coverage: 0.5 })).content);
     expect(deps.scenario.params?.disease).toMatchObject({ past_infection_frac: 0.4, initial_immune_frac: 0.5 });
     expect(both.config.past_infection).toEqual({ share: 0.4, immune_at_start: 0.7 });
-    expect(immuneAtStart({ initial_immune_frac: 0.5, past_infection_frac: 0.4 })).toBeCloseTo(0.7, 12);
+    expect(immuneAtStart(deps.scenario.params!)).toBeCloseTo(0.7, 12);
     // a share of 0 removes it
     const none = JSON.parse((await run(deps, { past_infection: { share: 0 } })).content);
     expect(none.config.past_infection).toBeUndefined();

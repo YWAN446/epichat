@@ -99,6 +99,8 @@ def age_edges(p: SimParamsV2) -> list[float]:
             if i.kind == "routine":
                 age = routine_age_years(i)
                 edges.add(int(age) if age == int(age) else age)
+    if p.disease.library is None:
+        edges |= set(p.disease.immune_ages())       # the ages a share immune at the start holds for
     return sorted(edges)
 
 
@@ -127,7 +129,7 @@ def needs_ages(p: SimParamsV2) -> bool:
     d = p.disease
     return (p.network.network_type == "age_structured" or d.rel_sus_age.as_tuple() != (1.0, 1.0, 1.0) or d.p_death_age.any_set()
             or any(i.type == "vaccine" and (i.age_min is not None or i.age_max is not None or i.kind == "routine") for i in p.interventions)
-            or p.demographics.use_demographics)
+            or p.demographics.use_demographics or bool(d.immune_ages()))
 
 
 def susceptibility_levels(cv: float) -> list[float]:
@@ -203,7 +205,14 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
         init["I"] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init["I"]
     if d.immune_at_start > 0 and R is not None:
-        init["R"] = float(d.immune_at_start) * (1 - seeded)      # a share of the people not seeded
+        if d.immune_ages():             # by age group: each group is on one side of each age limit, which is one of the edges
+            edges = age_edges(p)
+            people = age_group_shares(p, edges)           # Starsim refuses a share for a group with nobody in it
+            by_age = [d.immune_share(lo, hi) * (1 - seeded) if people[lo] > 0 else 0.0 for lo, hi in zip(edges, edges[1:] + [float("inf")])]
+            if any(by_age):
+                init["R"] = ss.by(age=by_age)
+        else:
+            init["R"] = float(d.immune_at_start) * (1 - seeded)      # a share of the people not seeded
 
     states = [s for s in (S, E, I, A, R) if s is not None]
     disease = ss.Disease(*states, **transitions, init=init or None, init_n=init_n or None, name=model)

@@ -92,7 +92,17 @@ def country_demographics_payload() -> dict:
     return {"version": 1, "countries": countries}
 
 
+def country_ages_payload() -> dict:
+    """The share of people under each five-year age, by country and pyramid year: what the web app's estimate of the share immune
+    at the start uses (web/lib/sim/params.ts shareUnder). Its own small file, one line per country: it ships to the browser."""
+    return {"version": 1, "ages": list(tables.CUMULATIVE_AGES),
+            "countries": {iso3: {str(year): tables.age_cumulative(iso3, year) for year in tables.AGE_YEARS} for iso3 in tables.countries()}}
+
+
 def main(web_dir: Path = ROOT / "web") -> None:
+    text = json.dumps(country_ages_payload(), separators=(",", ":")).replace(chr(125) + ",", chr(125) + "," + chr(10)) + chr(10)
+    (web_dir / "data").mkdir(parents=True, exist_ok=True)
+    (web_dir / "data" / "country_ages.json").write_text(text, encoding="utf-8", newline=chr(10))
     write_json(web_dir / "data" / "disease_db.json", disease_db_payload())
     write_json(web_dir / "data" / "country_demographics.json", country_demographics_payload())
     write_json(web_dir / "data" / "disease_refs.json", references_payload())
