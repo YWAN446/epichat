@@ -11,6 +11,7 @@ import operator
 
 import numpy as np
 import pandas as pd
+import scipy.stats
 import starsim as ss
 import starsim.library as ssl
 
@@ -133,6 +134,36 @@ def per_day(share: float, days: float) -> ss.Rate:
     return ss.perday(-math.log(max(1e-12, 1 - min(share, 0.999999))) / max(days, 1.0))
 
 
+def treatment_rate(share: float, dur, delay_days: int, agents: bool = False) -> ss.Rate:
+    """The daily rate of treatment, offered from delay_days after becoming infectious until recovery, at which this share of the
+    cases still infectious at the delay are treated before they recover (the owner, 2026-12-07: a treatment's coverage is the share
+    of cases treated over their illness; before, it was the chance on each day, so 50% treated nearly every case within days).
+    With time T left at the delay the share is 1 - E[exp(-rate × T)]: exact for a constant period, solved over the period's
+    distribution otherwise (a compartmental run's stages follow the same gamma closely). Agents are offered it once a day, the day
+    of recovery included, so one day more than the time left."""
+    share = min(max(share, 0.0), 0.999999)
+    if dur.dist == "constant":
+        left = np.array([max(dur.mean_days - delay_days, 1.0)])
+    else:
+        q = (np.arange(4000) + 0.5) / 4000
+        if dur.dist == "lognormal":
+            sigma = math.sqrt(math.log(1 + (dur.sd_days / dur.mean_days) ** 2))
+            periods = scipy.stats.lognorm.ppf(q, s=sigma, scale=dur.mean_days * math.exp(-sigma ** 2 / 2))
+        else:
+            periods = scipy.stats.gamma.ppf(q, a=(dur.mean_days / dur.sd_days) ** 2, scale=dur.sd_days ** 2 / dur.mean_days)
+        left = periods[periods > delay_days] - delay_days
+        if left.size == 0:                 # nobody is still infectious at the delay: nothing to solve
+            left = np.array([1.0])
+    left = left + 1.0 if agents else left
+    lo, hi = 0.0, 1.0
+    while 1 - np.exp(-hi * left).mean() < share and hi < 1e6:
+        hi *= 2
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if 1 - np.exp(-mid * left).mean() < share else (lo, mid)
+    return ss.perday(hi)
+
+
 def age_condition(age_min: int | None, age_max: int | None):
     cond = None
     if age_min is not None:
@@ -157,7 +188,7 @@ def behavior_multiplier(disease: str, scale: float, half_prevalence: float, memo
     return multiplier
 
 
-def build_interventions(params: SimParamsV2, disease: ss.Disease) -> list:
+def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool = True) -> list:
     d = params.disease
     run_days = sim_days(params.run.sim_dur_years)
     library = LIBRARY.get(d.library) if d.library else None
@@ -190,13 +221,13 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease) -> list:
                 end = run_days if i.end_day is None else min(i.end_day, run_days)
                 out.append(ss.vaccinate(product, rate=per_day(coverage, end - i.start_day + 1), who=who, name=name, **window(i, run_days)))
         elif i.type == "treatment":
-            prob = i.coverage if i.coverage is not None else 1.0
+            share = i.coverage if i.coverage is not None else 1.0
             capacity = ss.perday(i.capacity) if i.capacity is not None else None
             states = [I] if (i.symptomatic_only or A is None) else [I, A]   # still infectious, and symptomatic if asked
             if i.delay_days > 0:           # from delay_days after becoming infectious (time_in: Starsim runs this as agents)
                 states = [s & (s.time_in >= ss.days(i.delay_days)) for s in states]
-            eligible = functools.reduce(operator.or_, states)   # offered each day at the same rate, with a delay or without
-            out.append(ss.treat(ss.Treatment(cure=i.efficacy, name=f"{name}_product"), who=eligible, rate=per_day(prob, 1), capacity=capacity,
+            eligible = functools.reduce(operator.or_, states)   # offered each day from the delay to recovery, at the rate that treats this share of them
+            out.append(ss.treat(ss.Treatment(cure=i.efficacy, name=f"{name}_product"), who=eligible, rate=treatment_rate(share, d.dur_inf, i.delay_days, agents), capacity=capacity,
                                 name=name, **window(i, run_days)))
             if i.rel_trans_treated < 1:    # as if isolated from when treatment is offered (after any delay) until treated or recovered
                 out.append(ss.modify(disease.rel_trans, multiply=i.rel_trans_treated, who=eligible, name=f"{name}_isolation", **window(i, run_days)))
@@ -224,7 +255,7 @@ def build_sim(params, seed: int | None = None) -> ss.Sim:
     agents = runs_as_agents(params)       # Starsim's own solver='auto' would pick the ODE whenever the model has a compartmental form
     kw = dict(solver="abm", n_agents=n, people=build_people(params, n)) if agents else dict(solver="ode", total_pop=n)
     edges = age_edges(params) if needs_ages(params) else None
-    return ss.Sim(disease, networks=network, demographics=build_demographics(params, agents, edges), interventions=build_interventions(params, disease) or None,
+    return ss.Sim(disease, networks=network, demographics=build_demographics(params, agents, edges), interventions=build_interventions(params, disease, agents) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, **kw)
 
@@ -253,7 +284,7 @@ def _library_sim(params: SimParamsV2, beta_per_day: float, seed: int | None) -> 
     kw = dict(solver="abm", n_agents=n) if agents else dict(solver="ode", total_pop=n)
     if people is not None:
         kw["people"] = people
-    return ss.Sim(disease, demographics=build_demographics(params, agents, list(LIBRARY_AGE_EDGES[params.disease.library])), interventions=build_interventions(params, disease) or None,
+    return ss.Sim(disease, demographics=build_demographics(params, agents, list(LIBRARY_AGE_EDGES[params.disease.library])), interventions=build_interventions(params, disease, agents) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, **kw)
 

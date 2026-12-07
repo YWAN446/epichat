@@ -72,15 +72,15 @@ def test_a_delayed_treatment_runs_as_agents_and_still_helps(base):
 
 @pytest.mark.parametrize("delay", [0, 2])
 def test_a_treatment_is_offered_every_day_from_the_delay_on_as_without_one(delay):
-    # 20 seeds infectious for 20 days and almost no transmission: offered at 30% a day once the delay has passed, nearly all are
-    # treated (1 - 0.7^18 of them even after a 2-day delay), and nobody before it; a delay only moves when the offers start
-    body = {"disease": {"seed": {"mode": "count", "value": 20}, "beta": 0.001, "dur_inf": {"mean_days": 20.0}},
+    # 200 seeds infectious for 20 days and almost no transmission: 30% of them are treated over the illness (the owner, 2026-12-07:
+    # the coverage is the share of cases, not a chance a day), and nobody before the delay; a delay only moves when the offers start
+    body = {"disease": {"seed": {"mode": "count", "value": 200}, "beta": 0.001, "dur_inf": {"mean_days": 20.0}},
             "network": {"contacts_dist": "poisson"}, "run": {"n_agents": 2000, "sim_dur_years": 30 / 365, "rand_seed": 1},
             "interventions": [{"type": "treatment", "coverage": 0.3, "efficacy": 1.0, "delay_days": delay}]}
     sim = build_sim(SimParamsV2.model_validate(body))
     sim.run()
     cured = np.asarray(sim.results.treatment_0.cured.values, dtype=float)
-    assert cured[:delay].sum() == 0 and cured.sum() >= 18
+    assert cured[:delay].sum() == 0 and cured[delay:delay + 3].sum() > 0 and 45 <= cured.sum() <= 75
 
 
 def test_a_delayed_treatment_for_the_symptomatic_reaches_only_the_symptomatic():

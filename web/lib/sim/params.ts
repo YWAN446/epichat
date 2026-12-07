@@ -90,7 +90,7 @@ export const InterventionSchema = z.preprocess(
       capacity: nullable(
         z.preprocess((v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v) : v), z.number().int().min(1)),
       ),
-      delay_days: z.number().int().min(0).max(365).default(0),
+      delay_days: z.number().int().min(0).max(365).default(0),   // configure_simulation writes assumedTreatmentDelay when none is given
       rel_trans_treated: z.number().min(0).max(1).default(1),
       symptomatic_only: z.boolean().default(false),
       scale: z.number().min(0).max(1).default(0.2),
@@ -131,6 +131,9 @@ export const isV1Vaccine = (i: Intervention): boolean => plainVaccine(i);
 /** Part 1 section 18 and Part 2 7.1: a v1-shaped day-0 vaccine is disease.initial_immune_frac; any other day-0 entry keeps its fields (2C review, I4). */
 export const isDay0Immunity = (i: Intervention): boolean => isV1Vaccine(i) && i.start_day <= 0;
 /** A treatment entry the v1 SimpleTreatment can run (the parity baseline depends on it). */
+/** Days from becoming infectious to treatment when the user gives none (owner, 2026-12-07: a few days): an assumption, reported as
+ * one. Fewer for a short infectious period, so that the treatment still comes before most people recover. */
+export const assumedTreatmentDelay = (meanInfectiousDays: number): number => (meanInfectiousDays >= 5 ? 2 : meanInfectiousDays >= 3 ? 1 : 0);
 export const isV1Treatment = (i: Intervention): boolean =>
   i.type === "treatment" && i.delay_days === 0 && i.efficacy >= 1 && i.rel_trans_treated >= 1 && !i.symptomatic_only && i.end_day === null;
 export const FitSchema = z

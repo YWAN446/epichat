@@ -252,8 +252,8 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "ss.vaccinate, ss.treat, ss.Delivery and ss.modify", ("peak", "final_size", "timing")),
     ParamSpec("interventions[].coverage", "interventions", "Coverage", "Vaccine, routine: the share of each birth cohort "
               "vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including "
-              "people already immune. Treatment: share of infectious people treated each day.", "number", "fraction", None, (0.0, 1.0), None, (), "core", None,
-              "ss.vaccinate(coverage=...) or ss.treat(coverage=...)", ("peak", "final_size")),
+              "people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached.", "number", "fraction", None, (0.0, 1.0), None, (), "core", None,
+              "ss.vaccinate(coverage=...) or ss.treat(rate=the daily rate that treats this share)", ("peak", "final_size")),
     ParamSpec("interventions[].start_day", "interventions", "Start day", "Day the intervention begins. A vaccine starting on day 0 is "
               "stored as disease.initial_immune_frac instead.", "integer", "days", 0, (0, 7300), None, (), "core", None,
               "the delivery's or modifier's start=ss.days(start_day)", ("timing",)),
@@ -288,9 +288,9 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("interventions[].protection_days", "interventions", "Protection duration", "Days the vaccine's protection lasts; unset means "
               "permanent.", "integer", "days", None, (1, 36500), None, (), "advanced", None, "ss.Vaccine(waning=ss.boxcar(plateau=...))", ("final_size",)),
     ParamSpec("interventions[].delay_days", "interventions", "Treatment delay", "Days after becoming infectious before treatment can "
-              "start; above 0 the run is agents.", "integer", "days", 0, (0, 365), None, (), "advanced", None, "ss.treat(who=I & (I.time_in >= ss.days(...)), rate=...)", ("peak", "final_size")),
+              "start; above 0 the run is agents. The assistant assumes 2 (fewer for a short infectious period) when none is given.", "integer", "days", 0, (0, 365), None, (), "advanced", None, "ss.treat(who=I & (I.time_in >= ss.days(...)), rate=...)", ("peak", "final_size")),
     ParamSpec("interventions[].rel_trans_treated", "interventions", "Transmissibility while waiting", "Relative transmissibility of an "
-              "infectious person from when treatment is offered (after any delay) until treated, as if isolated (0.5 halves it).", "number", "multiplier", 1.0, (0.0, 1.0), None, (), "advanced", None,
+              "infectious person from when treatment is offered (after any delay) until treated or recovered, as if isolated (0.5 halves it); it applies to every case, treated or not.", "number", "multiplier", 1.0, (0.0, 1.0), None, (), "advanced", None,
               "ss.modify(rel_trans, multiply=..., who=...)", ("peak", "final_size")),
     ParamSpec("interventions[].symptomatic_only", "interventions", "Treat symptomatic only", "seiar: leave asymptomatic people untreated.",
               "bool", None, False, None, None, ("seiar",), "advanced", None, "ss.treat(who=I)", ("final_size",)),
