@@ -413,15 +413,19 @@ def _narrow_spread(run: _Run) -> Diagnostic | None:
     spread (sim/model.py to_dist). The run says so: the parameters still show the spread that was asked."""
     p = run.params
     d = p.disease
-    if runs_as_agents(p):
+    # a run as agents draws each spread as set, but its calibration is fitted on a compartmental stand-in (calibrate.stand_in),
+    # so the fitted values were found with the wider spread (owner, 2026-12-08)
+    fit_only = runs_as_agents(p)
+    if fit_only and p.run.calibration is None:
         return None
     periods = ([("latent", d.dur_exp)] if d.dur_exp is not None and d.model in LATENT_MODELS else []) + [("infectious", d.dur_inf)]         + ([("immunity", d.dur_immune)] if d.dur_immune is not None and d.model in WANING_MODELS else [])
     widened = [{"period": name, "mean_days": x.mean_days, "sd_days": x.sd_days, "sd_days_run": round(x.mean_days / math.sqrt(MAX_STAGES), 4)}
                for name, x in periods if x.dist != "constant" and x.sd_days and round(x.mean_days / math.sqrt(MAX_STAGES), 4) > x.sd_days]         # the same to four places is the same spread
     if not widened:
         return None
-    return Diagnostic("narrow_spread", "info", "A period's spread was narrower than a compartmental model can run, so it ran with a wider one",
-                      {"periods": widened, "max_stages": MAX_STAGES}, [])
+    title = ("A period's spread was narrower than a compartmental model can run, so the fit was made with a wider one" if fit_only
+             else "A period's spread was narrower than a compartmental model can run, so it ran with a wider one")
+    return Diagnostic("narrow_spread", "info", title, {"periods": widened, "max_stages": MAX_STAGES, "applies_to": "fit" if fit_only else "run"}, [])
 
 
 def _sharp_curve(run: _Run) -> Diagnostic | None:
