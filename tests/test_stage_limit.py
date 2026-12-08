@@ -41,3 +41,29 @@ def test_a_fit_on_a_narrow_spread_keeps_its_interval():
     deaths = [0, 0, 1, 2, 4, 8, 15, 27, 45, 70, 95, 110]
     out, info = calibrate(scenario(0.5, run={"calibration": {"deaths": deaths, "death_delay_days": 10}}))
     assert "r0_low" in info and info.get("interval_note") != "skipped"
+
+
+# --- the run says when a spread was widened (2026-12-08) ---
+
+def found(p):
+    from epichat.sim.diagnostics import as_dicts, diagnose
+    from epichat.sim.outputs import extract
+    sim = build_sim(p)
+    sim.run()
+    out = extract(sim, p)
+    return {d["id"]: d for d in as_dicts(diagnose(p, out["series"], out["stats"], None, None))}
+
+
+def test_a_compartmental_run_says_which_spread_it_widened():
+    from epichat.sim import diagnostics
+    assert diagnostics.MAX_STAGES == MAX_STAGES
+    d = found(scenario(0.5))["narrow_spread"]
+    assert d["severity"] == "info" and d["levers"] == []
+    assert d["evidence"] == {"periods": [{"period": "infectious", "mean_days": 7.0, "sd_days": 0.5, "sd_days_run": 0.9899}], "max_stages": 50}
+    assert "narrow_spread" not in found(scenario(2.8))
+    assert "narrow_spread" not in found(scenario(7 / 50 ** 0.5))            # exactly fifty stages: as asked
+
+
+def test_a_run_as_agents_keeps_the_spread_and_says_nothing():
+    p = scenario(0.5, solver="abm", run={"n_agents": 5000})
+    assert "narrow_spread" not in found(p)

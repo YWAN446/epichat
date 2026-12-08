@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkParams } from "@/lib/disease/checkParams";
-import { approxR0, calibrateBeta, clampBeta, maxR0, r0IsApproximate, R0UnreachableError, recalibrateBeta, validateParams, weightedCfr } from "@/lib/sim/params";
+import { approxR0, calibrateBeta, calibrationSkipped, clampBeta, maxR0, r0IsApproximate, R0UnreachableError, recalibrateBeta, validateParams, weightedCfr } from "@/lib/sim/params";
 import { recommendSolver } from "@/lib/sim/solver";
 import parity from "../fixtures/parity.json";
 
@@ -22,10 +22,33 @@ function calibrateOrNull(p: ReturnType<typeof must>, target: number): number | n
 
 describe("parity with the Python package", () => {
   it("has enough cases", () => {
-    expect(parity.version).toBe(7);
+    expect(parity.version).toBe(8);
+    expect(parity.calibration.length).toBeGreaterThanOrEqual(35);
     expect(parity.params.length).toBeGreaterThanOrEqual(200);
     expect(parity.migration.length).toBeGreaterThanOrEqual(12);
     expect(parity.warnings.length).toBeGreaterThanOrEqual(300);
+  });
+
+  // run.calibration: the two validators take and refuse the same settings, give a rule's refusal the same words, fill the same
+  // defaults, and leave the same periods out of a fit for a delay (review of the deaths series, 2026-12-08)
+  it("validates a calibration as the Python schema does", () => {
+    type Case = { input: unknown; ok: boolean; message?: string | null; calibration?: Record<string, unknown>; skipped?: Record<string, number> };
+    let taken = 0, rules = 0;
+    for (const c of parity.calibration as Case[]) {
+      const r = validateParams(c.input);
+      expect(r.ok, JSON.stringify((c.input as { run: { calibration: unknown } }).run.calibration) + (r.ok ? "" : ` ${r.error}`)).toBe(c.ok);
+      if (r.ok) {
+        taken += 1;
+        const calibration = r.params.run.calibration!;
+        expect(calibration).toEqual(c.calibration);
+        for (const [name, skipped] of Object.entries(c.skipped ?? {})) expect(calibrationSkipped(calibration, name as "cases" | "deaths", r.params.disease.seed.day)).toBe(skipped);
+      } else if (c.message) {
+        rules += 1;
+        expect(r.error).toContain(c.message);
+      }
+    }
+    expect(taken).toBeGreaterThanOrEqual(12);
+    expect(rules).toBeGreaterThanOrEqual(15);
   });
 
   // a beta solved by halving (the hybrid network, Poisson contacts) sits where the R0 is nearly flat near its ceiling, so the

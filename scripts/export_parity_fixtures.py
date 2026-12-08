@@ -405,13 +405,81 @@ def what_if_cases() -> list[dict]:
     return cases
 
 
+def calibration_cases() -> list[dict]:
+    """A calibration (run.calibration) the Python validator takes or refuses, for the TypeScript one to do the same with: the
+    settings as validated, the periods a delay leaves out of the fit, and a refusal's own message (a rule of the schema; a bound
+    on one field is worded by each validator's library, so only the refusal is compared there)."""
+    cases12 = [5, 9, 16, 30, 52, 90, 150, 240, 360, 500, 640, 720]
+    deaths12 = [0, 0, 1, 2, 4, 8, 15, 27, 45, 70, 95, 110]
+    gamma = lambda mean, sd: {"mean_days": mean, "dist": "gamma", "sd_days": sd}
+    def body(calibration, disease=None, run=None, **parts):
+        return {"schema_version": 2, "disease": {"model": "seir", "dur_inf": gamma(6, 1.8), "dur_exp": gamma(3, 0.9), "p_death": 0.01, **(disease or {})},
+                "run": {"n_agents": 100_000, "solver": "ode", "sim_dur_years": 0.5, "calibration": calibration, **(run or {})}, **parts}
+    inputs = [
+        body({"cases": cases12}),
+        body({"deaths": deaths12}),
+        body({"cases": cases12, "deaths": deaths12, "reporting_rate": 0.3, "death_reporting_rate": 0.8}),
+        body({"cases": cases12, "period_days": 1, "start_day": 10, "fit_reporting_rate": True}),
+        body({"cases": cases12, "fit_seed": True}),
+        body({"cases": cases12, "fit_start": True, "interval": False}),
+        body({"cases": cases12, "case_delay_days": 8}),
+        body({"cases": cases12, "case_delay_days": 8, "case_delay_sd_days": 3}),
+        body({"cases": cases12, "case_delay_days": 8, "start_day": 14}),
+        body({"cases": cases12, "case_delay_days": 8, "fit_start": True}),
+        body({"cases": cases12, "deaths": deaths12, "case_delay_days": 6, "death_delay_days": 14, "death_delay_sd_days": 4}),
+        body({"cases": cases12, "case_delay_days": 8}, disease={"seed": {"mode": "count", "value": 20, "day": 7}}),
+        body({"deaths": deaths12, "death_delay_days": 120, "fit_start": True}, run={"sim_dur_years": 1.0}),
+        body({"deaths": deaths12}, disease={"p_death": 0.0, "p_death_age": {"elderly": 0.05}}),
+        # refused by a rule of the schema
+        body({}),
+        body({"cases": [5, -1, 16, 30]}),
+        body({"cases": [0, 0, 0, 0, 3, 5]}),
+        body({"deaths": [0, 0, 0, 0, 3, 5]}),
+        body({"cases": cases12, "deaths": deaths12[:8]}),
+        body({"deaths": deaths12, "fit_reporting_rate": True}),
+        body({"deaths": deaths12, "case_delay_days": 5}),
+        body({"cases": cases12, "case_delay_sd_days": 3}),
+        body({"cases": cases12, "case_delay_days": 5, "case_delay_sd_days": 11}),
+        body({"cases": cases12, "death_delay_days": 5}),
+        body({"deaths": deaths12, "death_delay_days": 5, "death_delay_sd_days": 11}),
+        body({"cases": cases12, "fit_seed": True, "fit_start": True}),
+        body({"deaths": deaths12}, disease={"p_death": 0.0}),
+        body({"deaths": deaths12}, disease={"p_death": 0.0, "p_death_age": {"children": 0.0, "adults": 0.0, "elderly": 0.0}}),
+        body({"deaths": deaths12}, disease={"model": "sis", "dur_exp": None, "p_death": 0.0}),
+        body({"cases": cases12[:5], "case_delay_days": 30}),
+        body({"deaths": deaths12, "death_delay_days": 70}),
+        body({"cases": cases12, "fit_seed": True}, disease={"seed": {"mode": "count", "value": 20, "day": 7}}),
+        body({"cases": cases12}, run={"sim_dur_years": 0.2}),
+        body({"cases": cases12}, run={"fit": {"target": "attack_rate", "value": 0.3}}),
+        # refused by a bound on one field
+        body({"cases": cases12, "case_delay_days": 121}),
+        body({"deaths": deaths12, "death_delay_days": -1}),
+        body({"cases": cases12, "reporting_rate": 0}),
+        body({"deaths": deaths12, "death_reporting_rate": 1.5}),
+        body({"cases": cases12, "period_days": 0}),
+    ]
+    out = []
+    for given in inputs:
+        try:
+            p = SimParamsV2.model_validate(given)
+        except Exception as e:
+            errors = e.errors() if hasattr(e, "errors") else []
+            rule = next((str(x["msg"]).removeprefix("Value error, ") for x in errors if x.get("type") == "value_error"), None)
+            out.append({"input": given, "ok": False, "message": rule})
+            continue
+        c = p.run.calibration
+        out.append({"input": given, "ok": True, "calibration": c.model_dump(mode="json"),
+                    "skipped": {name: c.skipped(name, p.disease.seed.day) for name in ("cases", "deaths") if getattr(c, name) is not None}})
+    return out
+
+
 def main(web_dir: Path = ROOT / "web") -> None:
     rng = random.Random(SEED)
     fixtures = web_dir / "tests" / "fixtures"
     (fixtures / "adapters").mkdir(parents=True, exist_ok=True)
     for name, text in ADAPTER_FILES.items():
         (fixtures / "adapters" / name).write_text(text, encoding="utf-8", newline="")
-    payload = {"version": 7, "params": params_cases(rng), "migration": migration_cases(), "warnings": warning_cases(rng), "adapters": adapter_cases(),
+    payload = {"version": 8, "calibration": calibration_cases(), "params": params_cases(rng), "migration": migration_cases(), "warnings": warning_cases(rng), "adapters": adapter_cases(),
                "solver": solver_cases()}
     (fixtures / "parity.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     (fixtures / "what_if_levers.json").write_text(json.dumps({"cases": what_if_cases()}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
