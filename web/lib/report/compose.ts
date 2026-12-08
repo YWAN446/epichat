@@ -9,7 +9,7 @@ import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, type SimParams } from "@/lib/sim/params";
-import { INFECTIONS_LABEL, headline } from "@/lib/sim/headline";
+import { INFECTIONS_LABEL, headline, isUnfinished } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { configView } from "@/lib/tools/configView";
@@ -91,6 +91,12 @@ function delivered(run: ReportRun, type: "vaccine" | "treatment" | "testing" | "
 
 const padded = (cells: string[], n: number): string[] => [...cells, ...Array<string>(Math.max(0, n - cells.length)).fill("—")].slice(0, n);
 
+/** Whether a run that ended before its epidemic did has this cell not final: the totals (cells 2 and 3), and the peak (0 and 1) while infections were still rising. */
+function soFar(run: ReportRun, cell: number): boolean {
+  const unfinished = isUnfinished(run.diagnostics);
+  return cell < 4 && (unfinished === "rising" || (unfinished === "tail" && cell >= 2));
+}
+
 function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const severity = runs.some((run) => run.stats.peak_hospital !== undefined);
   const extra = ([["vaccine", "Doses"], ["treatment", "Treatments given"], ["testing", "Tests"], ["cured_testing", "Cured after a positive test"]] as const).filter(([type]) => runs.some((run) => delivered(run, type) !== null));
@@ -100,10 +106,12 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
       columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? INFECTIONS_LABEL : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${INFECTIONS_LABEL.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run)).cells.map(({ value, range }) => (range ? `${value} (${range})` : value)), severity ? 6 : 4),
+      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run)).cells.map(({ value, range }, c) => `${range ? `${value} (${range})` : value}${soFar(run, c) ? " so far" : ""}`), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
+  const open = runs.filter((run) => isUnfinished(run.diagnostics));
+  if (open.length > 0) blocks.push({ kind: "note", text: `${andList(open.map((run) => `Run ${run.index}`))} ended before the epidemic did: the numbers marked "so far" are not final.` });
   // a run stored before 2026-12-07 counted the infectious only at its peak and in its curve
   const older = runs.filter((run) => run.stats.peak_infectious === undefined);
   if (older.length > 0 && older.length < runs.length) {

@@ -199,6 +199,15 @@ describe("run_simulation and an ODE run", () => {
     const result = success({ stats: { ...each[1], replicate_summary: summary }, stats_agents: { ...STATS, n_agents: 10_000 } });
     const previous = { id: "p", effectiveParams: result.effective_params, stats: { ...each[0], replicate_summary: { ...summary, total_infected: { mean: 1400, median: 1500, min: 1000, max: 3000 } } }, statsAgents: { ...each[0], n_agents: 10_000 }, popScale: 1, diagnostics: [] };
     expect(compareRuns(previous, result, 1).stats_delta).toMatchObject({ total_infected: 500, peak_day: 0 });
+    // run audit, 2026-12-07: the change in die-outs is carried, and a run summarised by its mean is not this run's kind
+    const now = compareRuns(previous, success({ stats: { ...each[1], replicate_summary: { ...summary, n: 10, died_out: 4 } }, stats_agents: { ...STATS, n_agents: 10_000 } }), 1);
+    expect(now.died_out).toEqual({ from: "0 of 3", to: "4 of 10" });
+    expect(now).not.toHaveProperty("replicates_not_comparable");
+    const mean = (s: { mean: number; min: number; max: number }) => ({ mean: s.mean, min: s.min, max: s.max });
+    const old = { n: 3, peak_day: mean(summary.peak_day), peak_infections: mean(summary.peak_infections), total_infected: mean(summary.total_infected), total_deaths: mean(summary.total_deaths) };
+    const against = compareRuns({ ...previous, stats: { ...each[0], replicate_summary: old as never } }, result, 1);
+    expect(against.replicates_not_comparable).toBe(true);
+    expect(against).not.toHaveProperty("died_out");
   });
 
   it("passes the solver and Starsim's R0 through, and has no replicates or notes for a run that ran once", async () => {

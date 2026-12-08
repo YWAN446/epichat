@@ -149,6 +149,19 @@ describe("composeReport", () => {
     expect(doc.sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "note" && b.text.includes("median over"))).toBe(false);
   });
 
+  it("marks a run that ended before its epidemic did (run audit, 2026-12-07)", () => {
+    const [first, second, third] = FIXTURE.runs;
+    const unfinished = (still_rising: boolean) => [{ id: "unfinished", evidence: { still_rising } }] as never;
+    const results = composeReport({ ...FIXTURE, runs: [{ ...first, diagnostics: unfinished(true) }, { ...second, diagnostics: unfinished(false) }, third] }, NOW).sections.find((s) => s.id === "results")!;
+    const table = results.blocks[0];
+    if (table.kind !== "table") throw new Error("table");
+    expect(table.rows[0].slice(1, 5)).toEqual(["Day 40 so far", "900 so far", "40.0% so far", "12 so far"]);
+    expect(table.rows[1].slice(1, 5)).toEqual(["Day 55", "300", "12.5% so far", "3 so far"]);        // after the peak, the peak is final
+    expect(table.rows[2].join(" ")).not.toContain("so far");
+    expect(results.blocks).toContainEqual({ kind: "note", text: 'Run 1 and Run 2 ended before the epidemic did: the numbers marked "so far" are not final.' });
+    expect(JSON.stringify(doc.sections.find((s) => s.id === "results"))).not.toContain("so far");
+  });
+
   it("shows initial cases that ran as one agent as what ran (owner's test 2026-12-04)", () => {
     const base = FIXTURE.runs[0];
     const seeded = (solver: "abm" | "ode") => ({ ...base, popScale: 1170, effectiveParams: { ...base.effectiveParams, disease: { ...base.effectiveParams.disease, seed: { mode: "count" as const, value: 20, day: 0 } }, run: { ...base.effectiveParams.run, solver } } });
