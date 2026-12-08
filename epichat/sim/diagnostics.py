@@ -20,7 +20,7 @@ from epichat.params.indicators import has_vaccine
 from epichat.params import tables
 from epichat.params.r0 import R0Unreachable, age_shares, approx_r0, immune_at_start, calibrate_beta, clamp_beta, r_start, weighted_cfr
 from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
-from epichat.params.solver import AGENT_CODES, escape_root, recommend_solver
+from epichat.params.solver import AGENT_CODES, escape_root, recommend_solver, runs_as_agents
 from epichat.params.schema_v2 import SimParamsV2
 
 Severity = Literal["info", "warning"]
@@ -405,6 +405,29 @@ def _final_size_gap(run: _Run, unfinished: bool) -> Diagnostic | None:
                       [recheck] if recheck else [])
 
 
+MAX_STAGES = 50                      # sim/model.py: the most stages a compartmental run lays a period out as
+
+
+def _narrow_spread(run: _Run) -> Diagnostic | None:
+    """A compartmental run lays a period out as at most 50 stages, so a spread under mean / √50 (a CV of about 0.14) ran as that
+    spread (sim/model.py to_dist). The run says so: the parameters still show the spread that was asked."""
+    p = run.params
+    d = p.disease
+    # a run as agents draws each spread as set, but its calibration is fitted on a compartmental stand-in (calibrate.stand_in),
+    # so the fitted values were found with the wider spread (owner, 2026-12-08)
+    fit_only = runs_as_agents(p)
+    if fit_only and p.run.calibration is None:
+        return None
+    periods = ([("latent", d.dur_exp)] if d.dur_exp is not None and d.model in LATENT_MODELS else []) + [("infectious", d.dur_inf)]         + ([("immunity", d.dur_immune)] if d.dur_immune is not None and d.model in WANING_MODELS else [])
+    widened = [{"period": name, "mean_days": x.mean_days, "sd_days": x.sd_days, "sd_days_run": round(x.mean_days / math.sqrt(MAX_STAGES), 4)}
+               for name, x in periods if x.dist != "constant" and x.sd_days and round(x.mean_days / math.sqrt(MAX_STAGES), 4) > x.sd_days]         # the same to four places is the same spread
+    if not widened:
+        return None
+    title = ("A period's spread was narrower than a compartmental model can run, so the fit was made with a wider one" if fit_only
+             else "A period's spread was narrower than a compartmental model can run, so it ran with a wider one")
+    return Diagnostic("narrow_spread", "info", title, {"periods": widened, "max_stages": MAX_STAGES, "applies_to": "fit" if fit_only else "run"}, [])
+
+
 def _sharp_curve(run: _Run) -> Diagnostic | None:
     d = run.params.disease
     durations = [x for x in (d.dur_exp, d.dur_inf, d.dur_immune) if x is not None]
@@ -649,7 +672,7 @@ def diagnose(params: SimParamsV2, series: dict, stats: dict, replicates: dict | 
     unfinished = _unfinished(run)
     candidates = (fadeout, None if fadeout else _most_died_out(run), _instant_peak(run), unfinished, _sub_person_rebound(run), _r0_differs(run), _coarse_step(run),
                   None if fadeout else _final_size_gap(run, unfinished is not None),
-                  _sharp_curve(run), _cfr_out_of_range(run), _fatality_on_all_infections(run),
+                  _sharp_curve(run), _narrow_spread(run), _cfr_out_of_range(run), _fatality_on_all_infections(run),
                   _no_reinfection(run), _high_variance(run), _well_mixed(run), _what_if(run, fadeout is not None))
     found = [c for c in candidates if c is not None]
     return sorted(found, key=lambda d: 0 if d.severity == "warning" else 1)

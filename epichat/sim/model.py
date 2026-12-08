@@ -32,7 +32,9 @@ def to_dist(d: Duration, compartmental: bool = False):
 
     Starsim's limit of 50 stages does not hold for a gamma whose (mean/sd)² is a whole number, which it takes as exact: 7 days with
     an sd of 0.5 ran as 196 stages, six times slower a run than 50 and a fit that lost its interval (live test, 2026-12-08). So a
-    compartmental run is given the spread of 50 stages when the one asked is narrower; the peak moves by about 1%."""
+    compartmental run is given the spread of 50 stages when the one asked is narrower. For an infectious period the peak moves by
+    about 1%; a much narrower latent period loses more (10 days with an sd of 0.5: a peak 14% lower, two days later) and so does
+    an immunity period (later waves days early), which the run's narrow_spread note says (review, 2026-12-08)."""
     mean = ss.days(d.mean_days)
     if d.dist == "constant":
         return ss.constant(mean)
