@@ -233,7 +233,7 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | 
 
     states = [s for s in (S, E, I, A, R) if s is not None]
     if observe is not None and observe.get("rate") is not None:
-        states.append(ss.outcome(observe["rate"] * transitions["infection"], name="cases", likelihood=observe["likelihood"]))
+        states.append(ss.outcome(observe["rate"] * transitions["infection"], name="cases", delay=observe.get("delay"), likelihood=observe["likelihood"]))
     if observe is not None and observe.get("deaths") is not None:       # the reported share of the deaths from the disease
         states.append(ss.outcome(observe["deaths"]["rate"] * transitions["death"], name="reported_deaths", delay=observe["deaths"].get("delay"), likelihood=observe["deaths"]["likelihood"]))      # not "deaths": births and deaths have a result of that name
     disease = ss.Disease(*states, **transitions, init=init or None, init_n=init_n or None, name=model)

@@ -28,7 +28,7 @@ const v2 = (run: Record<string, unknown>, rest: Record<string, unknown> = {}) =>
 describe("the calibration in the schema", () => {
   it("takes weekly counts with its defaults", () => {
     const r = validateParams(v2({ calibration: { cases: CASES } }));
-    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, death_delay_days: 0, death_delay_sd_days: null, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
+    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, death_delay_days: 0, death_delay_sd_days: null, case_delay_days: 0, case_delay_sd_days: null, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
     expect(validateParams({ schema_version: 2 })).toMatchObject({ ok: true, params: { run: { calibration: null } } });
   });
   it("refuses what the service would refuse, in its words", () => {
@@ -134,7 +134,7 @@ describe("configure_simulation with a calibration", () => {
     const deps = makeDeps();
     await run(deps, { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, calibration: { cases: CASES, reporting_rate: 0.3, period_days: null, start_day: null } });
     expect(deps.scenario.params!.run.calibration).toMatchObject({ period_days: 7, start_day: 0, reporting_rate: 0.3 });
-    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, deaths, death_reporting_rate, death_delay_days, death_delay_sd_days, period_days/);
+    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, deaths, death_reporting_rate, death_delay_days, death_delay_sd_days, case_delay_days, case_delay_sd_days, period_days/);
     expect((await run(deps, { calibration: { population: 5 } })).content).toContain("unknown field population");
     const many = await run(deps, { n_agents: 2000, calibration: { reporting_rate: 1 } });
     expect(many.content).toMatch(/CONFIG ERROR: calibration: the counts add up to 2,736 infections at the reporting rate given, more than the 2,000 people in the run/);
@@ -328,6 +328,22 @@ describe("a calibration to reported deaths", () => {
     await run(deps, { disease: "influenza", model: "sir", r0: 2, p_death: 0.01, sim_dur_years: 0.5, calibration: { deaths: DEATHS } });
     expect((await run(deps, { calibration: { death_delay_days: 10 } })).isError).toBeFalsy();
     expect(deps.scenario.params!.run.calibration).toMatchObject({ deaths: DEATHS, death_delay_days: 10 });
+  });
+
+  it("takes a delay from the infection to the reported case, and says what it did", async () => {
+    const ok = validateParams(v2({ calibration: { cases: CASES, case_delay_days: 6, case_delay_sd_days: 2 } }));
+    expect(ok.ok && ok.params.run.calibration).toMatchObject({ case_delay_days: 6, case_delay_sd_days: 2 });
+    expect(error(v2({ calibration: { deaths: DEATHS, case_delay_days: 5 } }, deadly))).toContain("so it needs cases");
+    expect(error(v2({ calibration: { cases: CASES, case_delay_sd_days: 3 } }))).toContain("the spread of a delay above 0");
+    expect(error(v2({ calibration: { cases: CASES, case_delay_days: 5, case_delay_sd_days: 11 } }))).toContain("at most twice");
+    expect(error(v2({ calibration: { cases: CASES, case_delay_days: 121 } }))).toBeTruthy();
+    expect(calibrationNotes(withDeaths({ case_delay_days: 6 })).join(" ")).toContain("A reported case was taken to come 6 days after the infection, as set");
+    expect(calibrationNotes(withDeaths({ case_delay_days: 0 })).join(" ")).not.toContain("A reported case was taken");
+    expect(describeField("calibration", { case_delay_days: 6, case_delay_sd_days: 2 }).value).toBe("cases reported 6 days after infection (sd 2)");
+    const deps = makeDeps();
+    await run(deps, { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, calibration: { cases: CASES } });
+    expect((await run(deps, { calibration: { case_delay_days: 6 } })).isError).toBeFalsy();
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ cases: CASES, case_delay_days: 6 });
   });
 
   it("draws one chart per series, and one report figure per series", () => {

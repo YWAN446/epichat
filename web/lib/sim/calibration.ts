@@ -57,6 +57,8 @@ export type CalibrationResult = {
   death_reporting_rate?: number;
   /** The days from the end of the infectious period to the reported death that the fit used (0 or absent: none). */
   death_delay_days?: number;
+  /** The days from an infection to the reported case that the fit used (0 or absent: none). */
+  case_delay_days?: number;
   /** A model with asymptomatic infections: only the people with symptoms can die, so the fatality share is of them. */
   deaths_of_symptomatic?: boolean;
 };
@@ -87,7 +89,7 @@ export function periodWord(days: number, plural: boolean): string {
 }
 
 /** A calibration as it is set, before or after a run: "20 weeks of reported cases from day 0 (4,512 in all), 30% of infections reported; also fitted: the seed". */
-export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
+export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; case_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
   const sum = (counts: number[]) => Math.round(counts.reduce((a, b) => a + b, 0)).toLocaleString("en-US");
   const total = [c.cases ? `${sum(c.cases)}${c.deaths ? " cases" : ""}` : null, c.deaths ? `${sum(c.deaths)} deaths` : null].filter(Boolean).join(" and ");
   const points = (c.cases ?? c.deaths ?? []).length;
@@ -96,7 +98,7 @@ export function calibrationSetting(c: { cases: number[] | null; deaths?: number[
   const also = [c.fit_reporting_rate ? "the reporting rate" : null, c.fit_seed ? "the seed" : null, c.fit_start ? "the day the counts start on" : null].filter(Boolean);
   const from = c.fit_start ? "" : ` from day ${c.start_day}`;
   const reported = c.fit_reporting_rate || !c.cases ? "" : `, ${pct(c.reporting_rate)} of infections reported`;
-  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${deathsReported}${c.deaths && c.death_delay_days ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
+  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${c.cases && c.case_delay_days ? `, cases ${num(c.case_delay_days, 1)} days after infection` : ""}${deathsReported}${c.deaths && c.death_delay_days ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
 }
 
 /** "R₀ 1.81 (95% interval 1.78 to 1.83)". */
@@ -128,6 +130,9 @@ export function calibrationNotes(c: CalibrationResult): string[] {
       s.name === "deaths" ? "checking the share of infections that die and the share of deaths reported" : null,
     ].filter(Boolean);
     notes.push(`The fitted curve is far from the ${both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts"} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
+  }
+  if (c.case_delay_days !== undefined && c.case_delay_days > 0) {
+    notes.push(`A reported case was taken to come ${num(c.case_delay_days, 1)} days after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.`);
   }
   if (deaths) {
     const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";

@@ -327,3 +327,44 @@ def test_a_delay_with_a_spread_is_a_gamma_and_fits():
 def test_the_schema_refuses_a_death_delay_it_cannot_use(change, message):
     with pytest.raises(ValueError, match=message):
         deadly(2.0, run={"calibration": {"cases": CASES, "interval": False, **change}})
+
+
+# --- a delay from the infection to the reported case (2026-12-08) ---
+
+def late_cases(days, weeks=20):
+    """Cases and deaths of the same epidemic, each case reported `days` after its infection."""
+    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None, delay=ss.days(days),
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=None))
+    sim = build_sim(deadly(1.8), observe=observe)
+    sim.run()
+    weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
+    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.reported_deaths.values)
+
+
+DELAYED_CASES, PROMPT_DEATHS = late_cases(8)
+
+
+def test_a_given_case_delay_recovers_the_r0_that_no_delay_gets_wrong():
+    out, without = calibrate(deadly(3.0, run={"calibration": {"cases": DELAYED_CASES, "reporting_rate": 0.3, "interval": False}}))
+    out, given = calibrate(deadly(3.0, run={"calibration": {"cases": DELAYED_CASES, "reporting_rate": 0.3, "case_delay_days": 8, "interval": False}}))
+    assert given["r0"] == pytest.approx(1.8, abs=0.01) and given["error"] < 0.02 and given["case_delay_days"] == 8
+    assert abs(without["r0"] - 1.8) > 0.03 and without["case_delay_days"] == 0
+
+
+def test_delayed_cases_and_deaths_fit_together_once_the_delay_is_given():
+    both = {"cases": DELAYED_CASES, "deaths": PROMPT_DEATHS, "reporting_rate": 0.3, "interval": False}
+    out, without = calibrate(deadly(3.0, run={"calibration": both}))
+    out, given = calibrate(deadly(3.0, run={"calibration": {**both, "case_delay_days": 8, "case_delay_sd_days": 0.5}}))
+    assert given["r0"] == pytest.approx(1.8, abs=0.02) and given["error"] < 0.05 and given["deaths_error"] < 0.05
+    assert max(without["error"], without["deaths_error"]) > 2 * max(given["error"], given["deaths_error"])
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"cases": None, "deaths": DEATHS, "case_delay_days": 5}, "so it needs cases"),
+    ({"case_delay_days": 121}, "less than or equal to 120"),
+    ({"case_delay_sd_days": 3}, "the spread of a delay above 0"),
+    ({"case_delay_days": 5, "case_delay_sd_days": 11}, "at most twice"),
+])
+def test_the_schema_refuses_a_case_delay_it_cannot_use(change, message):
+    with pytest.raises(ValueError, match=message):
+        deadly(2.0, run={"calibration": {"cases": CASES, "interval": False, **change}})

@@ -177,6 +177,9 @@ export const CalibrationSchema = z
     /** The days from the end of the infectious period, where the model's deaths fall, to the death as reported; with a spread, a gamma. */
     death_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
     death_delay_sd_days: nullable(z.number().gt(0)),
+    /** The days from the infection, where the model counts a case, to the case as reported; with a spread, a gamma. */
+    case_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
+    case_delay_sd_days: nullable(z.number().gt(0)),
     period_days: z.number().int().min(CALIBRATION_PERIOD_DAYS[0]).max(CALIBRATION_PERIOD_DAYS[1]).default(7),
     start_day: z.number().int().min(0).default(0),
     population: nullable(z.number().int().min(1)),
@@ -199,6 +202,8 @@ export const CalibrationSchema = z
       issue(ctx, `run.calibration: cases (${c.cases.length} counts) and deaths (${c.deaths.length}) are of the same periods, so they must be as many; give 0 for a period without deaths`);
     }
     if (c.cases === null && c.fit_reporting_rate) issue(ctx, "run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases");
+    if ((c.case_delay_days > 0 || c.case_delay_sd_days !== null) && c.cases === null) issue(ctx, "run.calibration.case_delay_days is the delay of the reported cases, so it needs cases");
+    if (c.case_delay_sd_days !== null && !(c.case_delay_sd_days <= 2 * c.case_delay_days)) issue(ctx, "run.calibration.case_delay_sd_days is the spread of a delay above 0, at most twice case_delay_days");
     if ((c.death_delay_days > 0 || c.death_delay_sd_days !== null) && c.deaths === null) issue(ctx, "run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths");
     if (c.death_delay_sd_days !== null && !(c.death_delay_sd_days <= 2 * c.death_delay_days)) issue(ctx, "run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days");
     if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");

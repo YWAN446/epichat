@@ -81,13 +81,14 @@ def _table(c, start_day: int) -> pd.DataFrame:
     return pd.DataFrame(table)
 
 
-def _death_delay(c):
-    """The time from the model's death to the reported one, for Starsim's ss.outcome(delay=): none, a fixed time, or a gamma."""
-    if c.death_delay_days <= 0:
+def _delay(days: float, sd: float | None):
+    """The time from the model's event (an infection, a death) to the reported one, for Starsim's ss.outcome(delay=): none, a
+    fixed time, or a gamma."""
+    if days <= 0:
         return None
-    if c.death_delay_sd_days is None:
-        return ss.days(c.death_delay_days)
-    return ss.gamma(mean=ss.days(c.death_delay_days), std=ss.days(c.death_delay_sd_days))
+    if sd is None:
+        return ss.days(days)
+    return ss.gamma(mean=ss.days(days), std=ss.days(sd))
 
 
 def _problem(q: SimParamsV2, c, start_day: int, start: dict):
@@ -98,7 +99,8 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     people = q.run.n_agents
     observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate") if c.cases is not None else None,
                    likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")) if c.cases is not None else None,
-                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_death_delay(c),
+                   delay=_delay(c.case_delay_days, c.case_delay_sd_days),
+                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_delay(c.death_delay_days, c.death_delay_sd_days),
                                likelihood=ss.nbinom(n=ss.par(start["deaths_dispersion"], bounds=list(DISPERSION[1]), name="deaths_dispersion"))) if c.deaths is not None else None,
                    seed=ss.par(start["seed"], bounds=[min(1.0 / people, start["seed"]), max(SEED_MAX, start["seed"])], name="seed") if c.fit_seed else None)
     low, high = scale(R0_BOUNDS[0]), scale(R0_BOUNDS[1])
@@ -264,6 +266,8 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
             info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in row] for row in own)
         mean = float(np.mean(observed))
         info[f"{pre}error"] = round(float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean), 4) if mean > 0 else None
+    if c.cases is not None:
+        info["case_delay_days"] = c.case_delay_days
     if c.deaths is not None:
         info["death_reporting_rate"] = c.death_reporting_rate
         info["death_delay_days"] = c.death_delay_days
