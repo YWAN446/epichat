@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimStats } from "@/lib/sim/client";
-import { headline, headlineStats, replicateNote, summarizeReplicates } from "@/lib/sim/headline";
+import { headline, headlineStats, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
 
 const one = (peak_day: number, peak_infections: number, total_infected: number, total_deaths: number): SimStats => ({ peak_day, peak_infections, total_infected, total_deaths, n_agents: 1000, sim_days: 365 });
 const EACH = [one(10, 1000, 20_000, 2), one(20, 3000, 30_000, 4), one(33, 5000, 46_000, 9)];
@@ -62,5 +62,23 @@ describe("what the tiles count (run audit, 2026-12-07)", () => {
     expect(headline({ ...(stats as object), peak_infections: 590000 } as never, 58.6, undefined, 5900).cells[1].range).toBeNull();     // 100 agents
     expect(headline({ ...(stats as object), solver: "ode" } as never, 58.6, undefined, 5900).cells[3].range).toBeNull();
     expect(headline(stats, 58.6, undefined, 1).cells[3].range).toBeNull();
+  });
+});
+
+describe("review of the results labels (2026-12-07)", () => {
+  it("does not send the shown replicate's infectious peak beside the means", () => {
+    const one = (peak: number) => ({ peak_day: 10, peak_infections: peak, peak_infectious: peak, total_infected: 100, total_deaths: 0, n_agents: 1000, sim_days: 50 }) as never;
+    const stats = { ...(one(5000) as object), replicate_summary: summarizeReplicates([one(1000), one(5000), one(6000)], 10000)! } as never;
+    const told = headlineStats(stats);
+    expect(told.peak_infections).toBe(4000);
+    expect(told.peak_infectious).toBeUndefined();
+  });
+  it("writes people per agent with a decimal when small, and marks a count of zero", () => {
+    const stats = { peak_day: 10, peak_infections: 900, total_infected: 3000, total_deaths: 0, n_agents: 10000, sim_days: 365, solver: "abm" } as never;
+    expect(runScale("abm", 1.5)).toBe("1 agent = 1.5 people, so counts move in steps of 1.5.");
+    expect(runScale("abm", 5900)).toBe("1 agent = 5,900 people, so counts move in steps of 5,900.");
+    expect(runScale("ode", 5900)).toBe("");
+    expect(runScale("abm", 1)).toBe("");
+    expect(headline(stats, 30, undefined, 5900).cells[3]).toEqual({ label: "Disease deaths", value: "0", range: "in steps of 5,900" });
   });
 });

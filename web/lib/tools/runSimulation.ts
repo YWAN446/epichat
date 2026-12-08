@@ -62,6 +62,8 @@ export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale:
     changed: changedPaths(previous.effectiveParams as unknown as Obj, result.effective_params as unknown as Obj).filter((c) => c.path !== "run.n_agents" || (!wholeRun(previous.effectiveParams) && !wholeRun(result.effective_params))),
     stats_delta: { peak_infections: delta("peak_infections"), peak_day: delta("peak_day"), total_infected: delta("total_infected"), total_deaths: delta("total_deaths") },
     pop_scale: { from: pyRound(previous.popScale, 2), to: pyRound(popScale, 2) },
+    // a run stored before 2026-12-07 counted the infectious only at its peak: its peak and peak day are not this run's kind
+    ...(previous.stats?.peak_infectious === undefined ? { peak_not_comparable: true as const } : {}),
   };
 }
 

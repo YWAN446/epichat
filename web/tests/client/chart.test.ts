@@ -58,3 +58,13 @@ describe("the replicate band (round-1 spec 5)", () => {
     expect(bandPath([0, 1], [0, 0], [10, 10], 100, 50, 1, 10)).toBe("M0 0 L100 0 L100 50 L0 50 Z");
   });
 });
+
+describe("a run stored before the infected curve counted the exposed (review, 2026-12-07)", () => {
+  it("draws its line and its band, which are stored under the infectious", () => {
+    const stored = { day: [0, 1], n_infected: [5, 6], n_infectious: [5, 6], n_infectious_p10: [4, 5], n_infectious_p90: [7, 9] };
+    expect(seriesFor("infected", stored).map((l) => l.values)).toEqual([[5, 6]]);
+    expect(bandFor("infected", stored)).toEqual({ p10: [4, 5], p90: [7, 9] });
+    const now = { ...stored, n_infected: [8, 9], n_infected_p10: [6, 7], n_infected_p90: [9, 12] };
+    expect(bandFor("infected", now)).toEqual({ p10: [6, 7], p90: [9, 12] });
+  });
+});

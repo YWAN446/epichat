@@ -12,6 +12,7 @@ from epichat.params.registry import WANING_MODELS
 from .builder import build_sim
 from .model import LIBRARY, coarse_age_groups
 
+BIRTHS_SHARE = 0.05        # births over the run above this share of the starting population make the total infections per person
 SERIES_KEYS = ("n_susceptible", "n_exposed", "n_infectious", "n_infected", "n_asymptomatic", "n_recovered",
                "new_infections", "cum_infections", "new_deaths", "cum_deaths", "new_deaths_all", "cum_deaths_all",
                "n_hospital", "n_icu", "new_hospital", "new_icu")       # the last four: a library disease with a severity chain
@@ -128,7 +129,10 @@ def extract(sim: ss.Sim, params) -> dict:
     }
     # People can be infected more than once, or births add people: total_infected over the starting population is then
     # infections per person, not the share of people infected (run audit, 2026-12-07).
-    if params.disease.model == "sis" or params.disease.model in WANING_MODELS or demographics_on:
+    # Births count only when they add materially to the people there were (a country scenario has them on by default, and over
+    # a year they move the ratio by a fraction of a point: review).
+    born = params.demographics.birth_rate / 1000 * params.run.sim_dur_years if demographics_on else 0.0
+    if (not library and (params.disease.model == "sis" or params.disease.model in WANING_MODELS)) or born > BIRTHS_SHARE:
         stats["repeat_infections"] = True
     if library:
         hospital, icu = np.asarray(series["n_hospital"]), np.asarray(series["n_icu"])

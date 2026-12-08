@@ -60,7 +60,7 @@ def test_a_run_that_rises_again_after_the_seeds_bump_peaks_later():
     p = SimParamsV2.model_validate({})                                          # SIR, 10 days infectious
     def out(curve, solver="ode", seeds=5):
         peak = max(range(len(curve)), key=curve.__getitem__)
-        return {"stats": {"peak_day": peak, "solver": solver, "seeds_day0": seeds}, "series": {"n_infectious": curve}}
+        return {"stats": {"peak_day": peak, "solver": solver, "seeds_day0": seeds}, "series": {"n_infected": curve}}
     assert fit.peaks_later(p, out([5, 9, 12, 10, 8, 8.5, 9]))                   # the bump, then still rising at the end
     assert not fit.peaks_later(p, out([5, 9, 12, 10, 8, 7, 6]))                 # the bump and a decline: subcritical
     assert not fit.peaks_later(p, out([5] + [6] * 20 + [40, 30, 31]))           # a peak after a generation is the epidemic's

@@ -42,8 +42,10 @@ const BAND_KEYS: Partial<Record<ChartView, string>> = { infected: "n_infected", 
 export function bandFor(view: ChartView, series: Series): { p10: number[]; p90: number[] } | null {
   const key = BAND_KEYS[view];
   if (!key) return null;
-  const p10 = series[`${key}_p10`];
-  const p90 = series[`${key}_p90`];
+  // a run stored before 2026-12-07 has the infectious under n_infected, and its band under n_infectious
+  const old = view === "infected" && !present(series[`${key}_p10`]) ? "n_infectious" : key;
+  const p10 = series[`${old}_p10`];
+  const p90 = series[`${old}_p90`];
   return present(p10) && present(p90) ? { p10, p90 } : null;
 }
 

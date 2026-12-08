@@ -137,6 +137,7 @@ describe("run_simulation: diagnostics and the comparison", () => {
       changed: [{ path: "disease.dur_inf.mean_days", from: 10, to: 8 }],
       stats_delta: { peak_infections: 100 * 4260, peak_day: 5, total_infected: 1000 * 4260, total_deaths: 2 * 4260 },
       pop_scale: { from: 4260, to: 4260 },
+      peak_not_comparable: true,          // the stored run has no peak_infectious: it counted the infectious only
     });
     expect(out.payload).toMatchObject({ kind: "run", diagnostics, compare: { previous_run_id: "run-8" } });
   });

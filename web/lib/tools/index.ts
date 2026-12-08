@@ -67,7 +67,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         remove_interventions: { type: ["array", "null"], description: "Intervention types to drop, or type:layer for one contact reduction, or vaccine:routine / vaccine:campaign for one of the two vaccine entries.", items: { type: "string" } },
         fit: {
           type: ["object", "null"],
-          description: "Fit the run to one outcome the user knows: {target: attack_rate | peak_day | peak_infections, value, lever?: disease.beta | network.network_beta | disease.rel_sus_cv | behavior_response.scale}; the last two keep R0 and fit an attack rate or a peak size, not a peak day (behavior_response.scale needs a behavior_response entry); attack_rate is a fraction, peak_day a day, peak_infections people when a population is known (else agents). null clears the fit.",
+          description: "Fit the run to one outcome the user knows: {target: attack_rate | peak_day | peak_infections (the peak of everyone infected at once, the exposed included, and its day), value, lever?: disease.beta | network.network_beta | disease.rel_sus_cv | behavior_response.scale}; the last two keep R0 and fit an attack rate or a peak size, not a peak day (behavior_response.scale needs a behavior_response entry); attack_rate is a fraction, peak_day a day, peak_infections people when a population is known (else agents). null clears the fit.",
           additionalProperties: true,
         },
         use_reference: {

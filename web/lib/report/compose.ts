@@ -60,7 +60,8 @@ const hasCurve = (run: ReportRun): boolean => Array.isArray(run.series?.day) && 
 
 /** A replicate run's 10th and 90th percentiles of its curve, stored beside it as `<key>_p10` and `<key>_p90` (round-1 spec 6). */
 function band(run: ReportRun): { lower: number[]; upper: number[] } | undefined {
-  const key = curveKey(run);
+  // a run stored before 2026-12-07 has the infectious under n_infected, and its band under n_infectious
+  const key = Array.isArray(run.series?.[`${curveKey(run)}_p10`]) ? curveKey(run) : "n_infectious";
   const lower = run.series?.[`${key}_p10`];
   const upper = run.series?.[`${key}_p90`];
   return Array.isArray(lower) && Array.isArray(upper) ? { lower, upper } : undefined;
@@ -102,6 +103,11 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
+  // a run stored before 2026-12-07 counted the infectious only at its peak and in its curve
+  const older = runs.filter((run) => run.stats.peak_infectious === undefined);
+  if (older.length > 0 && older.length < runs.length) {
+    blocks.push({ kind: "note", text: `${andList(older.map((run) => `Run ${run.index}`))}: the peak and the curve count the infectious only (runs before 7 December 2026); the other runs count everyone infected, the exposed included.` });
+  }
   // owner's test 2026-12-04: a run with replicates is reported by their means
   const averaged = runs.filter((run) => run.stats.replicate_summary);
   if (averaged.length > 0) {

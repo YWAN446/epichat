@@ -82,7 +82,7 @@ def peaks_later(p: SimParamsV2, out: dict) -> bool:
     """The run's highest point is the seeds' own bump (within a generation of day 0) and the curve rises again by the end: an
     epidemic too slow to outgrow its seeds within the run, whose peak is later than the run shows. As agents the rise has to clear
     twice the trough and twice the seeds, above the noise of a tail."""
-    stats, infectious = out["stats"], np.asarray(out["series"]["n_infectious"], dtype=float)
+    stats, infectious = out["stats"], np.asarray(out["series"]["n_infected"], dtype=float)       # the series stats.peak_day is the peak of
     d = p.disease
     generation = d.dur_inf.mean_days + (d.dur_exp.mean_days if d.dur_exp is not None else 0.0)
     peak = int(stats["peak_day"])

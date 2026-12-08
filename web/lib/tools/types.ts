@@ -108,6 +108,8 @@ export type RunCompare = {
   previous_run_id: string;
   changed: PathChange[];
   stats_delta: { peak_infections: number; peak_day: number; total_infected: number; total_deaths: number };
+  /** The previous run counted the infectious only at its peak (before 2026-12-07): the peak deltas mix two meanings. */
+  peak_not_comparable?: true;
   /** The population scale of each run; the delta is in today's scale, the previous run rescaled to it. */
   pop_scale: { from: number; to: number };
 };

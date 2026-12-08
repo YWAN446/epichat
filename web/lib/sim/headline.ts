@@ -28,7 +28,11 @@ export function summarizeReplicates(stats: SimStats[] | undefined, population: n
 /** The stats with the headline counts replaced by the replicates' means, when the run has a summary: what the assistant and the comparison read. */
 export function headlineStats(stats: SimStats): SimStats {
   const s = stats.replicate_summary;
-  return s ? { ...stats, peak_day: s.peak_day.mean, peak_infections: s.peak_infections.mean, total_infected: s.total_infected.mean, total_deaths: s.total_deaths.mean } : stats;
+  if (!s) return stats;
+  // (peak_infectious is the shown replicate's alone: not beside the means)
+  const { peak_infectious: _shown, ...rest } = stats;
+  void _shown;
+  return { ...rest, peak_day: s.peak_day.mean, peak_infections: s.peak_infections.mean, total_infected: s.total_infected.mean, total_deaths: s.total_deaths.mean };
 }
 
 export type HeadlineCell = { label: string; value: string; range: string | null };
@@ -56,6 +60,16 @@ export const INFECTIONS_LABEL = "Infections per person";
 /** Counts under this many agents are marked as coarse on a run as agents. */
 export const COARSE_AGENTS = 20;
 
+/** People per agent as text: whole above 10, one decimal below. */
+export const perAgentText = (peoplePerAgent: number): string => (peoplePerAgent >= 10 ? commaInt(Math.round(peoplePerAgent)) : String(Number(peoplePerAgent.toFixed(1))));
+
+/** " 1 agent = 5,900 people, so counts move in steps of 5,900." for a run as agents that stands for more people than it has agents. */
+export function runScale(solver: string | undefined, peoplePerAgent: number): string {
+  if (solver === "ode" || !(peoplePerAgent > 1)) return "";
+  const each = perAgentText(peoplePerAgent);
+  return `1 agent = ${each} people, so counts move in steps of ${each}.`;
+}
+
 /** A run as agents counts in steps of the people each agent stands for: a count of under 20 agents says so (run audit, 2026-12-07). */
 function coarse(base: Headline, stats: SimStats, peoplePerAgent?: number): Headline {
   if (!peoplePerAgent || peoplePerAgent <= 1 || stats.solver === "ode" || base.replicates !== null) return base;
@@ -64,7 +78,7 @@ function coarse(base: Headline, stats: SimStats, peoplePerAgent?: number): Headl
     ...base,
     cells: base.cells.map((cell) => {
       const count = counts[cell.label];
-      return count !== undefined && count > 0 && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: [cell.range, `in steps of ${commaInt(Math.round(peoplePerAgent))}`].filter(Boolean).join(", ") } : cell;
+      return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: [cell.range, `in steps of ${perAgentText(peoplePerAgent)}`].filter(Boolean).join(", ") } : cell;
     }),
   };
 }

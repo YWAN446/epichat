@@ -151,7 +151,7 @@ export function contactsSourceLabel(source: string): string {
 /** How Starsim ran a scenario (stats.solver), in plain words for every reader: a compartmental model (deterministic, run once) or agents. */
 export const SOLVER_LABELS: Record<"ode" | "abm", string> = { ode: "a compartmental model", abm: "agents (simulated people)" };
 
-const FIT_TARGET_LABELS: Record<string, string> = { attack_rate: "attack rate", peak_day: "peak day", peak_infections: "peak infections" };
+const FIT_TARGET_LABELS: Record<string, string> = { attack_rate: "attack rate", peak_day: "peak day", peak_infections: "peak infected" };
 export const LEVER_LABELS: Record<string, string> = {
   "disease.beta": "the transmission rate",
   "network.network_beta": "the network multiplier",

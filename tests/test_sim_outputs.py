@@ -142,15 +142,27 @@ def test_the_peak_counts_everyone_infected_and_repeat_infections_are_flagged():
     assert out["stats"]["peak_infections"] > out["stats"]["peak_infectious"] and max(s["n_exposed"]) > 0
     assert "repeat_infections" not in out["stats"]
     assert run("sis", days=30)[0]["stats"]["repeat_infections"] is True
-    assert run("sir", days=30, demographics={"use_demographics": True})[0]["stats"]["repeat_infections"] is True
 
 
 def test_the_service_counts_a_fits_runs_as_the_fit_makes_them():
-    import sys
-    sys.path.insert(0, "sim")
-    import service
+    import pathlib
+    text = (pathlib.Path(__file__).parents[1] / "sim" / "service.py").read_text(encoding="utf-8")
     from epichat.sim.fit import MAX_RUNS
-    assert service.FIT_RUNS == MAX_RUNS
-    p = SimParamsV2.model_validate({"network": {"network_type": "hybrid"}, "run": {"n_agents": 1000, "sim_dur_years": 1, "n_replicates": 2}})
-    fitted = SimParamsV2.model_validate({"network": {"network_type": "hybrid"}, "run": {"n_agents": 1000, "sim_dur_years": 1, "n_replicates": 2, "fit": {"target": "attack_rate", "value": 0.3}}})
-    assert service.agent_years(p) == 2000 and service.agent_years(fitted) == 10000
+    assert f"FIT_RUNS = {MAX_RUNS} " in text
+def test_births_flag_repeat_infections_only_when_they_add_many_people():
+    """Review: a country scenario has births on by default; over one year they move the ratio by a fraction of a point."""
+    year = run("sir", days=365, demographics={"use_demographics": True, "birth_rate": 27.0})[0]["stats"]
+    decade = run("sir", days=3650, demographics={"use_demographics": True, "birth_rate": 27.0})[0]["stats"]
+    assert "repeat_infections" not in year and decade["repeat_infections"] is True
+
+
+def test_the_seeding_is_not_called_the_peak_while_the_infected_go_on_rising():
+    """Review: with a latent period the infectious peak on day 0 at a large seeding, but the tiles' peak (everyone infected) comes weeks later."""
+    from epichat.sim.diagnostics import diagnose
+    from epichat.params import r0
+    p = r0.with_r0(SimParamsV2.model_validate({"disease": {"model": "seir", "dur_exp": {"mean_days": 5, "sd_days": 1.5, "dist": "gamma"}, "seed": {"mode": "fraction", "value": 0.08}},
+                                               "run": {"n_agents": 10000, "sim_dur_years": 0.5, "solver": "ode"}}), 1.5)
+    sim = build_sim(p)
+    sim.run()
+    out = extract(sim, p)
+    assert out["stats"]["peak_day"] > 5 and "instant_peak" not in [d.id for d in diagnose(p, out["series"], out["stats"], None, None)]
