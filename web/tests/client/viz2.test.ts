@@ -63,6 +63,10 @@ describe("the replicates view", () => {
     expect(html.match(/data-replicate=/g)).toHaveLength(3);
     expect(html).not.toContain("of the 30 runs");                             // (30 is the band's count: the legend takes the total)
     expect(renderToStaticMarkup(createElement(Chart, { series, view: "replicates", replicates: 20, replicateTotal: 30 }))).toContain("Each of 3 of the 30 runs, with those that died out early");
+    // (said only when some did: 30 runs that all took off)
+    const all = renderToStaticMarkup(createElement(Chart, { series, view: "replicates", replicates: 30, replicateTotal: 30 }));
+    expect(all).toContain("Each of 3 of the 30 runs");
+    expect(all).not.toContain("died out early");
     expect(html).toContain("The run shown");
     expect(html).toContain(">30<");                                         // the axis reaches the highest replicate, not the run shown
     expect(html).not.toContain(">Run 1<");
