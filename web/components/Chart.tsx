@@ -113,7 +113,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
         {faint.length > 0 && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block w-3 border-t border-ink-soft align-middle opacity-60" />
-            {`Each of ${faint.length}${replicateTotal && replicateTotal > faint.length ? ` of the ${replicateTotal}` : ""} runs, with those that died out early`}
+            {`Each of ${faint.length}${replicateTotal && replicateTotal > faint.length ? ` of the ${replicateTotal}` : ""} runs${replicateTotal && replicates && replicateTotal > replicates ? ", with those that died out early" : ""}`}
           </span>
         )}
         {band && (

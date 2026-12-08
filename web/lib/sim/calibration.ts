@@ -145,7 +145,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   }
   if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");
   if (c.start_search_cut) notes.push(`The search for the start day was stopped for time after ${c.start_searches ?? "some"} tries, so day ${c.start_day} may be a few days off.`);
-  if (c.interval_note === "skipped") notes.push("No interval: this scenario's measures make each run of the model slow, and the interval needs thousands of runs.");
+  if (c.interval_note === "skipped") notes.push("No interval: each run of this scenario's model is slow, and the interval needs thousands of runs.");
   if (c.fitted.includes("reporting_rate")) {
     const range = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? ` (95% interval ${pct(c.reporting_rate_low)} to ${pct(c.reporting_rate_high)})` : "";
     notes.push(both
@@ -160,7 +160,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   }
   else if (c.stand_in === "compartmental") notes.push("The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.");
   if (c.r0_low !== undefined) {
-    const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because this scenario's measures make each run of the model slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
+    const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because each run of this scenario's model is slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
     notes.push(`The interval covers the scatter of the counts around this model${rough}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? "" : ", the reporting rate"}${deaths ? ", the share of infections that die" : ""} or the other settings.`);
   }
   return notes;
