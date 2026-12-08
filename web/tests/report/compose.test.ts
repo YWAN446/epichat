@@ -26,7 +26,7 @@ describe("composeReport", () => {
   it("fills the key results from the runs: one table row and one curve per run, a note for a run without a series", () => {
     const results = section("results");
     const table = results.blocks[0];
-    expect(table).toMatchObject({ kind: "table", columns: ["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths"] });
+    expect(table).toMatchObject({ kind: "table", columns: ["Run", "Peak day", "Peak infected", "Attack rate", "Disease deaths"] });
     if (table.kind !== "table") throw new Error("table");
     expect(table.rows.map((r) => r[0])).toEqual(["Run 1", "Run 2", "Run 3"]);
     expect(table.rows[0].slice(1)).toEqual(["Day 40", "900", "40.0%", "12"]);
@@ -122,7 +122,7 @@ describe("composeReport", () => {
     const doc = composeReport({ ...FIXTURE, runs: [base, dosed] }, NOW);
     const table = doc.sections.find((s) => s.id === "results")!.blocks[0];
     if (table.kind !== "table") throw new Error("table");
-    expect(table.columns).toEqual(["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths", "Doses", "Treatments given"]);
+    expect(table.columns).toEqual(["Run", "Peak day", "Peak infected", "Attack rate", "Disease deaths", "Doses", "Treatments given"]);
     expect(table.rows[1].slice(-2)).toEqual(["2,500,000", "1,200"]);
     expect(table.rows[0].slice(-2)).toEqual(["—", "—"]);
     const plain = composeReport(FIXTURE, NOW).sections.find((s) => s.id === "results")!.blocks[0];

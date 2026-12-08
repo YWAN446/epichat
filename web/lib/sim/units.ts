@@ -70,7 +70,7 @@ export function smallSeed(p: SimParams, popScale: number, agentsRequired: boolea
   // no mode chosen, a scenario the rule recommends a compartmental model for runs as one
   if (!willRunAsAgents(p, popScale)) return null;
   const needed = Math.ceil((p.run.n_agents * popScale) / seed.value);
-  const fits = needed <= MAX_AGENTS && needed * p.run.sim_dur_years * p.run.n_replicates <= maxAgentYears;
+  const fits = needed <= MAX_AGENTS && needed * p.run.sim_dur_years * runCount(p) <= maxAgentYears;
   return { asked: seed.value, one_agent_people: Math.round(popScale), compartmental_exact: !agentsRequired, agents_for_exact: fits ? needed : null };
 }
 
@@ -81,8 +81,13 @@ export function capacityAgents(peoplePerDay: number, popScale: number): number {
 
 /** The agent-years a run costs the simulation service (sim/service.py agent_years). */
 export function agentYears(p: SimParams): number {
-  return p.run.n_agents * p.run.sim_dur_years * p.run.n_replicates;
+  return p.run.n_agents * p.run.sim_dur_years * runCount(p);
 }
+
+/** fit.py MAX_RUNS: the most runs a fit makes before the replicates. */
+export const FIT_RUNS = 8;
+/** The runs a scenario makes as agents: its replicates, and a fit's searches before them. */
+export const runCount = (p: SimParams): number => p.run.n_replicates + (p.run.fit ? FIT_RUNS : 0);
 
 /**
  * The scenario as the run-mode rule reads it (2026-12-05): without its chosen mode, and with its initial infections counted in

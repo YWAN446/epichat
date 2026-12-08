@@ -9,7 +9,7 @@ import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, type SimParams } from "@/lib/sim/params";
-import { headline } from "@/lib/sim/headline";
+import { INFECTIONS_LABEL, headline } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { configView } from "@/lib/tools/configView";
@@ -54,7 +54,7 @@ export function runLabels(runs: ReportRun[]): string[] {
 
 const attackRatePct = (run: ReportRun): number => pyRound((run.statsAgents.total_infected / (run.statsAgents.n_agents || 1)) * 100, 1);
 
-const curveKey = (run: ReportRun): "n_infectious" | "n_infected" => (run.series?.n_infectious ? "n_infectious" : "n_infected");
+const curveKey = (run: ReportRun): "n_infectious" | "n_infected" => (run.series?.n_infected ? "n_infected" : "n_infectious");
 const curve = (run: ReportRun): number[] | undefined => run.series?.[curveKey(run)];
 const hasCurve = (run: ReportRun): boolean => Array.isArray(run.series?.day) && Array.isArray(curve(run));
 
@@ -97,7 +97,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       kind: "table",
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
-      columns: ["Run", "Peak day", "Peak infections", "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
+      columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? INFECTIONS_LABEL : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${INFECTIONS_LABEL.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
       rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run)).cells.map(({ value, range }) => (range ? `${value} (${range})` : value)), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },

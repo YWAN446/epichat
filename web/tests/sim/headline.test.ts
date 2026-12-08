@@ -22,14 +22,14 @@ describe("a run's headline numbers (owner's test 2026-12-04)", () => {
   it("shows a single run as it is, and a run with replicates by its means and ranges", () => {
     expect(headline(EACH[0], 20)).toEqual({
       replicates: null,
-      cells: [{ label: "Peak day", value: "Day 10", range: null }, { label: "Peak infections", value: "1,000", range: null }, { label: "Attack rate", value: "20.0%", range: null }, { label: "Disease deaths", value: "2", range: null }],
+      cells: [{ label: "Peak day", value: "Day 10", range: null }, { label: "Peak infected", value: "1,000", range: null }, { label: "Attack rate", value: "20.0%", range: null }, { label: "Disease deaths", value: "2", range: null }],
     });
     const summary = summarizeReplicates(EACH, 100_000)!;
     const averaged = headline({ ...EACH[1], replicate_summary: summary }, 30);
     expect(averaged.replicates).toBe(3);
     expect(averaged.cells).toEqual([
       { label: "Peak day", value: "Day 21", range: "10 to 33" },
-      { label: "Peak infections", value: "3,000", range: "1,000 to 5,000" },
+      { label: "Peak infected", value: "3,000", range: "1,000 to 5,000" },
       { label: "Attack rate", value: "32.0%", range: "20.0% to 46.0%" },
       { label: "Disease deaths", value: "5", range: "2 to 9" },
     ]);
@@ -45,5 +45,22 @@ describe("a run's headline numbers (owner's test 2026-12-04)", () => {
     const summary = summarizeReplicates(EACH, 100_000)!;
     expect(headlineStats({ ...EACH[1], replicate_summary: summary })).toMatchObject({ peak_day: 21, peak_infections: 3000, total_infected: 32_000, total_deaths: 5, n_agents: 1000 });
     expect(headlineStats(EACH[0])).toBe(EACH[0]);
+  });
+});
+
+describe("what the tiles count (run audit, 2026-12-07)", () => {
+  const stats = { peak_day: 10, peak_infections: 23600, total_infected: 300000, total_deaths: 23600, n_agents: 10000, sim_days: 365, solver: "abm" } as never;
+  it("names infections per person where people can be infected again", () => {
+    const cells = headline({ ...(stats as object), repeat_infections: true } as never, 349.6).cells;
+    expect(cells[2]).toEqual({ label: "Infections per person", value: "3.50", range: null });
+    expect(headline(stats, 58.6).cells[2]).toEqual({ label: "Attack rate", value: "58.6%", range: null });
+  });
+  it("marks a count of under 20 agents on a run as agents", () => {
+    const cells = headline(stats, 58.6, undefined, 5900).cells;
+    expect(cells[1].range).toBe("in steps of 5,900");            // 4 agents
+    expect(cells[3].range).toBe("in steps of 5,900");
+    expect(headline({ ...(stats as object), peak_infections: 590000 } as never, 58.6, undefined, 5900).cells[1].range).toBeNull();     // 100 agents
+    expect(headline({ ...(stats as object), solver: "ode" } as never, 58.6, undefined, 5900).cells[3].range).toBeNull();
+    expect(headline(stats, 58.6, undefined, 1).cells[3].range).toBeNull();
   });
 });

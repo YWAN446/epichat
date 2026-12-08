@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 
-COUNT_STATS = ("peak_infections", "total_infected", "total_deaths", "seeds_day0", "seeds",
+COUNT_STATS = ("peak_infections", "peak_infectious", "total_infected", "total_deaths", "seeds_day0", "seeds",
                "peak_hospital", "peak_icu", "total_hospital", "total_icu")
 
 
@@ -31,7 +31,7 @@ def scale_counts(values: list[float], factor: float) -> list[int]:
 
 
 def stats_from(series: dict[str, list], n_agents: int) -> dict:
-    n_infected = series.get("n_infectious") or series["n_infected"]     # the 8.6 key, with the v1 key as the fallback
+    n_infected = series.get("n_infected") or series["n_infectious"]     # everyone infected (outputs.py); the infectious for a series without it
     peak_index = max(range(len(n_infected)), key=n_infected.__getitem__)
     deaths = series.get("cum_deaths")
     return {

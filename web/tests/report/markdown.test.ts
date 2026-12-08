@@ -28,7 +28,7 @@ describe("renderMarkdown", () => {
     for (const heading of ["## Summary", "## Key results", "## What the results mean", "## What was modelled", "## Decisions made", "## Limitations and assumptions", "## Suggested next steps", "## Appendix"]) {
       expect(md).toContain(heading);
     }
-    expect(md).toContain("| Run | Peak day | Peak infections | Attack rate | Disease deaths |\n| --- | --- | --- | --- | --- |\n| Run 1 | Day 40 | 900 | 40.0% | 12 |");
+    expect(md).toContain("| Run | Peak day | Peak infected | Attack rate | Disease deaths |\n| --- | --- | --- | --- | --- |\n| Run 1 | Day 40 | 900 | 40.0% | 12 |");
     expect(md).toContain("- Run 2 beats run 1\n- Deaths stay low");
     expect(md).toContain("*Figure: People infected over time, every run. The chart is in the HTML and PDF versions of this report.*");
     expect(md).toContain("| Country | Kenya |");

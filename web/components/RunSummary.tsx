@@ -5,6 +5,7 @@ import type { Series } from "@/lib/client/chart";
 import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
 import { headline, replicateNote } from "@/lib/sim/headline";
+import { commaInt } from "@/lib/sim/pyformat";
 import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
 
@@ -27,7 +28,7 @@ export function useRunSeries(payload: RunPayload): Series | null | "loading" {
 /** Peak day, peak infections, attack rate, deaths: of the run, or the means over its replicates with the lowest and highest. */
 export function StatTiles({ payload }: { payload: RunPayload }) {
   // a run with replicates shows their means and ranges; one stored before the summary was is summarised from its payload
-  const { replicates, cells } = headline(payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population });
+  const { replicates, cells } = headline(payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population }, payload.pop_scale);
   return (
     <div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -42,6 +43,13 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
       {replicates !== null && <p className="mt-1.5 text-xs text-ink-faint">{replicateNote(replicates)}</p>}
     </div>
   );
+}
+
+/** " 1 agent = 5,900 people, so counts move in steps of 5,900." for a run as agents that stands for more people than it has agents. */
+export function runScale(payload: RunPayload): string {
+  if (payload.stats.solver !== "abm" || !(payload.pop_scale > 1)) return "";
+  const each = commaInt(Math.round(payload.pop_scale));
+  return ` 1 agent = ${each} people, so counts move in steps of ${each}.`;
 }
 
 /** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send the reply. */
@@ -59,7 +67,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
           <p className="text-sm text-ink-faint">Series unavailable.</p>
         )}
       </div>
-      {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
+      {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.{runScale(payload)}</p>}
       {options && options.length > 0 && onPick && (
         <div aria-label="Try next" className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-ink-faint">Try next</span>

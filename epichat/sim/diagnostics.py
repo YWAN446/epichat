@@ -377,6 +377,8 @@ def _well_mixed(run: _Run) -> Diagnostic | None:
         return None                             # on a fitted run the size is the one the user gave, and a lever would be fitted away
     if p.disease.rel_sus_cv > 0 or any(i.type in ("contact_reduction", "behavior_response") for i in p.interventions):
         return None                             # a limit on spread is already set, or the contacts were already limited (Part 2, 7.5)
+    if run.stats.get("repeat_infections"):
+        return None                             # infections per person, not a share of people: over 1 says nothing about mixing
     attack = run.total / run.n
     if attack <= WELL_MIXED_ATTACK_RATE:
         return None

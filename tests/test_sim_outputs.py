@@ -17,7 +17,7 @@ EXPECTED = {
 LATENT = {"mean_days": 3.0}
 EXTRA = {"seir": dict(dur_exp=LATENT), "seirs": dict(dur_exp=LATENT, dur_immune={"mean_days": 60.0}), "seiar": dict(dur_exp=LATENT),
          "sirs": dict(dur_immune={"mean_days": 60.0})}
-STATS = {"peak_infections", "peak_day", "total_infected", "total_deaths", "n_agents", "sim_days", "seeds_day0", "seeds", "solver", "r0_model"}
+STATS = {"peak_infections", "peak_infectious", "peak_day", "total_infected", "total_deaths", "n_agents", "sim_days", "seeds_day0", "seeds", "solver", "r0_model"}
 
 
 def run(model: str = "sir", days: int = 20, network: dict | None = None, interventions=(), demographics: dict | None = None, **disease):
@@ -37,11 +37,12 @@ def test_series_keys_lengths_and_stats(model):
     series, stats = out["series"], out["stats"]
     assert set(out) == {"stats", "series"} and set(series) == EXPECTED[model] and set(SERIES_KEYS) >= EXPECTED[model] - {"day"}
     assert {len(v) for v in series.values()} == {21} and series["day"] == list(range(21))
-    assert series["n_infected"] == series["n_infectious"]
-    assert set(stats) == STATS and stats["solver"] == "ode" and stats["r0_model"] == pytest.approx(2.125 if model == "seiar" else 2.5)   # seiar: 30% asymptomatic at half
+    assert series["n_infected"] == pytest.approx([i + e for i, e in zip(series["n_infectious"], series.get("n_exposed", [0] * 21))])   # everyone carrying the infection: Starsim's `infected`
+    assert set(stats) - {"repeat_infections"} == STATS and stats["solver"] == "ode" and stats["r0_model"] == pytest.approx(2.125 if model == "seiar" else 2.5)   # seiar: 30% asymptomatic at half
     assert stats["sim_days"] == 21 and stats["n_agents"] == 500 and stats["seeds_day0"] == stats["seeds"] == 25
-    assert stats["peak_infections"] == round(max(series["n_infectious"]))
-    assert stats["peak_day"] == series["n_infectious"].index(max(series["n_infectious"]))
+    assert stats["peak_infections"] == round(max(series["n_infected"])) and stats["peak_infectious"] == round(max(series["n_infectious"]))
+    assert stats["peak_day"] == series["n_infected"].index(max(series["n_infected"]))
+    assert stats.get("repeat_infections", False) == (model in ("sis", "sirs", "seirs"))
     assert stats["total_infected"] == round(series["cum_infections"][-1]) and stats["total_deaths"] == round(series["cum_deaths"][-1])
     assert all(isinstance(v, float) for key in series if key != "day" for v in series[key])
 
@@ -131,3 +132,25 @@ def test_treatment_delivered():
 def test_no_delivered_without_vaccine_or_treatment():
     out, _ = run("sir")
     assert "delivered" not in out["stats"]
+
+
+def test_the_peak_counts_everyone_infected_and_repeat_infections_are_flagged():
+    """Run audit, 2026-12-07: the headline peak follows Starsim's `infected` (the exposed too), and where people can be infected
+    again or are born into the run the total over the starting population is infections per person."""
+    out, _ = run("seir", days=60)
+    s = out["series"]
+    assert out["stats"]["peak_infections"] > out["stats"]["peak_infectious"] and max(s["n_exposed"]) > 0
+    assert "repeat_infections" not in out["stats"]
+    assert run("sis", days=30)[0]["stats"]["repeat_infections"] is True
+    assert run("sir", days=30, demographics={"use_demographics": True})[0]["stats"]["repeat_infections"] is True
+
+
+def test_the_service_counts_a_fits_runs_as_the_fit_makes_them():
+    import sys
+    sys.path.insert(0, "sim")
+    import service
+    from epichat.sim.fit import MAX_RUNS
+    assert service.FIT_RUNS == MAX_RUNS
+    p = SimParamsV2.model_validate({"network": {"network_type": "hybrid"}, "run": {"n_agents": 1000, "sim_dur_years": 1, "n_replicates": 2}})
+    fitted = SimParamsV2.model_validate({"network": {"network_type": "hybrid"}, "run": {"n_agents": 1000, "sim_dur_years": 1, "n_replicates": 2, "fit": {"target": "attack_rate", "value": 0.3}}})
+    assert service.agent_years(p) == 2000 and service.agent_years(fitted) == 10000

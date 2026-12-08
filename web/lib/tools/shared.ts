@@ -33,7 +33,7 @@ export function paramWarnings(scenario: Scenario, params: SimParams, contextText
 /** Notes about how a run is read, beside the literature warnings (spec 8.6: deaths are disease deaths only). */
 export function runNotes(params: SimParams): string[] {
   return params.demographics.use_demographics
-    ? ["Deaths in this run count disease deaths only; deaths from the background death rate are reported separately as cum_deaths_all."]
+    ? ["Deaths in this run count disease deaths only; cum_deaths_all is deaths from every cause, the disease included, and no chart shows it."]
     : [];
 }
 

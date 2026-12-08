@@ -6,7 +6,7 @@ import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { popScaleFor, ruleView, runCost, scalingPopulation, smallSeed } from "@/lib/sim/units";
+import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
@@ -652,8 +652,9 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const cost = runCost(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents));
   if (cost > deps.limits.maxAgentYears) {
     const { n_agents, sim_dur_years, n_replicates } = params.run;
-    const largest = Math.floor(deps.limits.maxAgentYears / (sim_dur_years * n_replicates));
-    return errorOutcome(`CONFIG ERROR: ${commaInt(n_agents)} agents × ${fmtValue(sim_dur_years)} years × ${n_replicates} replicates = ${commaInt(Math.round(cost))} agent-years, above the simulation service's cap of ${commaInt(deps.limits.maxAgentYears)} agent-years. The largest run that fits is ${commaInt(largest)} agents. Offer that or a shorter run.`);
+    const runs = runCount(params);
+    const largest = Math.floor(deps.limits.maxAgentYears / (sim_dur_years * runs));
+    return errorOutcome(`CONFIG ERROR: ${commaInt(n_agents)} agents × ${fmtValue(sim_dur_years)} years × ${params.run.fit ? `${runs} runs (${n_replicates} replicates and up to ${FIT_RUNS} for the fit)` : `${n_replicates} replicates`} = ${commaInt(Math.round(cost))} agent-years, above the simulation service's cap of ${commaInt(deps.limits.maxAgentYears)} agent-years. The largest run that fits is ${commaInt(largest)} agents. Offer that or a shorter run.`);
   }
   if (before && r0Target === undefined) {
     // Part 2, 5.9: a change of the network's structure (its type, its matrix, the age shares) alters what R0 a beta implies; hold the R0

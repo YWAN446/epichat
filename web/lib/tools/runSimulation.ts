@@ -168,9 +168,14 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const attack_rate_pct = pyRound((agents.total_infected / n) * 100, 1);
   // what the assistant reads: a run with replicates by its means
   const summary = result.stats.replicate_summary;
-  const told = { stats: headlineStats(result.stats), attack_rate_pct: summary ? summary.attack_rate_pct.mean : attack_rate_pct };
+  const meanAttack = summary ? summary.attack_rate_pct.mean : attack_rate_pct;
+  // where people can be infected again or are born into the run, the total over the starting population is not a share of people
+  const told = result.stats.repeat_infections
+    ? { stats: headlineStats(result.stats), infections_per_person: pyRound(meanAttack / 100, 2) }
+    : { stats: headlineStats(result.stats), attack_rate_pct: meanAttack };
   const pop_scale = pyRound(scale, 2);
-  const run_size = whole ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
+  // (a repair can move a compartmental scenario to agents: the mode that ran decides)
+  const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
   const band_shown = (result.replicates?.n ?? 0) > 1;
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));

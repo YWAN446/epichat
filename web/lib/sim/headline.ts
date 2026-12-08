@@ -37,11 +37,11 @@ export type Headline = { replicates: number | null; cells: HeadlineCell[] };
 const range = (s: Spread, text: (x: number) => string): string | null => (s.min === s.max ? null : `${text(s.min)} to ${text(s.max)}`);
 
 /**
- * Peak day, peak infections, attack rate and deaths as text. `fallback` is the per-replicate stats and population of a run stored
+ * Peak day, the most people infected at once, attack rate (infections per person where people can be infected again) and deaths as text. `fallback` is the per-replicate stats and population of a run stored
  * before the summary was (its payload keeps them).
  */
-export function headline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }): Headline {
-  const base = baseHeadline(stats, attackRatePct, fallback);
+export function headline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }, peoplePerAgent?: number): Headline {
+  const base = coarse(baseHeadline(stats, attackRatePct, fallback), stats, peoplePerAgent);
   if (stats.peak_hospital === undefined) return base;
   // a library disease with a severity chain: the peaks in hospital and in intensive care (with replicates, the shown run's)
   const severity: HeadlineCell[] = [
@@ -51,26 +51,46 @@ export function headline(stats: SimStats, attackRatePct: number, fallback?: { st
   return { ...base, cells: [...base.cells, ...severity] };
 }
 
+/** The tile for total infections over the starting population where that is not a share of people (stats.repeat_infections). */
+export const INFECTIONS_LABEL = "Infections per person";
+/** Counts under this many agents are marked as coarse on a run as agents. */
+export const COARSE_AGENTS = 20;
+
+/** A run as agents counts in steps of the people each agent stands for: a count of under 20 agents says so (run audit, 2026-12-07). */
+function coarse(base: Headline, stats: SimStats, peoplePerAgent?: number): Headline {
+  if (!peoplePerAgent || peoplePerAgent <= 1 || stats.solver === "ode" || base.replicates !== null) return base;
+  const counts: Record<string, number | undefined> = { "Peak infected": stats.peak_infections, "Disease deaths": stats.total_deaths, "Peak in hospital": stats.peak_hospital, "Peak in intensive care": stats.peak_icu };
+  return {
+    ...base,
+    cells: base.cells.map((cell) => {
+      const count = counts[cell.label];
+      return count !== undefined && count > 0 && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: [cell.range, `in steps of ${commaInt(Math.round(peoplePerAgent))}`].filter(Boolean).join(", ") } : cell;
+    }),
+  };
+}
+
 function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }): Headline {
   const s = stats.replicate_summary ?? (fallback ? summarizeReplicates(fallback.stats, fallback.population) : null);
+  // people infected more than once, or born into the run: infections over the starting population, as a number per person
+  const perPerson = (x: number) => (x / 100).toFixed(2);
   if (!s) {
     return {
       replicates: null,
       cells: [
         { label: "Peak day", value: `Day ${stats.peak_day}`, range: null },
-        { label: "Peak infections", value: commaInt(stats.peak_infections), range: null },
-        { label: "Attack rate", value: `${attackRatePct.toFixed(1)}%`, range: null },
+        { label: "Peak infected", value: commaInt(stats.peak_infections), range: null },
+        stats.repeat_infections ? { label: INFECTIONS_LABEL, value: perPerson(attackRatePct), range: null } : { label: "Attack rate", value: `${attackRatePct.toFixed(1)}%`, range: null },
         { label: "Disease deaths", value: commaInt(stats.total_deaths ?? 0), range: null },
       ],
     };
   }
-  const pct = (x: number) => `${x.toFixed(1)}%`;
+  const pct = stats.repeat_infections ? perPerson : (x: number) => `${x.toFixed(1)}%`;
   return {
     replicates: s.n,
     cells: [
       { label: "Peak day", value: `Day ${s.peak_day.mean}`, range: range(s.peak_day, String) },
-      { label: "Peak infections", value: commaInt(s.peak_infections.mean), range: range(s.peak_infections, commaInt) },
-      { label: "Attack rate", value: pct(s.attack_rate_pct.mean), range: range(s.attack_rate_pct, pct) },
+      { label: "Peak infected", value: commaInt(s.peak_infections.mean), range: range(s.peak_infections, commaInt) },
+      { label: stats.repeat_infections ? INFECTIONS_LABEL : "Attack rate", value: pct(s.attack_rate_pct.mean), range: range(s.attack_rate_pct, pct) },
       { label: "Disease deaths", value: commaInt(s.total_deaths.mean), range: range(s.total_deaths, commaInt) },
     ],
   };
