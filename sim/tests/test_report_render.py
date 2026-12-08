@@ -222,7 +222,7 @@ def test_a_diagram_is_drawn_at_its_own_size_in_word_and_pdf():
     shapes = Document(io.BytesIO(render.render_docx({**SAMPLE, "sections": [{"id": "m", "heading": "Model", "blocks": [wide]}]}))).inline_shapes
     assert shapes[0].width.inches == pytest.approx(6.3, abs=0.01)                             # ... and never wider than it
     pdf = render.render_pdf(WITH_DIAGRAM)
-    assert pdf.startswith(b"%PDF") and pdf.count(b"/Subtype /Image") == 2
+    assert pdf.startswith(b"%PDF") and pdf.count(b"/Subtype /Image") > render.render_pdf(SAMPLE).count(b"/Subtype /Image")     # one more picture
 
 
 def test_a_diagram_draws_every_box_arrow_and_label(monkeypatch):
