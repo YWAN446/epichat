@@ -146,7 +146,7 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | 
     network_beta × beta per year). observe (a calibration, sim/calibrate.py): {"rate", "likelihood", "seed"} adds the result
     "cases", the share rate of the new infections with the likelihood of a reported count, and takes the share seeded on day 0
     from "seed" when it is given; rate and seed are Starsim parameters, so a fit can move them. "deaths": {"rate", "likelihood"}
-    adds the result "deaths" the same way from the deaths; "rate" may be None for deaths alone."""
+    adds the result "reported_deaths" the same way from the deaths; "rate" may be None for deaths alone."""
     d = p.disease
     model = d.model
     latent, waning, deadly = model in LATENT_MODELS, model in WANING_MODELS, model in DEATH_MODELS
@@ -224,7 +224,7 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | 
     if observe is not None and observe.get("rate") is not None:
         states.append(ss.outcome(observe["rate"] * transitions["infection"], name="cases", likelihood=observe["likelihood"]))
     if observe is not None and observe.get("deaths") is not None:       # the reported share of the deaths from the disease
-        states.append(ss.outcome(observe["deaths"]["rate"] * transitions["death"], name="deaths", likelihood=observe["deaths"]["likelihood"]))
+        states.append(ss.outcome(observe["deaths"]["rate"] * transitions["death"], name="reported_deaths", likelihood=observe["deaths"]["likelihood"]))      # not "deaths": births and deaths have a result of that name
     disease = ss.Disease(*states, **transitions, init=init or None, init_n=init_n or None, name=model)
 
     if needs_ages(p):

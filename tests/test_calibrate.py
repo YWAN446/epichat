@@ -208,7 +208,7 @@ def weekly_both(target_r0=1.8, rate=0.3, weeks=20):
     sim = build_sim(deadly(target_r0), observe=observe)
     sim.run()
     weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
-    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.deaths.values)
+    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.reported_deaths.values)
 
 
 CASES, DEATHS = weekly_both()
@@ -266,3 +266,19 @@ def test_a_run_with_calibrated_deaths_carries_them_in_its_stats():
     payload = run_replicates(deadly(3.0, run={"calibration": {"deaths": DEATHS, "interval": False}}))
     assert payload["stats"]["calibration"]["series"] == ["deaths"]
     assert payload["effective_params"]["run"]["calibration"]["deaths"] == DEATHS and payload["effective_params"]["run"]["calibration"]["cases"] is None
+
+
+def test_deaths_are_fitted_with_births_and_deaths_on():
+    """Review, 2026-12-08: the model's own result "deaths" (births and deaths) clashed with the fitted outcome's name."""
+    body = deadly(3.0, run={"calibration": {"deaths": DEATHS, "interval": False}}).model_dump()
+    body["demographics"].update(use_demographics=True, birth_rate=30.0, death_rate=8.0)
+    out, info = calibrate(SimParamsV2.model_validate(body))
+    assert info["r0"] == pytest.approx(1.8, abs=0.05) and info["deaths_error"] < 0.1
+
+
+def test_death_shares_of_zero_in_every_age_group_do_not_count_as_a_disease_that_kills():
+    body = scenario(2.0).model_dump()
+    body["disease"]["p_death_age"] = {"children": 0.0, "adults": 0.0, "elderly": 0.0}
+    body["run"]["calibration"] = {"deaths": DEATHS}
+    with pytest.raises(ValueError, match="needs a disease that kills"):
+        SimParamsV2.model_validate(body)

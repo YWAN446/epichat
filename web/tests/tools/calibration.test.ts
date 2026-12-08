@@ -245,6 +245,8 @@ describe("a calibration to reported deaths", () => {
     expect(alone.ok && alone.params.run.calibration).toMatchObject({ cases: null, deaths: DEATHS, death_reporting_rate: 0.8 });
     expect(error(v2({ calibration: {} }, deadly))).toContain("needs cases, deaths or both");
     expect(error(v2({ calibration: { deaths: DEATHS } }))).toContain("needs a disease that kills");
+    expect(error(v2({ calibration: { deaths: DEATHS } }, { disease: { model: "sir", p_death: 0, p_death_age: { children: 0, adults: 0, elderly: 0 } } }))).toContain("needs a disease that kills");
+    expect(error(v2({ calibration: { deaths: DEATHS } }, { disease: { model: "sir", p_death: 0, p_death_age: { elderly: 0.05 } } }))).toBeNull();
     expect(error(v2({ calibration: { deaths: DEATHS } }, { disease: { model: "sis", p_death: 0.01 } }))).toContain("needs a disease that kills");
     expect(error(v2({ calibration: { cases: CASES, deaths: DEATHS.slice(0, 6) } }, deadly))).toContain("cases (12 counts) and deaths (6) are of the same periods");
     expect(error(v2({ calibration: { deaths: [0, 0, 0, 1, 2, 0] } }, deadly))).toContain("at least 3 periods with deaths");
@@ -258,6 +260,13 @@ describe("a calibration to reported deaths", () => {
     expect(calibrationText(deathsOnly())).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported deaths");
     const notes = calibrationNotes(withDeaths()).join(" ");
     expect(notes).toContain("the deaths cannot tell a larger epidemic from a deadlier disease");
+    // review: what a delay from infection to death does differs by case, and a shift in time cannot mend deaths beside cases
+    expect(notes).toContain("the model fixes the gap between the cases and the deaths");
+    expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the fitted R₀ is too low unless the seed is fitted too");
+    expect(calibrationNotes(deathsOnly({ fitted: ["r0", "seed"], seed: 0.001 })).join(" ")).toContain("the fitted seed absorbs the delay");
+    expect(calibrationNotes(withDeaths({ deaths_error: 0.9 })).join(" ")).not.toContain("consider fitting the seed");
+    expect(calibrationNotes(deathsOnly({ deaths_error: 0.9 })).join(" ")).toContain("consider fitting the seed or the start day");
+    expect(calibrationNotes(deathsOnly({ deaths_of_symptomatic: true })).join(" ")).toContain("the share of symptomatic infections that die taken as set");
     expect(notes).toContain("the reporting rate, the share of infections that die or the other settings");
     expect(calibrationNotes(deathsOnly({ death_reporting_rate: 0.5 })).join(" ")).toContain("and 50% of deaths as reported");
     expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the infectious period, the share of infections that die or the other settings");

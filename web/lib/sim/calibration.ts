@@ -55,6 +55,8 @@ export type CalibrationResult = {
   deaths_expected_high?: number[];
   deaths_error?: number | null;
   death_reporting_rate?: number;
+  /** A model with asymptomatic infections: only the people with symptoms can die, so the fatality share is of them. */
+  deaths_of_symptomatic?: boolean;
 };
 
 /** One fitted series: its counts, the model's, the band and the gap. */
@@ -118,7 +120,8 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   for (const s of series) {
     if (s.error === null || s.error <= POOR_FIT) continue;
     const options = [
-      !c.fitted.includes("seed") && !c.fitted.includes("start_day") ? "fitting the seed or the start day" : null,
+      // a shift in time moves the cases and the deaths together, so it cannot mend the deaths beside cases that fit
+      !c.fitted.includes("seed") && !c.fitted.includes("start_day") && !(both && s.name === "deaths") ? "fitting the seed or the start day" : null,
       s.name === "cases" && !c.fitted.includes("reporting_rate") ? "checking the reporting rate" : null,
       s.name === "deaths" ? "checking the share of infections that die and the share of deaths reported" : null,
     ].filter(Boolean);
@@ -126,7 +129,11 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   }
   if (deaths) {
     const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
-    notes.push(`The deaths are fitted with the share of infections that die taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period; where real deaths come later, fitting the start day or the seed absorbs the delay.`);
+    const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
+    const delay = both
+      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly and the delay is not absorbed"
+      : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the seed is fitted too, which absorbs the delay";
+    notes.push(`The deaths are fitted with ${share} taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, ${delay}.`);
   }
   if (c.at_bound.length > 0) {
     const names = c.at_bound.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);

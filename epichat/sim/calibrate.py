@@ -70,13 +70,14 @@ def _until(q: SimParamsV2, end: int) -> SimParamsV2:
 
 
 SERIES = ("cases", "deaths")
+OUTCOME = {"cases": "cases", "deaths": "reported_deaths"}       # each series' result in the model (sim/model.py make_disease)
 
 
 def _table(c, start_day: int) -> pd.DataFrame:
     table = {"time": start_day + np.arange(c.points(), dtype=float) * c.period_days}
     for name in SERIES:
         if getattr(c, name) is not None:
-            table[name] = np.asarray(getattr(c, name), dtype=float)
+            table[OUTCOME[name]] = np.asarray(getattr(c, name), dtype=float)
     return pd.DataFrame(table)
 
 
@@ -245,15 +246,17 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     for name, pre in (("cases", ""), ("deaths", "deaths_")):
         if getattr(c, name) is None:
             continue
-        observed, expected = compared[name]
+        observed, expected = compared[OUTCOME[name]]
         info[f"{pre}dispersion"] = round(best["dispersion" if name == "cases" else "deaths_dispersion"], 3)
         info[f"{pre}observed"] = [float(v) for v in observed]
         info[f"{pre}expected"] = [round(float(v), 3) for v in expected]
-        own = (band or {}).get(name)
+        own = (band or {}).get(OUTCOME[name])
         if own is not None and np.shape(own) == (2, c.points()):
             info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in row] for row in own)
         mean = float(np.mean(observed))
         info[f"{pre}error"] = round(float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean), 4) if mean > 0 else None
     if c.deaths is not None:
         info["death_reporting_rate"] = c.death_reporting_rate
+        if p.disease.model == "seiar" and p.disease.p_asymp > 0:
+            info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
     return out, info

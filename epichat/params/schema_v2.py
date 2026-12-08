@@ -417,7 +417,7 @@ class SimParamsV2(BaseModel):
                 raise ValueError("run.calibration and run.fit were both given: fit to the reported cases or to one known outcome, not both")
             if self.disease.library is not None:
                 raise ValueError("run.calibration is not available with a library disease (disease.library)")
-            if c.deaths is not None and not (self.disease.model in DEATH_MODELS and (self.disease.p_death > 0 or self.disease.p_death_age.any_set())):
+            if c.deaths is not None and not (self.disease.model in DEATH_MODELS and max(self.disease.death_probabilities()) > 0):
                 raise ValueError("run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery")
             if c.fit_seed and seed.day != 0:
                 raise ValueError("run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0")

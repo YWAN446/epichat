@@ -513,7 +513,7 @@ export const SimParamsSchema = z
     if (c) {
       if (p.run.fit) issue(ctx, "run.calibration and run.fit were both given: fit to the reported cases or to one known outcome, not both");
       if (p.disease.library !== null) issue(ctx, "run.calibration is not available with a library disease (disease.library)");
-      if (c.deaths !== null && (p.disease.model === "sis" || !(p.disease.p_death > 0 || Object.values(p.disease.p_death_age).some((v) => v !== null)))) {
+      if (c.deaths !== null && (p.disease.model === "sis" || !(Math.max(...deathProbabilities(p.disease)) > 0))) {
         issue(ctx, "run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery");
       }
       if (c.fit_seed && seed.day !== 0) issue(ctx, "run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0");
