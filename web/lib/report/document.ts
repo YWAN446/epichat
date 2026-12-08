@@ -21,6 +21,9 @@ export const SECTION_HEADINGS: Record<SectionId, string> = {
 /** `band`: a replicate run's 10th and 90th percentiles on the same days as the line, drawn as shading under it. */
 export type FigureLine = { label: string; x: number[]; y: number[]; band?: { lower: number[]; upper: number[] } };
 
+/** A stretch of the x axis shaded behind the lines (a measure in place); the caption says what is shaded. */
+export type FigureSpan = { start: number; end: number; label: string };
+
 /** A stretch of text in one weight. A block's runs, joined, are its plain text. */
 export type TextRun = { text: string; bold?: true };
 
@@ -30,7 +33,7 @@ export type ReportBlock =
   | { kind: "bullets"; items: string[]; itemRuns?: TextRun[][] }
   | { kind: "table"; caption?: string; columns: string[]; rows: string[][] }
   | { kind: "keyValues"; items: [string, string][] }
-  | { kind: "figure"; id: string; caption: string; xLabel: string; yLabel: string; lines: FigureLine[] }
+  | { kind: "figure"; id: string; caption: string; xLabel: string; yLabel: string; lines: FigureLine[]; spans?: FigureSpan[]; level?: { value: number; label: string } }
   | { kind: "note"; text: string };
 
 export type ReportSection = { id: SectionId; heading: string; blocks: ReportBlock[] };

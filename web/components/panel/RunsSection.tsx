@@ -10,15 +10,28 @@ import { viewsFor, type ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { fmtValue } from "@/lib/sim/pyformat";
 import { Chart } from "../Chart";
+import { CompareRuns } from "./CompareRuns";
+import { interventionSpans } from "@/lib/client/spans";
 import { StatTiles, useRunSeries } from "../RunSummary";
 
-const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital" };
+const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital", rt: "Rt" };
+
+/** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
+export function bedsReference(payload: RunArtifact["payload"]): { value: number; label: string } | undefined {
+  const beds = payload.data_sources.find((source) => source.field === "treatment_capacity");
+  const per1000 = Number(beds?.value);
+  if (!beds || !(per1000 > 0) || !(payload.population > 0)) return undefined;
+  const value = Math.round((per1000 * payload.population) / 1000);
+  return { value, label: `All hospital beds (${fmtValue(value)}, for every cause)` };
+}
 
 type Props = { runs: RunArtifact[]; onChartView: (view: ChartView, turnId: string) => void; /** The tutorial: the view every run shows; a press is reported and the tutorial decides. */ view?: ChartView };
 
 function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run: RunArtifact; open: boolean; onChartView: Props["onChartView"]; view?: ChartView }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [own, setView] = useState<ChartView>("infected");
+  const [log, setLog] = useState(false);
+  const [stacked, setStacked] = useState(false);
   const view = forced ?? own;
   const series = useRunSeries(run.payload);
   const p = run.payload;
@@ -51,7 +64,29 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
               </button>
             ))}
           </div>
-          <div data-tutorial="chart">{series === "loading" ? <p className="text-ink-faint">Loading the curve…</p> : series ? <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} /> : <p className="text-ink-faint">Series unavailable.</p>}</div>
+          <div className="flex flex-wrap gap-x-4 text-xs text-ink-soft">
+            {view === "compartments" && (
+              <label className="flex items-center gap-1">
+                <input type="checkbox" checked={stacked} onChange={(event) => setStacked(event.target.checked)} />
+                Stacked
+              </label>
+            )}
+            {view !== "rt" && !(view === "compartments" && stacked) && (
+              <label className="flex items-center gap-1">
+                <input type="checkbox" checked={log} onChange={(event) => setLog(event.target.checked)} />
+                Log scale
+              </label>
+            )}
+          </div>
+          <div data-tutorial="chart">
+            {series === "loading" ? (
+              <p className="text-ink-faint">Loading the curve…</p>
+            ) : series ? (
+              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} spans={interventionSpans(run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(p) : undefined} />
+            ) : (
+              <p className="text-ink-faint">Series unavailable.</p>
+            )}
+          </div>
           {p.stats.calibration && <FitChart calibration={p.stats.calibration} width={320} />}
           <details>
             <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters</summary>
@@ -118,10 +153,13 @@ export function RunsSection({ runs, onChartView, view }: Props) {
   if (runs.length === 0) return <p className="text-ink-faint">Each simulation you run appears here with its key numbers and chart.</p>;
   const newest = runs[runs.length - 1];
   return (
-    <ul className="space-y-2">
-      {[...runs].reverse().map((run) => (
-        <RunEntry key={run.turnId + run.index} run={run} open={run === newest} onChartView={onChartView} view={view} />
-      ))}
-    </ul>
+    <div className="space-y-2">
+      <CompareRuns runs={runs} />
+      <ul className="space-y-2">
+        {[...runs].reverse().map((run) => (
+          <RunEntry key={run.turnId + run.index} run={run} open={run === newest} onChartView={onChartView} view={view} />
+        ))}
+      </ul>
+    </div>
   );
 }

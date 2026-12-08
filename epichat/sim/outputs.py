@@ -8,6 +8,7 @@ import starsim as ss
 
 from epichat.params.r0 import r0_is_approximate
 from epichat.params.registry import WANING_MODELS
+from epichat.params.solver import needs_agents
 
 from .builder import build_sim
 from .model import LIBRARY, coarse_age_groups
@@ -75,8 +76,25 @@ def behavior_factors(infectious: np.ndarray, alive: np.ndarray, response) -> np.
     return np.where(inside, factors, 1.0)
 
 
-def extract(sim: ss.Sim, params) -> dict:
-    """params: the SimParamsV2 the sim was built from."""
+def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
+    """The effective reproduction number on each day, from Starsim's own Rt() (the model laid out as compartments beside the run:
+    transmission as the measures leave it, times the share still susceptible), or None where Starsim gives none or takes long:
+    the hybrid network and other contacts only agents can run (no compartmental form), and a model split by age or by
+    susceptibility (half a minute for a year; starsim issue 1641)."""
+    from .model import needs_ages
+    if needs_agents(params) or needs_ages(params) or params.disease.rel_sus_cv > 0:
+        return None
+    try:
+        values = np.asarray(sim.diseases[0].Rt().values, dtype=float)
+    except Exception:
+        return None
+    if len(values) != len(sim.results[sim.diseases[0].name].S) or not np.isfinite(values).any():
+        return None
+    return [round(float(v), 4) if np.isfinite(v) else 0.0 for v in values]
+
+
+def extract(sim: ss.Sim, params, rt: bool = False) -> dict:
+    """params: the SimParamsV2 the sim was built from. rt: add the series "rt" (reproduction_number) when Starsim gives one."""
     demographics_on = params.demographics.use_demographics
     disease = sim.diseases[0]
     res = sim.results[disease.name]
@@ -162,4 +180,8 @@ def extract(sim: ss.Sim, params) -> dict:
     if response is not None:
         factors = behavior_factors(infectious, _values(sim.results.alive), response)
         stats["behavior"] = {"min_factor": round(float(factors.min()), 4), "min_day": int(factors.argmin())}
+    if rt:
+        values = reproduction_number(sim, params)
+        if values is not None:
+            series["rt"] = values
     return {"stats": stats, "series": series}

@@ -174,3 +174,19 @@ def test_a_document_without_runs_renders_as_before():
 ])
 def test_malformed_runs_are_refused(block):
     assert any("runs" in problem for problem in render.validate_document(_with_blocks([block])))
+
+
+def test_figure_png_draws_spans_and_a_level(monkeypatch):
+    """Visualization round, 2026-12-08: measures in place are shaded and a level (Rt = 1) is a dashed line."""
+    import matplotlib.axes
+    spans, levels = [], []
+    monkeypatch.setattr(matplotlib.axes.Axes, "axvspan", lambda self, a, b, **kw: spans.append((a, b)))
+    monkeypatch.setattr(matplotlib.axes.Axes, "axhline", lambda self, y, **kw: levels.append(y))
+    figure = {"kind": "figure", "id": "rt", "caption": "", "xLabel": "Day", "yLabel": "Rt", "lines": [{"label": "Run 1", "x": [0, 1, 2], "y": [2.5, 1.5, 0.8]}],
+              "spans": [{"start": 1, "end": 2, "label": "contact reduction"}], "level": {"value": 1, "label": "Rt = 1"}}
+    assert render.figure_png(figure)[:4] == b"\x89PNG"
+    assert spans == [(1, 2)] and levels == [1]
+    doc = {"version": 1, "title": "t", "subtitle": "", "generatedAt": "", "language": "en", "sections": [{"id": "results", "heading": "h", "blocks": [figure]}]}
+    assert render.validate_document(doc) == []
+    figure["spans"] = [{"start": "one"}]
+    assert any("spans" in p for p in render.validate_document(doc))

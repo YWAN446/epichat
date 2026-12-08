@@ -26,11 +26,13 @@ const LINES: Record<ChartView, LineSpec[]> = {
     { key: "n_hospital", label: "In hospital", color: ACCENT },
     { key: "n_icu", label: "In intensive care", color: INK },
   ],
+  // the effective reproduction number (Starsim's Rt()): transmission as the measures leave it, times the share still susceptible
+  rt: [{ key: "rt", label: "Reproduction number (Rt)", color: ACCENT }],
 };
 
 /** The views a run has: the hospital view only when the run reports people in hospital. */
 export function viewsFor(series: Series | null | undefined, all: readonly ChartView[]): ChartView[] {
-  return all.filter((view) => view !== "hospital" || (series != null && present(series.n_hospital)));
+  return all.filter((view) => (view !== "hospital" || (series != null && present(series.n_hospital))) && (view !== "rt" || (series != null && present(series.rt))));
 }
 
 const present = (values: unknown): values is number[] => Array.isArray(values) && values.length > 0;
@@ -69,6 +71,36 @@ export function seriesFor(view: ChartView, series: Series): Line[] {
   return LINES[view].flatMap((line) => {
     const values = present(series[line.key]) ? series[line.key] : line.alt && present(series[line.alt]) ? series[line.alt] : null;
     return values ? [{ key: line.key, label: line.label, color: line.color, values }] : [];
+  });
+}
+
+/** A stretch of days to shade behind the curves: a measure in place. */
+export type Span = { start: number; end: number; label: string };
+
+/** The y axis: its tick values, and `at`, which places a value between 0 and `top` (the last tick's place). */
+export type YScale = { ticks: number[]; top: number; at: (value: number) => number };
+
+/** A linear axis from 0, or a log axis from 1 (a value under 1 sits on the floor) in powers of ten. */
+export function yScale(max: number, log: boolean): YScale {
+  if (!log) {
+    const ticks = niceTicks(max, 4);
+    return { ticks, top: ticks[ticks.length - 1], at: (value) => value };
+  }
+  const decades = Math.max(1, Math.ceil(Math.log10(Math.max(max, 1)) - 1e-9));
+  const step = decades > 6 ? 2 : 1;
+  const ticks = Array.from({ length: Math.floor(decades / step) + 1 }, (_, i) => 10 ** (i * step));
+  if (ticks[ticks.length - 1] < 10 ** decades) ticks.push(10 ** decades);
+  return { ticks, top: decades, at: (value) => Math.log10(Math.max(value, 1)) };
+}
+
+/** The lines piled up in order: each one's band from the total below it to the total with it. */
+export function stackLines(lines: Line[]): (Line & { lower: number[]; upper: number[] })[] {
+  let below = lines[0]?.values.map(() => 0) ?? [];
+  return lines.map((line) => {
+    const upper = line.values.map((value, i) => (below[i] ?? 0) + Math.max(0, value));
+    const out = { ...line, lower: below, upper };
+    below = upper;
+    return out;
   });
 }
 

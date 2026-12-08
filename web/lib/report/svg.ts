@@ -17,7 +17,7 @@ export function figureSvg(figure: Figure, width = 720, height = 320): string {
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
   const xMax = Math.max(0, ...figure.lines.flatMap((line) => line.x));
-  const yMax = Math.max(0, ...figure.lines.flatMap((line) => [...line.y, ...(line.band?.upper ?? [])]));
+  const yMax = Math.max(0, figure.level?.value ?? 0, ...figure.lines.flatMap((line) => [...line.y, ...(line.band?.upper ?? [])]));
   const yTicks = niceTicks(yMax, 4);
   const yTop = yTicks.at(-1) ?? 1;
   const xTicks = niceTicks(xMax, 6).filter((tick) => xMax === 0 || tick <= xMax);
@@ -27,10 +27,16 @@ export function figureSvg(figure: Figure, width = 720, height = 320): string {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeHtml(figure.caption)}" font-family="system-ui, sans-serif" font-size="12">`,
   );
   parts.push(`<g transform="translate(${margin.left},${margin.top})">`);
+  // the measures in place, behind everything else
+  for (const span of figure.spans ?? []) {
+    const from = xMax > 0 ? (Math.min(span.start, xMax) / xMax) * plotW : 0;
+    const to = xMax > 0 ? (Math.min(span.end, xMax) / xMax) * plotW : 0;
+    parts.push(`<rect x="${from.toFixed(1)}" y="0" width="${Math.max(1.5, to - from).toFixed(1)}" height="${plotH}" fill="${INK}" fill-opacity="0.07"/>`);
+  }
   for (const tick of yTicks) {
     const y = plotH - (yTop > 0 ? (tick / yTop) * plotH : 0);
     parts.push(`<line x1="0" x2="${plotW}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GRID}" stroke-width="1"/>`);
-    parts.push(`<text x="-8" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${FAINT}">${compact(tick)}</text>`);
+    parts.push(`<text x="-8" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${FAINT}">${yTop < 20 ? tick : compact(tick)}</text>`);
   }
   for (const tick of xTicks) {
     const x = xMax > 0 ? (tick / xMax) * plotW : 0;
@@ -48,6 +54,11 @@ export function figureSvg(figure: Figure, width = 720, height = 320): string {
     if (points.length === 0) return;
     parts.push(`<path d="${linePath(points, plotW, plotH, xMax, yTop)}" fill="none" stroke="${color(i)}" stroke-width="2"/>`);
   });
+  if (figure.level) {
+    const y = plotH - (yTop > 0 ? (figure.level.value / yTop) * plotH : 0);
+    parts.push(`<line x1="0" x2="${plotW}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${FAINT}" stroke-dasharray="6 4"/>`);
+    parts.push(`<text x="${plotW - 4}" y="${(y - 5).toFixed(1)}" text-anchor="end" fill="${FAINT}">${escapeHtml(figure.level.label)}</text>`);
+  }
   parts.push(`<text x="${plotW / 2}" y="${plotH + 36}" text-anchor="middle" fill="${INK}">${escapeHtml(figure.xLabel)}</text>`);
   parts.push(`<text transform="rotate(-90)" x="${-plotH / 2}" y="-46" text-anchor="middle" fill="${INK}">${escapeHtml(figure.yLabel)}</text>`);
   figure.lines.forEach((line, i) => {

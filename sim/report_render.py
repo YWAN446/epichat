@@ -130,25 +130,39 @@ def validate_document(doc: Any) -> list[str]:
                         if band is not None and not (isinstance(band, dict) and isinstance(x, list)
                                                      and all(isinstance(band.get(k), list) and len(band[k]) == len(x) for k in ("lower", "upper"))):
                             problems.append(f"{where}: a band's lower and upper must be lists as long as its line")
+                spans = block.get("spans")
+                if spans is not None and not (isinstance(spans, list) and all(isinstance(s, dict) and isinstance(s.get("start"), (int, float)) and isinstance(s.get("end"), (int, float)) for s in spans)):
+                    problems.append(f"{where}: spans must be a list of {{start, end, label}}")
+                level = block.get("level")
+                if level is not None and not (isinstance(level, dict) and isinstance(level.get("value"), (int, float))):
+                    problems.append(f"{where}: level must be {{value, label}}")
     if not problems and len(json.dumps(doc)) > MAX_BYTES:
         problems.append(f"document larger than {MAX_BYTES} bytes")
     return problems
 
 
 def figure_png(figure: dict) -> bytes:
-    """The figure at 1600x700 px, one line per entry, with a legend and axis labels; a line's replicate band is shaded under it."""
+    """The figure at 1600x700 px, one line per entry, with a legend and axis labels; a line's replicate band is shaded under it, the
+    spans (measures in place) are shaded behind everything, and the level is a dashed line across."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(10.67, 4.67), dpi=150)
     lines = figure.get("lines", [])
+    for span in figure.get("spans") or []:           # the measures in place, behind everything else
+        ax.axvspan(span["start"], max(span["end"], span["start"] + 0.5), color="#2d2622", alpha=0.07, linewidth=0)
+    level = figure.get("level")
+    if level:
+        ax.axhline(level["value"], color="#6b625a", linewidth=1.0, linestyle=(0, (6, 4)), label=level.get("label", ""))
     for i, line in enumerate(lines):                 # bands first, so every line stays on top of every band
         band = line.get("band")
         if band:
             ax.fill_between(line["x"], band["lower"], band["upper"], color=COLORS[i % len(COLORS)], alpha=0.18, linewidth=0)
     for i, line in enumerate(lines):
         ax.plot(line["x"], line["y"], label=line.get("label", ""), color=COLORS[i % len(COLORS)], linewidth=1.8)
+    if level:
+        ax.set_ylim(bottom=0)                        # a level is read against zero, as the web's figure draws it
     ax.set_xlabel(figure.get("xLabel", ""))
     ax.set_ylabel(figure.get("yLabel", ""))
     ax.grid(True, color="#ddd6cc", linewidth=0.6)
