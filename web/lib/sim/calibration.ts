@@ -55,6 +55,8 @@ export type CalibrationResult = {
   deaths_expected_high?: number[];
   deaths_error?: number | null;
   death_reporting_rate?: number;
+  /** The days from the end of the infectious period to the reported death that the fit used (0 or absent: none). */
+  death_delay_days?: number;
   /** A model with asymptomatic infections: only the people with symptoms can die, so the fatality share is of them. */
   deaths_of_symptomatic?: boolean;
 };
@@ -85,7 +87,7 @@ export function periodWord(days: number, plural: boolean): string {
 }
 
 /** A calibration as it is set, before or after a run: "20 weeks of reported cases from day 0 (4,512 in all), 30% of infections reported; also fitted: the seed". */
-export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
+export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
   const sum = (counts: number[]) => Math.round(counts.reduce((a, b) => a + b, 0)).toLocaleString("en-US");
   const total = [c.cases ? `${sum(c.cases)}${c.deaths ? " cases" : ""}` : null, c.deaths ? `${sum(c.deaths)} deaths` : null].filter(Boolean).join(" and ");
   const points = (c.cases ?? c.deaths ?? []).length;
@@ -94,7 +96,7 @@ export function calibrationSetting(c: { cases: number[] | null; deaths?: number[
   const also = [c.fit_reporting_rate ? "the reporting rate" : null, c.fit_seed ? "the seed" : null, c.fit_start ? "the day the counts start on" : null].filter(Boolean);
   const from = c.fit_start ? "" : ` from day ${c.start_day}`;
   const reported = c.fit_reporting_rate || !c.cases ? "" : `, ${pct(c.reporting_rate)} of infections reported`;
-  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${deathsReported}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
+  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${deathsReported}${c.deaths && c.death_delay_days ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
 }
 
 /** "R₀ 1.81 (95% interval 1.78 to 1.83)". */
@@ -130,9 +132,11 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   if (deaths) {
     const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
     const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
-    const delay = both
-      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly and the delay is not absorbed"
-      : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the seed is fitted too, which absorbs the delay";
+    const delay = c.death_delay_days !== undefined && c.death_delay_days > 0
+      ? `and a reported death was taken to come ${num(c.death_delay_days, 1)} days after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
+      : both
+      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days)"
+      : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it";
     notes.push(`The deaths are fitted with ${share} taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, ${delay}.`);
   }
   if (c.at_bound.length > 0) {

@@ -158,6 +158,8 @@ export const FitSchema = z
   });
 export type Fit = z.infer<typeof FitSchema>;
 
+/** The longest delay from the model's death to the reported one, in days (schema_v2.py). */
+export const CALIBRATION_DELAY_DAYS = 120;
 /** The fewest and the most counts a calibration takes, and its period in days (schema_v2.py). */
 export const CALIBRATION_POINTS = [4, 400] as const;
 export const CALIBRATION_PERIOD_DAYS = [1, 31] as const;
@@ -172,6 +174,9 @@ export const CalibrationSchema = z
     /** Reported deaths from the disease over the same periods, beside the cases or alone (2026-12-08). */
     deaths: nullable(z.array(z.number()).min(CALIBRATION_POINTS[0]).max(CALIBRATION_POINTS[1])),
     death_reporting_rate: z.number().gt(0).max(1).default(1),
+    /** The days from the end of the infectious period, where the model's deaths fall, to the death as reported; with a spread, a gamma. */
+    death_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
+    death_delay_sd_days: nullable(z.number().gt(0)),
     period_days: z.number().int().min(CALIBRATION_PERIOD_DAYS[0]).max(CALIBRATION_PERIOD_DAYS[1]).default(7),
     start_day: z.number().int().min(0).default(0),
     population: nullable(z.number().int().min(1)),
@@ -194,6 +199,8 @@ export const CalibrationSchema = z
       issue(ctx, `run.calibration: cases (${c.cases.length} counts) and deaths (${c.deaths.length}) are of the same periods, so they must be as many; give 0 for a period without deaths`);
     }
     if (c.cases === null && c.fit_reporting_rate) issue(ctx, "run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases");
+    if ((c.death_delay_days > 0 || c.death_delay_sd_days !== null) && c.deaths === null) issue(ctx, "run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths");
+    if (c.death_delay_sd_days !== null && !(c.death_delay_sd_days <= 2 * c.death_delay_days)) issue(ctx, "run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days");
     if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");
   });
 export type Calibration = z.infer<typeof CalibrationSchema>;

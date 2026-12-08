@@ -280,6 +280,7 @@ class Fit(BaseModel):
         return self
 
 
+CALIBRATION_DELAY_DAYS = 120        # the longest delay from the model's death to the reported one
 CALIBRATION_POINTS = (4, 400)       # the fewest and the most counts a calibration takes
 CALIBRATION_PERIOD_DAYS = (1, 31)
 
@@ -298,6 +299,10 @@ class Calibration(BaseModel):
     cases: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     deaths: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     death_reporting_rate: float = Field(default=1.0, gt=0.0, le=1.0)
+    # the days from the end of the infectious period, where the model's deaths fall, to the death as reported (Starsim's
+    # ss.outcome(delay=)); with a spread, a gamma distribution of that mean. Given, not fitted.
+    death_delay_days: float = Field(default=0.0, ge=0.0, le=CALIBRATION_DELAY_DAYS)
+    death_delay_sd_days: Optional[float] = Field(default=None, gt=0.0)
     period_days: int = Field(default=7, ge=CALIBRATION_PERIOD_DAYS[0], le=CALIBRATION_PERIOD_DAYS[1])
     start_day: int = Field(default=0, ge=0)
     population: Optional[int] = Field(default=None, ge=1)
@@ -323,6 +328,10 @@ class Calibration(BaseModel):
             raise ValueError(f"run.calibration: cases ({len(self.cases)} counts) and deaths ({len(self.deaths)}) are of the same periods, so they must be as many; give 0 for a period without deaths")
         if self.cases is None and self.fit_reporting_rate:
             raise ValueError("run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases")
+        if (self.death_delay_days > 0 or self.death_delay_sd_days is not None) and self.deaths is None:
+            raise ValueError("run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths")
+        if self.death_delay_sd_days is not None and not (0 < self.death_delay_sd_days <= 2 * self.death_delay_days):
+            raise ValueError("run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days")
         if self.fit_seed and self.fit_start:
             raise ValueError("run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve")
         return self

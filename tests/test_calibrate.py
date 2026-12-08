@@ -282,3 +282,48 @@ def test_death_shares_of_zero_in_every_age_group_do_not_count_as_a_disease_that_
     body["run"]["calibration"] = {"deaths": DEATHS}
     with pytest.raises(ValueError, match="needs a disease that kills"):
         SimParamsV2.model_validate(body)
+
+
+# --- a delay from the model's death to the reported one (Starsim's ss.outcome(delay=)), 2026-12-08 ---
+
+def late(days, weeks=20):
+    """DEATHS and CASES of the same epidemic, with each death reported `days` later."""
+    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None,
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.days(days)))
+    sim = build_sim(deadly(1.8), observe=observe)
+    sim.run()
+    weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
+    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.reported_deaths.values)
+
+
+LATE_CASES, LATE_DEATHS = late(14)
+
+
+def test_a_given_death_delay_recovers_the_r0_that_no_delay_gets_wrong():
+    out, without = calibrate(deadly(3.0, run={"calibration": {"deaths": LATE_DEATHS, "interval": False}}))
+    out, given = calibrate(deadly(3.0, run={"calibration": {"deaths": LATE_DEATHS, "death_delay_days": 14, "interval": False}}))
+    assert given["r0"] == pytest.approx(1.8, abs=0.01) and given["deaths_error"] < 0.02 and given["death_delay_days"] == 14
+    assert abs(without["r0"] - 1.8) > 0.05 and without["death_delay_days"] == 0
+
+
+def test_cases_and_late_deaths_fit_together_once_the_delay_is_given():
+    out, without = calibrate(deadly(3.0, run={"calibration": {"cases": LATE_CASES, "deaths": LATE_DEATHS, "reporting_rate": 0.3, "interval": False}}))
+    out, given = calibrate(deadly(3.0, run={"calibration": {"cases": LATE_CASES, "deaths": LATE_DEATHS, "reporting_rate": 0.3, "death_delay_days": 14, "interval": False}}))
+    assert without["deaths_error"] > 0.3
+    assert given["r0"] == pytest.approx(1.8, abs=0.01) and given["deaths_error"] < 0.02 and given["error"] < 0.02
+
+
+def test_a_delay_with_a_spread_is_a_gamma_and_fits():
+    out, info = calibrate(deadly(3.0, run={"calibration": {"deaths": LATE_DEATHS, "death_delay_days": 14, "death_delay_sd_days": 3, "interval": False}}))
+    assert info["r0"] == pytest.approx(1.8, abs=0.03)
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"death_delay_days": 5}, "so it needs deaths"),
+    ({"deaths": DEATHS, "death_delay_days": 121}, "less than or equal to 120"),
+    ({"deaths": DEATHS, "death_delay_sd_days": 3}, "the spread of a delay above 0"),
+    ({"deaths": DEATHS, "death_delay_days": 5, "death_delay_sd_days": 11}, "at most twice"),
+])
+def test_the_schema_refuses_a_death_delay_it_cannot_use(change, message):
+    with pytest.raises(ValueError, match=message):
+        deadly(2.0, run={"calibration": {"cases": CASES, "interval": False, **change}})

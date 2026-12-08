@@ -28,7 +28,7 @@ const v2 = (run: Record<string, unknown>, rest: Record<string, unknown> = {}) =>
 describe("the calibration in the schema", () => {
   it("takes weekly counts with its defaults", () => {
     const r = validateParams(v2({ calibration: { cases: CASES } }));
-    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
+    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, death_delay_days: 0, death_delay_sd_days: null, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
     expect(validateParams({ schema_version: 2 })).toMatchObject({ ok: true, params: { run: { calibration: null } } });
   });
   it("refuses what the service would refuse, in its words", () => {
@@ -134,7 +134,7 @@ describe("configure_simulation with a calibration", () => {
     const deps = makeDeps();
     await run(deps, { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, calibration: { cases: CASES, reporting_rate: 0.3, period_days: null, start_day: null } });
     expect(deps.scenario.params!.run.calibration).toMatchObject({ period_days: 7, start_day: 0, reporting_rate: 0.3 });
-    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, deaths, death_reporting_rate, period_days/);
+    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, deaths, death_reporting_rate, death_delay_days, death_delay_sd_days, period_days/);
     expect((await run(deps, { calibration: { population: 5 } })).content).toContain("unknown field population");
     const many = await run(deps, { n_agents: 2000, calibration: { reporting_rate: 1 } });
     expect(many.content).toMatch(/CONFIG ERROR: calibration: the counts add up to 2,736 infections at the reporting rate given, more than the 2,000 people in the run/);
@@ -262,7 +262,7 @@ describe("a calibration to reported deaths", () => {
     expect(notes).toContain("the deaths cannot tell a larger epidemic from a deadlier disease");
     // review: what a delay from infection to death does differs by case, and a shift in time cannot mend deaths beside cases
     expect(notes).toContain("the model fixes the gap between the cases and the deaths");
-    expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the fitted R₀ is too low unless the seed is fitted too");
+    expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too");
     expect(calibrationNotes(deathsOnly({ fitted: ["r0", "seed"], seed: 0.001 })).join(" ")).toContain("the fitted seed absorbs the delay");
     expect(calibrationNotes(withDeaths({ deaths_error: 0.9 })).join(" ")).not.toContain("consider fitting the seed");
     expect(calibrationNotes(deathsOnly({ deaths_error: 0.9 })).join(" ")).toContain("consider fitting the seed or the start day");
@@ -308,6 +308,26 @@ describe("a calibration to reported deaths", () => {
     const refused = await run(noFatality, { disease: "influenza", model: "sir", r0: 2, p_death: 0, sim_dur_years: 0.5, calibration: { deaths: DEATHS } });
     expect(refused.isError).toBe(true);
     expect(refused.content).toContain("needs a disease that kills");
+  });
+
+  it("takes a delay from the model's death to the reported one, and says what it did", async () => {
+    const ok = validateParams(v2({ calibration: { deaths: DEATHS, death_delay_days: 12, death_delay_sd_days: 4 } }, deadly));
+    expect(ok.ok && ok.params.run.calibration).toMatchObject({ death_delay_days: 12, death_delay_sd_days: 4 });
+    expect(error(v2({ calibration: { cases: CASES, death_delay_days: 5 } }, deadly))).toContain("so it needs deaths");
+    expect(error(v2({ calibration: { deaths: DEATHS, death_delay_sd_days: 3 } }, deadly))).toContain("the spread of a delay above 0");
+    expect(error(v2({ calibration: { deaths: DEATHS, death_delay_days: 5, death_delay_sd_days: 11 } }, deadly))).toContain("at most twice");
+    expect(error(v2({ calibration: { deaths: DEATHS, death_delay_days: 121 } }, deadly))).toBeTruthy();
+    const notes = calibrationNotes(withDeaths({ death_delay_days: 12 })).join(" ");
+    expect(notes).toContain("a reported death was taken to come 12 days after that, as set");
+    expect(notes).not.toContain("give the delay");
+    expect(calibrationNotes(withDeaths({ death_delay_days: 0 })).join(" ")).toContain("give the delay (death_delay_days)");
+    expect(calibrationSetting({ cases: null, deaths: DEATHS, death_reporting_rate: 1, death_delay_days: 12, period_days: 7, start_day: 0, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
+      .toBe("12 weeks of reported deaths from day 0 (107 deaths in all), deaths 12 days after the infectious period");
+    expect(describeField("calibration", { death_delay_days: 12, death_delay_sd_days: 4 }).value).toBe("deaths 12 days after the infectious period (sd 4)");
+    const deps = makeDeps();
+    await run(deps, { disease: "influenza", model: "sir", r0: 2, p_death: 0.01, sim_dur_years: 0.5, calibration: { deaths: DEATHS } });
+    expect((await run(deps, { calibration: { death_delay_days: 10 } })).isError).toBeFalsy();
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ deaths: DEATHS, death_delay_days: 10 });
   });
 
   it("draws one chart per series, and one report figure per series", () => {
