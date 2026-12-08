@@ -22,7 +22,11 @@ export type DiagramLayout = { width: number; height: number; nodes: PlacedNode[]
  * (states reached together share a row). An arrow to the next row is straight; one that skips rows bends out to the right,
  * one that goes back up (waning) to the left; a death is a short arrow out of its state, on the side with fewer arrows.
  */
-export function layoutDiagram(diagram: ModelDiagram): DiagramLayout {
+/** Deaths from other causes (births and deaths on): Starsim gives every state one, and they are listed, not drawn. */
+export const isBackgroundDeath = (flow: { to: string | null; name: string }): boolean => flow.to === null && flow.name === "deaths";
+
+export function layoutDiagram(full: ModelDiagram): DiagramLayout {
+  const diagram = { states: full.states, flows: full.flows.filter((flow) => !isBackgroundDeath(flow)) };
   const start = diagram.flows.find((f) => f.transmission)?.from ?? diagram.states[0];
   // an arrow back to a state already on the way here (waning) is a way back, not a step on; every other arrow goes down
   const onward = new Map<string, string[]>();
@@ -59,9 +63,13 @@ export function layoutDiagram(diagram: ModelDiagram): DiagramLayout {
   const widest = Math.max(1, ...rows.map((row) => row?.length ?? 0));
   const span = (f: ModelDiagram["flows"][number]) => (f.to === null ? 0 : depth.get(f.to)! - depth.get(f.from)!);
   const backs = diagram.flows.some((f) => span(f) < 0);
-  const deaths = diagram.flows.some((f) => f.to === null);
-  const left = backs || (deaths && !backs) ? MARGIN.side : MARGIN.bare;
-  const right = diagram.flows.some((f) => span(f) > 1) || (deaths && backs) ? MARGIN.side : MARGIN.bare;
+  // a death leaves its state on the outer side of its row; from the middle (or a row of one), on the side without the arrows back up
+  const place = new Map<string, number>();
+  for (const row of rows) (row ?? []).forEach((id, k) => place.set(id, row.length > 1 ? Math.sign(k - (row.length - 1) / 2) : 0));
+  const deathSide = (id: string): number => place.get(id) || (backs ? 1 : -1);
+  const dying = diagram.flows.filter((f) => f.to === null).map((f) => deathSide(f.from));
+  const left = backs || dying.includes(-1) ? MARGIN.side : MARGIN.bare;
+  const right = diagram.flows.some((f) => span(f) > 1) || dying.includes(1) ? MARGIN.side : MARGIN.bare;
   const inner = NODE.w + (widest - 1) * NODE.dx;
   const width = left + inner + right;
   const centre = left + inner / 2;
@@ -73,7 +81,7 @@ export function layoutDiagram(diagram: ModelDiagram): DiagramLayout {
     // an arrow out of the model is a death, whatever Starsim calls the transition (the COVID-19 library's is "outcome")
     const base = { name: flow.to === null ? "death" : flow.name, from: flow.from, to: flow.to, transmission: flow.transmission };
     if (flow.to === null) {
-      const side = backs ? 1 : -1;               // away from the arrows that go back up
+      const side = deathSide(flow.from);
       const x0 = a.x + side * (NODE.w / 2);
       const x1 = x0 + side * 34;
       return [{ ...base, kind: "death" as const, d: `M${x0} ${a.y} L${x1} ${a.y}`, lx: x1 + side * 4, ly: a.y + 3.5 }];

@@ -84,11 +84,33 @@ export function bandPath(days: number[], p10: number[], p90: number[], width: nu
   return `${forward} ${back} Z`;
 }
 
+/** "0-4" and "5-9" as one group: "0-9"; "80-84" and "85+": "80+". */
+function joinAges(first: string, last: string): string {
+  const from = first.replace("+", "").split("-")[0];
+  return last.endsWith("+") ? `${from}+` : `${from}-${last.split("-").at(-1)}`;
+}
+
+/**
+ * The new infections a day of each age group, youngest first. A model with more groups than `max` (a country's pyramid with a
+ * vaccination age can have thirteen) has neighbours added together, so the chart keeps one colour a line and the report's figure
+ * stays within its limit of lines.
+ */
+export function ageLines(series: Series, ageGroups?: string[], max = AGE_COLORS.length): { key: string; label: string; values: number[] }[] {
+  const n = counted(series, ageKey);
+  const size = Math.max(1, Math.ceil(n / max));
+  const out: { key: string; label: string; values: number[] }[] = [];
+  for (let k = 0; k < n; k += size) {
+    const end = Math.min(n, k + size) - 1;
+    const values = series[ageKey(k)].map((_, i) => { let sum = 0; for (let g = k; g <= end; g++) sum += series[ageKey(g)][i] ?? 0; return sum; });
+    const label = ageGroups?.[k] !== undefined && ageGroups[end] !== undefined ? `Age ${end > k ? joinAges(ageGroups[k], ageGroups[end]) : ageGroups[k]}` : end > k ? `Age groups ${k + 1} to ${end + 1}` : `Age group ${k + 1}`;
+    out.push({ key: ageKey(k), label, values });
+  }
+  return out;
+}
+
 /** The view's lines that the series actually has, in display order; a series without a line's key draws its other key. */
 export function seriesFor(view: ChartView, series: Series, ageGroups?: string[]): Line[] {
-  if (view === "age") {
-    return Array.from({ length: counted(series, ageKey) }, (_, k) => ({ key: ageKey(k), label: ageGroups?.[k] ? `Age ${ageGroups[k]}` : `Age group ${k + 1}`, color: AGE_COLORS[k % AGE_COLORS.length], values: series[ageKey(k)] }));
-  }
+  if (view === "age") return ageLines(series, ageGroups).map((line, k) => ({ ...line, color: AGE_COLORS[k % AGE_COLORS.length] }));
   if (view === "replicates") {
     // each replicate's own curve, then the run shown on top of them
     const each = Array.from({ length: counted(series, repKey) }, (_, k) => ({ key: repKey(k), label: `Run ${k + 1}`, color: "var(--color-ink-faint)", values: series[repKey(k)] }));

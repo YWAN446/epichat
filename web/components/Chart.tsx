@@ -24,12 +24,14 @@ type Props = {
   spans?: Span[];
   /** A level to read the curves against: hospital beds; Rt has its own at 1. */
   reference?: { value: number; label: string };
+  /** The replicates view: how many runs there were in all (the band's count leaves out those that died out). */
+  replicateTotal?: number;
   /** The by-age view: each group's label, youngest first. */
   ageGroups?: string[];
 };
 
 /** An epidemic curve as inline SVG: axes, one path per line, a legend, and a readout of the day under the pointer. */
-export function Chart({ series, view, height = 240, width = 640, replicates, log = false, stacked = false, spans = [], reference, ageGroups }: Props) {
+export function Chart({ series, view, height = 240, width = 640, replicates, log = false, stacked = false, spans = [], reference, ageGroups, replicateTotal }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const drawn = seriesFor(view, series, ageGroups);
   // the replicates view: every replicate's own curve drawn faint, under the run shown; the legend and the readout are of that run
@@ -111,7 +113,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
         {faint.length > 0 && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block w-3 border-t border-ink-soft align-middle opacity-60" />
-            {`Each of ${faint.length}${replicates && replicates > faint.length ? ` of the ${replicates}` : ""} runs`}
+            {`Each of ${faint.length}${replicateTotal && replicateTotal > faint.length ? ` of the ${replicateTotal}` : ""} runs, with those that died out early`}
           </span>
         )}
         {band && (

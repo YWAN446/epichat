@@ -38,7 +38,7 @@ def test_series_keys_lengths_and_stats(model):
     assert set(out) == {"stats", "series"} and set(series) == EXPECTED[model] and set(SERIES_KEYS) >= EXPECTED[model] - {"day"}
     assert {len(v) for v in series.values()} == {21} and series["day"] == list(range(21))
     assert series["n_infected"] == pytest.approx([i + e for i, e in zip(series["n_infectious"], series.get("n_exposed", [0] * 21))])   # everyone carrying the infection: Starsim's `infected`
-    assert set(stats) - {"repeat_infections"} == STATS and stats["solver"] == "ode" and stats["r0_model"] == pytest.approx(2.125 if model == "seiar" else 2.5)   # seiar: 30% asymptomatic at half
+    assert set(stats) - {"repeat_infections", "diagram"} == STATS and stats["solver"] == "ode" and stats["r0_model"] == pytest.approx(2.125 if model == "seiar" else 2.5)   # seiar: 30% asymptomatic at half
     assert stats["sim_days"] == 21 and stats["n_agents"] == 500 and stats["seeds_day0"] == stats["seeds"] == 25
     assert stats["peak_infections"] == round(max(series["n_infected"])) and stats["peak_infectious"] == round(max(series["n_infectious"]))
     assert stats["peak_day"] == series["n_infected"].index(max(series["n_infected"]))

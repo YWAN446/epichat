@@ -14,7 +14,8 @@ import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
 import { flowWords } from "@/lib/client/diagram";
-import { byAgeRows } from "@/lib/client/byAge";
+import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
+import { ageLines } from "@/lib/client/chart";
 import { calibrationNotes, calibrationText, periodWord } from "@/lib/sim/calibration";
 import { configView } from "@/lib/tools/configView";
 import { populationView } from "@/lib/tools/population";
@@ -222,8 +223,9 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (aged) {
     const ages = aged.stats.by_age!;
     const label = labels[runs.indexOf(aged)];
-    blocks.push({ kind: "table", caption: `${label} by age group (the people at the start of the run; the infections do not count the people infected at the start)`, ...byAgeRows(ages, Boolean(aged.stats.repeat_infections)) });
-    const byGroup = hasCurve(aged) ? ages.groups.flatMap((group, k) => { const y = aged.series![`new_infections_age${k}`]; return Array.isArray(y) && y.length === aged.series!.day.length ? [figureLine(`Age ${group}`, aged.series!.day, y)] : []; }) : [];
+    blocks.push({ kind: "table", caption: `${label} by age group. ${byAgeNote(ages, Boolean(aged.stats.repeat_infections), Boolean(aged.stats.replicate_summary))}`, ...byAgeRows(ages, Boolean(aged.stats.repeat_infections)) });
+    // (at most eight lines: a model with more groups has neighbours added together, as the Dashboard's chart does)
+    const byGroup = hasCurve(aged) ? ageLines(aged.series!, ages.groups).flatMap((line) => (line.values.length === aged.series!.day.length ? [figureLine(line.label, aged.series!.day, line.values)] : [])) : [];
     if (byGroup.length > 1) blocks.push({ kind: "figure", id: "by-age", caption: `${label}: new infections a day in each age group.`, xLabel: "Day", yLabel: "New infections per day", lines: byGroup });
   }
   runs.forEach((run, i) => {

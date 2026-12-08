@@ -1,7 +1,7 @@
-import { byAgeRows } from "@/lib/client/byAge";
+import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
 import type { ByAge } from "@/lib/sim/client";
 
-export function ByAgeTable({ ages, repeats = false }: { ages: ByAge; repeats?: boolean }) {
+export function ByAgeTable({ ages, repeats = false, shownRun = false }: { ages: ByAge; repeats?: boolean; shownRun?: boolean }) {
   const { columns, rows } = byAgeRows(ages, repeats);
   return (
     <table data-by-age className="w-full text-xs">
@@ -25,7 +25,7 @@ export function ByAgeTable({ ages, repeats = false }: { ages: ByAge; repeats?: b
           </tr>
         ))}
       </tbody>
-      <caption className="mt-1 caption-bottom text-left text-ink-faint">The people at the start of the run; the infections do not count the people infected at the start.</caption>
+      <caption className="mt-1 caption-bottom text-left text-ink-faint">{byAgeNote(ages, repeats, shownRun)}</caption>
     </table>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { NODE, flowWords, layoutDiagram } from "@/lib/client/diagram";
+import { NODE, flowWords, isBackgroundDeath, layoutDiagram } from "@/lib/client/diagram";
 import type { ModelDiagram as Diagram } from "@/lib/sim/client";
 
 /** The model's states and transitions, as Starsim's own diagram gives them: boxes top to bottom, an arrow per transition (dashed: transmission), and under it each transition's rate or duration in Starsim's words. */
@@ -34,7 +34,7 @@ export function ModelDiagram({ diagram }: { diagram: Diagram }) {
         ))}
       </svg>
       <figcaption className="mt-1 text-xs text-ink-soft">
-        The states a person passes through, from Starsim&rsquo;s own diagram of this model. Dashed: transmission. Vaccination, treatment and other measures act on these arrows and are not drawn.
+        The states a person passes through, from Starsim&rsquo;s own diagram of this model. Dashed: transmission. Vaccination, treatment and other measures act on these arrows and are not drawn{diagram.flows.some(isBackgroundDeath) ? "; nor are births and deaths from other causes, which every state has" : ""}.
         <details className="mt-1">
           <summary className="cursor-pointer">Rates and durations</summary>
           <ul className="mt-1 space-y-0.5">

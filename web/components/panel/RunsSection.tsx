@@ -85,12 +85,12 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             {series === "loading" ? (
               <p className="text-ink-faint">Loading the curve…</p>
             ) : series ? (
-              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} ageGroups={p.stats.by_age?.groups} spans={interventionSpans(run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(p) : undefined} />
+              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} ageGroups={p.stats.by_age?.groups} replicateTotal={p.replicates?.n} spans={interventionSpans(run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(p) : undefined} />
             ) : (
               <p className="text-ink-faint">Series unavailable.</p>
             )}
           </div>
-          {view === "age" && p.stats.by_age && <ByAgeTable ages={p.stats.by_age} repeats={Boolean(p.stats.repeat_infections)} />}
+          {view === "age" && p.stats.by_age && <ByAgeTable ages={p.stats.by_age} repeats={Boolean(p.stats.repeat_infections)} shownRun={(p.replicates?.n ?? 1) > 1} />}
           {p.stats.calibration && <FitChart calibration={p.stats.calibration} width={320} />}
           {p.stats.diagram && (
             <details>

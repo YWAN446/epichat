@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { ByAgeTable } from "@/components/ByAgeTable";
 import { Chart } from "@/components/Chart";
 import { ModelDiagram } from "@/components/ModelDiagram";
-import { byAgeRows } from "@/lib/client/byAge";
-import { seriesFor, viewsFor } from "@/lib/client/chart";
+import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
+import { ageLines, seriesFor, viewsFor } from "@/lib/client/chart";
 import { flowWords, layoutDiagram, stateName } from "@/lib/client/diagram";
 import { CHART_VIEWS } from "@/lib/enums";
 import { composeReport } from "@/lib/report/compose";
@@ -33,9 +33,23 @@ describe("the by-age view", () => {
     expect(html.match(/<path /g)).toHaveLength(3);
     expect(html).toContain("Age 65+");
   });
+  it("adds neighbouring groups together past eight, so each line keeps a colour", () => {
+    const groups = ["0", "1-4", "5-9", "10-14", "15-19", "20-39", "40-49", "50-59", "60-64", "65-69", "70-79", "80-84", "85+"];
+    const many = Object.fromEntries([["day", DAYS], ...groups.map((_, k) => [`new_infections_age${k}`, DAYS.map(() => k + 1)])]);
+    const lines = ageLines(many, groups);
+    expect(lines.map((line) => line.label)).toEqual(["Age 0-4", "Age 5-14", "Age 15-39", "Age 40-59", "Age 60-69", "Age 70-84", "Age 85+"]);
+    expect(lines.map((line) => line.values[0])).toEqual([3, 7, 11, 15, 19, 23, 13]);
+    expect(ageLines(series, AGES.groups).map((line) => line.label)).toEqual(["Age 0-17", "Age 18-64", "Age 65+"]);
+  });
   it("lists each group's attack rate and deaths, or infections per person where people are infected again", () => {
     expect(byAgeRows(AGES, false)).toEqual({ columns: ["Age", "People", "Infections", "Attack rate", "Disease deaths"], rows: [["0-17", "1,450", "1,412", "97.4%", "14"], ["18-64", "3,050", "3,022", "99.1%", "30"], ["65+", "500", "421", "84.2%", "4"]] });
     expect(byAgeRows({ ...AGES, infections: [2900, 3022, 0], people: [1450, 3050, 0] }, true).rows.map((row) => row[3])).toEqual(["2.00", "0.99", "—"]);
+    // review: a group people age into can have more infections than it had people; the share is shown as it is, and explained
+    const over = { ...AGES, infections: [1412, 3022, 515] };
+    expect(byAgeRows(over, false).rows[2][3]).toBe("103.0%");
+    expect(byAgeNote(over, false)).toContain("A share above 100%");
+    expect(byAgeNote(AGES, false)).toBe("The people are those in each group at the start of the run; the infections do not count the people seeded.");
+    expect(byAgeNote(AGES, false, true)).toMatch(/^Of the one run shown, not the median of the runs\. /);
     expect(renderToStaticMarkup(createElement(ByAgeTable, { ages: AGES }))).toContain("data-by-age");
   });
 });
@@ -47,11 +61,12 @@ describe("the replicates view", () => {
     expect(viewsFor({ day: DAYS, n_infected: [1, 2, 3, 4] }, CHART_VIEWS)).not.toContain("replicates");
     const html = renderToStaticMarkup(createElement(Chart, { series, view: "replicates", replicates: 30 }));
     expect(html.match(/data-replicate=/g)).toHaveLength(3);
-    expect(html).toContain("Each of 3 of the 30 runs");
+    expect(html).not.toContain("of the 30 runs");                             // (30 is the band's count: the legend takes the total)
+    expect(renderToStaticMarkup(createElement(Chart, { series, view: "replicates", replicates: 20, replicateTotal: 30 }))).toContain("Each of 3 of the 30 runs, with those that died out early");
     expect(html).toContain("The run shown");
     expect(html).toContain(">30<");                                         // the axis reaches the highest replicate, not the run shown
     expect(html).not.toContain(">Run 1<");
-    expect(renderToStaticMarkup(createElement(Chart, { series, view: "replicates", replicates: 3 }))).toContain("Each of 3 runs");
+    expect(renderToStaticMarkup(createElement(Chart, { series, view: "replicates", replicates: 3, replicateTotal: 3 }))).toContain("Each of 3 runs");
   });
 });
 
@@ -75,6 +90,20 @@ describe("the model's diagram", () => {
     }
     const kinds = Object.fromEntries(layoutDiagram(SEIRS).flows.map((f) => [`${f.from}>${f.to}`, f.kind]));
     expect(kinds).toEqual({ "S>E": "next", "E>I": "next", "I>R": "next", "I>null": "death", "R>S": "back" });
+  });
+  it("sends a death out of the outer side of its row, and lists deaths from other causes without drawing them (review)", () => {
+    const deadly: Diagram = { ...SEIAR, flows: [...SEIAR.flows, flow("I", null, "death"), flow("A", null, "death"), ...SEIAR.states.map((s) => flow(s, null, "deaths"))] };
+    const layout = layoutDiagram(deadly);
+    expect(layout.flows).toHaveLength(7);                                      // the five of the model and the two deaths: none of the five from other causes
+    const x = (id: string) => layout.nodes.find((n) => n.id === id)!.x;
+    const end = (from: string) => Number(layout.flows.find((f) => f.from === from && f.to === null)!.d.match(/L(-?[\d.]+)/)![1]);
+    expect(end("I")).toBeLessThan(x("I") - 69);
+    expect(end("A")).toBeGreaterThan(x("A") + 69);
+    expect(end("A")).toBeLessThan(layout.width);
+    const html = renderToStaticMarkup(createElement(ModelDiagram, { diagram: deadly }));
+    expect(html).toContain("nor are births and deaths from other causes");
+    expect(html).toContain("deaths (Susceptible → Death)");
+    expect(renderToStaticMarkup(createElement(ModelDiagram, { diagram: SEIRS }))).not.toContain("from other causes");
   });
   it("names the states in plain words and lists each rate as Starsim states it", () => {
     expect([stateName("S"), stateName("ISev"), stateName("X9")]).toEqual(["Susceptible", "Severe (in hospital)", "X9"]);
