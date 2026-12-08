@@ -193,7 +193,7 @@ def test_sharp_curve_fires_only_with_constant_periods_and_suggests_the_illustrat
     assert d.levers[0].patch == {"disease.dur_inf.dist": "gamma", "disease.dur_inf.sd_days": 3.0} and d.levers[0].basis == "rule"
     assert d.levers[0].current == {"disease.dur_inf.dist": "constant", "disease.dur_inf.sd_days": None}
     flu = one(run(constant, narrow, total=8600, seeds=100, disease="influenza"), "sharp_curve")
-    assert flu.levers[0].patch["disease.dur_inf.sd_days"] == 0.5 and flu.levers[0].basis == "disease_db"   # 6–8 days: (8 − 6) / 4
+    assert flu.levers[0].patch["disease.dur_inf.sd_days"] == 2.0 and flu.levers[0].basis == "disease_db"   # 6–8 days give 0.5: at least 0.2 × mean
     assert "sharp_curve" not in ids(run(params(), narrow, total=8600, seeds=100))                             # gamma already
     assert "sharp_curve" not in ids(run(constant, curve(800, 30, 10), total=8600, seeds=100))                # 21 days at half peak
 
@@ -273,7 +273,8 @@ def test_database_ranges_come_back_in_simulation_units():
     assert db_range("influenza", "immunity_duration") == pytest.approx((1278, 2920, 1825))
     assert db_range("dengue", "fatality_rate") is None and db_range(None, "r0") is None and db_range("not a disease", "r0") is None
     assert illustrative_sd("infectious_days", 8, "measles") == (2.4, "rule")             # 8–8 is not a range
-    assert illustrative_sd("infectious_days", 7, "influenza") == (0.5, "disease_db")
+    assert illustrative_sd("infectious_days", 7, "influenza") == (1.4, "disease_db")       # (8 − 6) / 4 is 0.5: the floor of 0.2 × mean
+    assert illustrative_sd("incubation_days", 12, "measles") == (3.5, "disease_db")        # above the floor: as the range gives
     assert illustrative_sd("incubation_days", 1, "measles") == (1.0, "disease_db")      # (21 − 7) / 4 capped at the mean
 
 
