@@ -11,6 +11,9 @@ import { ageLines, seriesFor, viewsFor } from "@/lib/client/chart";
 import { flowWords, layoutDiagram, stateName } from "@/lib/client/diagram";
 import { CHART_VIEWS } from "@/lib/enums";
 import { composeReport } from "@/lib/report/compose";
+import { renderHtml } from "@/lib/report/html";
+import { renderMarkdown } from "@/lib/report/markdown";
+import { diagramSvg } from "@/lib/report/svg";
 import type { ByAge, ModelDiagram as Diagram } from "@/lib/sim/client";
 import { FIXTURE } from "../report/fixture";
 
@@ -133,7 +136,38 @@ describe("the report", () => {
     expect(table).toMatchObject({ columns: ["Age", "People", "Infections", "Attack rate", "Disease deaths"], rows: [["0-17", "1,450", "1,412", "97.4%", "14"], expect.any(Array), expect.any(Array)] });
     const figure = results.find((b) => b.kind === "figure" && b.id === "by-age");
     expect(figure?.kind === "figure" && figure.lines.map((l) => l.label)).toEqual(["Age 0-17", "Age 18-64", "Age 65+"]);
-    const structure = doc.sections.find((s) => s.id === "modelled")!.blocks.find((b) => b.kind === "table" && b.caption?.startsWith("Model structure"));
+    // the diagram drawn: the Dashboard's layout as boxes and arrows a renderer without it can draw (Word and PDF)
+    const modelled = doc.sections.find((s) => s.id === "modelled")!.blocks;
+    const drawn = modelled.find((b) => b.kind === "diagram");
+    if (drawn?.kind !== "diagram") throw new Error("no diagram");
+    const layout = layoutDiagram(SEIRS);
+    expect(drawn).toMatchObject({ id: "model-diagram", width: layout.width, height: layout.height });
+    expect(drawn.caption).toMatch(/^Model diagram \(Run 1\): the states a person passes through, from Starsim's own diagram of the model\. Dashed: transmission\./);
+    expect(drawn.caption).not.toContain("from other causes");
+    expect(drawn.nodes.map((n) => n.label)).toEqual(["Susceptible", "Exposed", "Infectious", "Recovered"]);
+    expect(drawn.nodes.every((n) => n.w === 138 && n.h === 28)).toBe(true);
+    expect(drawn.arrows.map((a) => [a.label, a.anchor, a.dashed ?? false, Boolean(a.via)])).toEqual(layout.flows.map((f) => [f.name.replace(/_/g, " "), f.kind === "death" ? expect.stringMatching(/start|end/) : "middle", f.transmission, f.kind === "skip" || f.kind === "back"]));
+    // the points themselves: down from the foot of one box to the head of the next, a death out of the side, waning bent back up the left
+    const [s, e, i, r] = drawn.nodes;
+    expect(drawn.arrows.find((a) => a.label === "infection")).toMatchObject({ from: [s.x, s.y + 14], to: [e.x, e.y - 14], anchor: "middle", dashed: true });
+    const death = drawn.arrows.find((a) => a.label === "death")!;
+    expect(death.from).toEqual([i.x + 69, i.y]);
+    expect(death.to[0]).toBeGreaterThan(death.from[0]);
+    expect(death).toMatchObject({ anchor: "start" });
+    const waning = drawn.arrows.find((a) => a.label === "waning")!;
+    expect(waning).toMatchObject({ from: [r.x - 69, r.y], to: [s.x - 69, s.y] });
+    expect(waning.via![0]).toBeLessThan(s.x - 69);
+    expect(waning.via![1]).toBe((r.y + s.y) / 2);
+    for (const a of drawn.arrows.filter((arrow) => arrow.anchor === "middle")) { expect(a.at[0] - a.label.length * 3).toBeGreaterThanOrEqual(0); expect(a.at[0] + a.label.length * 3).toBeLessThanOrEqual(drawn.width); }
+    expect(modelled.indexOf(drawn)).toBe(modelled.findIndex((b) => b.kind === "table" && b.caption?.startsWith("Model structure")) - 1);
+    const html = renderHtml(doc);
+    expect(html).toContain('<figure id="model-diagram" class="diagram"><svg');
+    expect((html.match(/marker-end="url\(#model-diagram-arrow\)"/g) ?? []).length).toBe(drawn.arrows.length);
+    expect(html).toContain('stroke-dasharray="5 3"');
+    expect(html).toMatch(/<path d="M[\d.]+ [\d.]+ Q[\d.-]+ [\d.]+ [\d.]+ [\d.]+"/);
+    expect(renderMarkdown(doc)).toContain("*Diagram: Model diagram (Run 1): the states a person passes through");
+    expect(diagramSvg({ ...drawn, nodes: [{ ...drawn.nodes[0], label: "<S>" }], arrows: [] })).toContain("&lt;S&gt;");
+    const structure = modelled.find((b) => b.kind === "table" && b.caption?.startsWith("Model structure"));
     expect(structure).toMatchObject({ columns: ["Transition", "From", "To", "Rate or duration"], rows: expect.arrayContaining([["death", "Infectious", "Death", "6 days, p = 0.01"], ["waning", "Recovered", "Susceptible", "200 days"]]) });
   });
   it("adds none of them for runs without age groups or a diagram", () => {
@@ -141,5 +175,18 @@ describe("the report", () => {
     const all = doc.sections.flatMap((s) => s.blocks);
     expect(all.some((b) => b.kind === "table" && (b.caption?.includes("by age group") || b.caption?.startsWith("Model structure")))).toBe(false);
     expect(all.some((b) => b.kind === "figure" && b.id === "by-age")).toBe(false);
+    expect(all.some((b) => b.kind === "diagram")).toBe(false);
+  });
+  it("says what the drawing leaves out, keeps long bends' labels inside it, and leaves out a drawing too large for Word and PDF", () => {
+    const withDiagram = (diagram: Diagram) => composeReport({ ...FIXTURE, runs: FIXTURE.runs.map((run, k) => (k === 0 ? { ...run, stats: { ...run.stats, diagram } } : run)) }, NOW).sections.find((s) => s.id === "modelled")!.blocks;
+    const seiar = withDiagram({ ...SEIAR, flows: [...SEIAR.flows, ...SEIAR.states.map((state) => ({ from: state, to: null, name: "deaths", detail: "7 per 1,000 per year", transmission: false }))] }).find((b) => b.kind === "diagram");
+    expect(seiar?.kind === "diagram" && seiar.caption).toContain("are not drawn; nor are births and deaths from other causes, which every state has.");
+    const covid = withDiagram(COVID).find((b) => b.kind === "diagram");
+    if (covid?.kind !== "diagram") throw new Error("no diagram");
+    for (const a of covid.arrows.filter((arrow) => arrow.via)) { expect(a.at[0] - a.label.length * 3).toBeGreaterThanOrEqual(0); expect(a.at[0] + a.label.length * 3).toBeLessThanOrEqual(covid.width); }
+    const states = Array.from({ length: 45 }, (_, k) => `X${k}`);
+    const chain = withDiagram({ states, flows: states.slice(1).map((to, k) => ({ from: states[k], to, name: "next", detail: "1 day", transmission: false })) });
+    expect(chain.some((b) => b.kind === "diagram")).toBe(false);
+    expect(chain.some((b) => b.kind === "table" && b.caption?.startsWith("Model structure"))).toBe(true);
   });
 });

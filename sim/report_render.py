@@ -51,7 +51,12 @@ MEDIA = {
 MAX_BYTES = 2_000_000
 MAX_SECTIONS = 40
 MAX_LINES = 12
-BLOCK_KINDS = {"paragraph", "bullets", "table", "keyValues", "figure", "note"}
+MAX_NODES = 40
+MAX_ARROWS = 160
+MAX_DIAGRAM_SIZE = 4000
+MIN_DIAGRAM_SIZE = 20
+DIAGRAM_PX_PER_INCH = 80        # a diagram's units are the web's pixels: 80 to the inch puts its 11.5-unit labels at about 10 pt
+BLOCK_KINDS = {"paragraph", "bullets", "table", "keyValues", "figure", "diagram", "note"}
 COLORS = ["#8c3b2a", "#2b5f8a", "#3b7d4f", "#b8860b", "#6a4c93", "#c0392b",
           "#16a085", "#7f8c8d", "#d35400", "#2c3e50", "#8e44ad", "#27ae60"]
 
@@ -74,6 +79,32 @@ def pdf_markup(text: str, runs: list[dict] | None, cjk: bool, bold_font: str) ->
         safe = _escape(pdf_text(run["text"], cjk))
         parts.append(f'<font name="{bold_font}">{safe}</font>' if run.get("bold") else safe)
     return "".join(parts)
+
+
+def _number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) < 1e6
+
+
+def _point(value: Any) -> bool:
+    return isinstance(value, list) and len(value) == 2 and all(_number(v) for v in value)
+
+
+def _diagram_problems(block: dict) -> list[str]:
+    """What diagram_png relies on: a size, boxes by their centre, and arrows between points with a label."""
+    problems = []
+    if not (_number(block.get("width")) and _number(block.get("height")) and all(MIN_DIAGRAM_SIZE <= block[k] <= MAX_DIAGRAM_SIZE for k in ("width", "height"))):
+        problems.append(f"width and height must be numbers from {MIN_DIAGRAM_SIZE} to {MAX_DIAGRAM_SIZE}")
+    if not isinstance(block.get("caption"), str):
+        problems.append("caption must be a string")
+    nodes, arrows = block.get("nodes"), block.get("arrows")
+    if not (isinstance(nodes, list) and len(nodes) <= MAX_NODES and all(
+            isinstance(n, dict) and isinstance(n.get("label"), str) and all(_number(n.get(k)) for k in ("x", "y", "w", "h")) and n["w"] > 0 and n["h"] > 0 for n in nodes)):
+        problems.append(f"nodes must be at most {MAX_NODES} of {{label, x, y, w, h}}")
+    if not (isinstance(arrows, list) and len(arrows) <= MAX_ARROWS and all(
+            isinstance(a, dict) and _point(a.get("from")) and _point(a.get("to")) and _point(a.get("at")) and isinstance(a.get("label"), str)
+            and a.get("anchor") in ("start", "middle", "end") and ("via" not in a or _point(a["via"])) and a.get("dashed", True) is True for a in arrows)):
+        problems.append(f"arrows must be at most {MAX_ARROWS} of {{from, to, via?, label, at, anchor, dashed?: true}}")
+    return problems
 
 
 def validate_document(doc: Any) -> list[str]:
@@ -117,6 +148,8 @@ def validate_document(doc: Any) -> list[str]:
                 cols = block.get("columns")
                 if not isinstance(cols, list) or not all(isinstance(r, list) and len(r) == len(cols) for r in block.get("rows", [])):
                     problems.append(f"{where}: rows must match columns")
+            if kind == "diagram":
+                problems.extend(f"{where}: {problem}" for problem in _diagram_problems(block))
             if kind == "figure":
                 lines = block.get("lines")
                 if not isinstance(lines, list) or len(lines) > MAX_LINES:
@@ -177,6 +210,57 @@ def figure_png(figure: dict) -> bytes:
     return out.getvalue()
 
 
+def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
+    """A diagram of boxes and arrows at its own size (80 of its units to the inch): the web's drawing of the model's states
+    (web/lib/report/svg.ts diagramSvg), with y running down."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import patheffects
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
+    from matplotlib.path import Path as MplPath
+
+    ink, faint = "#2d2622", "#6b625a"
+    points = 72 / DIAGRAM_PX_PER_INCH                 # a unit of the diagram, in points
+    width, height = diagram["width"], diagram["height"]
+    fig = plt.figure(figsize=(width / DIAGRAM_PX_PER_INCH, height / DIAGRAM_PX_PER_INCH), dpi=dpi)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, width)
+    ax.set_ylim(height, 0)
+    ax.axis("off")
+    for arrow in diagram["arrows"]:
+        # the line and its head apart, so a dashed line keeps a solid head (the web's marker: 7.2 units long and wide)
+        style = dict(arrowstyle="-", color=faint, linewidth=1.2 * points, shrinkA=0, shrinkB=0,
+                     linestyle=(0, (5, 3)) if arrow.get("dashed") else "solid", zorder=1)
+        (tx, ty), (bx, by) = arrow["to"], arrow.get("via") or arrow["from"]       # a curve arrives along the line from its bend
+        length = ((tx - bx) ** 2 + (ty - by) ** 2) ** 0.5
+        if length > 0:
+            ux, uy = (tx - bx) / length, (ty - by) / length
+            back = (tx - 7.2 * ux, ty - 7.2 * uy)
+            ax.add_patch(Polygon([(tx, ty), (back[0] - 3.6 * uy, back[1] + 3.6 * ux), (back[0] + 3.6 * uy, back[1] - 3.6 * ux)],
+                                 closed=True, facecolor=faint, edgecolor="none", zorder=1))
+        if arrow.get("via"):
+            path = MplPath([arrow["from"], arrow["via"], arrow["to"]], [MplPath.MOVETO, MplPath.CURVE3, MplPath.CURVE3])
+            ax.add_patch(FancyArrowPatch(path=path, **style))
+        else:
+            ax.add_patch(FancyArrowPatch(posA=tuple(arrow["from"]), posB=tuple(arrow["to"]), **style))
+    for node in diagram["nodes"]:
+        ax.add_patch(FancyBboxPatch((node["x"] - node["w"] / 2, node["y"] - node["h"] / 2), node["w"], node["h"], boxstyle="round,pad=0,rounding_size=8",
+                                    facecolor="white", edgecolor=faint, linewidth=1.0 * points, zorder=2))
+        # (DejaVu is wider than the web's font: a long name is set smaller so that it stays inside its box)
+        size = min(10.5, (node["w"] - 12) / (0.6 * max(1, len(node["label"]))))
+        ax.text(node["x"], node["y"], node["label"], ha="center", va="center", fontsize=size * points, color=ink, zorder=3, parse_math=False)
+    halo = [patheffects.withStroke(linewidth=3 * points, foreground="white")]
+    align = {"start": "left", "middle": "center", "end": "right"}
+    for arrow in diagram["arrows"]:
+        ax.text(arrow["at"][0], arrow["at"][1], arrow["label"], ha=align[arrow["anchor"]], va="baseline", fontsize=9 * points, color=faint,
+                path_effects=halo, zorder=4, parse_math=False)
+    out = io.BytesIO()
+    fig.savefig(out, format="png")
+    plt.close(fig)
+    return out.getvalue()
+
+
 def _table_rows(block: dict) -> tuple[list[str], list[list[str]], str | None]:
     if block["kind"] == "table":
         return block["columns"], block["rows"], block.get("caption")
@@ -225,6 +309,9 @@ def render_docx(doc: dict) -> bytes:
                         cell.text = str(text)
             elif kind == "figure":
                 document.add_picture(io.BytesIO(figure_png(block)), width=Inches(6.3))
+                document.add_paragraph().add_run(block["caption"]).italic = True
+            elif kind == "diagram":
+                document.add_picture(io.BytesIO(diagram_png(block)), width=Inches(min(6.3, block["width"] / DIAGRAM_PX_PER_INCH)))
                 document.add_paragraph().add_run(block["caption"]).italic = True
     out = io.BytesIO()
     document.save(out)
@@ -302,6 +389,11 @@ def render_pdf(doc: dict) -> bytes:
                 story.extend(table(columns, rows, caption))
             elif kind == "figure":
                 image = Image(io.BytesIO(figure_png(block)), width=width, height=width * 0.4375)
+                story.append(KeepTogether([image, Paragraph(text(block["caption"]), styles["note"])]))
+            elif kind == "diagram":
+                # at its own size, or smaller to fit the page's width and, with its caption, the page's height
+                wide = min(width, block["width"] / DIAGRAM_PX_PER_INCH * 72, 600 * block["width"] / block["height"])
+                image = Image(io.BytesIO(diagram_png(block)), width=wide, height=wide * block["height"] / block["width"], hAlign="LEFT")
                 story.append(KeepTogether([image, Paragraph(text(block["caption"]), styles["note"])]))
     out = io.BytesIO()
     SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=18 * mm,
