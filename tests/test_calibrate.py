@@ -190,3 +190,140 @@ def test_counts_beyond_the_people_and_a_seeding_after_the_counts_are_refused():
 def test_a_start_day_at_the_edge_of_the_search_is_reported():
     _, info = calibrate(scenario(3.0, run={"calibration": cal(fit_start=True)}))        # the counts do start on day 0
     assert info["start_day"] == 0 and "start_day" in info["at_bound"] and "start_search_cut" not in info
+
+
+# --- deaths, the second series (2026-12-08) ---
+
+def deadly(target_r0, run=None):
+    p = SimParamsV2.model_validate({
+        "schema_version": 2,
+        "disease": {"model": "seir", "dur_inf": GAMMA(6), "dur_exp": GAMMA(3), "p_death": 0.01, "seed": {"mode": "fraction", "value": 0.0005, "day": 0}},
+        "run": {"n_agents": 2_000_000, "solver": "ode", "sim_dur_years": 0.5, **(run or {})}})
+    return r0.with_r0(p, target_r0)
+
+
+def weekly_both(target_r0=1.8, rate=0.3, weeks=20):
+    observe = dict(rate=ss.par(rate, name="reporting_rate"), likelihood=ss.poisson(), seed=None,
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson()))
+    sim = build_sim(deadly(target_r0), observe=observe)
+    sim.run()
+    weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
+    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.reported_deaths.values)
+
+
+CASES, DEATHS = weekly_both()
+
+
+def test_the_r0_is_recovered_from_deaths_alone():
+    out, info = calibrate(deadly(3.0, run={"calibration": {"deaths": DEATHS, "interval": False}}))
+    assert info["r0"] == pytest.approx(1.8, abs=0.01) and info["series"] == ["deaths"]
+    assert info["deaths_error"] < 0.02 and info["deaths_observed"] == DEATHS and "observed" not in info and "error" not in info
+    assert len(info["deaths_expected"]) == len(info["days"]) == len(DEATHS) and info["death_reporting_rate"] == 1.0
+    assert r0.approx_r0(out) == pytest.approx(1.8, abs=0.01)
+
+
+def test_cases_and_deaths_are_fitted_together_and_each_has_its_curve_and_band():
+    out, info = calibrate(deadly(3.0, run={"calibration": {"cases": CASES, "deaths": DEATHS, "reporting_rate": 0.3, "interval": True}}))
+    assert info["r0"] == pytest.approx(1.8, abs=0.01) and info["series"] == ["cases", "deaths"]
+    assert info["error"] < 0.02 and info["deaths_error"] < 0.02
+    assert info["r0_low"] <= 1.8 <= info["r0_high"]
+    for pre in ("", "deaths_"):
+        assert len(info[f"{pre}expected_low"]) == len(info[f"{pre}expected_high"]) == len(CASES)
+
+
+def test_the_deaths_pin_the_reporting_rate_of_the_cases():
+    """With cases alone a fitted reporting rate is weakly identified; the deaths (a known share of the infections) fix the size."""
+    out, info = calibrate(deadly(3.0, run={"calibration": {"cases": CASES, "deaths": DEATHS, "fit_reporting_rate": True, "reporting_rate": 0.8, "interval": False}}))
+    assert info["reporting_rate"] == pytest.approx(0.3, abs=0.01) and info["r0"] == pytest.approx(1.8, abs=0.01)
+
+
+def test_under_reported_deaths_are_scaled_by_their_reporting_rate():
+    half = [d / 2 for d in DEATHS]
+    out, info = calibrate(deadly(3.0, run={"calibration": {"deaths": half, "death_reporting_rate": 0.5, "interval": False}}))
+    assert info["r0"] == pytest.approx(1.8, abs=0.01) and info["death_reporting_rate"] == 0.5
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"cases": None, "deaths": None}, "needs cases, deaths or both"),
+    ({"deaths": [1.0, 2.0, -1.0, 4.0]}, "deaths are counts"),
+    ({"cases": None, "deaths": [0.0, 0.0, 1.0, 2.0]}, "at least 3 periods with deaths"),
+    ({"deaths": DEATHS[:5]}, "they must be as many"),
+    ({"cases": None, "deaths": DEATHS, "fit_reporting_rate": True}, "so it needs cases"),
+])
+def test_the_schema_refuses_deaths_it_cannot_fit(change, message):
+    with pytest.raises(ValueError, match=message):
+        deadly(2.0, run={"calibration": {"cases": CASES, "interval": False, **change}})
+
+
+def test_deaths_need_a_disease_that_kills_and_cannot_exceed_the_people():
+    with pytest.raises(ValueError, match="needs a disease that kills"):
+        scenario(2.0, run={"calibration": {"deaths": DEATHS}})
+    with pytest.raises(ValueError, match="the deaths add up to"):
+        calibrate(deadly(2.0, run={"calibration": {"deaths": [d * 1000 for d in DEATHS], "interval": False}}))
+
+
+def test_a_run_with_calibrated_deaths_carries_them_in_its_stats():
+    payload = run_replicates(deadly(3.0, run={"calibration": {"deaths": DEATHS, "interval": False}}))
+    assert payload["stats"]["calibration"]["series"] == ["deaths"]
+    assert payload["effective_params"]["run"]["calibration"]["deaths"] == DEATHS and payload["effective_params"]["run"]["calibration"]["cases"] is None
+
+
+def test_deaths_are_fitted_with_births_and_deaths_on():
+    """Review, 2026-12-08: the model's own result "deaths" (births and deaths) clashed with the fitted outcome's name."""
+    body = deadly(3.0, run={"calibration": {"deaths": DEATHS, "interval": False}}).model_dump()
+    body["demographics"].update(use_demographics=True, birth_rate=30.0, death_rate=8.0)
+    out, info = calibrate(SimParamsV2.model_validate(body))
+    assert info["r0"] == pytest.approx(1.8, abs=0.05) and info["deaths_error"] < 0.1
+
+
+def test_death_shares_of_zero_in_every_age_group_do_not_count_as_a_disease_that_kills():
+    body = scenario(2.0).model_dump()
+    body["disease"]["p_death_age"] = {"children": 0.0, "adults": 0.0, "elderly": 0.0}
+    body["run"]["calibration"] = {"deaths": DEATHS}
+    with pytest.raises(ValueError, match="needs a disease that kills"):
+        SimParamsV2.model_validate(body)
+
+
+# --- a delay from the model's death to the reported one (Starsim's ss.outcome(delay=)), 2026-12-08 ---
+
+def late(days, weeks=20):
+    """DEATHS and CASES of the same epidemic, with each death reported `days` later."""
+    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None,
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.days(days)))
+    sim = build_sim(deadly(1.8), observe=observe)
+    sim.run()
+    weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
+    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.reported_deaths.values)
+
+
+LATE_CASES, LATE_DEATHS = late(14)
+
+
+def test_a_given_death_delay_recovers_the_r0_that_no_delay_gets_wrong():
+    out, without = calibrate(deadly(3.0, run={"calibration": {"deaths": LATE_DEATHS, "interval": False}}))
+    out, given = calibrate(deadly(3.0, run={"calibration": {"deaths": LATE_DEATHS, "death_delay_days": 14, "interval": False}}))
+    assert given["r0"] == pytest.approx(1.8, abs=0.01) and given["deaths_error"] < 0.02 and given["death_delay_days"] == 14
+    assert abs(without["r0"] - 1.8) > 0.05 and without["death_delay_days"] == 0
+
+
+def test_cases_and_late_deaths_fit_together_once_the_delay_is_given():
+    out, without = calibrate(deadly(3.0, run={"calibration": {"cases": LATE_CASES, "deaths": LATE_DEATHS, "reporting_rate": 0.3, "interval": False}}))
+    out, given = calibrate(deadly(3.0, run={"calibration": {"cases": LATE_CASES, "deaths": LATE_DEATHS, "reporting_rate": 0.3, "death_delay_days": 14, "interval": False}}))
+    assert without["deaths_error"] > 0.3
+    assert given["r0"] == pytest.approx(1.8, abs=0.01) and given["deaths_error"] < 0.02 and given["error"] < 0.02
+
+
+def test_a_delay_with_a_spread_is_a_gamma_and_fits():
+    out, info = calibrate(deadly(3.0, run={"calibration": {"deaths": LATE_DEATHS, "death_delay_days": 14, "death_delay_sd_days": 3, "interval": False}}))
+    assert info["r0"] == pytest.approx(1.8, abs=0.03)
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"death_delay_days": 5}, "so it needs deaths"),
+    ({"deaths": DEATHS, "death_delay_days": 121}, "less than or equal to 120"),
+    ({"deaths": DEATHS, "death_delay_sd_days": 3}, "the spread of a delay above 0"),
+    ({"deaths": DEATHS, "death_delay_days": 5, "death_delay_sd_days": 11}, "at most twice"),
+])
+def test_the_schema_refuses_a_death_delay_it_cannot_use(change, message):
+    with pytest.raises(ValueError, match=message):
+        deadly(2.0, run={"calibration": {"cases": CASES, "interval": False, **change}})

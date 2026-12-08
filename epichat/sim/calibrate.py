@@ -69,8 +69,25 @@ def _until(q: SimParamsV2, end: int) -> SimParamsV2:
     return SimParamsV2.model_validate(body)
 
 
+SERIES = ("cases", "deaths")
+OUTCOME = {"cases": "cases", "deaths": "reported_deaths"}       # each series' result in the model (sim/model.py make_disease)
+
+
 def _table(c, start_day: int) -> pd.DataFrame:
-    return pd.DataFrame({"time": start_day + np.arange(len(c.cases), dtype=float) * c.period_days, "cases": np.asarray(c.cases, dtype=float)})
+    table = {"time": start_day + np.arange(c.points(), dtype=float) * c.period_days}
+    for name in SERIES:
+        if getattr(c, name) is not None:
+            table[OUTCOME[name]] = np.asarray(getattr(c, name), dtype=float)
+    return pd.DataFrame(table)
+
+
+def _death_delay(c):
+    """The time from the model's death to the reported one, for Starsim's ss.outcome(delay=): none, a fixed time, or a gamma."""
+    if c.death_delay_days <= 0:
+        return None
+    if c.death_delay_sd_days is None:
+        return ss.days(c.death_delay_days)
+    return ss.gamma(mean=ss.days(c.death_delay_days), std=ss.days(c.death_delay_sd_days))
 
 
 def _problem(q: SimParamsV2, c, start_day: int, start: dict):
@@ -79,8 +96,10 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     r0_now = approx_r0(q)
     scale = lambda r: max(0.001, min(BETA_MAX, q.disease.beta * r / r0_now)) / q.disease.beta      # as a multiple of the stand-in's beta
     people = q.run.n_agents
-    observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate"),
-                   likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")),
+    observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate") if c.cases is not None else None,
+                   likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")) if c.cases is not None else None,
+                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_death_delay(c),
+                               likelihood=ss.nbinom(n=ss.par(start["deaths_dispersion"], bounds=list(DISPERSION[1]), name="deaths_dispersion"))) if c.deaths is not None else None,
                    seed=ss.par(start["seed"], bounds=[min(1.0 / people, start["seed"]), max(SEED_MAX, start["seed"])], name="seed") if c.fit_seed else None)
     low, high = scale(R0_BOUNDS[0]), scale(R0_BOUNDS[1])
     at = _until(q, start_day + c.days()).model_copy(deep=True)
@@ -150,12 +169,15 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     if c is None:
         return p, None
     q = stand_in(p)
-    reported = sum(c.cases) / (1.0 if c.fit_reporting_rate else c.reporting_rate)
+    reported = sum(c.cases) / (1.0 if c.fit_reporting_rate else c.reporting_rate) if c.cases is not None else 0.0
     if reported > q.run.n_agents:
         raise ValueError(f"run.calibration: the counts add up to {reported:,.0f} infections at the reporting rate given, more than the "
                          f"{q.run.n_agents:,} people they are of; check the counts, the reporting rate and the population")
+    if c.deaths is not None and sum(c.deaths) / c.death_reporting_rate > q.run.n_agents:
+        raise ValueError(f"run.calibration: the deaths add up to {sum(c.deaths) / c.death_reporting_rate:,.0f} at the reporting rate given, more than the "
+                         f"{q.run.n_agents:,} people they are of; check the counts and the population")
     r0_before = approx_r0(q)
-    start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], seed=float(q.disease.seed.value))
+    start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], deaths_dispersion=DISPERSION[0], seed=float(q.disease.seed.value))
     start_day, searches, cut = (c.start_day, 0, False) if not c.fit_start else _best_start(q, c, start)
     began = time.time()
     fit, base = _fit(q, c, start_day, start)
@@ -168,11 +190,12 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
         if plan is None:
             interval_note = "skipped"
         else:
-            at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best["dispersion"], seed=best.get("seed", start["seed"]))
+            at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best.get("dispersion", DISPERSION[0]),
+                      deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]))
             sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, **plan)
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
-            band = (sampled.diagnostics.band or {}).get("cases")
+            band = sampled.diagnostics.band or {}
             if plan["draws"] < MCMC["draws"]:
                 interval_note = "fewer_draws"
 
@@ -190,7 +213,7 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
         out.disease.beta = fitted_q.disease.beta
     info: dict = {"r0": round(r0, 4), "r0_before": round(r0_before, 4), "start_day": int(start_day), "period_days": c.period_days,
                   "population": q.run.n_agents, "reporting_rate": round(best.get("reporting_rate", c.reporting_rate), 4),
-                  "dispersion": round(best["dispersion"], 3), "fitted": ["r0"], "converged": bool(fit.converged),
+                  "fitted": ["r0"], "converged": bool(fit.converged), "series": [name for name in SERIES if getattr(c, name) is not None],
                   "stand_in": "well_mixed" if needs_agents(p) else ("compartmental" if runs_as_agents(p) else None)}
     if p.network.network_type == "random" and p.network.contact_duration_days > 0:
         info["lasting_contacts"] = True         # the run delivers less than its R0 there (params/r0.py)
@@ -226,12 +249,24 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     info["at_bound"] = [name for par, name in (("beta", "r0"), ("reporting_rate", "reporting_rate"), ("seed", "seed")) if par in rows and (par == "beta" or name in info["fitted"]) and edge(rows[par])]
     if c.fit_start and last > 0 and start_day in (0, last):
         info["at_bound"].append("start_day")
-    observed, expected = ss.results.compare(fit.sim)["cases"]
-    info["days"] = [int(start_day + i * c.period_days) for i in range(len(c.cases))]
-    info["observed"] = [float(v) for v in observed]
-    info["expected"] = [round(float(v), 3) for v in expected]
-    if band is not None and np.shape(band) == (2, len(c.cases)):
-        info["expected_low"], info["expected_high"] = ([round(float(v), 3) for v in row] for row in band)
-    mean = float(np.mean(observed))
-    info["error"] = round(float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean), 4) if mean > 0 else None
+    info["days"] = [int(start_day + i * c.period_days) for i in range(c.points())]
+    compared = ss.results.compare(fit.sim)
+    # the cases under the names they have had since the first design; the deaths with "deaths_" before each
+    for name, pre in (("cases", ""), ("deaths", "deaths_")):
+        if getattr(c, name) is None:
+            continue
+        observed, expected = compared[OUTCOME[name]]
+        info[f"{pre}dispersion"] = round(best["dispersion" if name == "cases" else "deaths_dispersion"], 3)
+        info[f"{pre}observed"] = [float(v) for v in observed]
+        info[f"{pre}expected"] = [round(float(v), 3) for v in expected]
+        own = (band or {}).get(OUTCOME[name])
+        if own is not None and np.shape(own) == (2, c.points()):
+            info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in row] for row in own)
+        mean = float(np.mean(observed))
+        info[f"{pre}error"] = round(float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean), 4) if mean > 0 else None
+    if c.deaths is not None:
+        info["death_reporting_rate"] = c.death_reporting_rate
+        info["death_delay_days"] = c.death_delay_days
+        if p.disease.model == "seiar" and p.disease.p_asymp > 0:
+            info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
     return out, info

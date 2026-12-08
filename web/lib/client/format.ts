@@ -336,7 +336,10 @@ function calibrationFieldText(value: unknown): string {
   if (value === null || value === undefined) return "ended";
   const c = value as Record<string, unknown>;
   const parts = [
-    typeof c.cases === "string" ? c.cases : null,
+    typeof c.cases === "string" ? (typeof c.deaths === "string" ? `${c.cases} of cases` : c.cases) : null,
+    typeof c.deaths === "string" ? `${c.deaths} of deaths` : null,
+    typeof c.death_reporting_rate === "number" ? `${plain(c.death_reporting_rate * 100)}% of deaths reported` : null,
+    typeof c.death_delay_days === "number" ? (c.death_delay_days > 0 ? `deaths ${plain(c.death_delay_days)} days after the infectious period${typeof c.death_delay_sd_days === "number" ? ` (sd ${plain(c.death_delay_sd_days)})` : ""}` : "no death delay") : null,
     typeof c.period_days === "number" ? (c.period_days === 7 ? "weekly" : c.period_days === 1 ? "daily" : `every ${c.period_days} days`) : null,
     typeof c.start_day === "number" ? `from day ${c.start_day}` : null,
     typeof c.reporting_rate === "number" ? `${plain(c.reporting_rate * 100)}% of infections reported` : null,
