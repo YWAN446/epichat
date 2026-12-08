@@ -22,16 +22,26 @@ AGE_EDGES = (0, 18, 65)     # children, adults, elderly
 SUS_LEVELS = 5              # equal-probability classes that stand for a gamma-distributed susceptibility
 
 
-def to_dist(d: Duration):
+MAX_STAGES = 50             # the most Erlang stages a compartmental run lays a duration out as (Starsim's own limit)
+
+
+def to_dist(d: Duration, compartmental: bool = False):
     """A duration in days as Starsim's own distribution: agents draw it exactly; a compartmental run lays a non-exponential one out
     as Erlang stages, k = round((mean/sd)²) from 1 to 50, and Starsim notes the approximation (so above a CV of about 0.82 it runs
-    as an exponential there)."""
+    as an exponential there).
+
+    Starsim's limit of 50 stages does not hold for a gamma whose (mean/sd)² is a whole number, which it takes as exact: 7 days with
+    an sd of 0.5 ran as 196 stages, six times slower a run than 50 and a fit that lost its interval (live test, 2026-12-08). So a
+    compartmental run is given the spread of 50 stages when the one asked is narrower; the peak moves by about 1%."""
     mean = ss.days(d.mean_days)
     if d.dist == "constant":
         return ss.constant(mean)
+    sd = d.sd_days
+    if compartmental and (d.mean_days / sd) ** 2 > MAX_STAGES:
+        sd = d.mean_days / MAX_STAGES ** 0.5
     if d.dist == "lognormal":
-        return ss.lognormal(mean=mean, std=ss.days(d.sd_days))
-    return ss.gamma(mean=mean, std=ss.days(d.sd_days))
+        return ss.lognormal(mean=mean, std=ss.days(sd))
+    return ss.gamma(mean=mean, std=ss.days(sd))
 
 
 # Extra age groups for a compartmental run whose deaths are by age. People leave a compartmental age group at a constant rate, not
@@ -172,12 +182,13 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | 
     if d.rel_sus_cv > 0:                                    # variation in susceptibility: SUS_LEVELS equal classes
         rate = rate * ss.by(susceptibility=susceptibility_levels(d.rel_sus_cv))
     transitions = dict(infection=S >> (I if E is None else E) @ rate * force)
+    compartmental = not runs_as_agents(p)
 
     if E is not None:
         onset = {A: d.p_asymp, I: None} if A is not None else I
-        transitions["onset"] = E >> onset @ to_dist(d.dur_exp)
+        transitions["onset"] = E >> onset @ to_dist(d.dur_exp, compartmental)
 
-    dur_inf = to_dist(d.dur_inf)
+    dur_inf = to_dist(d.dur_inf, compartmental)
     if model == "sis":
         recovered = {R: d.sis_imm_boost, S: None} if immune_sis and d.sis_imm_boost > 0 else S
         transitions["recovery"] = I >> recovered @ dur_inf
@@ -195,7 +206,7 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | 
     if A is not None:
         transitions["asymp_recovery"] = A >> R @ dur_inf
     if waning:
-        transitions["waning"] = R >> S @ to_dist(d.dur_immune)
+        transitions["waning"] = R >> S @ to_dist(d.dur_immune, compartmental)
     elif immune_sis and d.sis_waning > 0:
         transitions["waning"] = R >> S @ ss.peryear(d.sis_waning)
 

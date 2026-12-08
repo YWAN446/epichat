@@ -1,0 +1,43 @@
+"""A compartmental run lays a duration out as at most 50 stages, also when (mean/sd)² is a whole number (live test, 2026-12-08:
+7 days with an sd of 0.5 ran as 196 stages, and a fit on it took minutes and lost its interval)."""
+import numpy as np
+import pytest
+
+from epichat.params import r0
+from epichat.params.schema_v2 import SimParamsV2
+from epichat.sim.builder import build_sim
+from epichat.sim.calibrate import calibrate
+from epichat.sim.model import MAX_STAGES, to_dist
+
+
+def scenario(sd, solver="ode", run=None):
+    p = SimParamsV2.model_validate({"schema_version": 2,
+        "disease": {"model": "seir", "dur_inf": {"mean_days": 7, "dist": "gamma", "sd_days": sd}, "dur_exp": {"mean_days": 2, "dist": "gamma", "sd_days": 0.75},
+                    "p_death": 0.01, "seed": {"mode": "fraction", "value": 0.0005, "day": 0}},
+        "network": {"network_type": "age_structured"}, "run": {"n_agents": 200_000, "solver": solver, "sim_dur_years": 0.5, **(run or {})}})
+    return r0.with_r0(p, 1.6)
+
+
+def curve(p):
+    sim = build_sim(p)
+    sim.run()
+    return np.asarray(sim.results.seir["infected"].values)
+
+
+def test_a_narrow_spread_runs_as_fifty_stages_in_a_compartmental_model_and_as_asked_for_agents():
+    narrow = scenario(0.5).disease.dur_inf
+    assert float(to_dist(narrow, compartmental=True).pars["shape"]) == pytest.approx(MAX_STAGES)
+    assert float(to_dist(narrow).pars["shape"]) == pytest.approx(196)
+    wide = scenario(2.8).disease.dur_inf
+    assert float(to_dist(wide, compartmental=True).pars["shape"]) == pytest.approx(6.25)
+
+
+def test_the_run_is_the_one_of_fifty_stages():
+    assert curve(scenario(0.5)) == pytest.approx(curve(scenario(7 / 50 ** 0.5)), rel=1e-9)
+    assert curve(scenario(0.51)) == pytest.approx(curve(scenario(0.5)), rel=1e-9)      # (as a spread Starsim already limited)
+
+
+def test_a_fit_on_a_narrow_spread_keeps_its_interval():
+    deaths = [0, 0, 1, 2, 4, 8, 15, 27, 45, 70, 95, 110]
+    out, info = calibrate(scenario(0.5, run={"calibration": {"deaths": deaths, "death_delay_days": 10}}))
+    assert "r0_low" in info and info.get("interval_note") != "skipped"

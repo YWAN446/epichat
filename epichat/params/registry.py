@@ -77,7 +77,7 @@ def _duration(name: str, label: str, models: tuple[str, ...], default_mean: floa
                   "enum", None, "constant", None, DISTS, models, "advanced", None, target, affects, (f"{base}.sd_days",)),
         ParamSpec(f"{base}.sd_days", "disease", f"{label} (sd)",
                   "Standard deviation of the period between people, in days; at most twice the mean. A gamma period runs as "
-                  "(mean / sd)² stages (at least one).",
+                  "(mean / sd)² stages, from 1 to 50: a narrower spread runs as 50 stages there.",
                   "number", "days", None, sd_bounds, None, models, "advanced", None, target, affects),
     ]
 
