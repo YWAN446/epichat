@@ -40,6 +40,7 @@ UNFINISHED_WINDOW_SHARE = 0.1        # the last ceil(0.1 T) days against the cei
 UNFINISHED_MIN_AGENTS = 10           # round-1 spec 10: fewer infectious, or new infections in the last window, than this is not still going
 FINAL_SIZE_GAP = 0.15
 SHARP_CURVE_WIDTH_MULTIPLE = 2       # days at or above half the peak below 2 × dur_inf.mean_days
+ILLUSTRATIVE_SD_FLOOR = 0.2          # a database range gives at least this share of the mean (owner, 2026-12-08)
 ILLUSTRATIVE_SD_SHARE = 0.3          # spec 7.3: 0.3 × mean without a database range
 FATALITY_ASYMP_SHARE = 0.2
 HIGH_VARIANCE_SPREAD = 0.5
@@ -119,10 +120,12 @@ def db_range(disease: str | None, db_field: str) -> tuple[float, float, float | 
 
 
 def illustrative_sd(db_field: str, mean: float, disease: str | None) -> tuple[float, Basis]:
-    """Spec 7.3 as web/lib/tools/durations.ts computes it: (max − min) / 4 of a database range, else 0.3 × mean; capped at the mean."""
+    """Spec 7.3 as web/lib/tools/durations.ts computes it: (max − min) / 4 of a database range, else 0.3 × mean; capped at the mean.
+    A range's spread is at least 0.2 × mean: sources that agree closely say little about how people differ (influenza's 6 to 8
+    days gave 0.5 days on 7, which a compartmental run laid out as 196 stages)."""
     rng = db_range(disease, db_field)
     if rng and rng[0] < rng[1]:
-        return round(min((rng[1] - rng[0]) / 4, mean), 4), "disease_db"
+        return round(min(max((rng[1] - rng[0]) / 4, ILLUSTRATIVE_SD_FLOOR * mean), mean), 4), "disease_db"
     return round(min(ILLUSTRATIVE_SD_SHARE * mean, mean), 4), "rule"
 
 
