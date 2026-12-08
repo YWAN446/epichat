@@ -141,9 +141,11 @@ def susceptibility_levels(cv: float) -> list[float]:
     return list(np.diff(upper) * SUS_LEVELS)
 
 
-def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
+def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | None = None) -> ss.Disease:
     """The scenario's disease. contacts_per_day multiplies beta when people mix with no network (each contact transmits at
-    network_beta × beta per year)."""
+    network_beta × beta per year). observe (a calibration, sim/calibrate.py): {"rate", "likelihood", "seed"} adds the result
+    "cases", the share rate of the new infections with the likelihood of a reported count, and takes the share seeded on day 0
+    from "seed" when it is given; rate and seed are Starsim parameters, so a fit can move them."""
     d = p.disease
     model = d.model
     latent, waning, deadly = model in LATENT_MODELS, model in WANING_MODELS, model in DEATH_MODELS
@@ -204,6 +206,9 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
     else:                       # nobody infected at the start when the seeding is later (Starsim's default would be 1%)
         init["I"] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init["I"]
+    if observe is not None and observe.get("seed") is not None:
+        init_n, seeded = {}, float(observe["seed"].value)
+        init["I"] = observe["seed"]
     if d.immune_at_start > 0 and R is not None:
         if d.immune_ages():             # by age group: each group is on one side of each age limit, which is one of the edges
             edges = age_edges(p)
@@ -215,6 +220,8 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0) -> ss.Disease:
             init["R"] = float(d.immune_at_start) * (1 - seeded)      # a share of the people not seeded
 
     states = [s for s in (S, E, I, A, R) if s is not None]
+    if observe is not None:
+        states.append(ss.outcome(observe["rate"] * transitions["infection"], name="cases", likelihood=observe["likelihood"]))
     disease = ss.Disease(*states, **transitions, init=init or None, init_n=init_n or None, name=model)
 
     if needs_ages(p):

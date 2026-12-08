@@ -1,4 +1,4 @@
-"""Run a scenario: fit its lever to a known outcome if asked, then run its replicates in one process. An ODE run is deterministic, so
+"""Run a scenario: fit its lever to a known outcome or its R0 to reported cases if asked, then run its replicates in one process. An ODE run is deterministic, so
 it runs once; runs as agents give n seeds, the lower-median replicate by total infections among those that took off as the result, and
 per-day 10th and 90th percentile bands across them. The payload carries the parameters that ran."""
 from __future__ import annotations
@@ -8,6 +8,7 @@ import numpy as np
 from epichat.params.schema_v2 import SimParamsV2
 
 from .builder import build_sim
+from .calibrate import calibrate
 from .fit import fit_lever
 from .outputs import extract
 
@@ -34,6 +35,7 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     n = int(n or params.run.n_replicates)
     first = params.run.rand_seed if params.run.rand_seed is not None else 1
     params, fitted = fit_lever(params, first)
+    params, calibrated = calibrate(params)      # the schema takes a fit or a calibration, not both
     results, seeds = [], []
     for i in range(n):
         seed = int(first) + i
@@ -54,6 +56,8 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
     if fitted is not None:
         payload["stats"] = {**payload["stats"], "fit": fitted}
+    if calibrated is not None:
+        payload["stats"] = {**payload["stats"], "calibration": calibrated}
     if len(results) > 1:
         bands = {}
         banded = took_off if len(took_off) > 1 else []          # one run has no spread: no band

@@ -1,5 +1,6 @@
 "use client";
 
+import { FitChart } from "@/components/FitChart";
 import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
 import { bandRuns } from "@/lib/sim/headline";
@@ -51,6 +52,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             ))}
           </div>
           <div data-tutorial="chart">{series === "loading" ? <p className="text-ink-faint">Loading the curve…</p> : series ? <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} /> : <p className="text-ink-faint">Series unavailable.</p>}</div>
+          {p.stats.calibration && <FitChart calibration={p.stats.calibration} width={320} />}
           <details>
             <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters</summary>
             <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">

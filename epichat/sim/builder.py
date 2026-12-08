@@ -277,14 +277,14 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
     return out
 
 
-def build_sim(params, seed: int | None = None) -> ss.Sim:
-    """params: a SimParamsV2, or anything coerce_params accepts (a v1 dict or object)."""
+def build_sim(params, seed: int | None = None, observe: dict | None = None) -> ss.Sim:
+    """params: a SimParamsV2, or anything coerce_params accepts (a v1 dict or object). observe: see make_disease (a calibration)."""
     params = coerce_params(params)
     if params.disease.library is not None:
         return build_library_sim(params, seed)
     n = params.run.n_agents
     network = build_network(params)
-    disease = make_disease(params, contacts_per_day=params.network.n_contacts if network is None and params.network.network_type == "random" else 1.0)
+    disease = make_disease(params, contacts_per_day=params.network.n_contacts if network is None and params.network.network_type == "random" else 1.0, observe=observe)
     agents = runs_as_agents(params)       # Starsim's own solver='auto' would pick the ODE whenever the model has a compartmental form
     kw = dict(solver="abm", n_agents=n, people=build_people(params, n)) if agents else dict(solver="ode", total_pop=n)
     edges = age_edges(params) if needs_ages(params) else None

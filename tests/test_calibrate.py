@@ -1,0 +1,192 @@
+"""Calibration (design of 2026-12-08): the R0 fitted to reported cases over time with Starsim's sim.fit(), on a compartmental model."""
+import numpy as np
+import pytest
+import starsim as ss
+
+from epichat.params import r0
+from epichat.params.schema_v2 import SimParamsV2
+from epichat.sim.builder import build_sim
+from epichat.sim.calibrate import calibrate, stand_in
+from epichat.sim.replicates import run_replicates
+
+GAMMA = lambda mean: {"mean_days": mean, "sd_days": 0.3 * mean, "dist": "gamma"}
+
+
+def scenario(target_r0, n=200_000, seed=None, run=None, **parts):
+    p = SimParamsV2.model_validate({
+        "schema_version": 2,
+        "disease": {"model": "seir", "dur_inf": GAMMA(6), "dur_exp": GAMMA(3), "seed": seed or {"mode": "fraction", "value": 0.0005, "day": 0}},
+        "run": {"n_agents": n, "solver": "ode", "sim_dur_years": 0.5, **(run or {})}, **parts})
+    return r0.with_r0(p, target_r0)
+
+
+def weekly_cases(target_r0=1.8, rate=0.3, weeks=20, skip=0, noise=None):
+    """The reported cases of a compartmental epidemic by week, exact or with negative binomial noise."""
+    sim = build_sim(scenario(target_r0), observe=dict(rate=ss.par(rate, name="reporting_rate"), likelihood=ss.poisson(), seed=None))
+    sim.run()
+    cases = np.asarray(sim.results.seir.cases.values)[skip:skip + weeks * 7].reshape(-1, 7).sum(axis=1)
+    if noise:
+        cases = np.random.default_rng(3).negative_binomial(noise, noise / (noise + np.maximum(cases, 1e-9)))
+    return [float(v) for v in cases]
+
+
+EXACT = weekly_cases()
+cal = lambda **kw: {"cases": EXACT, "reporting_rate": 0.3, "interval": False, **kw}
+
+
+def test_the_r0_is_recovered_from_weekly_cases_and_written_into_the_parameters():
+    p = scenario(3.0, run={"calibration": cal()})
+    out, info = calibrate(p)
+    assert info["r0"] == pytest.approx(1.8, abs=0.01) and info["r0_before"] == pytest.approx(3.0)
+    assert r0.approx_r0(out) == pytest.approx(info["r0"], abs=1e-3)
+    assert info["fitted"] == ["r0"] and info["converged"] and info["at_bound"] == [] and info["stand_in"] is None
+    assert info["days"][:3] == [0, 7, 14] and info["observed"] == EXACT
+    assert info["error"] < 0.02 and info["expected"] == pytest.approx(EXACT, rel=0.05)
+    assert "r0_low" not in info and out.run.calibration == p.run.calibration
+
+
+def test_a_scenario_without_a_calibration_is_left_alone():
+    p = scenario(2.0)
+    assert calibrate(p) == (p, None)
+
+
+def test_the_interval_holds_the_true_r0_of_noisy_counts():
+    p = scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}})
+    _, info = calibrate(p)
+    assert info["r0_low"] < info["r0"] < info["r0_high"]
+    assert info["r0_low"] - 0.03 < 1.8 < info["r0_high"] + 0.03 and info["r0_high"] - info["r0_low"] < 0.3
+    assert len(info["expected_low"]) == len(info["expected_high"]) == 20 and "interval_converged" in info
+    assert 3 < info["dispersion"] < 40
+
+
+def test_the_seed_is_fitted_with_the_r0():
+    p = scenario(3.0, seed={"mode": "fraction", "value": 0.005, "day": 0}, run={"calibration": cal(fit_seed=True)})
+    out, info = calibrate(p)
+    assert info["fitted"] == ["r0", "seed"] and info["seed"] == pytest.approx(0.0005, rel=0.1) and info["r0"] == pytest.approx(1.8, abs=0.02)
+    assert out.disease.seed.mode == "fraction" and out.disease.seed.value == pytest.approx(info["seed"])
+
+
+def test_the_reporting_rate_is_fitted_with_the_r0_and_kept_in_the_calibration():
+    p = scenario(3.0, run={"calibration": cal(fit_reporting_rate=True, reporting_rate=0.9)})
+    out, info = calibrate(p)
+    assert info["fitted"] == ["r0", "reporting_rate"] and info["reporting_rate"] == pytest.approx(0.3, abs=0.03)
+    assert out.run.calibration.reporting_rate == info["reporting_rate"]
+
+
+def test_the_start_day_is_found_when_the_counts_begin_after_the_run_does():
+    p = scenario(3.0, run={"calibration": {"cases": weekly_cases(skip=21, weeks=16), "reporting_rate": 0.3, "interval": False, "fit_start": True}})
+    out, info = calibrate(p)
+    assert abs(info["start_day"] - 21) <= 2 and info["r0"] == pytest.approx(1.8, abs=0.05)
+    assert out.run.calibration.start_day == info["start_day"] and info["days"][0] == info["start_day"] and "start_day" in info["fitted"]
+
+
+def test_a_scenario_as_agents_is_fitted_on_the_people_the_counts_are_of_and_runs_at_the_fitted_r0():
+    p = scenario(3.0, n=4000, seed={"mode": "count", "value": 2, "day": 0}, run={"solver": "abm", "calibration": cal(population=200_000)})
+    q = stand_in(p)
+    assert q.run.solver == "ode" and q.run.n_agents == 200_000 and q.disease.seed.mode == "fraction" and q.disease.seed.value == pytest.approx(0.0005)
+    payload = run_replicates(p)
+    info = payload["stats"]["calibration"]
+    assert info["stand_in"] == "compartmental" and info["population"] == 200_000 and info["r0"] == pytest.approx(1.8, abs=0.01)
+    assert payload["stats"]["solver"] == "abm"
+    assert r0.approx_r0(SimParamsV2.model_validate(payload["effective_params"])) == pytest.approx(info["r0"], abs=1e-3)
+
+
+def test_a_hybrid_network_is_fitted_as_well_mixed_contact_at_the_same_r0():
+    p = scenario(3.0, n=4000, run={"solver": "abm", "calibration": cal(population=200_000)}, network={"network_type": "hybrid"})
+    q = stand_in(p)
+    assert q.network.network_type == "random" and r0.approx_r0(q) == pytest.approx(3.0, abs=1e-3)
+    out, info = calibrate(p)
+    assert info["stand_in"] == "well_mixed" and r0.approx_r0(out) == pytest.approx(info["r0"], abs=1e-3) and out.network.network_type == "hybrid"
+
+
+def test_a_fitted_seed_under_one_agent_is_raised_to_one_agent():
+    p = scenario(3.0, n=1000, run={"solver": "abm", "calibration": cal(population=200_000, fit_seed=True)})
+    out, info = calibrate(p)
+    assert info["seed"] < 0.001 and info["seed_raised_to"] == pytest.approx(0.001) and out.disease.seed.value == pytest.approx(0.001)
+
+
+def test_a_measure_in_place_during_the_counts_is_part_of_the_fit():
+    measure = [{"type": "transmission_reduction", "start_day": 40, "scale": 0.4}]
+    sim = build_sim(scenario(2.5, interventions=measure), observe=dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None))
+    sim.run()
+    cases = [float(v) for v in np.asarray(sim.results.seir.cases.values)[:140].reshape(-1, 7).sum(axis=1)]
+    _, info = calibrate(scenario(1.5, interventions=measure, run={"calibration": {"cases": cases, "reporting_rate": 0.3, "interval": False}}))
+    assert info["r0"] == pytest.approx(2.5, abs=0.03)
+
+
+def test_an_r0_at_the_search_bound_is_reported():
+    falling = [float(v) for v in (900, 500, 260, 140, 70, 40, 20, 10)]
+    _, info = calibrate(scenario(2.0, seed={"mode": "fraction", "value": 0.02, "day": 0}, run={"calibration": {"cases": falling, "interval": False}}))
+    assert info["r0"] < 1 and isinstance(info["at_bound"], list)
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"cases": [1, 2, 3]}, "at least 4"),
+    ({"cases": [0, 0, 5, 9]}, "at least 3 periods with cases"),
+    ({"cases": [5, -1, 5, 9]}, "0 or more"),
+    ({"fit_seed": True, "fit_start": True}, "not both"),
+    ({"cases": [5.0] * 30}, "past the end"),
+    ({"start_day": 100}, "past the end"),
+    ({"reporting_rate": 0}, "greater than 0"),
+])
+def test_the_schema_refuses_counts_it_cannot_fit(change, message):
+    with pytest.raises(ValueError, match=message):
+        scenario(2.0, run={"calibration": {**cal(), **change}})
+
+
+def test_the_schema_refuses_a_calibration_beside_what_it_cannot_run_with():
+    with pytest.raises(ValueError, match="not both"):
+        scenario(2.0, run={"calibration": cal(), "fit": {"target": "attack_rate", "value": 0.3}})
+    with pytest.raises(ValueError, match="seed.day must be 0"):
+        scenario(2.0, seed={"mode": "fraction", "value": 0.001, "day": 5}, run={"calibration": cal(fit_seed=True)})
+    with pytest.raises(ValueError, match="cannot delay a treatment"):
+        scenario(2.0, n=5000, run={"solver": "abm", "calibration": cal()}, interventions=[{"type": "treatment", "delay_days": 2, "coverage": 0.5}])
+    with pytest.raises(ValueError, match="layer 'all'"):
+        scenario(2.0, n=5000, run={"solver": "abm", "calibration": cal()}, network={"network_type": "hybrid"},
+                 interventions=[{"type": "contact_reduction", "layer": "school", "scale": 0.5}])
+    with pytest.raises(ValueError, match="library disease"):
+        SimParamsV2.model_validate({"schema_version": 2, "disease": {"library": "covid", "r0_target": 2.5}, "run": {"calibration": cal(), "sim_dur_years": 0.5}})
+    assert scenario(2.0, run={"calibration": cal(fit_start=True, start_day=100)}).run.calibration.fit_start      # the start is searched for
+
+
+# Review, 2026-12-08
+
+def test_the_stand_in_has_the_seed_and_a_treatment_capacity_in_the_people_the_counts_are_of():
+    p = scenario(2.0, n=10_000, seed={"mode": "count", "value": 1, "day": 0}, interventions=[{"type": "treatment", "coverage": 0.6, "capacity": 20}],
+                 run={"solver": "abm", "calibration": cal(population=1_000_000, seed_people=5)})
+    q = stand_in(p)
+    assert q.disease.seed.value == pytest.approx(5e-6)             # the 5 people the user gave, not the one agent they were rounded to
+    assert q.interventions[0].capacity == 2000                     # 20 agents a day are 2,000 people a day
+    assert stand_in(scenario(2.0, n=10_000, seed={"mode": "count", "value": 3, "day": 0}, run={"solver": "abm", "calibration": cal(population=1_000_000)})).disease.seed.value == pytest.approx(3e-4)
+
+
+def test_the_stand_in_runs_only_to_the_end_of_the_counts():
+    import time
+    from epichat.sim.calibrate import _until
+    late = [{"type": "transmission_reduction", "start_day": 300, "scale": 0.3}, {"type": "transmission_reduction", "start_day": 30, "scale": 0.1}]
+    p = scenario(3.0, interventions=late, run={"sim_dur_years": 20, "calibration": cal()})
+    short = _until(stand_in(p), 140)
+    assert round(365 * short.run.sim_dur_years) == 140 and [i.start_day for i in short.interventions] == [30]
+    began = time.time()
+    _, info = calibrate(p)
+    assert time.time() - began < 15 and info["converged"]
+
+
+def test_the_interval_takes_fewer_draws_or_is_left_out_when_the_model_is_slow():
+    from epichat.sim.calibrate import MCMC, _mcmc_plan
+    assert _mcmc_plan(1.0, 400) == MCMC
+    fewer = _mcmc_plan(12.0, 400)                                   # 30 ms a run: 500 evaluations a chain in the budget
+    assert fewer["chains"] == 4 and fewer["draws"] + fewer["warmup"] == 500 and fewer["draws"] > fewer["warmup"]
+    assert _mcmc_plan(32.0, 400) is None
+
+
+def test_counts_beyond_the_people_and_a_seeding_after_the_counts_are_refused():
+    with pytest.raises(ValueError, match="more than the 2,000 people"):
+        calibrate(scenario(2.0, n=2000, run={"calibration": cal()}))
+    with pytest.raises(ValueError, match=r"the seeding \(day 150\) is after the counts end \(day 140\)"):
+        scenario(2.0, seed={"mode": "fraction", "value": 0.001, "day": 150}, run={"calibration": cal()})
+
+
+def test_a_start_day_at_the_edge_of_the_search_is_reported():
+    _, info = calibrate(scenario(3.0, run={"calibration": cal(fit_start=True)}))        # the counts do start on day 0
+    assert info["start_day"] == 0 and "start_day" in info["at_bound"] and "start_search_cut" not in info
