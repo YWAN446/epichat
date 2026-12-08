@@ -67,6 +67,41 @@ def immune_at_start(p: SimParamsV2) -> float:
     return total
 
 
+def susceptible_by_group(p: SimParamsV2) -> tuple[float, float, float]:
+    """The share of each age group (0-17, 18-64, 65+) susceptible at the start, with the immunity's age limits."""
+    d = p.disease
+    edges = sorted({0.0, 18.0, 65.0, *(float(a) for a in d.immune_ages())}) + [float("inf")]
+    under = lambda age: 1.0 if age == float("inf") else share_under(p, age)
+    out = []
+    for lo, hi in ((0.0, 18.0), (18.0, 65.0), (65.0, float("inf"))):
+        people = immune = 0.0
+        for a, b in zip(edges, edges[1:]):
+            if a >= lo and b <= hi:
+                n = under(b) - under(a)
+                people += n
+                immune += n * d.immune_share(a, b)
+        out.append(1.0 - immune / people if people > 0 else 1.0)
+    return tuple(out)
+
+
+def r_start(p: SimParamsV2) -> float:
+    """R at the start: R0 times the share susceptible. With immunity by age the groups differ: on the age-structured network
+    it is the next-generation value rho(C · diag(rel_sus × susceptible)) (run audit, 2026-12-07: with adults 80% immune the
+    plain product said 0.86 where Starsim's Rt() gives 1.32 and the outbreak takes off)."""
+    R0 = approx_r0(p)
+    if p.disease.library is not None or not p.disease.immune_ages():
+        return R0 * (1 - immune_at_start(p))
+    r = np.array(p.disease.rel_sus_age.as_tuple())
+    if p.network.network_type != "age_structured":
+        # everyone meets everyone: each group counts by its share and its susceptibility (review: with the elderly twice as
+        # susceptible and the adults immune, the plain product said 1.30 where Starsim's Rt() gives 0.76)
+        weights = np.array(age_shares(p)) * r
+        return R0 * float(weights @ np.array(susceptible_by_group(p))) / float(weights.sum()) if weights.sum() > 0 else 0.0
+    rho = lambda weights: float(np.linalg.eigvals(contact_matrix(p) @ np.diag(weights)).real.max())
+    whole = rho(r)
+    return R0 * rho(r * np.array(susceptible_by_group(p))) / whole if whole > 0 else 0.0
+
+
 def exposed_days(d: DiseaseParams) -> float:
     """The mean latent period (0 outside the latent models)."""
     if d.model not in LATENT_MODELS or d.dur_exp is None:

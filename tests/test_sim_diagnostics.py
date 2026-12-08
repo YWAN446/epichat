@@ -140,9 +140,11 @@ def test_unfinished_fires_on_a_tail_or_a_rising_incidence_and_doubles_the_durati
     assert d.severity == "warning" and d.evidence == {"last_infectious": 100, "peak": 500, "still_rising": False}
     assert d.levers[0].patch == {"run.sim_dur_years": 2.0} and d.levers[0].current == {"run.sim_dur_years": 1.0} and d.levers[0].direction == "increase"
     sirs = params(**{"disease.model": "sirs", "disease.dur_immune": {"mean_days": 60}})
-    rising = one(run(sirs, NORMAL, total=8600, seeds=100, new=[1.0] * 300 + [5.0] * 66), "unfinished")
+    rising = one(run(p, NORMAL, total=8600, seeds=100, new=[1.0] * 300 + [5.0] * 66), "unfinished")
     assert rising.evidence["still_rising"] is True
-    assert "unfinished" not in ids(run(sirs, NORMAL, total=8600, seeds=100, new=[5.0] * 300 + [1.0] * 66))
+    assert "unfinished" not in ids(run(p, NORMAL, total=8600, seeds=100, new=[5.0] * 300 + [1.0] * 66))
+    # run audit, 2026-12-07: an endemic disease does not end, so infections at the end of the run are not an unfinished epidemic
+    assert "unfinished" not in ids(run(sirs, NORMAL, total=8600, seeds=100, new=[1.0] * 300 + [5.0] * 66))
     at_the_bound = params(**{"run.sim_dur_years": 20.0})
     assert one(run(at_the_bound, curve(500, 60, 200, tail=100), total=8600, seeds=100), "unfinished").levers == []
     assert "unfinished" not in ids(run(p, NORMAL, total=8600, seeds=100))

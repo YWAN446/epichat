@@ -34,6 +34,9 @@ TEXTS = {
     "temporary_measure": "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model "
                          "always rebounds when the measure ends.",
     "replicates": "Several replicates are asked for, and only agents vary from run to run.",
+    "dated_measure": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day "
+                     "step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several "
+                     "points: compare scenarios within one mode.",
     "same_answer": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact "
                    "average curve, agents as individual people.",
 }
@@ -61,14 +64,18 @@ def needs_agents(params: SimParamsV2) -> bool:
     return bool(required_codes(params))
 
 
-def escape_root(r0_value: float) -> float:
+def escape_root(r0_value: float, period=None) -> float:
     """The root below 1 of s = exp(-R0 (1 - s)): the share left susceptible after an epidemic, and the chance that one chain of
-    infection dies out by chance (Poisson offspring); 1 when R0 <= 1. The same loop as the TypeScript, so the two agree."""
+    infection dies out by chance (Poisson offspring); 1 when R0 <= 1. With an infectious period that varies (a Duration), one case infects a
+    Poisson number at a rate set by its own period, so s = E[exp(-R0 (1 - s) T / mean)] over the period T (r0.never_infected: a
+    closed form for gamma, quadrature for lognormal): a widely varying period makes a die-out far likelier (39% against 11% at R0
+    2.5 and a gamma period with CV 1; run audit, 2026-12-07).
+    The same loop as the TypeScript, so the two agree."""
     if r0_value <= 1:
         return 1.0
     s = 0.0
     for _ in range(10_000):
-        nxt = math.exp(-r0_value * (1.0 - s))
+        nxt = math.exp(-r0_value * (1.0 - s)) if period is None else r0.never_infected(period, r0_value * (1.0 - s) / period.mean_days)
         if abs(nxt - s) < 1e-12:
             return nxt
         s = nxt
@@ -80,17 +87,34 @@ def seed_count(p: SimParamsV2) -> float:
     return seed.value if seed.mode == "count" else seed.value * p.run.n_agents
 
 
+def varying_period(p: SimParamsV2):
+    """The infectious period when it varies; None for a constant one and for a library disease, whose durations are its own."""
+    dur = p.disease.dur_inf
+    return None if p.disease.library is not None or dur.dist == "constant" or not dur.sd_days else dur
+
+
+DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "behavior_response")
+
+
+def dated(i, run_days: int) -> bool:
+    """A measure that starts after day 0 or ends on a day within the run (not protection given on day 0 alone)."""
+    if i.type not in DATED_TYPES:
+        return False
+    start, end = i.start_day or 0, i.end_day
+    return start > 0 or (end is not None and start < end < run_days)
+
+
 def dieout_chance(p: SimParamsV2, r_start: float) -> float:
     """The chance that every seed's chain of infection dies out: s ** n for a count of seeds, and exp(-n (1 - s)) for a fraction,
     which a run as agents draws per agent (a Poisson number of seeds with mean n)."""
-    s, n = escape_root(r_start), seed_count(p)
+    s, n = escape_root(r_start, varying_period(p)), seed_count(p)
     return s ** n if p.disease.seed.mode == "count" else math.exp(-n * (1.0 - s))
 
 
 def agent_reasons(p: SimParamsV2) -> list[dict]:
     R0 = r0.approx_r0(p)
     d, run_days, out = p.disease, sim_days(p.run.sim_dur_years), []
-    r_start = R0 * (1 - r0.immune_at_start(p))       # R at the start, for what happens early: die-out, a measure from the start
+    r_start = r0.r_start(p)       # R at the start, for what happens early: die-out, a measure from the start
     own = d.library is None      # a library disease has its own states and durations: the model and dur_* here are not its
     if own and R0 > 1 and d.model in WANING_MODELS and d.dur_immune is not None and run_days > WANING_FACTOR * d.dur_immune.mean_days:
         out.append("waning")
@@ -101,7 +125,7 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
     # (a reduction on one setting leaves most contacts: a school closure takes R0 down by 3% to 20%, never below 1 on its own)
     if own and any(i.type in ("contact_reduction", "transmission_reduction") and i.layer == "all" and i.end_day is not None and i.end_day < run_days
            and i.end_day - i.start_day >= d.dur_inf.mean_days and r_start > 1
-           and r0.r0_reduced(p, i.scale) * (1 - r0.immune_at_start(p)) < 1 for i in p.interventions):
+           and r0.r0_reduced(p, i.scale) * r_start / R0 < 1 for i in p.interventions):
         out.append("temporary_measure")
     seeds = seed_count(p)
     chance = dieout_chance(p, r_start)
@@ -123,10 +147,12 @@ def recommend_solver(p: SimParamsV2) -> dict:
     if required:
         return {"recommended": "abm", "required": True, "reasons": [{"code": c, "text": TEXTS[c]} for c in required]}
     reasons = agent_reasons(p)
+    # not a reason for either mode: with a dated measure the two differ, so "the same final size" would be untrue
+    note = [{"code": "dated_measure", "text": TEXTS["dated_measure"]}] if any(dated(i, sim_days(p.run.sim_dur_years)) for i in p.interventions) else []
     if not reasons:
-        return {"recommended": "ode", "required": False, "reasons": [{"code": "same_answer", "text": TEXTS["same_answer"]}]}
+        return {"recommended": "ode", "required": False, "reasons": note or [{"code": "same_answer", "text": TEXTS["same_answer"]}]}
     agents = any(r["code"] in RECOMMEND_AGENTS_CODES for r in reasons)
-    return {"recommended": "abm" if agents else "ode", "required": False, "reasons": reasons}
+    return {"recommended": "abm" if agents else "ode", "required": False, "reasons": reasons + note}
 
 
 

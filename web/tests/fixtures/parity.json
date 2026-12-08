@@ -7634,8 +7634,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -12903,8 +12903,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -14993,8 +14993,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -19789,6 +19789,10 @@
      {
       "code": "early_dieout",
       "text": "With 0 initial infections, about 61 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -21062,7 +21066,11 @@
      },
      {
       "code": "early_dieout",
-      "text": "With 0 initial infections, about 70 in 100 outbreaks die out early by chance, which only agents show."
+      "text": "With 0 initial infections, about 72 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -21763,6 +21771,10 @@
      {
       "code": "early_dieout",
       "text": "With 0 initial infections, about 61 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -36739,6 +36751,10 @@
      {
       "code": "early_dieout",
       "text": "With 2 initial infections, about 8 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -44123,8 +44139,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -52488,6 +52504,10 @@
      {
       "code": "early_dieout",
       "text": "With 0 initial infections, about 61 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -54392,6 +54412,10 @@
      {
       "code": "early_dieout",
       "text": "With 0 initial infections, about 61 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -55302,6 +55326,10 @@
      {
       "code": "early_dieout",
       "text": "With 2 initial infections, about 8 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -58030,8 +58058,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -76578,8 +76606,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -80403,8 +80431,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -104265,6 +104293,10 @@
      {
       "code": "early_dieout",
       "text": "With 2 initial infections, about 8 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -125528,8 +125560,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -131631,8 +131663,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -153045,8 +153077,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -178408,6 +178440,10 @@
      {
       "code": "temporary_measure",
       "text": "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model always rebounds when the measure ends."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -179538,8 +179574,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -179788,6 +179824,10 @@
      {
       "code": "early_dieout",
       "text": "With 5 initial infections, about 16 in 100 outbreaks die out early by chance, which only agents show."
+     },
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
@@ -180579,8 +180619,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
      }
     ]
    }
