@@ -232,7 +232,11 @@ def test_a_diagram_draws_every_box_arrow_and_label(monkeypatch):
     render.diagram_png(DIAGRAM, dpi=50)
     ax = kept[0].axes[0]
     kinds = [type(patch).__name__ for patch in ax.patches]
-    assert kinds.count("FancyBboxPatch") == 4 and kinds.count("FancyArrowPatch") == 5
+    assert kinds.count("FancyBboxPatch") == 4 and kinds.count("FancyArrowPatch") == 5 and kinds.count("Polygon") == 5
+    heads = [patch.get_xy() for patch in ax.patches if type(patch).__name__ == "Polygon"]
+    assert [tuple(head[0]) for head in heads] == [tuple(arrow["to"]) for arrow in DIAGRAM["arrows"]]     # the head's tip is the arrow's end
+    assert all(head[1][1] < 72 for head in (heads[0],)) and heads[0][1][1] == pytest.approx(72 - 7.2)   # ... and it points down the arrow
+    assert heads[4][1][0] < 86 and heads[4][1][1] > 24                                                  # a curve's head lies back along its bend
     texts = [t.get_text() for t in ax.texts]
     assert texts == ["Susceptible", "Exposed", "Infectious", "Recovered", "infection", "onset", "recovery", "death", "waning"]
     dashed = [patch.get_linestyle() for patch in ax.patches if type(patch).__name__ == "FancyArrowPatch"]
@@ -242,6 +246,9 @@ def test_a_diagram_draws_every_box_arrow_and_label(monkeypatch):
 
 @pytest.mark.parametrize("change, problem", [
     ({"width": 0}, "width and height"),
+    ({"height": 0.3}, "width and height"),
+    ({"width": 4001}, "width and height"),
+    ({"arrows": [{"from": [0, 0], "to": [1, 1], "via": None, "label": "x", "at": [0, 0], "anchor": "middle"}]}, "arrows must be"),
     ({"height": "tall"}, "width and height"),
     ({"caption": None}, "caption must be a string"),
     ({"nodes": [{"label": "S", "x": 1, "y": 1, "w": 0, "h": 5}]}, "nodes must be"),
@@ -254,3 +261,14 @@ def test_a_diagram_draws_every_box_arrow_and_label(monkeypatch):
 def test_a_malformed_diagram_is_refused(change, problem):
     doc = {**SAMPLE, "sections": [{"id": "m", "heading": "Model", "blocks": [{**DIAGRAM, **change}]}]}
     assert any(problem in p for p in render.validate_document(doc))
+
+
+def test_a_tall_diagram_fits_a_pdf_page_and_a_label_is_never_read_as_maths():
+    names = [f"State {i}" for i in range(20)]
+    tall = {"kind": "diagram", "id": "model-diagram", "caption": "A chain of 20 states.", "width": 154, "height": 1226,
+            "nodes": [{"label": name, "x": 77, "y": 24 + 62 * i, "w": 138, "h": 28} for i, name in enumerate(names)],
+            "arrows": [{"from": [77, 38 + 62 * i], "to": [77, 72 + 62 * i], "label": "$\\frac{$", "at": [77, 58.5 + 62 * i], "anchor": "middle"} for i in range(19)]}
+    doc = {**SAMPLE, "sections": [{"id": "m", "heading": "Model", "blocks": [tall]}]}
+    assert render.validate_document(doc) == []
+    assert render.render_pdf(doc).startswith(b"%PDF")
+    assert len(Document(io.BytesIO(render.render_docx(doc))).inline_shapes) == 1

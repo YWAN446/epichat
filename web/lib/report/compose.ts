@@ -7,7 +7,7 @@ import { SOLVER_LABELS, configurationRows, nationalNote, populationText, sourceO
 import { parameterTable } from "@/lib/client/parameters";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
-import { DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
+import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
 import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
@@ -327,7 +327,9 @@ function structure(runs: ReportRun[], labels: string[]): ReportBlock[] {
     nodes: layout.nodes.map((node) => ({ label: node.label, x: node.x, y: node.y, w: NODE.w, h: NODE.h })),
     arrows: layout.flows.map((flow) => ({ from: flow.from_xy, to: flow.to_xy, ...(flow.via_xy ? { via: flow.via_xy } : {}), label: flow.name.replace(/_/g, " "), at: [flow.lx, flow.ly] as [number, number], anchor: labelAnchor(flow, layout.width), ...(flow.transmission ? { dashed: true as const } : {}) })),
   };
-  return [...(layout.nodes.length > 0 ? [drawn] : []), { kind: "table", caption: `Model structure (${labels[runs.indexOf(run)]}): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.`, columns: ["Transition", "From", "To", "Rate or duration"], rows }];
+  // a model too large for the renderer's limits keeps its table and loses the drawing, not the whole Word or PDF export
+  const fits = layout.nodes.length > 0 && layout.nodes.length <= DIAGRAM_LIMITS.nodes && layout.flows.length <= DIAGRAM_LIMITS.arrows && layout.width <= DIAGRAM_LIMITS.size && layout.height <= DIAGRAM_LIMITS.size;
+  return [...(fits ? [drawn] : []), { kind: "table", caption: `Model structure (${labels[runs.indexOf(run)]}): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.`, columns: ["Transition", "From", "To", "Rate or duration"], rows }];
 }
 
 function starsimText(runs: ReportRun[]): string {

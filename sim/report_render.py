@@ -53,6 +53,8 @@ MAX_SECTIONS = 40
 MAX_LINES = 12
 MAX_NODES = 40
 MAX_ARROWS = 160
+MAX_DIAGRAM_SIZE = 4000
+MIN_DIAGRAM_SIZE = 20
 DIAGRAM_PX_PER_INCH = 80        # a diagram's units are the web's pixels: 80 to the inch puts its 11.5-unit labels at about 10 pt
 BLOCK_KINDS = {"paragraph", "bullets", "table", "keyValues", "figure", "diagram", "note"}
 COLORS = ["#8c3b2a", "#2b5f8a", "#3b7d4f", "#b8860b", "#6a4c93", "#c0392b",
@@ -90,8 +92,8 @@ def _point(value: Any) -> bool:
 def _diagram_problems(block: dict) -> list[str]:
     """What diagram_png relies on: a size, boxes by their centre, and arrows between points with a label."""
     problems = []
-    if not (_number(block.get("width")) and _number(block.get("height")) and 0 < block["width"] <= 4000 and 0 < block["height"] <= 4000):
-        problems.append("width and height must be numbers above 0, at most 4000")
+    if not (_number(block.get("width")) and _number(block.get("height")) and all(MIN_DIAGRAM_SIZE <= block[k] <= MAX_DIAGRAM_SIZE for k in ("width", "height"))):
+        problems.append(f"width and height must be numbers from {MIN_DIAGRAM_SIZE} to {MAX_DIAGRAM_SIZE}")
     if not isinstance(block.get("caption"), str):
         problems.append("caption must be a string")
     nodes, arrows = block.get("nodes"), block.get("arrows")
@@ -215,7 +217,7 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib import patheffects
-    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
     from matplotlib.path import Path as MplPath
 
     ink, faint = "#2d2622", "#6b625a"
@@ -227,8 +229,16 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
     ax.set_ylim(height, 0)
     ax.axis("off")
     for arrow in diagram["arrows"]:
-        style = dict(arrowstyle="-|>", mutation_scale=9 * points, color=faint, linewidth=1.2 * points, shrinkA=0, shrinkB=0,
+        # the line and its head apart, so a dashed line keeps a solid head (the web's marker: 7.2 units long and wide)
+        style = dict(arrowstyle="-", color=faint, linewidth=1.2 * points, shrinkA=0, shrinkB=0,
                      linestyle=(0, (5, 3)) if arrow.get("dashed") else "solid", zorder=1)
+        (tx, ty), (bx, by) = arrow["to"], arrow.get("via") or arrow["from"]       # a curve arrives along the line from its bend
+        length = ((tx - bx) ** 2 + (ty - by) ** 2) ** 0.5
+        if length > 0:
+            ux, uy = (tx - bx) / length, (ty - by) / length
+            back = (tx - 7.2 * ux, ty - 7.2 * uy)
+            ax.add_patch(Polygon([(tx, ty), (back[0] - 3.6 * uy, back[1] + 3.6 * ux), (back[0] + 3.6 * uy, back[1] - 3.6 * ux)],
+                                 closed=True, facecolor=faint, edgecolor="none", zorder=1))
         if arrow.get("via"):
             path = MplPath([arrow["from"], arrow["via"], arrow["to"]], [MplPath.MOVETO, MplPath.CURVE3, MplPath.CURVE3])
             ax.add_patch(FancyArrowPatch(path=path, **style))
@@ -239,12 +249,12 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
                                     facecolor="white", edgecolor=faint, linewidth=1.0 * points, zorder=2))
         # (DejaVu is wider than the web's font: a long name is set smaller so that it stays inside its box)
         size = min(10.5, (node["w"] - 12) / (0.6 * max(1, len(node["label"]))))
-        ax.text(node["x"], node["y"], node["label"], ha="center", va="center", fontsize=size * points, color=ink, zorder=3)
+        ax.text(node["x"], node["y"], node["label"], ha="center", va="center", fontsize=size * points, color=ink, zorder=3, parse_math=False)
     halo = [patheffects.withStroke(linewidth=3 * points, foreground="white")]
     align = {"start": "left", "middle": "center", "end": "right"}
     for arrow in diagram["arrows"]:
         ax.text(arrow["at"][0], arrow["at"][1], arrow["label"], ha=align[arrow["anchor"]], va="baseline", fontsize=9 * points, color=faint,
-                path_effects=halo, zorder=4)
+                path_effects=halo, zorder=4, parse_math=False)
     out = io.BytesIO()
     fig.savefig(out, format="png")
     plt.close(fig)
@@ -381,7 +391,8 @@ def render_pdf(doc: dict) -> bytes:
                 image = Image(io.BytesIO(figure_png(block)), width=width, height=width * 0.4375)
                 story.append(KeepTogether([image, Paragraph(text(block["caption"]), styles["note"])]))
             elif kind == "diagram":
-                wide = min(width, block["width"] / DIAGRAM_PX_PER_INCH * 72)
+                # at its own size, or smaller to fit the page's width and, with its caption, the page's height
+                wide = min(width, block["width"] / DIAGRAM_PX_PER_INCH * 72, 600 * block["width"] / block["height"])
                 image = Image(io.BytesIO(diagram_png(block)), width=wide, height=wide * block["height"] / block["width"], hAlign="LEFT")
                 story.append(KeepTogether([image, Paragraph(text(block["caption"]), styles["note"])]))
     out = io.BytesIO()

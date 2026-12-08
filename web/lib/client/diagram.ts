@@ -101,6 +101,12 @@ export function layoutDiagram(full: ModelDiagram): DiagramLayout {
     const out = Math.max(x0 * side, x1 * side) * side + side * Math.min(MARGIN.side * 1.7, 40 + 22 * Math.abs(rows));
     return [{ ...base, kind: rows > 1 ? ("skip" as const) : ("back" as const), from_xy: [x0, a.y], to_xy: [x1, b.y], via_xy: [out, (a.y + b.y) / 2], d: `M${x0} ${a.y} Q${out} ${(a.y + b.y) / 2} ${x1} ${b.y}`, lx: (x0 + 2 * out + x1) / 4, ly: (a.y + b.y) / 2 + 3.5 }];
   });
+  // a long bend's label is centred on its curve, which can run to the drawing's edge: keep the whole label inside (review, 2026-12-08)
+  for (const flow of flows) {
+    if (flow.kind !== "skip" && flow.kind !== "back") continue;
+    const half = Math.min(width / 2, flow.name.length * 3 + 4);
+    flow.lx = Math.min(width - half, Math.max(half, flow.lx));
+  }
   return { width, height: MARGIN.top * 2 + NODE.h + (rows.length - 1) * NODE.dy, nodes, flows };
 }
 

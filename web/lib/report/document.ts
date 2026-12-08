@@ -24,6 +24,9 @@ export type FigureLine = { label: string; x: number[]; y: number[]; band?: { low
 /** A stretch of the x axis shaded behind the lines (a measure in place); the caption says what is shaded. */
 export type FigureSpan = { start: number; end: number; label: string };
 
+/** The most a diagram can hold and still be drawn in Word and PDF (sim/report_render.py MAX_NODES, MAX_ARROWS, MAX_DIAGRAM_SIZE). */
+export const DIAGRAM_LIMITS = { nodes: 40, arrows: 160, size: 4000 } as const;
+
 /** A box of a diagram, by its centre, in the diagram's own units (x to the right, y down). */
 export type DiagramNode = { label: string; x: number; y: number; w: number; h: number };
 /** An arrow of a diagram: straight from `from` to `to`, or bent through `via` (a quadratic curve); its label at `at`. */
