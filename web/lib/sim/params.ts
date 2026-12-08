@@ -210,6 +210,18 @@ export const CalibrationSchema = z
   });
 export type Calibration = z.infer<typeof CalibrationSchema>;
 /** The periods a calibration's counts are of. */
+/** The fewest periods of a series a delay may leave to fit (schema_v2.py). */
+export const CALIBRATION_FITTED = 3;
+/**
+ * The first periods of a series left out of the fit because of its delay (schema_v2.py Calibration.skipped): the model has no
+ * infections before its seeding, so it has no reports until the delay has passed. None when the start day is fitted.
+ */
+export function calibrationSkipped(c: Calibration, name: "cases" | "deaths", seedDay: number): number {
+  const [delay, sd] = name === "cases" ? [c.case_delay_days, c.case_delay_sd_days] : [c.death_delay_days, c.death_delay_sd_days];
+  if (c.fit_start || delay <= 0) return 0;
+  const clear = seedDay + delay + 2 * (sd ?? 0);
+  return Math.min(calibrationPoints(c), Math.max(0, Math.floor((clear - c.start_day) / c.period_days)));
+}
 export const calibrationPoints = (c: Pick<Calibration, "cases" | "deaths">): number => (c.cases ?? c.deaths ?? []).length;
 
 export const DurationSchema = z
@@ -527,6 +539,11 @@ export const SimParamsSchema = z
       if (p.disease.library !== null) issue(ctx, "run.calibration is not available with a library disease (disease.library)");
       if (c.deaths !== null && (p.disease.model === "sis" || !(Math.max(...deathProbabilities(p.disease)) > 0))) {
         issue(ctx, "run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery");
+      }
+      for (const name of ["cases", "deaths"] as const) {
+        if (c[name] !== null && calibrationPoints(c) - calibrationSkipped(c, name, seed.day) < CALIBRATION_FITTED) {
+          issue(ctx, `run.calibration: the delay of the ${name} leaves fewer than ${CALIBRATION_FITTED} periods to fit (the model has no reports until the delay has passed since its start): give more counts, a shorter delay, or fit the start day (fit_start)`);
+        }
       }
       if (c.fit_seed && seed.day !== 0) issue(ctx, "run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0");
       const start = c.fit_start ? 0 : c.start_day;

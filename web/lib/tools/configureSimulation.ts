@@ -594,7 +594,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       applied.calibration = null;
     } else {
       // a call that changes one setting keeps the counts and the other settings already given; a null field is one not given
-      const given = Object.fromEntries(Object.entries(input.calibration).filter(([, value]) => value !== null && value !== undefined));
+      const given: Obj = Object.fromEntries(Object.entries(input.calibration).filter(([, value]) => value !== null && value !== undefined));
+      // a delay's spread is removed with 0 (null is a field not given), and goes with a delay set to 0
+      for (const series of ["case", "death"]) {
+        if (given[`${series}_delay_sd_days`] === 0 || (given[`${series}_delay_days`] === 0 && given[`${series}_delay_sd_days`] === undefined)) given[`${series}_delay_sd_days`] = null;
+      }
       const unknown = Object.keys(given).filter((key) => !CALIBRATION_INPUT.includes(key));
       if (unknown.length > 0) return errorOutcome(`CONFIG ERROR: calibration: unknown field ${unknown.join(", ")}; it takes ${CALIBRATION_INPUT.join(", ")}`);
       const parsed = CalibrationSchema.safeParse({ ...(run.calibration as Obj | null | undefined ?? {}), ...given, population: null, seed_people: null });

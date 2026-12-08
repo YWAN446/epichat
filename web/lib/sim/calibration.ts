@@ -59,6 +59,12 @@ export type CalibrationResult = {
   death_delay_days?: number;
   /** The days from an infection to the reported case that the fit used (0 or absent: none). */
   case_delay_days?: number;
+  /** The spread of each delay, when it had one (a gamma). */
+  case_delay_sd_days?: number;
+  death_delay_sd_days?: number;
+  /** The first periods of each series left out of the fit: with its delay, the model has no reports that early. */
+  skipped?: number;
+  deaths_skipped?: number;
   /** A model with asymptomatic infections: only the people with symptoms can die, so the fatality share is of them. */
   deaths_of_symptomatic?: boolean;
 };
@@ -115,6 +121,9 @@ export function calibrationText(c: CalibrationResult): string {
   return `${fittedR0Text(c)} fitted to ${c.days.length} ${periodWord(c.period_days, true)} of ${seriesWords(fittedSeries(c).map((s) => s.name))}${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
 }
 
+/** "8 days", or "on average 8 days (sd 3)" for a delay with a spread. */
+const delayWords = (days: number, sd?: number | null): string => (sd ? `on average ${num(days, 1)} days (sd ${num(sd, 1)})` : `${num(days, 1)} days`);
+
 /** What a reader needs beside the fitted numbers, most important first. */
 export function calibrationNotes(c: CalibrationResult): string[] {
   const notes: string[] = [];
@@ -131,14 +140,18 @@ export function calibrationNotes(c: CalibrationResult): string[] {
     ].filter(Boolean);
     notes.push(`The fitted curve is far from the ${both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts"} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
   }
+  for (const [name, skipped] of [["cases", c.skipped], ["deaths", c.deaths_skipped]] as const) {
+    if (!skipped) continue;
+    notes.push(`The first ${skipped === 1 ? periodWord(c.period_days, false) : `${skipped} ${periodWord(c.period_days, true)}`} of the ${name} ${skipped === 1 ? "was" : "were"} left out of the fit: with the delay, a ${name === "cases" ? "case" : "death"} reported then comes from an infection before the run starts, which the model does not have. To use ${skipped === 1 ? "it" : "them"}, fit the start day.`);
+  }
   if (c.case_delay_days !== undefined && c.case_delay_days > 0) {
-    notes.push(`A reported case was taken to come ${num(c.case_delay_days, 1)} days after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.`);
+    notes.push(`A reported case was taken to come ${delayWords(c.case_delay_days, c.case_delay_sd_days)} after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.`);
   }
   if (deaths) {
     const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
     const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
     const delay = c.death_delay_days !== undefined && c.death_delay_days > 0
-      ? `and a reported death was taken to come ${num(c.death_delay_days, 1)} days after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
+      ? `and a reported death was taken to come ${delayWords(c.death_delay_days, c.death_delay_sd_days)} after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
       : both
       ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days)"
       : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it";
