@@ -8,15 +8,28 @@ import { commaInt } from "./pyformat";
 
 const spread = (values: number[], digits = 0): Spread => {
   const round = (x: number) => Number(x.toFixed(digits));
-  return { mean: round(values.reduce((sum, v) => sum + v, 0) / values.length), min: round(Math.min(...values)), max: round(Math.max(...values)) };
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length / 2;
+  const median = sorted.length % 2 === 1 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return { mean: round(values.reduce((sum, v) => sum + v, 0) / values.length), median: round(median), min: round(Math.min(...values)), max: round(Math.max(...values)) };
 };
 
-/** The means and ranges over a run's replicates, counts in people; null for fewer than two. */
-export function summarizeReplicates(stats: SimStats[] | undefined, population: number): ReplicateSummary | null {
-  if (!stats || stats.length < 2) return null;
+/** The middle value of a spread: the median, or the mean of a summary stored before the median was (2026-12-07). */
+export const middle = (s: Spread): number => s.median ?? s.mean;
+
+/**
+ * The medians and ranges over a run's replicates that took off, counts in people, with how many died out early (run audit,
+ * 2026-12-07: a mean over die-outs and take-offs is a number no run has); over all of them when every one died out. Null for
+ * fewer than two replicates.
+ */
+export function summarizeReplicates(all: SimStats[] | undefined, population: number): ReplicateSummary | null {
+  if (!all || all.length < 2) return null;
+  const tookOff = all.filter((s) => !s.died_out);
+  const stats = tookOff.length > 0 ? tookOff : all;
   const of = (key: "peak_day" | "peak_infections" | "total_infected" | "total_deaths") => stats.map((s) => s[key] ?? 0);
   return {
-    n: stats.length,
+    n: all.length,
+    died_out: all.length - tookOff.length,
     peak_day: spread(of("peak_day")),
     peak_infections: spread(of("peak_infections")),
     total_infected: spread(of("total_infected")),
@@ -32,11 +45,11 @@ export function headlineStats(stats: SimStats): SimStats {
   // (peak_infectious is the shown replicate's alone: not beside the means)
   const { peak_infectious: _shown, ...rest } = stats;
   void _shown;
-  return { ...rest, peak_day: s.peak_day.mean, peak_infections: s.peak_infections.mean, total_infected: s.total_infected.mean, total_deaths: s.total_deaths.mean };
+  return { ...rest, peak_day: middle(s.peak_day), peak_infections: middle(s.peak_infections), total_infected: middle(s.total_infected), total_deaths: middle(s.total_deaths) };
 }
 
 export type HeadlineCell = { label: string; value: string; range: string | null };
-export type Headline = { replicates: number | null; cells: HeadlineCell[] };
+export type Headline = { replicates: number | null; /** What the numbers of a run with replicates are. */ note?: string; cells: HeadlineCell[] };
 
 const range = (s: Spread, text: (x: number) => string): string | null => (s.min === s.max ? null : `${text(s.min)} to ${text(s.max)}`);
 
@@ -115,13 +128,30 @@ function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats
   const pct = stats.repeat_infections ? perPerson : (x: number) => `${x.toFixed(1)}%`;
   return {
     replicates: s.n,
+    note: replicateNote(s),
     cells: [
-      { label: "Peak day", value: `Day ${s.peak_day.mean}`, range: range(s.peak_day, String) },
-      { label: "Peak infected", value: commaInt(s.peak_infections.mean), range: range(s.peak_infections, commaInt) },
-      { label: stats.repeat_infections ? INFECTIONS_LABEL : "Attack rate", value: pct(s.attack_rate_pct.mean), range: range(s.attack_rate_pct, pct) },
-      { label: "Disease deaths", value: commaInt(s.total_deaths.mean), range: range(s.total_deaths, commaInt) },
+      { label: "Peak day", value: `Day ${middle(s.peak_day)}`, range: range(s.peak_day, String) },
+      { label: "Peak infected", value: commaInt(middle(s.peak_infections)), range: range(s.peak_infections, commaInt) },
+      { label: stats.repeat_infections ? INFECTIONS_LABEL : "Attack rate", value: pct(middle(s.attack_rate_pct)), range: range(s.attack_rate_pct, pct) },
+      { label: "Disease deaths", value: commaInt(middle(s.total_deaths)), range: range(s.total_deaths, commaInt) },
     ],
   };
 }
 
-export const replicateNote = (n: number): string => `Mean of ${n} replicates, with the lowest and highest. The chart draws the middle replicate.`;
+/** The replicates a run's band is drawn over: those that took off (all of them when every one died out), or null without replicates. */
+export function bandRuns(replicates: { n: number; stats?: SimStats[] } | undefined): number | undefined {
+  if (!replicates) return undefined;
+  const died = (replicates.stats ?? []).filter((s) => s.died_out).length;
+  return died > 0 && died < replicates.n ? replicates.n - died : replicates.n;
+}
+
+/** What a run with replicates shows: the median of those that took off and how many died out; the mean for a summary stored before 2026-12-07. */
+export function replicateNote(s: ReplicateSummary | number): string {
+  if (typeof s === "number") return `Mean of ${s} replicates, with the lowest and highest. The chart draws the middle replicate.`;
+  if (s.peak_day.median === undefined) return replicateNote(s.n);
+  const died = s.died_out ?? 0;
+  if (died === 0) return `Median of ${s.n} replicates, with the lowest and highest. The chart draws the middle replicate.`;
+  if (died === s.n) return `All ${s.n} replicates died out early: the numbers are their median, with the lowest and highest.`;
+  if (s.n - died === 1) return `${died} of ${s.n} replicates died out early. The numbers and the chart are of the one that took off.`;
+  return `${died} of ${s.n} replicates died out early. The numbers are the median of the ${s.n - died} that took off, with the lowest and highest, and the chart draws the middle one of them.`;
+}

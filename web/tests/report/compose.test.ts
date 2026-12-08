@@ -145,8 +145,8 @@ describe("composeReport", () => {
     if (table.kind !== "table") throw new Error("table");
     expect(table.rows[0].slice(1, 5)).toEqual(["Day 42 (38 to 47)", "950 (800 to 1,100)", "41.0% (39.0% to 43.0%)", "12"]);
     expect(table.rows[1].slice(1, 5)).toEqual(["Day 55", "300", "12.5%", "3"]);
-    expect(results.blocks[1]).toEqual({ kind: "note", text: "Run 1: each number is the mean over the run's replicates, with the lowest and highest in brackets. The figure draws the middle replicate." });
-    expect(doc.sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "note" && b.text.includes("mean over"))).toBe(false);
+    expect(results.blocks[1]).toEqual({ kind: "note", text: "Run 1: each number is the median over the run's replicates that took off (the mean over all of them for Run 1, stored before 7 December 2026), with the lowest and highest in brackets. The figure draws the middle replicate." });
+    expect(doc.sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "note" && b.text.includes("median over"))).toBe(false);
   });
 
   it("shows initial cases that ran as one agent as what ran (owner's test 2026-12-04)", () => {

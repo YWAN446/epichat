@@ -191,13 +191,13 @@ describe("run_simulation and an ODE run", () => {
     const deps = makeDeps({ simulate: success({ stats: each[1], replicates, population: 10_000 }) });
     deps.scenario.params = params({});
     const out = await runSimulation({}, deps);
-    const summary = { n: 3, peak_day: { mean: 21, min: 10, max: 33 }, peak_infections: { mean: 300, min: 100, max: 500 }, total_infected: { mean: 2000, min: 1000, max: 3000 }, total_deaths: { mean: 5, min: 2, max: 9 }, attack_rate_pct: { mean: 20, min: 10, max: 30 } };
+    const summary = { n: 3, died_out: 0, peak_day: { mean: 21, median: 20, min: 10, max: 33 }, peak_infections: { mean: 300, median: 300, min: 100, max: 500 }, total_infected: { mean: 2000, median: 2000, min: 1000, max: 3000 }, total_deaths: { mean: 5, median: 4, min: 2, max: 9 }, attack_rate_pct: { mean: 20, median: 20, min: 10, max: 30 } };
     expect((out.payload as { stats: { replicate_summary?: unknown; peak_day: number } }).stats).toMatchObject({ replicate_summary: summary, peak_day: 20 });   // the stored stats keep the drawn replicate's own
     const told = JSON.parse(out.content);
-    expect(told.stats).toMatchObject({ peak_day: 21, peak_infections: 300, total_infected: 2000, total_deaths: 5, replicate_summary: summary });
+    expect(told.stats).toMatchObject({ peak_day: 20, peak_infections: 300, total_infected: 2000, total_deaths: 4, replicate_summary: summary });
     expect(told.attack_rate_pct).toBe(20);
     const result = success({ stats: { ...each[1], replicate_summary: summary }, stats_agents: { ...STATS, n_agents: 10_000 } });
-    const previous = { id: "p", effectiveParams: result.effective_params, stats: { ...each[0], replicate_summary: { ...summary, total_infected: { mean: 1500, min: 1000, max: 3000 } } }, statsAgents: { ...each[0], n_agents: 10_000 }, popScale: 1, diagnostics: [] };
+    const previous = { id: "p", effectiveParams: result.effective_params, stats: { ...each[0], replicate_summary: { ...summary, total_infected: { mean: 1400, median: 1500, min: 1000, max: 3000 } } }, statsAgents: { ...each[0], n_agents: 10_000 }, popScale: 1, diagnostics: [] };
     expect(compareRuns(previous, result, 1).stats_delta).toMatchObject({ total_infected: 500, peak_day: 0 });
   });
 

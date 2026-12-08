@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Series } from "@/lib/client/chart";
 import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
-import { UNFINISHED_NOTE, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
+import { UNFINISHED_NOTE, bandRuns, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
 import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
 
@@ -29,7 +29,7 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
   const unfinished = isUnfinished(payload.diagnostics);
   // a run with replicates shows their means and ranges; one stored before the summary was is summarised from its payload
   const scale = runScale(payload.stats.solver, payload.pop_scale);
-  const { replicates, cells } = headline(payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population }, payload.pop_scale, unfinished);
+  const { replicates, note, cells } = headline(payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population }, payload.pop_scale, unfinished);
   return (
     <div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -41,7 +41,7 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
           </div>
         ))}
       </dl>
-      {replicates !== null && <p className="mt-1.5 text-xs text-ink-faint">{replicateNote(replicates)}</p>}
+      {replicates !== null && <p className="mt-1.5 text-xs text-ink-faint">{note ?? replicateNote(replicates)}</p>}
       {scale && <p className="mt-1.5 text-xs text-ink-faint">{scale}</p>}
       {unfinished && <p className="mt-1.5 text-xs text-warn">{UNFINISHED_NOTE}</p>}
     </div>
@@ -58,7 +58,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
         {series === "loading" ? (
           <p className="text-sm text-ink-faint">Loading the curve…</p>
         ) : series ? (
-          <Chart series={series} view="infected" height={200} replicates={payload.replicates?.n} />
+          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} />
         ) : (
           <p className="text-sm text-ink-faint">Series unavailable.</p>
         )}

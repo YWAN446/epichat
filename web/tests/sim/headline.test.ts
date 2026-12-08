@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimStats } from "@/lib/sim/client";
-import { headline, headlineStats, isUnfinished, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
+import { bandRuns, headline, headlineStats, isUnfinished, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
 
 const one = (peak_day: number, peak_infections: number, total_infected: number, total_deaths: number): SimStats => ({ peak_day, peak_infections, total_infected, total_deaths, n_agents: 1000, sim_days: 365 });
 const EACH = [one(10, 1000, 20_000, 2), one(20, 3000, 30_000, 4), one(33, 5000, 46_000, 9)];
@@ -9,11 +9,12 @@ describe("a run's headline numbers (owner's test 2026-12-04)", () => {
   it("summarises the replicates as mean, lowest and highest, the attack rate as a share of the population", () => {
     expect(summarizeReplicates(EACH, 100_000)).toEqual({
       n: 3,
-      peak_day: { mean: 21, min: 10, max: 33 },
-      peak_infections: { mean: 3000, min: 1000, max: 5000 },
-      total_infected: { mean: 32_000, min: 20_000, max: 46_000 },
-      total_deaths: { mean: 5, min: 2, max: 9 },
-      attack_rate_pct: { mean: 32, min: 20, max: 46 },
+      died_out: 0,
+      peak_day: { mean: 21, median: 20, min: 10, max: 33 },
+      peak_infections: { mean: 3000, median: 3000, min: 1000, max: 5000 },
+      total_infected: { mean: 32_000, median: 30_000, min: 20_000, max: 46_000 },
+      total_deaths: { mean: 5, median: 4, min: 2, max: 9 },
+      attack_rate_pct: { mean: 32, median: 30, min: 20, max: 46 },
     });
     expect(summarizeReplicates([EACH[0]], 100_000)).toBeNull();
     expect(summarizeReplicates(undefined, 100_000)).toBeNull();
@@ -28,10 +29,10 @@ describe("a run's headline numbers (owner's test 2026-12-04)", () => {
     const averaged = headline({ ...EACH[1], replicate_summary: summary }, 30);
     expect(averaged.replicates).toBe(3);
     expect(averaged.cells).toEqual([
-      { label: "Peak day", value: "Day 21", range: "10 to 33" },
+      { label: "Peak day", value: "Day 20", range: "10 to 33" },
       { label: "Peak infected", value: "3,000", range: "1,000 to 5,000" },
-      { label: "Attack rate", value: "32.0%", range: "20.0% to 46.0%" },
-      { label: "Disease deaths", value: "5", range: "2 to 9" },
+      { label: "Attack rate", value: "30.0%", range: "20.0% to 46.0%" },
+      { label: "Disease deaths", value: "4", range: "2 to 9" },
     ]);
     // a run stored before the summary was: from the replicates its payload keeps
     expect(headline(EACH[1], 30, { stats: EACH, population: 100_000 })).toEqual(averaged);
@@ -43,7 +44,7 @@ describe("a run's headline numbers (owner's test 2026-12-04)", () => {
 
   it("gives the assistant and the comparison the means in place of the drawn replicate's numbers", () => {
     const summary = summarizeReplicates(EACH, 100_000)!;
-    expect(headlineStats({ ...EACH[1], replicate_summary: summary })).toMatchObject({ peak_day: 21, peak_infections: 3000, total_infected: 32_000, total_deaths: 5, n_agents: 1000 });
+    expect(headlineStats({ ...EACH[1], replicate_summary: summary })).toMatchObject({ peak_day: 20, peak_infections: 3000, total_infected: 30_000, total_deaths: 4, n_agents: 1000 });
     expect(headlineStats(EACH[0])).toBe(EACH[0]);
   });
 });
@@ -70,7 +71,7 @@ describe("review of the results labels (2026-12-07)", () => {
     const one = (peak: number) => ({ peak_day: 10, peak_infections: peak, peak_infectious: peak, total_infected: 100, total_deaths: 0, n_agents: 1000, sim_days: 50 }) as never;
     const stats = { ...(one(5000) as object), replicate_summary: summarizeReplicates([one(1000), one(5000), one(6000)], 10000)! } as never;
     const told = headlineStats(stats);
-    expect(told.peak_infections).toBe(4000);
+    expect(told.peak_infections).toBe(5000);          // the median
     expect(told.peak_infectious).toBeUndefined();
   });
   it("writes people per agent with a decimal when small, and marks a count of zero", () => {
@@ -94,5 +95,39 @@ describe("a run that ended before the epidemic did (run audit, 2026-12-07)", () 
     expect(isUnfinished([{ id: "unfinished", evidence: { still_rising: true } }])).toBe("rising");
     expect(isUnfinished([{ id: "what_if" }])).toBe(false);
     expect(isUnfinished(undefined)).toBe(false);
+  });
+});
+
+describe("replicates that died out (run audit, 2026-12-07)", () => {
+  const took = (total: number): SimStats => ({ peak_day: 70, peak_infections: 14_000, total_infected: total, total_deaths: 0, n_agents: 1000, sim_days: 365 });
+  const died: SimStats = { peak_day: 6, peak_infections: 1, total_infected: 2, total_deaths: 0, n_agents: 1000, sim_days: 365, died_out: true };
+  const all = [took(72_000), took(73_000), took(74_000), died, died];
+  it("summarises the replicates that took off and counts the others", () => {
+    const s = summarizeReplicates(all, 100_000)!;
+    expect(s).toMatchObject({ n: 5, died_out: 2, attack_rate_pct: { median: 73, min: 72, max: 74 }, peak_day: { median: 70, min: 70, max: 70 } });
+    const shown = headline({ ...all[0], replicate_summary: s }, 72);
+    expect(shown.cells[2]).toEqual({ label: "Attack rate", value: "73.0%", range: "72.0% to 74.0%" });
+    expect(shown.note).toBe("2 of 5 replicates died out early. The numbers are the median of the 3 that took off, with the lowest and highest, and the chart draws the middle one of them.");
+  });
+  it("says so when every replicate died out, and keeps the old note for a stored summary", () => {
+    const s = summarizeReplicates([died, died], 100_000)!;
+    expect(s).toMatchObject({ n: 2, died_out: 2, total_infected: { median: 2 } });
+    expect(replicateNote(s)).toBe("All 2 replicates died out early: the numbers are their median, with the lowest and highest.");
+    expect(replicateNote(summarizeReplicates([took(1), took(2)], 100)!)).toBe("Median of 2 replicates, with the lowest and highest. The chart draws the middle replicate.");
+    const stored = { n: 3, peak_day: { mean: 21, min: 10, max: 33 }, peak_infections: { mean: 3000, min: 1000, max: 5000 }, total_infected: { mean: 32_000, min: 20_000, max: 46_000 }, total_deaths: { mean: 5, min: 2, max: 9 }, attack_rate_pct: { mean: 32, min: 20, max: 46 } };
+    expect(replicateNote(stored)).toBe("Mean of 3 replicates, with the lowest and highest. The chart draws the middle replicate.");
+    expect(headline({ ...took(1), replicate_summary: stored }, 30).cells[0].value).toBe("Day 21");
+  });
+});
+
+describe("review of the replicate summary (2026-12-07)", () => {
+  const took: SimStats = { peak_day: 70, peak_infections: 14_000, total_infected: 73_000, total_deaths: 0, n_agents: 1000, sim_days: 365 };
+  const died: SimStats = { ...took, total_infected: 2, died_out: true };
+  it("counts the runs a band is over, and words a single take-off plainly", () => {
+    expect(bandRuns({ n: 4, stats: [took, took, died, died] })).toBe(2);
+    expect(bandRuns({ n: 2, stats: [died, died] })).toBe(2);
+    expect(bandRuns({ n: 3, stats: [took, took, took] })).toBe(3);
+    expect(bandRuns(undefined)).toBeUndefined();
+    expect(replicateNote(summarizeReplicates([took, died, died], 100_000)!)).toBe("2 of 3 replicates died out early. The numbers and the chart are of the one that took off.");
   });
 });

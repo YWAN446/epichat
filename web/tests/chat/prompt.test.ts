@@ -124,7 +124,7 @@ describe("the round-1 rules (spec 2026-11-21)", () => {
       "only from run_size",
       "Initial cases, treatment capacity and a peak-size target are in people",
       "Mention a band only when band_shown is true",
-      "its headline numbers are their means",
+      "its headline numbers are the medians over the replicates that took off",
       "Initial cases fewer than one agent stands for",
       "Do not run, even when the same message asked to",
       "accept_one_agent_seed true",
