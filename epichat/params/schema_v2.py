@@ -3,6 +3,7 @@ Defaults and inclusive bounds come from the registry, so the two cannot
 disagree; the validators carry the rules the registry cannot express."""
 from __future__ import annotations
 
+import math
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -280,6 +281,7 @@ class Fit(BaseModel):
         return self
 
 
+CALIBRATION_FITTED = 3              # the fewest periods of a series a delay may leave to fit
 CALIBRATION_DELAY_DAYS = 120        # the longest delay from the model's death to the reported one
 CALIBRATION_POINTS = (4, 400)       # the fewest and the most counts a calibration takes
 CALIBRATION_PERIOD_DAYS = (1, 31)
@@ -303,6 +305,9 @@ class Calibration(BaseModel):
     # ss.outcome(delay=)); with a spread, a gamma distribution of that mean. Given, not fitted.
     death_delay_days: float = Field(default=0.0, ge=0.0, le=CALIBRATION_DELAY_DAYS)
     death_delay_sd_days: Optional[float] = Field(default=None, gt=0.0)
+    # the days from the infection, where the model counts a case, to the case as reported (incubation and the time to a report)
+    case_delay_days: float = Field(default=0.0, ge=0.0, le=CALIBRATION_DELAY_DAYS)
+    case_delay_sd_days: Optional[float] = Field(default=None, gt=0.0)
     period_days: int = Field(default=7, ge=CALIBRATION_PERIOD_DAYS[0], le=CALIBRATION_PERIOD_DAYS[1])
     start_day: int = Field(default=0, ge=0)
     population: Optional[int] = Field(default=None, ge=1)
@@ -328,6 +333,10 @@ class Calibration(BaseModel):
             raise ValueError(f"run.calibration: cases ({len(self.cases)} counts) and deaths ({len(self.deaths)}) are of the same periods, so they must be as many; give 0 for a period without deaths")
         if self.cases is None and self.fit_reporting_rate:
             raise ValueError("run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases")
+        if (self.case_delay_days > 0 or self.case_delay_sd_days is not None) and self.cases is None:
+            raise ValueError("run.calibration.case_delay_days is the delay of the reported cases, so it needs cases")
+        if self.case_delay_sd_days is not None and not (0 < self.case_delay_sd_days <= 2 * self.case_delay_days):
+            raise ValueError("run.calibration.case_delay_sd_days is the spread of a delay above 0, at most twice case_delay_days")
         if (self.death_delay_days > 0 or self.death_delay_sd_days is not None) and self.deaths is None:
             raise ValueError("run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths")
         if self.death_delay_sd_days is not None and not (0 < self.death_delay_sd_days <= 2 * self.death_delay_days):
@@ -335,6 +344,16 @@ class Calibration(BaseModel):
         if self.fit_seed and self.fit_start:
             raise ValueError("run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve")
         return self
+
+    def skipped(self, name: str, seed_day: int) -> int:
+        """The first periods of a series (cases or deaths) left out of the fit because of its delay. The model has no infections
+        before its seeding, so with a delay it has no reports until the delay has passed (its mean and twice its spread), and
+        counts in those periods would be read as far too many. None when the start day is fitted: the search places the counts."""
+        delay, sd = (self.case_delay_days, self.case_delay_sd_days) if name == "cases" else (self.death_delay_days, self.death_delay_sd_days)
+        if self.fit_start or delay <= 0:
+            return 0
+        clear = seed_day + delay + 2 * (sd or 0.0)          # the day from which the model's reports are whole
+        return int(min(self.points(), max(0, math.floor((clear - self.start_day) / self.period_days))))
 
     def days(self) -> int:
         """The days the counts cover."""
@@ -428,6 +447,10 @@ class SimParamsV2(BaseModel):
                 raise ValueError("run.calibration is not available with a library disease (disease.library)")
             if c.deaths is not None and not (self.disease.model in DEATH_MODELS and max(self.disease.death_probabilities()) > 0):
                 raise ValueError("run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery")
+            for name in ("cases", "deaths"):
+                if getattr(c, name) is not None and c.points() - c.skipped(name, seed.day) < CALIBRATION_FITTED:
+                    raise ValueError(f"run.calibration: the delay of the {name} leaves fewer than {CALIBRATION_FITTED} periods to fit (the model has no reports "
+                                     "until the delay has passed since its start): give more counts, a shorter delay, or fit the start day (fit_start)")
             if c.fit_seed and seed.day != 0:
                 raise ValueError("run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0")
             start = 0 if c.fit_start else c.start_day

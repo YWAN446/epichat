@@ -73,21 +73,31 @@ SERIES = ("cases", "deaths")
 OUTCOME = {"cases": "cases", "deaths": "reported_deaths"}       # each series' result in the model (sim/model.py make_disease)
 
 
-def _table(c, start_day: int) -> pd.DataFrame:
+def _table(c, start_day: int, seed_day: int = 0) -> pd.DataFrame:
+    """The counts by period; the first periods a delay empties (Calibration.skipped) are missing values, which Starsim leaves out."""
     table = {"time": start_day + np.arange(c.points(), dtype=float) * c.period_days}
     for name in SERIES:
         if getattr(c, name) is not None:
             table[OUTCOME[name]] = np.asarray(getattr(c, name), dtype=float)
+            table[OUTCOME[name]][:c.model_copy(update={"start_day": start_day}).skipped(name, seed_day)] = np.nan
     return pd.DataFrame(table)
 
 
-def _death_delay(c):
-    """The time from the model's death to the reported one, for Starsim's ss.outcome(delay=): none, a fixed time, or a gamma."""
-    if c.death_delay_days <= 0:
+def _by_period(sim, c, start_day: int, name: str) -> np.ndarray:
+    """The model's reported counts of a series in every period of the counts, also those left out of the fit."""
+    group = next(g for g in sim.results.values() if hasattr(g, "keys") and OUTCOME[name] in g.keys())      # the disease's results
+    daily = np.asarray(group[OUTCOME[name]].values, dtype=float)
+    return np.array([daily[start_day + k * c.period_days:start_day + (k + 1) * c.period_days].sum() for k in range(c.points())])
+
+
+def _delay(days: float, sd: float | None):
+    """The time from the model's event (an infection, a death) to the reported one, for Starsim's ss.outcome(delay=): none, a
+    fixed time, or a gamma."""
+    if days <= 0:
         return None
-    if c.death_delay_sd_days is None:
-        return ss.days(c.death_delay_days)
-    return ss.gamma(mean=ss.days(c.death_delay_days), std=ss.days(c.death_delay_sd_days))
+    if sd is None:
+        return ss.days(days)
+    return ss.gamma(mean=ss.days(days), std=ss.days(sd))
 
 
 def _problem(q: SimParamsV2, c, start_day: int, start: dict):
@@ -98,7 +108,8 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     people = q.run.n_agents
     observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate") if c.cases is not None else None,
                    likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")) if c.cases is not None else None,
-                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_death_delay(c),
+                   delay=_delay(c.case_delay_days, c.case_delay_sd_days),
+                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_delay(c.death_delay_days, c.death_delay_sd_days),
                                likelihood=ss.nbinom(n=ss.par(start["deaths_dispersion"], bounds=list(DISPERSION[1]), name="deaths_dispersion"))) if c.deaths is not None else None,
                    seed=ss.par(start["seed"], bounds=[min(1.0 / people, start["seed"]), max(SEED_MAX, start["seed"])], name="seed") if c.fit_seed else None)
     low, high = scale(R0_BOUNDS[0]), scale(R0_BOUNDS[1])
@@ -108,7 +119,7 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     beta = sc.tolist(sim.pars.diseases)[0].pars.beta
     base = float(beta.raw.value) * q.disease.beta / at.disease.beta        # the rate at the stand-in's own beta
     beta.bounds = [base * low, base * high]
-    sim.data = _table(c, start_day)
+    sim.data = _table(c, start_day, q.disease.seed.day)
     return sim, base
 
 
@@ -255,18 +266,29 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     for name, pre in (("cases", ""), ("deaths", "deaths_")):
         if getattr(c, name) is None:
             continue
-        observed, expected = compared[OUTCOME[name]]
+        skip = c.model_copy(update={"start_day": int(start_day)}).skipped(name, q.disease.seed.day)
+        observed, expected = compared[OUTCOME[name]]            # the periods fitted
+        whole = _by_period(fit.sim, c, int(start_day), name)    # every period: what the model has in those left out too
+        assert len(expected) == c.points() - skip and np.allclose(whole[skip:], expected, rtol=1e-6, atol=1e-6), "the fit's periods are not the counts' periods"
         info[f"{pre}dispersion"] = round(best["dispersion" if name == "cases" else "deaths_dispersion"], 3)
-        info[f"{pre}observed"] = [float(v) for v in observed]
-        info[f"{pre}expected"] = [round(float(v), 3) for v in expected]
+        info[f"{pre}observed"] = [float(v) for v in getattr(c, name)]
+        info[f"{pre}expected"] = [round(float(v), 3) for v in whole]
+        if skip:
+            info[f"{pre}skipped"] = skip
         own = (band or {}).get(OUTCOME[name])
-        if own is not None and np.shape(own) == (2, c.points()):
-            info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in row] for row in own)
+        if own is not None and np.shape(own) == (2, c.points() - skip):
+            info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in list(whole[:skip]) + list(row)] for row in own)
         mean = float(np.mean(observed))
         info[f"{pre}error"] = round(float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean), 4) if mean > 0 else None
+    if c.cases is not None:
+        info["case_delay_days"] = c.case_delay_days
+        if c.case_delay_sd_days is not None:
+            info["case_delay_sd_days"] = c.case_delay_sd_days
     if c.deaths is not None:
         info["death_reporting_rate"] = c.death_reporting_rate
         info["death_delay_days"] = c.death_delay_days
+        if c.death_delay_sd_days is not None:
+            info["death_delay_sd_days"] = c.death_delay_sd_days
         if p.disease.model == "seiar" and p.disease.p_asymp > 0:
             info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
     return out, info

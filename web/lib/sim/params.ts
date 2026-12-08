@@ -177,6 +177,9 @@ export const CalibrationSchema = z
     /** The days from the end of the infectious period, where the model's deaths fall, to the death as reported; with a spread, a gamma. */
     death_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
     death_delay_sd_days: nullable(z.number().gt(0)),
+    /** The days from the infection, where the model counts a case, to the case as reported; with a spread, a gamma. */
+    case_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
+    case_delay_sd_days: nullable(z.number().gt(0)),
     period_days: z.number().int().min(CALIBRATION_PERIOD_DAYS[0]).max(CALIBRATION_PERIOD_DAYS[1]).default(7),
     start_day: z.number().int().min(0).default(0),
     population: nullable(z.number().int().min(1)),
@@ -199,12 +202,26 @@ export const CalibrationSchema = z
       issue(ctx, `run.calibration: cases (${c.cases.length} counts) and deaths (${c.deaths.length}) are of the same periods, so they must be as many; give 0 for a period without deaths`);
     }
     if (c.cases === null && c.fit_reporting_rate) issue(ctx, "run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases");
+    if ((c.case_delay_days > 0 || c.case_delay_sd_days !== null) && c.cases === null) issue(ctx, "run.calibration.case_delay_days is the delay of the reported cases, so it needs cases");
+    if (c.case_delay_sd_days !== null && !(c.case_delay_sd_days <= 2 * c.case_delay_days)) issue(ctx, "run.calibration.case_delay_sd_days is the spread of a delay above 0, at most twice case_delay_days");
     if ((c.death_delay_days > 0 || c.death_delay_sd_days !== null) && c.deaths === null) issue(ctx, "run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths");
     if (c.death_delay_sd_days !== null && !(c.death_delay_sd_days <= 2 * c.death_delay_days)) issue(ctx, "run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days");
     if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");
   });
 export type Calibration = z.infer<typeof CalibrationSchema>;
 /** The periods a calibration's counts are of. */
+/** The fewest periods of a series a delay may leave to fit (schema_v2.py). */
+export const CALIBRATION_FITTED = 3;
+/**
+ * The first periods of a series left out of the fit because of its delay (schema_v2.py Calibration.skipped): the model has no
+ * infections before its seeding, so it has no reports until the delay has passed. None when the start day is fitted.
+ */
+export function calibrationSkipped(c: Calibration, name: "cases" | "deaths", seedDay: number): number {
+  const [delay, sd] = name === "cases" ? [c.case_delay_days, c.case_delay_sd_days] : [c.death_delay_days, c.death_delay_sd_days];
+  if (c.fit_start || delay <= 0) return 0;
+  const clear = seedDay + delay + 2 * (sd ?? 0);
+  return Math.min(calibrationPoints(c), Math.max(0, Math.floor((clear - c.start_day) / c.period_days)));
+}
 export const calibrationPoints = (c: Pick<Calibration, "cases" | "deaths">): number => (c.cases ?? c.deaths ?? []).length;
 
 export const DurationSchema = z
@@ -522,6 +539,11 @@ export const SimParamsSchema = z
       if (p.disease.library !== null) issue(ctx, "run.calibration is not available with a library disease (disease.library)");
       if (c.deaths !== null && (p.disease.model === "sis" || !(Math.max(...deathProbabilities(p.disease)) > 0))) {
         issue(ctx, "run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery");
+      }
+      for (const name of ["cases", "deaths"] as const) {
+        if (c[name] !== null && calibrationPoints(c) - calibrationSkipped(c, name, seed.day) < CALIBRATION_FITTED) {
+          issue(ctx, `run.calibration: the delay of the ${name} leaves fewer than ${CALIBRATION_FITTED} periods to fit (the model has no reports until the delay has passed since its start): give more counts, a shorter delay, or fit the start day (fit_start)`);
+        }
       }
       if (c.fit_seed && seed.day !== 0) issue(ctx, "run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0");
       const start = c.fit_start ? 0 : c.start_day;

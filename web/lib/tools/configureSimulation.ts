@@ -27,7 +27,7 @@ import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOu
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
 
 /** What the calibration field takes; the population and the seed in people are filled when a run starts. */
-const CALIBRATION_INPUT = ["cases", "deaths", "death_reporting_rate", "death_delay_days", "death_delay_sd_days", "period_days", "start_day", "reporting_rate", "fit_reporting_rate", "fit_seed", "fit_start", "interval"];
+const CALIBRATION_INPUT = ["cases", "deaths", "death_reporting_rate", "death_delay_days", "death_delay_sd_days", "case_delay_days", "case_delay_sd_days", "period_days", "start_day", "reporting_rate", "fit_reporting_rate", "fit_seed", "fit_start", "interval"];
 
 /** The database disease each library model is for. */
 const LIBRARY_DISEASE: Record<string, string> = { covid: "covid19" };
@@ -136,7 +136,8 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   // the same counts and settings as the run fitted; a value the run fitted itself (the rate, the start day) came back changed
   const same = JSON.stringify(ran.cases ?? null) === JSON.stringify(calibration.cases) && JSON.stringify(ran.deaths ?? null) === JSON.stringify(calibration.deaths)
     && near(ran.death_reporting_rate ?? 1, calibration.death_reporting_rate) && (ran.death_delay_days ?? 0) === calibration.death_delay_days
-    && (ran.death_delay_sd_days ?? null) === calibration.death_delay_sd_days && ran.period_days === calibration.period_days
+    && (ran.death_delay_sd_days ?? null) === calibration.death_delay_sd_days && (ran.case_delay_days ?? 0) === calibration.case_delay_days
+    && (ran.case_delay_sd_days ?? null) === calibration.case_delay_sd_days && ran.period_days === calibration.period_days
     && ran.fit_reporting_rate === calibration.fit_reporting_rate && ran.fit_seed === calibration.fit_seed && ran.fit_start === calibration.fit_start
     && (calibration.fit_reporting_rate || near(ran.reporting_rate, calibration.reporting_rate)) && (calibration.fit_start || ran.start_day === calibration.start_day);
   if (!same) return null;
@@ -593,7 +594,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       applied.calibration = null;
     } else {
       // a call that changes one setting keeps the counts and the other settings already given; a null field is one not given
-      const given = Object.fromEntries(Object.entries(input.calibration).filter(([, value]) => value !== null && value !== undefined));
+      const given: Obj = Object.fromEntries(Object.entries(input.calibration).filter(([, value]) => value !== null && value !== undefined));
+      // a delay's spread is removed with 0 (null is a field not given), and goes with a delay set to 0
+      for (const series of ["case", "death"]) {
+        if (given[`${series}_delay_sd_days`] === 0 || (given[`${series}_delay_days`] === 0 && given[`${series}_delay_sd_days`] === undefined)) given[`${series}_delay_sd_days`] = null;
+      }
       const unknown = Object.keys(given).filter((key) => !CALIBRATION_INPUT.includes(key));
       if (unknown.length > 0) return errorOutcome(`CONFIG ERROR: calibration: unknown field ${unknown.join(", ")}; it takes ${CALIBRATION_INPUT.join(", ")}`);
       const parsed = CalibrationSchema.safeParse({ ...(run.calibration as Obj | null | undefined ?? {}), ...given, population: null, seed_people: null });
