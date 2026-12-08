@@ -62,6 +62,7 @@ def test_a_compartmental_run_says_which_spread_it_widened():
     assert d["evidence"] == {"periods": [{"period": "infectious", "mean_days": 7.0, "sd_days": 0.5, "sd_days_run": 0.9899}], "max_stages": 50}
     assert "narrow_spread" not in found(scenario(2.8))
     assert "narrow_spread" not in found(scenario(7 / 50 ** 0.5))            # exactly fifty stages: as asked
+    assert "narrow_spread" not in found(scenario(d["evidence"]["periods"][0]["sd_days_run"]))      # ... and so is the spread the note names
 
 
 def test_a_run_as_agents_keeps_the_spread_and_says_nothing():

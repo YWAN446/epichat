@@ -417,7 +417,7 @@ def _narrow_spread(run: _Run) -> Diagnostic | None:
         return None
     periods = ([("latent", d.dur_exp)] if d.dur_exp is not None and d.model in LATENT_MODELS else []) + [("infectious", d.dur_inf)]         + ([("immunity", d.dur_immune)] if d.dur_immune is not None and d.model in WANING_MODELS else [])
     widened = [{"period": name, "mean_days": x.mean_days, "sd_days": x.sd_days, "sd_days_run": round(x.mean_days / math.sqrt(MAX_STAGES), 4)}
-               for name, x in periods if x.dist != "constant" and x.sd_days and (x.mean_days / x.sd_days) ** 2 > MAX_STAGES * (1 + 1e-9)]
+               for name, x in periods if x.dist != "constant" and x.sd_days and round(x.mean_days / math.sqrt(MAX_STAGES), 4) > x.sd_days]         # the same to four places is the same spread
     if not widened:
         return None
     return Diagnostic("narrow_spread", "info", "A period's spread was narrower than a compartmental model can run, so it ran with a wider one",

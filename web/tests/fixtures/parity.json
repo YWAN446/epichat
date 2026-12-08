@@ -1982,6 +1982,1067 @@
       "dist": "gamma",
       "sd_days": 0.9
      },
+     "p_death": 0.01,
+     "seed": {
+      "mode": "count",
+      "value": 20,
+      "day": 100
+     }
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ]
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration: the seeding (day 100) is after the counts end (day 84), so the model has no cases to fit to them"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.3,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "start_day": 150,
+      "fit_start": true
+     }
+    }
+   },
+   "ok": true,
+   "calibration": {
+    "cases": [
+     5.0,
+     9.0,
+     16.0,
+     30.0,
+     52.0,
+     90.0,
+     150.0,
+     240.0,
+     360.0,
+     500.0,
+     640.0,
+     720.0
+    ],
+    "deaths": null,
+    "death_reporting_rate": 1.0,
+    "death_delay_days": 0.0,
+    "death_delay_sd_days": null,
+    "case_delay_days": 0.0,
+    "case_delay_sd_days": null,
+    "period_days": 7,
+    "start_day": 150,
+    "population": null,
+    "seed_people": null,
+    "reporting_rate": 1.0,
+    "fit_reporting_rate": false,
+    "fit_seed": false,
+    "fit_start": true,
+    "interval": true
+   },
+   "skipped": {
+    "cases": 0
+   }
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ]
+     }
+    },
+    "interventions": [
+     {
+      "type": "treatment",
+      "start_day": 10,
+      "delay_days": 2
+     }
+    ]
+   },
+   "ok": false,
+   "message": "run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       -1,
+       30,
+       52
+      ]
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration.cases are counts: each must be 0 or more"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "deaths": [
+       0,
+       1,
+       -2,
+       4,
+       8
+      ]
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration.deaths are counts: each must be 0 or more"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "death_delay_sd_days": 3
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "deaths": [
+       0,
+       0,
+       1,
+       2,
+       4,
+       8,
+       15,
+       27,
+       45,
+       70,
+       95,
+       110
+      ],
+      "death_delay_sd_days": 3
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "deaths": [
+       0,
+       0,
+       1,
+       2,
+       4,
+       8,
+       15,
+       27,
+       45,
+       70,
+       95,
+       110
+      ],
+      "case_delay_sd_days": 3
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration.case_delay_days is the delay of the reported cases, so it needs cases"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "sis",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": null,
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "deaths": [
+       0,
+       0,
+       1,
+       2,
+       4,
+       8,
+       15,
+       27,
+       45,
+       70,
+       95,
+       110
+      ]
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16
+      ]
+     }
+    }
+   },
+   "ok": false,
+   "message": null
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5
+      ]
+     }
+    }
+   },
+   "ok": false,
+   "message": null
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "period_days": 32
+     }
+    }
+   },
+   "ok": false,
+   "message": null
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "period_days": 7.5
+     }
+    }
+   },
+   "ok": false,
+   "message": null
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "start_day": -1
+     }
+    }
+   },
+   "ok": false,
+   "message": null
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "case_delay_days": 5,
+      "case_delay_sd_days": 0
+     }
+    }
+   },
+   "ok": false,
+   "message": null
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
      "p_death": 0.01
     },
     "run": {
