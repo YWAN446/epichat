@@ -28,7 +28,7 @@ const v2 = (run: Record<string, unknown>, rest: Record<string, unknown> = {}) =>
 describe("the calibration in the schema", () => {
   it("takes weekly counts with its defaults", () => {
     const r = validateParams(v2({ calibration: { cases: CASES } }));
-    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
+    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
     expect(validateParams({ schema_version: 2 })).toMatchObject({ ok: true, params: { run: { calibration: null } } });
   });
   it("refuses what the service would refuse, in its words", () => {
@@ -134,7 +134,7 @@ describe("configure_simulation with a calibration", () => {
     const deps = makeDeps();
     await run(deps, { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, calibration: { cases: CASES, reporting_rate: 0.3, period_days: null, start_day: null } });
     expect(deps.scenario.params!.run.calibration).toMatchObject({ period_days: 7, start_day: 0, reporting_rate: 0.3 });
-    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, period_days/);
+    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, deaths, death_reporting_rate, period_days/);
     expect((await run(deps, { calibration: { population: 5 } })).content).toContain("unknown field population");
     const many = await run(deps, { n_agents: 2000, calibration: { reporting_rate: 1 } });
     expect(many.content).toMatch(/CONFIG ERROR: calibration: the counts add up to 2,736 infections at the reporting rate given, more than the 2,000 people in the run/);
@@ -227,5 +227,97 @@ describe("a calibration in the report", () => {
     const modelled = doc.sections.find((s) => s.id === "modelled")!.blocks.find((b) => b.kind === "keyValues");
     expect(modelled?.kind === "keyValues" && modelled.items.find(([label]) => label === "Calibrated to")?.[1]).toContain("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases (Run");
     expect(composeReport(FIXTURE, NOW).sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "figure" && b.id === "calibration")).toBe(false);
+  });
+});
+
+/** Deaths, the second series (2026-12-08). */
+describe("a calibration to reported deaths", () => {
+  const DEATHS = [0, 0, 1, 2, 4, 9, 17, 25, 22, 15, 8, 4];
+  const deadly = { disease: { model: "sir", p_death: 0.01 } };
+  const withDeaths = (over: Partial<CalibrationResult> = {}) => found({ series: ["cases", "deaths"], deaths_dispersion: 12, deaths_observed: DEATHS, deaths_expected: DEATHS.map((v) => v * 1.1), deaths_expected_low: DEATHS, deaths_expected_high: DEATHS.map((v) => v * 1.3), deaths_error: 0.1, death_reporting_rate: 1, ...over });
+  const deathsOnly = (over: Partial<CalibrationResult> = {}) => { const { observed: _o, expected: _e, expected_low: _l, expected_high: _h, error: _r, dispersion: _d, ...rest } = withDeaths({ series: ["deaths"], ...over }); void _o; void _e; void _l; void _h; void _r; void _d; return rest as CalibrationResult; };
+  const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
+
+  it("takes deaths beside the cases or alone, and refuses what the service would", () => {
+    const both = validateParams(v2({ calibration: { cases: CASES, deaths: DEATHS } }, deadly));
+    expect(both.ok && both.params.run.calibration).toMatchObject({ cases: CASES, deaths: DEATHS, death_reporting_rate: 1 });
+    const alone = validateParams(v2({ calibration: { deaths: DEATHS, death_reporting_rate: 0.8 } }, deadly));
+    expect(alone.ok && alone.params.run.calibration).toMatchObject({ cases: null, deaths: DEATHS, death_reporting_rate: 0.8 });
+    expect(error(v2({ calibration: {} }, deadly))).toContain("needs cases, deaths or both");
+    expect(error(v2({ calibration: { deaths: DEATHS } }))).toContain("needs a disease that kills");
+    expect(error(v2({ calibration: { deaths: DEATHS } }, { disease: { model: "sis", p_death: 0.01 } }))).toContain("needs a disease that kills");
+    expect(error(v2({ calibration: { cases: CASES, deaths: DEATHS.slice(0, 6) } }, deadly))).toContain("cases (12 counts) and deaths (6) are of the same periods");
+    expect(error(v2({ calibration: { deaths: [0, 0, 0, 1, 2, 0] } }, deadly))).toContain("at least 3 periods with deaths");
+    expect(error(v2({ calibration: { deaths: DEATHS, fit_reporting_rate: true } }, deadly))).toContain("so it needs cases");
+    expect(error(v2({ calibration: { deaths: [...DEATHS, ...DEATHS, ...DEATHS], period_days: 7 } }, deadly))).toContain("the counts cover 252 days");
+    expect(error(v2({ calibration: { cases: CASES, deaths: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] } }, deadly))).toBeNull();      // few deaths are fine beside cases
+  });
+
+  it("says what was fitted to, and what the deaths cannot tell", () => {
+    expect(calibrationText(withDeaths())).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases and deaths");
+    expect(calibrationText(deathsOnly())).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported deaths");
+    const notes = calibrationNotes(withDeaths()).join(" ");
+    expect(notes).toContain("the deaths cannot tell a larger epidemic from a deadlier disease");
+    expect(notes).toContain("the reporting rate, the share of infections that die or the other settings");
+    expect(calibrationNotes(deathsOnly({ death_reporting_rate: 0.5 })).join(" ")).toContain("and 50% of deaths as reported");
+    expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the infectious period, the share of infections that die or the other settings");
+    expect(calibrationNotes(found()).join(" ")).not.toContain("deaths");                    // a calibration to cases says nothing of deaths
+    // a poor fit names its series; a reporting rate fitted beside deaths is no longer called weak
+    expect(calibrationNotes(withDeaths({ deaths_error: 0.9 })).join(" ")).toContain("far from the death counts (on average 90% of the mean count away)");
+    const fitted = calibrationNotes(withDeaths({ fitted: ["r0", "reporting_rate"] })).join(" ");
+    expect(fitted).toContain("The deaths set the size of the epidemic");
+    expect(fitted).not.toContain("weakly determined");
+    expect(calibrationSetting({ cases: CASES, deaths: DEATHS, death_reporting_rate: 0.8, period_days: 7, start_day: 0, reporting_rate: 0.3, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
+      .toBe("12 weeks of reported cases and deaths from day 0 (2,736 cases and 107 deaths in all), 30% of infections reported, 80% of deaths reported");
+    expect(calibrationSetting({ cases: null, deaths: DEATHS, death_reporting_rate: 1, period_days: 7, start_day: 0, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
+      .toBe("12 weeks of reported deaths from day 0 (107 deaths in all)");
+    const told = calibrationTold(withDeaths());
+    expect(told).toMatchObject({ periods: 12, deaths_error: 0.1, death_reporting_rate: 1 });
+    expect(told).not.toHaveProperty("deaths_observed");
+    expect(told).not.toHaveProperty("deaths_expected_high");
+    expect(calibrationTold(deathsOnly())).toMatchObject({ periods: 12 });
+  });
+
+  it("is set through configure_simulation, added to cases already there, and checked against the people", async () => {
+    const deps = makeDeps();
+    const base = { disease: "influenza", model: "sir", r0: 2, p_death: 0.01, sim_dur_years: 0.5 };
+    const out = await run(deps, { ...base, calibration: { cases: CASES, reporting_rate: 0.3 } });
+    expect(out.isError).toBeFalsy();
+    const added = await run(deps, { calibration: { deaths: DEATHS, death_reporting_rate: 0.9 } });
+    expect(added.isError).toBeFalsy();
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ cases: CASES, deaths: DEATHS, death_reporting_rate: 0.9, reporting_rate: 0.3 });
+    expect(JSON.parse(added.content).applied.calibration).toEqual({ deaths: "12 counts", death_reporting_rate: 0.9 });
+    expect(describeField("calibration", { cases: "12 counts", deaths: "12 counts", death_reporting_rate: 0.9 }).value).toBe("12 counts of cases, 12 counts of deaths, 90% of deaths reported");
+    const tooMany = await run(deps, { calibration: { deaths: DEATHS.map((d) => d * 1e6) } });
+    expect(tooMany.isError).toBe(true);
+    expect(tooMany.content).toContain("the deaths add up to");
+    const alone = makeDeps();
+    expect((await run(alone, { ...base, calibration: { deaths: DEATHS } })).isError).toBeFalsy();
+    expect(alone.scenario.params!.run.calibration).toMatchObject({ cases: null, deaths: DEATHS });
+    expect(parameterGroups(alone.scenario.params!, {}).flatMap((g) => g.rows).find((row) => row.label === "Calibrated to")?.value).toBe("12 weeks of reported deaths from day 0 (107 deaths in all)");
+    const noFatality = makeDeps();
+    const refused = await run(noFatality, { disease: "influenza", model: "sir", r0: 2, p_death: 0, sim_dur_years: 0.5, calibration: { deaths: DEATHS } });
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toContain("needs a disease that kills");
+  });
+
+  it("draws one chart per series, and one report figure per series", () => {
+    const html = renderToStaticMarkup(createElement(FitChart, { calibration: withDeaths() }));
+    expect(html.match(/data-fit="/g)).toHaveLength(2);
+    expect(html).toContain("Reported deaths per week");
+    expect(html.match(/<circle/g)).toHaveLength(24);
+    expect(html.match(/fitted to 12 weeks of reported cases and deaths/g)).toHaveLength(1);
+    const alone = renderToStaticMarkup(createElement(FitChart, { calibration: deathsOnly() }));
+    expect(alone.match(/data-fit="/g)).toHaveLength(1);
+    expect(alone).not.toContain("Reported cases per week");
+    // a run stored before deaths were added (no series field) still draws its cases
+    expect(renderToStaticMarkup(createElement(FitChart, { calibration: found() })).match(/data-fit="cases"/g)).toHaveLength(1);
+    const runs = FIXTURE.runs.map((r, i) => (i === 0 ? { ...r, stats: { ...r.stats, calibration: withDeaths() } } : r));
+    const blocks = composeReport({ ...FIXTURE, runs }, NOW).sections.find((s) => s.id === "results")!.blocks;
+    const figures = blocks.flatMap((b) => (b.kind === "figure" && b.id.startsWith("calibration") ? [b] : []));
+    expect(figures.map((f) => [f.id, f.yLabel])).toEqual([["calibration", "Reported cases per week"], ["calibration-deaths", "Reported deaths per week"]]);
+    expect(figures[1].lines.map((l) => l.label)).toEqual(["Fitted model", "Reported deaths"]);
+    expect(figures[0].caption).toContain("fitted to 12 weeks of reported cases and deaths");
+    expect(figures[1].caption).not.toContain("fitted to");
   });
 });
