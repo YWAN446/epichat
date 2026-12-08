@@ -24,6 +24,11 @@ export type FigureLine = { label: string; x: number[]; y: number[]; band?: { low
 /** A stretch of the x axis shaded behind the lines (a measure in place); the caption says what is shaded. */
 export type FigureSpan = { start: number; end: number; label: string };
 
+/** A box of a diagram, by its centre, in the diagram's own units (x to the right, y down). */
+export type DiagramNode = { label: string; x: number; y: number; w: number; h: number };
+/** An arrow of a diagram: straight from `from` to `to`, or bent through `via` (a quadratic curve); its label at `at`. */
+export type DiagramArrow = { from: [number, number]; to: [number, number]; via?: [number, number]; label: string; at: [number, number]; anchor: "start" | "middle" | "end"; dashed?: true };
+
 /** A stretch of text in one weight. A block's runs, joined, are its plain text. */
 export type TextRun = { text: string; bold?: true };
 
@@ -34,6 +39,7 @@ export type ReportBlock =
   | { kind: "table"; caption?: string; columns: string[]; rows: string[][] }
   | { kind: "keyValues"; items: [string, string][] }
   | { kind: "figure"; id: string; caption: string; xLabel: string; yLabel: string; lines: FigureLine[]; spans?: FigureSpan[]; level?: { value: number; label: string } }
+  | { kind: "diagram"; id: string; caption: string; width: number; height: number; nodes: DiagramNode[]; arrows: DiagramArrow[] }
   | { kind: "note"; text: string };
 
 export type ReportSection = { id: SectionId; heading: string; blocks: ReportBlock[] };

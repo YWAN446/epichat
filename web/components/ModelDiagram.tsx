@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { NODE, flowWords, isBackgroundDeath, layoutDiagram } from "@/lib/client/diagram";
+import { NODE, flowWords, isBackgroundDeath, labelAnchor, layoutDiagram } from "@/lib/client/diagram";
 import type { ModelDiagram as Diagram } from "@/lib/sim/client";
 
 /** The model's states and transitions, as Starsim's own diagram gives them: boxes top to bottom, an arrow per transition (dashed: transmission), and under it each transition's rate or duration in Starsim's words. */
@@ -28,7 +28,7 @@ export function ModelDiagram({ diagram }: { diagram: Diagram }) {
           </g>
         ))}
         {layout.flows.map((flow, i) => (
-          <text key={i} x={flow.lx} y={flow.ly} textAnchor={flow.kind === "death" ? (flow.lx > layout.width / 2 ? "start" : "end") : "middle"} fontSize={10} fill="var(--color-ink-soft)" stroke="var(--color-paper)" strokeWidth={3} paintOrder="stroke">
+          <text key={i} x={flow.lx} y={flow.ly} textAnchor={labelAnchor(flow, layout.width)} fontSize={10} fill="var(--color-ink-soft)" stroke="var(--color-paper)" strokeWidth={3} paintOrder="stroke">
             {flow.name.replace(/_/g, " ")}
           </text>
         ))}

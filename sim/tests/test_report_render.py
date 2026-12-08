@@ -190,3 +190,67 @@ def test_figure_png_draws_spans_and_a_level(monkeypatch):
     assert render.validate_document(doc) == []
     figure["spans"] = [{"start": "one"}]
     assert any("spans" in p for p in render.validate_document(doc))
+
+
+# --- the model's diagram, drawn (2026-12-08) ---
+
+DIAGRAM = {
+    "kind": "diagram", "id": "model-diagram", "caption": "Model diagram (Run 1): the states a person passes through.", "width": 310, "height": 234,
+    "nodes": [{"label": name, "x": 155, "y": 24 + 62 * i, "w": 138, "h": 28} for i, name in enumerate(["Susceptible", "Exposed", "Infectious", "Recovered"])],
+    "arrows": [
+        {"from": [155, 38], "to": [155, 72], "label": "infection", "at": [155, 58.5], "anchor": "middle", "dashed": True},
+        {"from": [155, 100], "to": [155, 134], "label": "onset", "at": [155, 120.5], "anchor": "middle"},
+        {"from": [155, 162], "to": [155, 196], "label": "recovery", "at": [155, 182.5], "anchor": "middle"},
+        {"from": [224, 148], "to": [258, 148], "label": "death", "at": [262, 151.5], "anchor": "start"},
+        {"from": [86, 210], "to": [86, 24], "via": [2, 117], "label": "waning", "at": [44, 120.5], "anchor": "middle"},
+    ],
+}
+WITH_DIAGRAM = {**SAMPLE, "sections": SAMPLE["sections"] + [{"id": "modelled2", "heading": "Model", "blocks": [DIAGRAM]}]}
+
+
+def test_a_diagram_is_drawn_at_its_own_size_in_word_and_pdf():
+    assert render.validate_document(WITH_DIAGRAM) == []
+    png = render.diagram_png(DIAGRAM, dpi=100)
+    assert png.startswith(b"\x89PNG")
+    width, height = int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+    assert abs(width - 310 / 80 * 100) <= 1 and abs(height - 234 / 80 * 100) <= 1            # 80 of its units to the inch
+    doc = Document(io.BytesIO(render.render_docx(WITH_DIAGRAM)))
+    assert len(doc.inline_shapes) == 2
+    assert doc.inline_shapes[1].width.inches == pytest.approx(310 / 80, abs=0.01)             # not stretched to the page's width
+    assert DIAGRAM["caption"] in [p.text for p in doc.paragraphs]
+    wide = {**DIAGRAM, "width": 900, "nodes": [{**n, "x": n["x"] + 300} for n in DIAGRAM["nodes"]]}
+    shapes = Document(io.BytesIO(render.render_docx({**SAMPLE, "sections": [{"id": "m", "heading": "Model", "blocks": [wide]}]}))).inline_shapes
+    assert shapes[0].width.inches == pytest.approx(6.3, abs=0.01)                             # ... and never wider than it
+    pdf = render.render_pdf(WITH_DIAGRAM)
+    assert pdf.startswith(b"%PDF") and pdf.count(b"/Subtype /Image") == 2
+
+
+def test_a_diagram_draws_every_box_arrow_and_label(monkeypatch):
+    import matplotlib.pyplot as plt
+    kept = []
+    monkeypatch.setattr(plt, "close", lambda fig: kept.append(fig))
+    render.diagram_png(DIAGRAM, dpi=50)
+    ax = kept[0].axes[0]
+    kinds = [type(patch).__name__ for patch in ax.patches]
+    assert kinds.count("FancyBboxPatch") == 4 and kinds.count("FancyArrowPatch") == 5
+    texts = [t.get_text() for t in ax.texts]
+    assert texts == ["Susceptible", "Exposed", "Infectious", "Recovered", "infection", "onset", "recovery", "death", "waning"]
+    dashed = [patch.get_linestyle() for patch in ax.patches if type(patch).__name__ == "FancyArrowPatch"]
+    assert dashed[0] != "solid" and dashed[1] in ("solid", "-")
+    assert ax.yaxis_inverted()                                                               # y runs down, as on the web
+
+
+@pytest.mark.parametrize("change, problem", [
+    ({"width": 0}, "width and height"),
+    ({"height": "tall"}, "width and height"),
+    ({"caption": None}, "caption must be a string"),
+    ({"nodes": [{"label": "S", "x": 1, "y": 1, "w": 0, "h": 5}]}, "nodes must be"),
+    ({"nodes": [{"label": "S", "x": 1, "y": 1, "w": 5, "h": 5}] * 41}, "nodes must be"),
+    ({"arrows": [{"from": [0, 0], "to": [1], "label": "x", "at": [0, 0], "anchor": "middle"}]}, "arrows must be"),
+    ({"arrows": [{"from": [0, 0], "to": [1, 1], "label": "x", "at": [0, 0], "anchor": "left"}]}, "arrows must be"),
+    ({"arrows": [{"from": [0, 0], "to": [1, 1], "via": [float("nan"), 1], "label": "x", "at": [0, 0], "anchor": "middle"}]}, "arrows must be"),
+    ({"arrows": [{"from": [0, 0], "to": [1, 1], "label": "x", "at": [0, 0], "anchor": "middle", "dashed": False}]}, "arrows must be"),
+])
+def test_a_malformed_diagram_is_refused(change, problem):
+    doc = {**SAMPLE, "sections": [{"id": "m", "heading": "Model", "blocks": [{**DIAGRAM, **change}]}]}
+    assert any(problem in p for p in render.validate_document(doc))

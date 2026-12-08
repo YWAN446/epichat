@@ -14,7 +14,7 @@ const MARGIN = { top: 10, side: 86, bare: 8 };
 
 export type PlacedNode = { id: string; label: string; x: number; y: number };
 /** An arrow as an SVG path, where its label goes, and what it is. */
-export type PlacedFlow = { d: string; lx: number; ly: number; name: string; from: string; to: string | null; transmission: boolean; kind: "next" | "skip" | "back" | "death" };
+export type PlacedFlow = { d: string; /** The same line as points: straight from `from` to `to`, or bent through `via`. */ from_xy: [number, number]; to_xy: [number, number]; via_xy?: [number, number]; lx: number; ly: number; name: string; from: string; to: string | null; transmission: boolean; kind: "next" | "skip" | "back" | "death" };
 export type DiagramLayout = { width: number; height: number; nodes: PlacedNode[]; flows: PlacedFlow[] };
 
 /**
@@ -84,7 +84,7 @@ export function layoutDiagram(full: ModelDiagram): DiagramLayout {
       const side = deathSide(flow.from);
       const x0 = a.x + side * (NODE.w / 2);
       const x1 = x0 + side * 34;
-      return [{ ...base, kind: "death" as const, d: `M${x0} ${a.y} L${x1} ${a.y}`, lx: x1 + side * 4, ly: a.y + 3.5 }];
+      return [{ ...base, kind: "death" as const, from_xy: [x0, a.y], to_xy: [x1, a.y], d: `M${x0} ${a.y} L${x1} ${a.y}`, lx: x1 + side * 4, ly: a.y + 3.5 }];
     }
     const b = at.get(flow.to);
     if (!b) return [];
@@ -92,17 +92,20 @@ export function layoutDiagram(full: ModelDiagram): DiagramLayout {
     if (rows === 1) {
       const y0 = a.y + NODE.h / 2;
       const y1 = b.y - NODE.h / 2;
-      return [{ ...base, kind: "next" as const, d: `M${a.x} ${y0} L${b.x} ${y1}`, lx: (a.x + b.x) / 2, ly: (y0 + y1) / 2 + 3.5 }];
+      return [{ ...base, kind: "next" as const, from_xy: [a.x, y0], to_xy: [b.x, y1], d: `M${a.x} ${y0} L${b.x} ${y1}`, lx: (a.x + b.x) / 2, ly: (y0 + y1) / 2 + 3.5 }];
     }
     // out of the side of one state and into the side of the other, bending further out the more rows it passes
     const side = rows > 1 ? 1 : -1;
     const x0 = a.x + side * (NODE.w / 2);
     const x1 = b.x + side * (NODE.w / 2);
     const out = Math.max(x0 * side, x1 * side) * side + side * Math.min(MARGIN.side * 1.7, 40 + 22 * Math.abs(rows));
-    return [{ ...base, kind: rows > 1 ? ("skip" as const) : ("back" as const), d: `M${x0} ${a.y} Q${out} ${(a.y + b.y) / 2} ${x1} ${b.y}`, lx: (x0 + 2 * out + x1) / 4, ly: (a.y + b.y) / 2 + 3.5 }];
+    return [{ ...base, kind: rows > 1 ? ("skip" as const) : ("back" as const), from_xy: [x0, a.y], to_xy: [x1, b.y], via_xy: [out, (a.y + b.y) / 2], d: `M${x0} ${a.y} Q${out} ${(a.y + b.y) / 2} ${x1} ${b.y}`, lx: (x0 + 2 * out + x1) / 4, ly: (a.y + b.y) / 2 + 3.5 }];
   });
   return { width, height: MARGIN.top * 2 + NODE.h + (rows.length - 1) * NODE.dy, nodes, flows };
 }
+
+/** Which way an arrow's label is set from its point: a death's label runs outward from the end of its short arrow. */
+export const labelAnchor = (flow: PlacedFlow, width: number): "start" | "middle" | "end" => (flow.kind === "death" ? (flow.lx > width / 2 ? "start" : "end") : "middle");
 
 /** "infection (Susceptible → Exposed)": an arrow in words, for the list of rates under the diagram and the report's table. */
 export function flowWords(flow: { from: string; to: string | null; name: string }): { name: string; from: string; to: string } {

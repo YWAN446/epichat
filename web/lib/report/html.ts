@@ -1,7 +1,7 @@
 /** The report as one self-contained HTML page: no script, no external resource, prints cleanly (report spec, section 11). */
 import type { ReportBlock, ReportDocument, TextRun } from "./document";
 import { escapeHtml } from "./escape";
-import { figureSvg } from "./svg";
+import { diagramSvg, figureSvg } from "./svg";
 
 export { escapeHtml };
 
@@ -18,6 +18,7 @@ th { color: var(--soft); font-weight: 600; }
 caption { text-align: left; color: var(--faint); font-size: .85rem; padding: .25rem 0; caption-side: top; }
 figure { margin: 1rem 0; }
 figure svg { width: 100%; height: auto; }
+figure.diagram svg { width: auto; max-width: 100%; }
 figcaption { color: var(--faint); font-size: .85rem; }
 .note { color: var(--faint); font-style: italic; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
@@ -56,6 +57,8 @@ function block(b: ReportBlock): string {
     }
     case "figure":
       return `<figure id="${escapeHtml(b.id)}">${figureSvg(b)}<figcaption>${escapeHtml(b.caption)}</figcaption></figure>`;
+    case "diagram":
+      return `<figure id="${escapeHtml(b.id)}" class="diagram">${diagramSvg(b)}<figcaption>${escapeHtml(b.caption)}</figcaption></figure>`;
   }
 }
 

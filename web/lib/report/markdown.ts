@@ -37,6 +37,8 @@ function block(b: ReportBlock): string {
       return table(b.columns, b.rows, b.caption);
     case "figure":
       return `*Figure: ${plain(b.caption)}. The chart is in the HTML and PDF versions of this report.*`;
+    case "diagram":
+      return `*Diagram: ${plain(b.caption)} The drawing is in the HTML, Word and PDF versions of this report.*`;
   }
 }
 

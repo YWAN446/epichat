@@ -12,6 +12,30 @@ const INK = "#2d2622";
 const FAINT = "#6b625a";
 const GRID = "#ddd6cc";
 
+type Diagram = Extract<ReportBlock, { kind: "diagram" }>;
+
+/** A diagram of boxes and arrows as a standalone SVG, at its own size (the model's states and transitions). */
+export function diagramSvg(diagram: Diagram): string {
+  const n = (v: number) => Number(v.toFixed(1));
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(diagram.width)} ${n(diagram.height)}" width="${n(diagram.width)}" height="${n(diagram.height)}" role="img" aria-label="${escapeHtml(diagram.caption)}" font-family="system-ui, sans-serif">`,
+    `<defs><marker id="${escapeHtml(diagram.id)}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${FAINT}"/></marker></defs>`,
+  ];
+  for (const arrow of diagram.arrows) {
+    const d = arrow.via ? `M${n(arrow.from[0])} ${n(arrow.from[1])} Q${n(arrow.via[0])} ${n(arrow.via[1])} ${n(arrow.to[0])} ${n(arrow.to[1])}` : `M${n(arrow.from[0])} ${n(arrow.from[1])} L${n(arrow.to[0])} ${n(arrow.to[1])}`;
+    parts.push(`<path d="${d}" fill="none" stroke="${FAINT}" stroke-width="1.2"${arrow.dashed ? ' stroke-dasharray="5 3"' : ""} marker-end="url(#${escapeHtml(diagram.id)}-arrow)"/>`);
+  }
+  for (const node of diagram.nodes) {
+    parts.push(`<rect x="${n(node.x - node.w / 2)}" y="${n(node.y - node.h / 2)}" width="${n(node.w)}" height="${n(node.h)}" rx="8" fill="#ffffff" stroke="${FAINT}"/>`);
+    parts.push(`<text x="${n(node.x)}" y="${n(node.y + 4)}" text-anchor="middle" font-size="11.5" fill="${INK}">${escapeHtml(node.label)}</text>`);
+  }
+  for (const arrow of diagram.arrows) {
+    parts.push(`<text x="${n(arrow.at[0])}" y="${n(arrow.at[1])}" text-anchor="${arrow.anchor}" font-size="10" fill="${FAINT}" stroke="#faf7f2" stroke-width="3" paint-order="stroke">${escapeHtml(arrow.label)}</text>`);
+  }
+  parts.push("</svg>");
+  return parts.join("");
+}
+
 export function figureSvg(figure: Figure, width = 720, height = 320): string {
   const margin = { top: 16, right: 16, bottom: 44, left: 60 };
   const plotW = width - margin.left - margin.right;
