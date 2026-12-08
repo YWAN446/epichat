@@ -158,6 +158,9 @@ class _Run:
         self.days = len(self.infectious)
         self.peak = max(self.infectious) if self.infectious else 0.0
         self.t_peak = self.infectious.index(self.peak) if self.infectious else 0
+        # everyone carrying the infection, as the tiles count the peak (outputs.py); the infectious for a series without it
+        infected = [float(v) for v in (self.series.get("n_infected") or self.infectious)]
+        self.t_peak_infected = infected.index(max(infected)) if infected else 0
         self.total = float(self.stats.get("total_infected", 0))
         self.seeds = int(self.stats.get("seeds", 0))          # every seed, the delayed ones included
         self.r0 = approx_r0(p)
@@ -221,12 +224,13 @@ def _early_fadeout(run: _Run) -> Diagnostic | None:
 
 
 def _instant_peak(run: _Run) -> Diagnostic | None:
-    if not (run.days and run.n and run.t_peak <= INSTANT_PEAK_DAY and run.seeds / run.n >= INSTANT_PEAK_SEED_SHARE):
+    # (with a latent period the infectious peak on day 0 while the infected go on rising: the peak the tiles show decides)
+    if not (run.days and run.n and max(run.t_peak, run.t_peak_infected) <= INSTANT_PEAK_DAY and run.seeds / run.n >= INSTANT_PEAK_SEED_SHARE):
         return None
     p = run.params
     share = run.seeds / run.n
     return Diagnostic("instant_peak", "warning", "The peak is the seeding itself",
-                      {"peak_day": run.t_peak, "seeds": run.seeds, "seed_share": round(share, 4)},
+                      {"peak_day": run.t_peak_infected, "seeds": run.seeds, "seed_share": round(share, 4)},
                       [Lever({"disease.seed.mode": "count", "disease.seed.value": INSTANT_PEAK_SEEDS},
                              {"disease.seed.mode": p.disease.seed.mode, "disease.seed.value": p.disease.seed.value}, "decrease",
                              f"{run.seeds} initial infections ({100 * share:.1f}% of the agents) make the first days the peak; "
@@ -377,6 +381,8 @@ def _well_mixed(run: _Run) -> Diagnostic | None:
         return None                             # on a fitted run the size is the one the user gave, and a lever would be fitted away
     if p.disease.rel_sus_cv > 0 or any(i.type in ("contact_reduction", "behavior_response") for i in p.interventions):
         return None                             # a limit on spread is already set, or the contacts were already limited (Part 2, 7.5)
+    if run.stats.get("repeat_infections"):
+        return None                             # infections per person, not a share of people: over 1 says nothing about mixing
     attack = run.total / run.n
     if attack <= WELL_MIXED_ATTACK_RATE:
         return None

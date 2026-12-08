@@ -335,7 +335,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
     ParamSpec("run.rand_seed", "run", "Random seed", "Seed of the first replicate; unset means 1.", "integer", None, None, None, None, (),
               "expert", None, "ss.Sim(rand_seed=...)", ("stochasticity",)),
     ParamSpec("run.fit.target", "run", "Fit target", "The outcome the run is fitted to: attack_rate (share infected), peak_day or "
-              "peak_infections (in people).", "enum", None, None, None, ("attack_rate", "peak_day", "peak_infections"), (), "advanced",
+              "peak_infections (the most people infected at once, the exposed included).", "enum", None, None, None, ("attack_rate", "peak_day", "peak_infections"), (), "advanced",
               None, "epichat.sim.fit", ("peak", "final_size", "timing")),
     ParamSpec("run.fit.value", "run", "Fit value", "The value to reach: a fraction for attack_rate, a day for peak_day, people for "
               "peak_infections.", "number", None, None, (0.0, float(MAX_PEOPLE)), None, (), "advanced", None, "epichat.sim.fit",

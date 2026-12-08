@@ -10,7 +10,8 @@ export type Point = { x: number; y: number };
 const ACCENT = "var(--color-accent)";
 const INK = "var(--color-ink)";
 const LINES: Record<ChartView, LineSpec[]> = {
-  infected: [{ key: "n_infectious", alt: "n_infected", label: "Currently infected", color: ACCENT }],
+  // everyone carrying the infection (exposed, infectious, in hospital): Starsim's `infected`; a run stored before 2026-12-07 has the infectious under this key
+  infected: [{ key: "n_infected", alt: "n_infectious", label: "Currently infected", color: ACCENT }],
   compartments: [
     { key: "n_susceptible", label: "Susceptible", color: "var(--color-ink-soft)" },
     { key: "n_exposed", label: "Exposed", color: "var(--color-warn)" },
@@ -35,14 +36,16 @@ export function viewsFor(series: Series | null | undefined, all: readonly ChartV
 const present = (values: unknown): values is number[] => Array.isArray(values) && values.length > 0;
 
 /** Round-1 spec 5: the series each view's band is drawn around; the compartments view has none. */
-const BAND_KEYS: Partial<Record<ChartView, string>> = { infected: "n_infectious", incidence: "new_infections", cumulative: "cum_infections", deaths: "cum_deaths" };
+const BAND_KEYS: Partial<Record<ChartView, string>> = { infected: "n_infected", incidence: "new_infections", cumulative: "cum_infections", deaths: "cum_deaths" };
 
 /** The view's 10 to 90% replicate band, or null for a view without one or a series stored without it. */
 export function bandFor(view: ChartView, series: Series): { p10: number[]; p90: number[] } | null {
   const key = BAND_KEYS[view];
   if (!key) return null;
-  const p10 = series[`${key}_p10`];
-  const p90 = series[`${key}_p90`];
+  // a run stored before 2026-12-07 has the infectious under n_infected, and its band under n_infectious
+  const old = view === "infected" && !present(series[`${key}_p10`]) ? "n_infectious" : key;
+  const p10 = series[`${old}_p10`];
+  const p90 = series[`${old}_p90`];
   return present(p10) && present(p90) ? { p10, p90 } : null;
 }
 
@@ -61,7 +64,7 @@ export function bandPath(days: number[], p10: number[], p90: number[], width: nu
   return `${forward} ${back} Z`;
 }
 
-/** The view's lines that the series actually has, in display order; a stored run's n_infected still draws the n_infectious line. */
+/** The view's lines that the series actually has, in display order; a series without a line's key draws its other key. */
 export function seriesFor(view: ChartView, series: Series): Line[] {
   return LINES[view].flatMap((line) => {
     const values = present(series[line.key]) ? series[line.key] : line.alt && present(series[line.alt]) ? series[line.alt] : null;

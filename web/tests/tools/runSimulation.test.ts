@@ -100,7 +100,7 @@ describe("run_simulation", () => {
     deps.scenario.params = params({ ...deps.scenario.params, demographics: { ...deps.scenario.params!.demographics, use_demographics: true } });
     const out = await runSimulation({}, deps);
     const body = JSON.parse(out.content);
-    expect(body.warnings).toContain("Deaths in this run count disease deaths only; deaths from the background death rate are reported separately as cum_deaths_all.");
+    expect(body.warnings).toContain("Deaths in this run count disease deaths only; cum_deaths_all is deaths from every cause, the disease included, and no chart shows it.");
     expect(body.replicates).toEqual({ n: 3, seeds: [1, 2, 3], representative: 2, stats: [STATS, STATS, STATS] });
     expect(out.payload).toMatchObject({ kind: "run", replicates: { n: 3 } });
     expect((out.payload as { replicates?: { bands?: unknown } }).replicates?.bands).toBeUndefined();
@@ -137,6 +137,7 @@ describe("run_simulation: diagnostics and the comparison", () => {
       changed: [{ path: "disease.dur_inf.mean_days", from: 10, to: 8 }],
       stats_delta: { peak_infections: 100 * 4260, peak_day: 5, total_infected: 1000 * 4260, total_deaths: 2 * 4260 },
       pop_scale: { from: 4260, to: 4260 },
+      peak_not_comparable: true,          // the stored run has no peak_infectious: it counted the infectious only
     });
     expect(out.payload).toMatchObject({ kind: "run", diagnostics, compare: { previous_run_id: "run-8" } });
   });

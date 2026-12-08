@@ -80,11 +80,13 @@ def test_scaled_outcome_scales_counts_only():
     assert scaled_outcome(stats, s, 1.0)[0] == stats
 
 
-def test_stats_from_reads_n_infectious_with_the_n_infected_fallback():
+def test_stats_from_reads_n_infected_with_the_n_infectious_fallback():
     s = _series(31)
     renamed = dict(s)
     renamed["n_infectious"] = renamed.pop("n_infected")
     assert stats_from(renamed, 500) == stats_from(s, 500)
+    both = dict(s, n_infectious=[0.0] * 31)                # everyone infected decides the peak, not the infectious
+    assert stats_from(both, 500)["peak_infections"] == stats_from(s, 500)["peak_infections"] > 0
 
 
 def test_scale_stats_scales_the_seed_counts_and_leaves_days_alone():

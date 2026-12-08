@@ -101,7 +101,7 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     expect(labels).not.toContain("Infectious period");
     expect(labels).not.toContain("Transmission rate (β)");
     const stats = { peak_infections: 900, peak_day: 60, total_infected: 8000, total_deaths: 30, n_agents: 10000, sim_days: 366, peak_hospital: 80, peak_hospital_day: 70, peak_icu: 25, peak_icu_day: 76 };
-    expect(headline(stats, 80).cells.map((c) => c.label)).toEqual(["Peak day", "Peak infections", "Attack rate", "Disease deaths", "Peak in hospital", "Peak in intensive care"]);
+    expect(headline(stats, 80).cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate", "Disease deaths", "Peak in hospital", "Peak in intensive care"]);
     expect(headline({ ...stats, peak_hospital: undefined }, 80).cells).toHaveLength(4);
     const series = { day: [0, 1], n_infectious: [1, 2], n_hospital: [0, 1], n_icu: [0, 0.5] };
     expect(viewsFor(series, CHART_VIEWS)).toContain("hospital");

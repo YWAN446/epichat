@@ -197,3 +197,13 @@ def test_the_childs_effective_params_replace_the_requests():
     assert outcome.ok and outcome.effective_params.disease.beta == 12.5
     plain = FakeRunner([_ok()])
     assert simulate(params, "", SETTINGS, run=plain, repair=FakeRepairer([])).effective_params.disease.beta == params.disease.beta
+
+
+def test_cap_counts_a_fits_runs():
+    """Run audit, 2026-12-07: a fit reruns the scenario up to eight times before the replicates."""
+    from epichat.params.schema_v2 import Fit
+    fitted = _params(n_agents=100, sim_dur_years=1.0, n_replicates=2)
+    fitted.run.fit = Fit(target="attack_rate", value=0.3)
+    assert agent_years(fitted) == 1000
+    fitted.run.solver = "ode"
+    assert agent_years(fitted) == 0

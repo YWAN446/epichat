@@ -1,5 +1,5 @@
-"""Series and stats from a finished sim. Counts are people (fractional when the run is an ODE); n_infected is sent as an alias of
-n_infectious; deaths are the disease's own, with the all-causes pair only when demographics are on. Starsim records each stock at
+"""Series and stats from a finished sim. Counts are people (fractional when the run is an ODE); n_infected is everyone carrying the
+infection (Starsim's `infected`), n_infectious those who transmit; deaths are the disease's own, with the all-causes pair only when demographics are on. Starsim records each stock at
 the start of each day (day 0 is the initial state) and each flow over the day."""
 from __future__ import annotations
 
@@ -7,10 +7,12 @@ import numpy as np
 import starsim as ss
 
 from epichat.params.r0 import r0_is_approximate
+from epichat.params.registry import WANING_MODELS
 
 from .builder import build_sim
 from .model import LIBRARY, coarse_age_groups
 
+BIRTHS_SHARE = 0.05        # births over the run above this share of the starting population make the total infections per person
 SERIES_KEYS = ("n_susceptible", "n_exposed", "n_infectious", "n_infected", "n_asymptomatic", "n_recovered",
                "new_infections", "cum_infections", "new_deaths", "cum_deaths", "new_deaths_all", "cum_deaths_all",
                "n_hospital", "n_icu", "new_hospital", "new_icu")       # the last four: a library disease with a severity chain
@@ -96,7 +98,10 @@ def extract(sim: ss.Sim, params) -> dict:
         if "R" in res:
             series["n_recovered"] = _floats(_values(res.R))
     series["n_infectious"] = _floats(infectious)
-    series["n_infected"] = _floats(infectious)
+    # Everyone carrying the infection (exposed, infectious, in hospital): Starsim's own `infected` result, which the headline
+    # peak and the main curve use (owner's decision, 2026-12-07); n_infectious stays for the compartments view.
+    infected = _values(res.infected) if "infected" in res else infectious + (np.asarray(series["n_exposed"]) if "n_exposed" in series else 0.0)
+    series["n_infected"] = _floats(infected)
     day0, all_seeds = seeds(sim)
     new_infections = _values(res.infection) + delayed_seeds(sim)     # a delivery is not the infection flow, so add its seeds
     new_infections[0] += day0                  # the seeds are infectious at the start, not infected during day 0
@@ -110,8 +115,9 @@ def extract(sim: ss.Sim, params) -> dict:
         series["new_deaths_all"] = _floats(died)
         series["cum_deaths_all"] = _floats(np.cumsum(died))
     stats = {
-        "peak_infections": int(round(infectious.max())),
-        "peak_day": int(infectious.argmax()),
+        "peak_infections": int(round(infected.max())),
+        "peak_day": int(infected.argmax()),
+        "peak_infectious": int(round(infectious.max())),
         "total_infected": int(round(series["cum_infections"][-1])),
         "total_deaths": int(round(series["cum_deaths"][-1])),
         "n_agents": int(round(float(sim.results.alive.values[0]))),
@@ -121,6 +127,13 @@ def extract(sim: ss.Sim, params) -> dict:
         "solver": sim.solver.name,
         "r0_model": model_r0(params),
     }
+    # People can be infected more than once, or births add people: total_infected over the starting population is then
+    # infections per person, not the share of people infected (run audit, 2026-12-07).
+    # Births count only when they add materially to the people there were (a country scenario has them on by default, and over
+    # a year they move the ratio by a fraction of a point: review).
+    born = params.demographics.birth_rate / 1000 * params.run.sim_dur_years if demographics_on else 0.0
+    if (not library and (params.disease.model == "sis" or params.disease.model in WANING_MODELS)) or born > BIRTHS_SHARE:
+        stats["repeat_infections"] = True
     if library:
         hospital, icu = np.asarray(series["n_hospital"]), np.asarray(series["n_icu"])
         # not rounded here: these are small in agents, and the service rounds after scaling to people

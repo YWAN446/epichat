@@ -2457,7 +2457,7 @@
    "path": "run.fit.target",
    "module": "run",
    "label": "Fit target",
-   "description": "The outcome the run is fitted to: attack_rate (share infected), peak_day or peak_infections (in people).",
+   "description": "The outcome the run is fitted to: attack_rate (share infected), peak_day or peak_infections (the most people infected at once, the exposed included).",
    "kind": "enum",
    "unit": null,
    "default": null,

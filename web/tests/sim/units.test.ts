@@ -144,3 +144,16 @@ describe("initial cases below one agent (owner's test 2026-12-04)", () => {
     expect(seedRanAs(seeded(20, { solver: "ode" }), SCALE)).toBeNull();
   });
 });
+
+describe("a fit's runs count against the cap (run audit, 2026-12-07)", () => {
+  it("adds the fit's eight runs to the replicates, as the service does", async () => {
+    const { agentYears, runCount, FIT_RUNS } = await import("@/lib/sim/units");
+    const { validateParams } = await import("@/lib/sim/params");
+    const { readFileSync } = await import("node:fs");
+    const at = (run: Record<string, unknown>) => { const r = validateParams({ schema_version: 2, run: { n_agents: 1000, sim_dur_years: 1, n_replicates: 2, ...run } }); if (!r.ok) throw new Error(r.error); return r.params; };
+    expect(runCount(at({}))).toBe(2);
+    expect(agentYears(at({ fit: { target: "attack_rate", value: 0.3 } }))).toBe(10000);
+    expect(readFileSync("../epichat/sim/fit.py", "utf8")).toMatch(new RegExp(`^MAX_RUNS = ${FIT_RUNS}$`, "m"));
+    expect(readFileSync("../sim/service.py", "utf8")).toMatch(new RegExp(`^FIT_RUNS = ${FIT_RUNS} `, "m"));
+  });
+});

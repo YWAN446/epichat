@@ -123,8 +123,8 @@ def simulate_route(body: SimulateRequest, settings: Settings = Depends(require_b
         requested = agent_years(params)
         return _error(
             422, "too_large",
-            detail=(f"n_agents × sim_dur_years × n_replicates = {requested:,.0f} exceeds the cap of "
-                    f"{settings.max_agent_years:,.0f} agent-years; reduce n_agents, sim_dur_years or n_replicates"),
+            detail=(f"n_agents × sim_dur_years × runs = {requested:,.0f} exceeds the cap of {settings.max_agent_years:,.0f} agent-years "
+                    "(runs: n_replicates, and 8 more for a fit); reduce n_agents, sim_dur_years or n_replicates, or drop the fit"),
             agent_years=requested, cap=settings.max_agent_years,
         )
     cold_start = not _state["served"]

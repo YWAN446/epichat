@@ -24,6 +24,8 @@ from settings import Settings
 if TYPE_CHECKING:  # the Anthropic SDK is imported only when a repair actually happens
     from epichat.params.repair import RepairResult
 
+FIT_RUNS = 8        # epichat.sim.fit.MAX_RUNS (not imported: this module loads without Starsim; a test holds them equal)
+
 Runner = Callable[[SimParamsV2, Path, float], RunResult]
 Repairer = Callable[[str, SimParamsV2, str, str], "RepairResult"]
 
@@ -33,7 +35,8 @@ def agent_years(params: SimParamsV2) -> float:
     its time does not depend on the population."""
     if not runs_as_agents(params):
         return 0.0
-    return params.run.n_agents * params.run.sim_dur_years * params.run.n_replicates
+    # a fit reruns the scenario up to FIT_RUNS times before the replicates (run audit, 2026-12-07)
+    return params.run.n_agents * params.run.sim_dur_years * (params.run.n_replicates + (FIT_RUNS if params.run.fit else 0))
 
 
 def exceeds_cap(params: SimParamsV2, settings: Settings) -> bool:
@@ -99,7 +102,7 @@ def simulate(params: SimParamsV2, context_text: str, settings: Settings,
         if exceeds_cap(repaired.params, settings):
             repairs.append({"attempt": attempts, "error": last_error,
                             "repair_error": (f"repaired params exceed the cap of {settings.max_agent_years:,.0f} "
-                                             f"agent-years (n_agents × sim_dur_years × n_replicates = {agent_years(repaired.params):,.0f})")})
+                                             f"agent-years (n_agents × sim_dur_years × runs = {agent_years(repaired.params):,.0f}; runs: n_replicates, and 8 more for a fit)")})
             return Outcome(False, 500, params, repairs=repairs, attempts=attempts, error=last_error)
         after = resolve_demographics(repaired.params)   # diff what will actually run, not the model's raw echo
         repairs.append({

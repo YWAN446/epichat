@@ -157,7 +157,7 @@ const DEMOGRAPHICS: RowSpec[] = [
 const RUN: RowSpec[] = [
   { label: "Agents", paths: ["run.n_agents"], text: (p) => (p.run.solver === "ode" && !agentsRequired(p) ? NO_AGENTS : commaInt(p.run.n_agents)) },
   { label: "Duration", paths: ["run.sim_dur_years"], text: (p) => formatQuantity(p.run.sim_dur_years, "years") },
-  { label: "Replicates", paths: ["run.n_replicates"], text: (p) => fmtValue(p.run.n_replicates) },
+  { label: "Replicates", paths: ["run.n_replicates"], text: (p) => (p.run.n_replicates > 1 && p.run.solver === "ode" && !agentsRequired(p) ? `${fmtValue(p.run.n_replicates)} (not used: a compartmental run has no chance in it, so it runs once)` : fmtValue(p.run.n_replicates)) },
   { label: "Run as", paths: ["run.solver"], text: (p) => (agentsRequired(p) ? `${SOLVER_LABELS.abm}, which this scenario needs` : p.run.solver === null ? "not chosen yet" : SOLVER_LABELS[p.run.solver]) },
   // the service runs an unset seed as seed 1 (and 1, 2, 3… for replicates), so an unchanged scenario reruns identically
   { label: "Random seed", paths: ["run.rand_seed"], text: (p) => (p.run.rand_seed === null ? "1 (not set)" : fmtValue(p.run.rand_seed)) },

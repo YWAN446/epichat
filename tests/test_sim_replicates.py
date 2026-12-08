@@ -48,4 +48,4 @@ def test_two_replicates_take_the_lower_and_a_null_seed_starts_at_one():
 def test_bands_cover_incidence_and_deaths():
     """Round-1 spec 5: the incidence and deaths views get a band too."""
     rep = run_replicates(scenario(3, network=HYBRID))["replicates"]
-    assert set(rep["bands"]) == {"n_infectious", "cum_infections", "new_infections", "cum_deaths"}
+    assert set(rep["bands"]) == {"n_infected", "n_infectious", "cum_infections", "new_infections", "cum_deaths"}

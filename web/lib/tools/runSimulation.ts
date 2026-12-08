@@ -62,6 +62,8 @@ export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale:
     changed: changedPaths(previous.effectiveParams as unknown as Obj, result.effective_params as unknown as Obj).filter((c) => c.path !== "run.n_agents" || (!wholeRun(previous.effectiveParams) && !wholeRun(result.effective_params))),
     stats_delta: { peak_infections: delta("peak_infections"), peak_day: delta("peak_day"), total_infected: delta("total_infected"), total_deaths: delta("total_deaths") },
     pop_scale: { from: pyRound(previous.popScale, 2), to: pyRound(popScale, 2) },
+    // a run stored before 2026-12-07 counted the infectious only at its peak: its peak and peak day are not this run's kind
+    ...(previous.stats?.peak_infectious === undefined ? { peak_not_comparable: true as const } : {}),
   };
 }
 
@@ -168,9 +170,14 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const attack_rate_pct = pyRound((agents.total_infected / n) * 100, 1);
   // what the assistant reads: a run with replicates by its means
   const summary = result.stats.replicate_summary;
-  const told = { stats: headlineStats(result.stats), attack_rate_pct: summary ? summary.attack_rate_pct.mean : attack_rate_pct };
+  const meanAttack = summary ? summary.attack_rate_pct.mean : attack_rate_pct;
+  // where people can be infected again or are born into the run, the total over the starting population is not a share of people
+  const told = result.stats.repeat_infections
+    ? { stats: headlineStats(result.stats), infections_per_person: pyRound(meanAttack / 100, 2) }
+    : { stats: headlineStats(result.stats), attack_rate_pct: meanAttack };
   const pop_scale = pyRound(scale, 2);
-  const run_size = whole ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
+  // (a repair can move a compartmental scenario to agents: the mode that ran decides)
+  const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
   const band_shown = (result.replicates?.n ?? 0) > 1;
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
