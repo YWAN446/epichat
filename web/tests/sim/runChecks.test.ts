@@ -21,7 +21,8 @@ describe("the run-mode rule after the run audit (2026-12-07; tests/test_run_chec
   });
   it("makes an early die-out likelier with a widely varying infectious period", () => {
     expect(escapeRoot(2.5)).toBeCloseTo(0.107, 3);
-    expect(escapeRoot(2.5, 1)).toBeCloseTo(0.4, 3);
+    expect(escapeRoot(2.5, { mean_days: 7, sd_days: 7, dist: "gamma" })).toBeCloseTo(0.4, 3);
+    expect(escapeRoot(2.5, { mean_days: 7, sd_days: 7, dist: "lognormal" })).toBeCloseTo(0.33, 2);          // simulated 34%: not the gamma of the same spread
     const three = at({ disease: { dur_inf: { mean_days: 7, sd_days: 7, dist: "gamma" }, seed: { mode: "count", value: 3 } } }, 2.5);
     expect(codes(three)).toContain("early_dieout");
     expect(codes(at({ disease: { dur_inf: { mean_days: 7, sd_days: null, dist: "constant" }, seed: { mode: "count", value: 3 } } }, 2.5))).not.toContain("early_dieout");
@@ -32,8 +33,17 @@ describe("the run-mode rule after the run audit (2026-12-07; tests/test_run_chec
     expect(codes(at({ interventions: [closure] }))).toEqual(["dated_measure"]);
     expect(codes(at({ interventions: [{ type: "contact_reduction", scale: 0.3 }] }))).toEqual(["same_answer"]);
     expect(recommendSolver(at({ interventions: [closure] })).recommended).toBe("ode");
+    // review: a measure to the end of the run is not dated; a behaviour response on set days is
+    expect(codes(at({ interventions: [{ type: "contact_reduction", scale: 0.3, start_day: 0, end_day: 365 }] }))).toEqual(["same_answer"]);
+    expect(codes(at({ interventions: [{ type: "behavior_response", scale: 0.5, start_day: 30, end_day: 90 }] }))).toEqual(["dated_measure"]);
+  });
+  it("weighs each age group by its susceptibility on a well-mixed network (review)", () => {
+    const p = at({ disease: { rel_sus_age: { children: 0.2, adults: 1, elderly: 2 }, past_infection_frac: 0.8, past_infection_min_age: 18 } }, 3);
+    expect(3 * (1 - immuneAtStart(p))).toBeGreaterThan(1.2);
+    expect(rStart(p)).toBeCloseTo(0.76, 1);                    // Starsim's Rt() on day 0
   });
   it("finds a fixed period of part days", () => {
+    expect(fractionalFixedPeriod(at({ disease: { model: "seir", dur_exp: { mean_days: 2.5, sd_days: null, dist: "constant" } } }))).toBeNull();        // the latent period does not change R0
     expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 1.5, sd_days: null, dist: "constant" } } }))).toEqual({ path: "disease.dur_inf", days: 1.5, runsAs: 1 });
     expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 2.5, sd_days: null, dist: "constant" } } }))).toMatchObject({ runsAs: 2 });
     expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 2, sd_days: null, dist: "constant" } } }))).toBeNull();

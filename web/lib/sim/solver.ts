@@ -2,7 +2,7 @@
  * How a scenario runs: as agents or as a compartmental model (docs/superpowers/specs/2026-11-20-run-mode-choice-design.md).
  * The exact mirror of epichat/params/solver.py, texts included: the parity fixture compares the two on every case.
  */
-import { approxR0, r0Reduced, rStart as rAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
+import { approxR0, neverInfected, r0Reduced, rStart as rAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
 import { pyRound } from "./pyformat";
 
 export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay"] as const;
@@ -45,32 +45,36 @@ export function agentsRequired(p: SimParams): boolean {
   return requiredCodes(p).length > 0;
 }
 
-/** The root below 1 of s = exp(-R0 (1 - s)), 1 when R0 <= 1; with a shape, of s = (1 + R0 (1 - s) / shape) ** -shape (a gamma infectious period): the same loop as the Python. */
-export function escapeRoot(r0: number, shape: number | null = null): number {
+/** The root below 1 of s = exp(-R0 (1 - s)), 1 when R0 <= 1; with an infectious period that varies, of s = E[exp(-R0 (1 - s) T / mean)]: the same loop as the Python. */
+export function escapeRoot(r0: number, period: SimParams["disease"]["dur_inf"] | null = null): number {
   if (r0 <= 1) return 1.0;
   let s = 0.0;
   for (let k = 0; k < 10_000; k++) {
-    const next = shape === null ? Math.exp(-r0 * (1.0 - s)) : (1.0 + (r0 * (1.0 - s)) / shape) ** -shape;
+    const next = period === null ? Math.exp(-r0 * (1.0 - s)) : neverInfected(period, (r0 * (1.0 - s)) / period.mean_days);
     if (Math.abs(next - s) < 1e-12) return next;
     s = next;
   }
   return s;
 }
 
-/** solver.py period_shape: mean² / sd² of an infectious period that varies; null for a constant one and for a library disease. */
-function periodShape(p: SimParams): number | null {
+/** solver.py varying_period: the infectious period when it varies; null for a constant one and for a library disease. */
+function varyingPeriod(p: SimParams): SimParams["disease"]["dur_inf"] | null {
   const dur = p.disease.dur_inf;
-  if (p.disease.library !== null || dur.dist === "constant" || !dur.sd_days) return null;
-  return (dur.mean_days / dur.sd_days) ** 2;
+  return p.disease.library !== null || dur.dist === "constant" || !dur.sd_days ? null : dur;
 }
 
-const DATED_TYPES = ["contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment"];
-/** A measure that starts after day 0 or ends on a set day. */
-const dated = (i: SimParams["interventions"][number]): boolean => DATED_TYPES.includes(i.type) && ((i.start_day ?? 0) > 0 || (i.end_day ?? null) !== null);
+const DATED_TYPES = ["contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "behavior_response"];
+/** A measure that starts after day 0 or ends on a day within the run (not protection given on day 0 alone). */
+function dated(i: SimParams["interventions"][number], runDays: number): boolean {
+  if (!DATED_TYPES.includes(i.type)) return false;
+  const start = i.start_day ?? 0;
+  const end = i.end_day ?? null;
+  return start > 0 || (end !== null && start < end && end < runDays);
+}
 
 /** The chance that every seed's chain dies out: s ** n for a count, exp(-n (1 - s)) for a fraction drawn per agent. */
 function dieoutChance(p: SimParams, rStart: number, seeds: number): number {
-  const s = escapeRoot(rStart, periodShape(p));
+  const s = escapeRoot(rStart, varyingPeriod(p));
   return p.disease.seed.mode === "count" ? s ** seeds : Math.exp(-seeds * (1.0 - s));
 }
 
@@ -103,7 +107,7 @@ export function recommendSolver(p: SimParams): SolverAdvice {
   if (required.length > 0) return { recommended: "abm", required: true, reasons: required.map((code) => ({ code, text: TEXTS[code] })) };
   const reasons = agentReasons(p);
   // not a reason for either mode: with a dated measure the two differ, so "the same final size" would be untrue
-  const note = p.interventions.some(dated) ? [{ code: "dated_measure", text: TEXTS.dated_measure }] : [];
+  const note = p.interventions.some((i) => dated(i, simDays(p.run.sim_dur_years))) ? [{ code: "dated_measure", text: TEXTS.dated_measure }] : [];
   if (reasons.length === 0) return { recommended: "ode", required: false, reasons: note.length > 0 ? note : [{ code: "same_answer", text: TEXTS.same_answer }] };
   return { recommended: reasons.some((r) => RECOMMEND_AGENTS_CODES.includes(r.code)) ? "abm" : "ode", required: false, reasons: [...reasons, ...note] };
 }

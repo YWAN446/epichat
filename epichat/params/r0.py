@@ -85,13 +85,18 @@ def susceptible_by_group(p: SimParamsV2) -> tuple[float, float, float]:
 
 
 def r_start(p: SimParamsV2) -> float:
-    """R at the start: R0 times the share susceptible. With immunity by age on the age-structured network the groups differ, so
+    """R at the start: R0 times the share susceptible. With immunity by age the groups differ: on the age-structured network
     it is the next-generation value rho(C · diag(rel_sus × susceptible)) (run audit, 2026-12-07: with adults 80% immune the
     plain product said 0.86 where Starsim's Rt() gives 1.32 and the outbreak takes off)."""
     R0 = approx_r0(p)
-    if p.disease.library is not None or p.network.network_type != "age_structured" or not p.disease.immune_ages():
+    if p.disease.library is not None or not p.disease.immune_ages():
         return R0 * (1 - immune_at_start(p))
     r = np.array(p.disease.rel_sus_age.as_tuple())
+    if p.network.network_type != "age_structured":
+        # everyone meets everyone: each group counts by its share and its susceptibility (review: with the elderly twice as
+        # susceptible and the adults immune, the plain product said 1.30 where Starsim's Rt() gives 0.76)
+        weights = np.array(age_shares(p)) * r
+        return R0 * float(weights @ np.array(susceptible_by_group(p))) / float(weights.sum()) if weights.sum() > 0 else 0.0
     rho = lambda weights: float(np.linalg.eigvals(contact_matrix(p) @ np.diag(weights)).real.max())
     whole = rho(r)
     return R0 * rho(r * np.array(susceptible_by_group(p))) / whole if whole > 0 else 0.0

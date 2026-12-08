@@ -398,9 +398,15 @@ export function rStart(p: SimParams): number {
   const R0 = approxR0(p);
   const d = p.disease;
   const byAge = (d.vaccinated_under_age !== null && d.initial_immune_frac > 0) || (d.past_infection_min_age !== null && d.past_infection_frac > 0);
-  if (d.library !== null || p.network.network_type !== "age_structured" || !byAge) return R0 * (1 - immuneAtStart(p));
+  if (d.library !== null || !byAge) return R0 * (1 - immuneAtStart(p));
   const r = [d.rel_sus_age.children, d.rel_sus_age.adults, d.rel_sus_age.elderly];
   const sus = susceptibleByGroup(p);
+  if (p.network.network_type !== "age_structured") {
+    // everyone meets everyone: each group counts by its share and its susceptibility
+    const w = ageShares(p).map((s, j) => s * r[j]);
+    const whole = w[0] + w[1] + w[2];
+    return whole > 0 ? (R0 * (w[0] * sus[0] + w[1] * sus[1] + w[2] * sus[2])) / whole : 0;
+  }
   const rho = (w: number[]) => spectralRadius3(contactMatrix(p).map((row) => row.map((v, j) => v * w[j])));
   const whole = rho(r);
   return whole > 0 ? (R0 * rho(r.map((v, j) => v * sus[j]))) / whole : 0;
@@ -682,7 +688,7 @@ const GH_W = [1.4978147231618314e-10, 1.3094732162868187e-07, 1.5300032162487316
   0.28656852123801213, 0.15833837275094964, 0.04728475235401403, 0.007266937601184743, 0.0005259849265739094, 1.5300032162487316e-05, 1.3094732162868187e-07, 1.4978147231618314e-10];
 
 /** E[exp(-a × T)] for the infectious period T: the chance a contact kept through it escapes at rate a a day (r0.py never_infected). */
-function neverInfected(dur: DiseaseParams["dur_inf"], a: number): number {
+export function neverInfected(dur: DiseaseParams["dur_inf"], a: number): number {
   const m = dur.mean_days;
   if (dur.dist === "constant" || dur.sd_days === null || dur.sd_days === undefined) return Math.exp(-a * m);
   const sd = dur.sd_days;

@@ -64,17 +64,18 @@ def needs_agents(params: SimParamsV2) -> bool:
     return bool(required_codes(params))
 
 
-def escape_root(r0_value: float, shape: float | None = None) -> float:
+def escape_root(r0_value: float, period=None) -> float:
     """The root below 1 of s = exp(-R0 (1 - s)): the share left susceptible after an epidemic, and the chance that one chain of
-    infection dies out by chance (Poisson offspring); 1 when R0 <= 1. With a shape, the infectious period is gamma with that
-    shape (mean² / sd²), so one case's infections are negative binomial and s = (1 + R0 (1 - s) / shape) ** -shape: a widely
-    varying period makes a die-out far likelier (39% against 11% at R0 2.5 and a period with CV 1; run audit, 2026-12-07).
+    infection dies out by chance (Poisson offspring); 1 when R0 <= 1. With an infectious period that varies (a Duration), one case infects a
+    Poisson number at a rate set by its own period, so s = E[exp(-R0 (1 - s) T / mean)] over the period T (r0.never_infected: a
+    closed form for gamma, quadrature for lognormal): a widely varying period makes a die-out far likelier (39% against 11% at R0
+    2.5 and a gamma period with CV 1; run audit, 2026-12-07).
     The same loop as the TypeScript, so the two agree."""
     if r0_value <= 1:
         return 1.0
     s = 0.0
     for _ in range(10_000):
-        nxt = math.exp(-r0_value * (1.0 - s)) if shape is None else (1.0 + r0_value * (1.0 - s) / shape) ** -shape
+        nxt = math.exp(-r0_value * (1.0 - s)) if period is None else r0.never_infected(period, r0_value * (1.0 - s) / period.mean_days)
         if abs(nxt - s) < 1e-12:
             return nxt
         s = nxt
@@ -86,27 +87,27 @@ def seed_count(p: SimParamsV2) -> float:
     return seed.value if seed.mode == "count" else seed.value * p.run.n_agents
 
 
-def period_shape(p: SimParamsV2) -> float | None:
-    """mean² / sd² of the infectious period when it varies (a lognormal is taken as the gamma of the same spread); None for a
-    constant period and for a library disease, whose durations are its own."""
+def varying_period(p: SimParamsV2):
+    """The infectious period when it varies; None for a constant one and for a library disease, whose durations are its own."""
     dur = p.disease.dur_inf
-    if p.disease.library is not None or dur.dist == "constant" or not dur.sd_days:
-        return None
-    return (dur.mean_days / dur.sd_days) ** 2
+    return None if p.disease.library is not None or dur.dist == "constant" or not dur.sd_days else dur
 
 
-DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment")
+DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "behavior_response")
 
 
-def dated(i) -> bool:
-    """A measure that starts after day 0 or ends on a set day."""
-    return i.type in DATED_TYPES and ((getattr(i, "start_day", 0) or 0) > 0 or getattr(i, "end_day", None) is not None)
+def dated(i, run_days: int) -> bool:
+    """A measure that starts after day 0 or ends on a day within the run (not protection given on day 0 alone)."""
+    if i.type not in DATED_TYPES:
+        return False
+    start, end = i.start_day or 0, i.end_day
+    return start > 0 or (end is not None and start < end < run_days)
 
 
 def dieout_chance(p: SimParamsV2, r_start: float) -> float:
     """The chance that every seed's chain of infection dies out: s ** n for a count of seeds, and exp(-n (1 - s)) for a fraction,
     which a run as agents draws per agent (a Poisson number of seeds with mean n)."""
-    s, n = escape_root(r_start, period_shape(p)), seed_count(p)
+    s, n = escape_root(r_start, varying_period(p)), seed_count(p)
     return s ** n if p.disease.seed.mode == "count" else math.exp(-n * (1.0 - s))
 
 
@@ -147,7 +148,7 @@ def recommend_solver(p: SimParamsV2) -> dict:
         return {"recommended": "abm", "required": True, "reasons": [{"code": c, "text": TEXTS[c]} for c in required]}
     reasons = agent_reasons(p)
     # not a reason for either mode: with a dated measure the two differ, so "the same final size" would be untrue
-    note = [{"code": "dated_measure", "text": TEXTS["dated_measure"]}] if any(dated(i) for i in p.interventions) else []
+    note = [{"code": "dated_measure", "text": TEXTS["dated_measure"]}] if any(dated(i, sim_days(p.run.sim_dur_years)) for i in p.interventions) else []
     if not reasons:
         return {"recommended": "ode", "required": False, "reasons": note or [{"code": "same_answer", "text": TEXTS["same_answer"]}]}
     agents = any(r["code"] in RECOMMEND_AGENTS_CODES for r in reasons)

@@ -805,7 +805,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
 /** A fixed (constant) period of the scenario's own model that is not a whole number of days, with the days a compartmental model runs it as. */
 export function fractionalFixedPeriod(p: SimParams): { path: string; days: number; runsAs: number } | null {
   if (p.disease.library !== null) return null;
-  for (const key of ["dur_inf", "dur_exp", "dur_immune"] as const) {
+  // the infectious period only: rounding it changes R0; a latent or immune period of part days moves the timing by under a day
+  for (const key of ["dur_inf"] as const) {
     const dur = p.disease[key];
     if (dur && dur.dist === "constant" && Math.abs(dur.mean_days - Math.round(dur.mean_days)) > 1e-9) {
       return { path: `disease.${key}`, days: dur.mean_days, runsAs: Math.max(1, Math.ceil(dur.mean_days - 0.5)) }       // Starsim rounds a half down: 1.5 days is 1 step, 2.5 is 2;

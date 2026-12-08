@@ -86,9 +86,12 @@ describe("review of the results labels (2026-12-07)", () => {
 describe("a run that ended before the epidemic did (run audit, 2026-12-07)", () => {
   it("labels the tiles as so far", () => {
     const stats = { peak_day: 365, peak_infections: 900, total_infected: 5000, total_deaths: 3, n_agents: 1000000, sim_days: 366, solver: "ode" } as never;
-    expect(headline(stats, 0.5, undefined, 1, true).cells.map((c) => c.label)).toEqual(["Peak day so far", "Peak infected so far", "Attack rate so far", "Disease deaths so far"]);
+    expect(headline(stats, 0.5, undefined, 1, "rising").cells.map((c) => c.label)).toEqual(["Peak day so far", "Peak infected so far", "Attack rate so far", "Disease deaths so far"]);
+    // after the peak only the totals are not final (review)
+    expect(headline(stats, 0.5, undefined, 1, "tail").cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate so far", "Disease deaths so far"]);
     expect(headline(stats, 0.5, undefined, 1, false).cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate", "Disease deaths"]);
-    expect(isUnfinished([{ id: "what_if" }, { id: "unfinished" }])).toBe(true);
+    expect(isUnfinished([{ id: "what_if" }, { id: "unfinished", evidence: { still_rising: false } }])).toBe("tail");
+    expect(isUnfinished([{ id: "unfinished", evidence: { still_rising: true } }])).toBe("rising");
     expect(isUnfinished([{ id: "what_if" }])).toBe(false);
     expect(isUnfinished(undefined)).toBe(false);
   });

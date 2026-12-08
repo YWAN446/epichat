@@ -39,6 +39,13 @@ def test_r_at_the_start_with_immunity_by_age_is_starsims():
     assert r0.r_start(same) == pytest.approx(0.4)                    # everyone alike: the plain product
     mixed = r0.with_r0(v2(disease={"past_infection_frac": 0.8, "past_infection_min_age": 18}), 2.0)
     assert r0.r_start(mixed) == pytest.approx(2.0 * (1 - r0.immune_at_start(mixed)))      # well mixed: who is immune does not matter
+    # ... unless susceptibility differs by age too (review): the elderly twice as susceptible, the adults immune
+    byage = r0.with_r0(v2(disease={"rel_sus_age": {"children": 0.2, "adults": 1, "elderly": 2}, "past_infection_frac": 0.8, "past_infection_min_age": 18},
+                          run={"n_agents": 20000, "solver": "ode", "sim_dur_years": 0.1}), 3.0)
+    sim = build_sim(byage)
+    sim.run()
+    rt = sim.diseases[0].Rt()
+    assert r0.r_start(byage) == pytest.approx(float(getattr(rt, "values", rt)[0]), rel=0.01) and r0.r_start(byage) < 1 < 3.0 * (1 - r0.immune_at_start(byage))
 
 
 def test_the_die_out_chance_grows_with_the_spread_of_the_infectious_period():
@@ -47,6 +54,7 @@ def test_the_die_out_chance_grows_with_the_spread_of_the_infectious_period():
     assert at({"mean_days": 7, "sd_days": None, "dist": "constant"}) == pytest.approx(0.107, abs=0.002)
     assert at({"mean_days": 7, "sd_days": 7.0, "dist": "gamma"}) == pytest.approx(0.4, abs=0.002)
     assert 0.107 < at(GAMMA(7)) < 0.15
+    assert at({"mean_days": 7, "sd_days": 7.0, "dist": "lognormal"}) == pytest.approx(0.33, abs=0.01)       # simulated 34%: not the gamma's 40%
     three = r0.with_r0(v2(disease={"dur_inf": {"mean_days": 7, "sd_days": 7.0, "dist": "gamma"}, "seed": {"mode": "count", "value": 3}}), 2.5)
     assert "early_dieout" in [r["code"] for r in solver.recommend_solver(three)["reasons"]]         # 6%: the Poisson rule said 0.1%
 
@@ -58,6 +66,8 @@ def test_a_dated_measure_is_not_called_the_same_in_both_modes():
     assert codes(v2(interventions=[closure])) == ["dated_measure"]
     assert codes(v2(interventions=[{"type": "vaccine", "kind": "campaign", "coverage": 0.5, "start_day": 0, "end_day": 30}])) == ["dated_measure"]
     assert codes(v2(interventions=[{"type": "contact_reduction", "scale": 0.3}])) == ["same_answer"]          # from day 0, for good
+    assert codes(v2(interventions=[{"type": "contact_reduction", "scale": 0.3, "start_day": 0, "end_day": 365}])) == ["same_answer"]      # to the end of the run
+    assert codes(v2(interventions=[{"type": "behavior_response", "scale": 0.5, "start_day": 30, "end_day": 90}])) == ["dated_measure"]
     both = codes(v2(disease={"seed": {"mode": "count", "value": 1}}, interventions=[closure]))
     assert both[0] == "early_dieout" and both[-1] == "dated_measure"
     assert "dated_measure" not in solver.AGENT_CODES                 # adding a measure does not reopen the choice of mode
@@ -84,10 +94,15 @@ def test_a_slow_epidemic_cut_off_by_the_run_gets_a_duration_that_shows_its_end()
                                      run={"n_agents": 1_000_000, "sim_dur_years": years, "solver": "ode"}), 2.0)
     out, found = checks(tb(1))
     lever = found["unfinished"]["levers"][0]
-    assert out["stats"]["total_infected"] < 20_000 and 5 <= lever["patch"]["run.sim_dur_years"] <= 10
+    assert out["stats"]["total_infected"] < 20_000 and 5 <= lever["patch"]["run.sim_dur_years"] <= 14
     assert lever["label"] == f"Run for {lever['patch']['run.sim_dur_years']:g} years"
+    # review: the suggested duration is long enough, on a faster epidemic too (R0 2, 100 days infectious, half a year run)
+    fast = lambda years: r0.with_r0(v2(disease={"dur_inf": GAMMA(100)}, run={"n_agents": 1_000_000, "sim_dur_years": years, "solver": "ode"}), 2.0)
+    again = checks(fast(0.5))[1]["unfinished"]["levers"][0]["patch"]["run.sim_dur_years"]
+    assert 2.25 <= again <= 4 and "unfinished" not in checks(fast(again))[1]
     out, found = checks(tb(lever["patch"]["run.sim_dur_years"]))
     assert "unfinished" not in found and out["stats"]["total_infected"] > 700_000
+
 
 
 def test_the_final_size_check_leaves_susceptibility_by_age_alone():
@@ -102,3 +117,7 @@ def test_a_fixed_period_of_part_days_is_flagged_on_a_compartmental_run():
     assert found["r0_differs"]["evidence"] == {"r0_configured": 2.0, "r0_model": pytest.approx(1.333, abs=0.01)}
     whole = r0.with_r0(v2(disease={"dur_inf": {"mean_days": 2, "sd_days": None, "dist": "constant"}}, run={"n_agents": 100_000, "solver": "ode"}), 2.0)
     assert "r0_differs" not in checks(whole)[1]
+    # review: Starsim's R0() counts an SIS model's immunity at the start, which is no difference
+    sis = r0.with_r0(v2(disease={"model": "sis", "dur_inf": GAMMA(7), "initial_immune_frac": 0.3}, run={"n_agents": 100_000, "solver": "ode"}), 2.3)
+    out, found = checks(sis)
+    assert "r0_differs" not in found and "unfinished" not in found

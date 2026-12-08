@@ -44,10 +44,12 @@ const range = (s: Spread, text: (x: number) => string): string | null => (s.min 
  * Peak day, the most people infected at once, attack rate (infections per person where people can be infected again) and deaths as text. `fallback` is the per-replicate stats and population of a run stored
  * before the summary was (its payload keeps them).
  */
-export function headline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }, peoplePerAgent?: number, unfinished = false): Headline {
+export function headline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }, peoplePerAgent?: number, unfinished: Unfinished = false): Headline {
   const whole = coarse(baseHeadline(stats, attackRatePct, fallback), stats, peoplePerAgent);
   // the run ended before the epidemic did (the "unfinished" check): the totals and the peak are of the run so far
-  const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (SO_FAR.includes(cell.label) ? { ...cell, label: `${cell.label} so far` } : cell)) } : whole;
+  // (the peak only while infections were still rising at the end: after it, the peak shown is the peak)
+  const marked = unfinished === "rising" ? SO_FAR : SO_FAR.filter((label) => !label.startsWith("Peak"));
+  const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (marked.includes(cell.label) ? { ...cell, label: `${cell.label} so far` } : cell)) } : whole;
   if (stats.peak_hospital === undefined) return base;
   // a library disease with a severity chain: the peaks in hospital and in intensive care (with replicates, the shown run's)
   const severity: HeadlineCell[] = [
@@ -60,7 +62,12 @@ export function headline(stats: SimStats, attackRatePct: number, fallback?: { st
 const SO_FAR = ["Peak day", "Peak infected", "Attack rate", "Infections per person", "Disease deaths"];
 /** "The run ended before the epidemic did": the tiles' note for a run the unfinished check fired on. */
 export const UNFINISHED_NOTE = "The run ended before the epidemic did: these are the numbers so far, not the final ones.";
-export const isUnfinished = (diagnostics: { id: string }[] | undefined): boolean => (diagnostics ?? []).some((d) => d.id === "unfinished");
+/** Whether the unfinished check fired, and how: infections still rising at the end (the peak is not in yet), or a tail after the peak. */
+export type Unfinished = false | "rising" | "tail";
+export function isUnfinished(diagnostics: { id: string; evidence?: Record<string, unknown> }[] | undefined): Unfinished {
+  const d = (diagnostics ?? []).find((x) => x.id === "unfinished");
+  return d ? (d.evidence?.still_rising ? "rising" : "tail") : false;
+}
 
 /** The tile for total infections over the starting population where that is not a share of people (stats.repeat_infections). */
 export const INFECTIONS_LABEL = "Infections per person";

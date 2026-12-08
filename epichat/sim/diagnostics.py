@@ -19,7 +19,8 @@ from epichat.disease_db import _num, _range_of, lookup
 from epichat.params.indicators import has_vaccine
 from epichat.params import tables
 from epichat.params.r0 import R0Unreachable, age_shares, approx_r0, immune_at_start, calibrate_beta, clamp_beta, r_start, weighted_cfr
-from epichat.params.registry import DEATH_MODELS, REGISTRY_BY_PATH, WANING_MODELS
+from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
+from epichat.params.solver import escape_root
 from epichat.params.schema_v2 import SimParamsV2
 
 Severity = Literal["info", "warning"]
@@ -250,14 +251,19 @@ def _years_needed(run: _Run) -> float | None:
         return None
     rate = math.log(now / before) / w
     peak = (1 - (1 + math.log(run.r_eff)) / run.r_eff) * run.n * (1 - immune_at_start(run.params))
-    days = (run.days + math.log(max(1.0, peak / now)) / rate) * 2
+    # after the peak the infected fall at (1 - R × the share left susceptible) per generation, slower than they rose: the time to
+    # a twentieth of the peak, where the check stops firing, with a fifth to spare (review: "as long again" was too short)
+    d = run.params.disease
+    generation = d.dur_inf.mean_days + (d.dur_exp.mean_days if d.dur_exp is not None and d.model in LATENT_MODELS else 0.0)
+    decay = max(1e-3, 1 - run.r_eff * escape_root(run.r_eff)) / generation
+    days = (run.days + math.log(max(1.0, peak / now)) / rate + math.log(1 / UNFINISHED_TAIL_SHARE) / decay) * 1.2
     return math.ceil(days / 365 * 2) / 2            # to the half year above
 
 
 def _unfinished(run: _Run) -> Diagnostic | None:
     p = run.params
-    if p.disease.library is None and (p.disease.model == "sis" or p.disease.model in WANING_MODELS):
-        return None                             # an endemic disease does not end: infections at the end of the run are its level
+    if (p.disease.library is None and (p.disease.model == "sis" or p.disease.model in WANING_MODELS)) or run.stats.get("repeat_infections"):
+        return None                             # an endemic disease (reinfection, or births over a long run) does not end: infections at the end are its level
     tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS
                 and run.infectious[-1] >= UNFINISHED_TAIL_SHARE * run.peak and run.infectious[-1] >= UNFINISHED_MIN_AGENTS)
     new = [float(v) for v in run.series.get("new_infections", [])]
@@ -276,7 +282,7 @@ def _unfinished(run: _Run) -> Diagnostic | None:
         levers.append(Lever({"run.sim_dur_years": longer}, {"run.sim_dur_years": years}, "increase",
                             "The epidemic was still going when the run ended; a longer run shows how it ends"
                             + (f" (about {longer:g} years at the growth of its last weeks)." if needed else "."), "rule",
-                            label=f"Run for {longer:g} years"))
+                            label=f"Run for {longer:g} year{'' if longer == 1 else 's'}"))
     return Diagnostic("unfinished", "warning", "The run ended before the epidemic did",
                       {"last_infectious": run.infectious[-1] if run.days else 0, "peak": run.peak, "still_rising": rising}, levers)
 
@@ -307,7 +313,7 @@ def _sub_person_rebound(run: _Run) -> Diagnostic | None:
                       {"lowest_infected": low, "lowest_day": low_day, "later_peak": after, "peak_day": peak_day},
                       [Lever({"run.solver": "abm"}, {"run.solver": run.params.run.solver}, "change",
                              "A compartmental model keeps a fraction of an infected person and regrows from it; as agents the "
-                             "infection can end there, which is what would happen.", "rule", label="Rerun as agents")])
+                             "infection can end there, as it can in reality.", "rule", label="Rerun as agents")])
 
 
 R0_MODEL_TOLERANCE = 0.02
@@ -317,7 +323,10 @@ def _r0_differs(run: _Run) -> Diagnostic | None:
     """Starsim's own R0 for the model as built differs from the configured one: a fixed period that is not a whole number of
     days runs as whole days in a compartmental model (starsim issue 1651)."""
     model = run.stats.get("r0_model")
-    if run.stats.get("solver") != "ode" or not model or run.r0 <= 0 or abs(model - run.r0) <= R0_MODEL_TOLERANCE * run.r0:
+    d = run.params.disease
+    fixed = any(dur is not None and dur.dist == "constant" and abs(dur.mean_days - round(dur.mean_days)) > 1e-9 for dur in (d.dur_inf, d.dur_exp, d.dur_immune))
+    # (only with such a period: Starsim's R0() also counts an SIS model's immunity at the start, which is not a difference)
+    if not fixed or run.stats.get("solver") != "ode" or not model or run.r0 <= 0 or abs(model - run.r0) <= R0_MODEL_TOLERANCE * run.r0:
         return None
     return Diagnostic("r0_differs", "warning", "The run's R0 is not the configured one",
                       {"r0_configured": round(run.r0, 3), "r0_model": round(float(model), 3)},
