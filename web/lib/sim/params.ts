@@ -158,6 +158,8 @@ export const FitSchema = z
   });
 export type Fit = z.infer<typeof FitSchema>;
 
+/** The longest delay from the model's death to the reported one, in days (schema_v2.py). */
+export const CALIBRATION_DELAY_DAYS = 120;
 /** The fewest and the most counts a calibration takes, and its period in days (schema_v2.py). */
 export const CALIBRATION_POINTS = [4, 400] as const;
 export const CALIBRATION_PERIOD_DAYS = [1, 31] as const;
@@ -168,7 +170,13 @@ export const CALIBRATION_PERIOD_DAYS = [1, 31] as const;
  */
 export const CalibrationSchema = z
   .object({
-    cases: z.array(z.number()).min(CALIBRATION_POINTS[0]).max(CALIBRATION_POINTS[1]),
+    cases: nullable(z.array(z.number()).min(CALIBRATION_POINTS[0]).max(CALIBRATION_POINTS[1])),
+    /** Reported deaths from the disease over the same periods, beside the cases or alone (2026-12-08). */
+    deaths: nullable(z.array(z.number()).min(CALIBRATION_POINTS[0]).max(CALIBRATION_POINTS[1])),
+    death_reporting_rate: z.number().gt(0).max(1).default(1),
+    /** The days from the end of the infectious period, where the model's deaths fall, to the death as reported; with a spread, a gamma. */
+    death_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
+    death_delay_sd_days: nullable(z.number().gt(0)),
     period_days: z.number().int().min(CALIBRATION_PERIOD_DAYS[0]).max(CALIBRATION_PERIOD_DAYS[1]).default(7),
     start_day: z.number().int().min(0).default(0),
     population: nullable(z.number().int().min(1)),
@@ -181,11 +189,23 @@ export const CalibrationSchema = z
     interval: z.boolean().default(true),
   })
   .superRefine((c, ctx) => {
-    if (c.cases.some((v) => !(v >= 0) || v === Infinity)) issue(ctx, "run.calibration.cases are counts: each must be 0 or more");
-    if (c.cases.filter((v) => v > 0).length < 3) issue(ctx, "run.calibration.cases needs at least 3 periods with cases");
+    if (c.cases === null && c.deaths === null) return issue(ctx, "run.calibration needs cases, deaths or both");
+    for (const [name, counts] of [["cases", c.cases], ["deaths", c.deaths]] as const) {
+      if (counts !== null && counts.some((v) => !(v >= 0) || v === Infinity)) issue(ctx, `run.calibration.${name} are counts: each must be 0 or more`);
+    }
+    if (c.cases !== null && c.cases.filter((v) => v > 0).length < 3) issue(ctx, "run.calibration.cases needs at least 3 periods with cases");
+    if (c.cases === null && c.deaths !== null && c.deaths.filter((v) => v > 0).length < 3) issue(ctx, "run.calibration.deaths needs at least 3 periods with deaths when there are no cases beside them");
+    if (c.cases !== null && c.deaths !== null && c.cases.length !== c.deaths.length) {
+      issue(ctx, `run.calibration: cases (${c.cases.length} counts) and deaths (${c.deaths.length}) are of the same periods, so they must be as many; give 0 for a period without deaths`);
+    }
+    if (c.cases === null && c.fit_reporting_rate) issue(ctx, "run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases");
+    if ((c.death_delay_days > 0 || c.death_delay_sd_days !== null) && c.deaths === null) issue(ctx, "run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths");
+    if (c.death_delay_sd_days !== null && !(c.death_delay_sd_days <= 2 * c.death_delay_days)) issue(ctx, "run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days");
     if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");
   });
 export type Calibration = z.infer<typeof CalibrationSchema>;
+/** The periods a calibration's counts are of. */
+export const calibrationPoints = (c: Pick<Calibration, "cases" | "deaths">): number => (c.cases ?? c.deaths ?? []).length;
 
 export const DurationSchema = z
   .object({
@@ -500,9 +520,12 @@ export const SimParamsSchema = z
     if (c) {
       if (p.run.fit) issue(ctx, "run.calibration and run.fit were both given: fit to the reported cases or to one known outcome, not both");
       if (p.disease.library !== null) issue(ctx, "run.calibration is not available with a library disease (disease.library)");
+      if (c.deaths !== null && (p.disease.model === "sis" || !(Math.max(...deathProbabilities(p.disease)) > 0))) {
+        issue(ctx, "run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery");
+      }
       if (c.fit_seed && seed.day !== 0) issue(ctx, "run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0");
       const start = c.fit_start ? 0 : c.start_day;
-      const covered = c.cases.length * c.period_days;
+      const covered = calibrationPoints(c) * c.period_days;
       if (start + covered > days) {
         issue(ctx, `run.calibration: the counts cover ${covered} days from day ${start}, past the end of the simulation (${days} days); lengthen run.sim_dur_years or give fewer counts`);
       }

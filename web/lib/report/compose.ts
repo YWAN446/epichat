@@ -16,7 +16,7 @@ import { interventionSpans } from "@/lib/client/spans";
 import { flowWords } from "@/lib/client/diagram";
 import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
 import { ageLines } from "@/lib/client/chart";
-import { calibrationNotes, calibrationText, periodWord } from "@/lib/sim/calibration";
+import { calibrationNotes, calibrationText, fittedSeries, periodWord } from "@/lib/sim/calibration";
 import { configView } from "@/lib/tools/configView";
 import { populationView } from "@/lib/tools/population";
 import type { DiseasePayload, Scenario } from "@/lib/tools/types";
@@ -210,11 +210,14 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (calibrated) {
     const c = calibrated.stats.calibration!;
     const mid = c.days.map((day) => day + c.period_days / 2);
-    const band = c.expected_low && c.expected_high ? { lower: c.expected_low, upper: c.expected_high } : undefined;
-    blocks.push({
-      kind: "figure", id: "calibration", xLabel: "Day", yLabel: `Reported cases per ${periodWord(c.period_days, false)}`,
-      caption: `Run ${calibrated.index}: the reported cases and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}. ${calibrationText(c)}.`,
-      lines: [figureLine("Fitted model", mid, c.expected, band), figureLine("Reported cases", mid, c.observed)],
+    // one figure per fitted series (cases, deaths): their counts differ a hundredfold, so they do not share an axis
+    fittedSeries(c).forEach((s, k) => {
+      const band = s.low && s.high ? { lower: s.low, upper: s.high } : undefined;
+      blocks.push({
+        kind: "figure", id: s.name === "cases" ? "calibration" : "calibration-deaths", xLabel: "Day", yLabel: `${s.label} per ${periodWord(c.period_days, false)}`,
+        caption: `Run ${calibrated.index}: the ${s.label.toLowerCase()} and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}.${k === 0 ? ` ${calibrationText(c)}.` : ""}`,
+        lines: [figureLine("Fitted model", mid, s.expected, band), figureLine(s.label, mid, s.observed)],
+      });
     });
     for (const note of calibrationNotes(c)) blocks.push({ kind: "note", text: note });
   }

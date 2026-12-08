@@ -30,7 +30,9 @@ export type CalibrationResult = {
   period_days: number;
   /** The people the counts are of. */
   population: number;
-  dispersion: number;
+  /** The series fitted, in order; a run stored before deaths were added has none and was of cases. */
+  series?: ("cases" | "deaths")[];
+  dispersion?: number;
   fitted: string[];
   converged: boolean;
   /** The model the fit was made on when it is not the run's own: well-mixed contact for a network only agents can run, or the same scenario as compartments. */
@@ -39,13 +41,39 @@ export type CalibrationResult = {
   at_bound: string[];
   /** The first day of each period, the counts, the model's counts, and their 95% band when there is an interval. */
   days: number[];
-  observed: number[];
-  expected: number[];
+  observed?: number[];
+  expected?: number[];
   expected_low?: number[];
   expected_high?: number[];
   /** The mean gap between the model and the counts, over the mean count. */
-  error: number | null;
+  error?: number | null;
+  /** The same for reported deaths, when they were fitted (2026-12-08), and the share of the model's deaths taken as reported. */
+  deaths_dispersion?: number;
+  deaths_observed?: number[];
+  deaths_expected?: number[];
+  deaths_expected_low?: number[];
+  deaths_expected_high?: number[];
+  deaths_error?: number | null;
+  death_reporting_rate?: number;
+  /** The days from the end of the infectious period to the reported death that the fit used (0 or absent: none). */
+  death_delay_days?: number;
+  /** A model with asymptomatic infections: only the people with symptoms can die, so the fatality share is of them. */
+  deaths_of_symptomatic?: boolean;
 };
+
+/** One fitted series: its counts, the model's, the band and the gap. */
+export type FittedSeries = { name: "cases" | "deaths"; label: string; observed: number[]; expected: number[]; low?: number[]; high?: number[]; error: number | null };
+
+/** The series a calibration fitted, cases first. */
+export function fittedSeries(c: CalibrationResult): FittedSeries[] {
+  const out: FittedSeries[] = [];
+  if (c.observed && c.expected) out.push({ name: "cases", label: "Reported cases", observed: c.observed, expected: c.expected, low: c.expected_low, high: c.expected_high, error: c.error ?? null });
+  if (c.deaths_observed && c.deaths_expected) out.push({ name: "deaths", label: "Reported deaths", observed: c.deaths_observed, expected: c.deaths_expected, low: c.deaths_expected_low, high: c.deaths_expected_high, error: c.deaths_error ?? null });
+  return out;
+}
+
+/** "reported cases", "reported deaths", "reported cases and deaths". */
+const seriesWords = (names: string[]): string => `reported ${names.join(" and ")}`;
 
 /** Above this mean gap (as a share of the mean count) the fitted curve is said to be far from the counts. */
 export const POOR_FIT = 0.5;
@@ -59,12 +87,16 @@ export function periodWord(days: number, plural: boolean): string {
 }
 
 /** A calibration as it is set, before or after a run: "20 weeks of reported cases from day 0 (4,512 in all), 30% of infections reported; also fitted: the seed". */
-export function calibrationSetting(c: { cases: number[]; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
-  const total = Math.round(c.cases.reduce((a, b) => a + b, 0)).toLocaleString("en-US");
+export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
+  const sum = (counts: number[]) => Math.round(counts.reduce((a, b) => a + b, 0)).toLocaleString("en-US");
+  const total = [c.cases ? `${sum(c.cases)}${c.deaths ? " cases" : ""}` : null, c.deaths ? `${sum(c.deaths)} deaths` : null].filter(Boolean).join(" and ");
+  const points = (c.cases ?? c.deaths ?? []).length;
+  const names = seriesWords([c.cases ? "cases" : null, c.deaths ? "deaths" : null].filter((n): n is string => n !== null));
+  const deathsReported = c.deaths && c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, ${pct(c.death_reporting_rate)} of deaths reported` : "";
   const also = [c.fit_reporting_rate ? "the reporting rate" : null, c.fit_seed ? "the seed" : null, c.fit_start ? "the day the counts start on" : null].filter(Boolean);
   const from = c.fit_start ? "" : ` from day ${c.start_day}`;
-  const reported = c.fit_reporting_rate ? "" : `, ${pct(c.reporting_rate)} of infections reported`;
-  return `${c.cases.length} ${periodWord(c.period_days, true)} of reported cases${from} (${total} in all)${reported}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
+  const reported = c.fit_reporting_rate || !c.cases ? "" : `, ${pct(c.reporting_rate)} of infections reported`;
+  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${deathsReported}${c.deaths && c.death_delay_days ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
 }
 
 /** "R₀ 1.81 (95% interval 1.78 to 1.83)". */
@@ -78,15 +110,34 @@ export function calibrationText(c: CalibrationResult): string {
   if (c.fitted.includes("reporting_rate")) also.push(`reporting rate ${pct(c.reporting_rate)}`);
   if (c.fitted.includes("seed") && c.seed !== undefined) also.push(`${pct(c.seed)} infected on day 0`);
   if (c.fitted.includes("start_day")) also.push(`counts starting on day ${c.start_day}`);
-  return `${fittedR0Text(c)} fitted to ${c.observed.length} ${periodWord(c.period_days, true)} of reported cases${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
+  return `${fittedR0Text(c)} fitted to ${c.days.length} ${periodWord(c.period_days, true)} of ${seriesWords(fittedSeries(c).map((s) => s.name))}${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
 }
 
 /** What a reader needs beside the fitted numbers, most important first. */
 export function calibrationNotes(c: CalibrationResult): string[] {
   const notes: string[] = [];
-  if (c.error !== null && c.error > POOR_FIT) {
-    const options = [!c.fitted.includes("seed") && !c.fitted.includes("start_day") ? "fitting the seed or the start day" : null, !c.fitted.includes("reporting_rate") ? "checking the reporting rate" : null].filter(Boolean);
-    notes.push(`The fitted curve is far from the counts (on average ${pct(c.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
+  const series = fittedSeries(c);
+  const deaths = series.some((s) => s.name === "deaths");
+  const both = series.length > 1;
+  for (const s of series) {
+    if (s.error === null || s.error <= POOR_FIT) continue;
+    const options = [
+      // a shift in time moves the cases and the deaths together, so it cannot mend the deaths beside cases that fit
+      !c.fitted.includes("seed") && !c.fitted.includes("start_day") && !(both && s.name === "deaths") ? "fitting the seed or the start day" : null,
+      s.name === "cases" && !c.fitted.includes("reporting_rate") ? "checking the reporting rate" : null,
+      s.name === "deaths" ? "checking the share of infections that die and the share of deaths reported" : null,
+    ].filter(Boolean);
+    notes.push(`The fitted curve is far from the ${both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts"} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
+  }
+  if (deaths) {
+    const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
+    const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
+    const delay = c.death_delay_days !== undefined && c.death_delay_days > 0
+      ? `and a reported death was taken to come ${num(c.death_delay_days, 1)} days after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
+      : both
+      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days)"
+      : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it";
+    notes.push(`The deaths are fitted with ${share} taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, ${delay}.`);
   }
   if (c.at_bound.length > 0) {
     const names = c.at_bound.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
@@ -97,7 +148,9 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   if (c.interval_note === "skipped") notes.push("No interval: this scenario's measures make each run of the model slow, and the interval needs thousands of runs.");
   if (c.fitted.includes("reporting_rate")) {
     const range = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? ` (95% interval ${pct(c.reporting_rate_low)} to ${pct(c.reporting_rate_high)})` : "";
-    notes.push(`The reporting rate was fitted with the R₀${range}. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.`);
+    notes.push(both
+      ? `The reporting rate was fitted with the R₀${range}. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.`
+      : `The reporting rate was fitted with the R₀${range}. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.`);
   }
   if (c.seed_raised_to !== undefined && c.seed !== undefined) {
     notes.push(`The fitted share infected on day 0 (${pct(c.seed)}) is less than one agent, so the run started with one agent (${pct(c.seed_raised_to)}): more agents, or a compartmental run, would start with the fitted share.`);
@@ -108,14 +161,14 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   else if (c.stand_in === "compartmental") notes.push("The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.");
   if (c.r0_low !== undefined) {
     const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because this scenario's measures make each run of the model slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
-    notes.push(`The interval covers the scatter of the counts around this model${rough}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") ? "" : ", the reporting rate"} or the other settings.`);
+    notes.push(`The interval covers the scatter of the counts around this model${rough}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? "" : ", the reporting rate"}${deaths ? ", the share of infections that die" : ""} or the other settings.`);
   }
   return notes;
 }
 
 /** What the assistant reads after a run: the numbers without the curves, and the notes. */
 export function calibrationTold(c: CalibrationResult) {
-  const { days: _d, observed, expected: _e, expected_low: _l, expected_high: _h, ...rest } = c;
-  void _d; void _e; void _l; void _h;
-  return { ...rest, periods: observed.length, summary: calibrationText(c), notes: calibrationNotes(c) };
+  const { days, observed: _o, expected: _e, expected_low: _l, expected_high: _h, deaths_observed: _do, deaths_expected: _de, deaths_expected_low: _dl, deaths_expected_high: _dh, ...rest } = c;
+  void _o; void _e; void _l; void _h; void _do; void _de; void _dl; void _dh;
+  return { ...rest, periods: days.length, summary: calibrationText(c), notes: calibrationNotes(c) };
 }

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from epichat.schema import Intervention
 
 from . import tables
-from .registry import LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
+from .registry import DEATH_MODELS, LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
 
 LAYER_NEEDS = ("the age-structured network with a country's own contact matrix (fetch_demographics sets it, unchanged since), "
                "or the hybrid network; elsewhere use all")
@@ -280,6 +280,7 @@ class Fit(BaseModel):
         return self
 
 
+CALIBRATION_DELAY_DAYS = 120        # the longest delay from the model's death to the reported one
 CALIBRATION_POINTS = (4, 400)       # the fewest and the most counts a calibration takes
 CALIBRATION_PERIOD_DAYS = (1, 31)
 
@@ -289,8 +290,19 @@ class Calibration(BaseModel):
     cases[i] is the count of the period_days days from day start_day + i × period_days of the run; population is the number
     of people the counts are of (unset: run.n_agents), and seed_people a seed count in those people. The share of infections that is reported (reporting_rate) is given, or
     fitted with the R0; so are the share infected on day 0 (fit_seed) and the day of the run the counts start on (fit_start), one or
-    the other, since an earlier start and a larger seed give the same early curve. interval adds the R0's 95% interval."""
-    cases: list[float] = Field(min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
+    the other, since an earlier start and a larger seed give the same early curve. interval adds the R0's 95% interval.
+
+    Second series (2026-12-08): deaths, the reported deaths from the disease over the same periods, beside the cases or alone
+    (cases unset). The model's deaths are disease.p_death of the infections, at the end of the infectious period;
+    death_reporting_rate is the share of them that is reported (given, never fitted). With both series the two agree on one R0,
+    and the deaths pin the size of the epidemic, so a fitted reporting rate of the cases is better identified."""
+    cases: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
+    deaths: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
+    death_reporting_rate: float = Field(default=1.0, gt=0.0, le=1.0)
+    # the days from the end of the infectious period, where the model's deaths fall, to the death as reported (Starsim's
+    # ss.outcome(delay=)); with a spread, a gamma distribution of that mean. Given, not fitted.
+    death_delay_days: float = Field(default=0.0, ge=0.0, le=CALIBRATION_DELAY_DAYS)
+    death_delay_sd_days: Optional[float] = Field(default=None, gt=0.0)
     period_days: int = Field(default=7, ge=CALIBRATION_PERIOD_DAYS[0], le=CALIBRATION_PERIOD_DAYS[1])
     start_day: int = Field(default=0, ge=0)
     population: Optional[int] = Field(default=None, ge=1)
@@ -303,17 +315,34 @@ class Calibration(BaseModel):
 
     @model_validator(mode="after")
     def check_counts(self) -> "Calibration":
-        if any(not (c >= 0) or c == float("inf") for c in self.cases):
-            raise ValueError("run.calibration.cases are counts: each must be 0 or more")
-        if sum(1 for c in self.cases if c > 0) < 3:
+        if self.cases is None and self.deaths is None:
+            raise ValueError("run.calibration needs cases, deaths or both")
+        for name, counts in (("cases", self.cases), ("deaths", self.deaths)):
+            if counts is not None and any(not (c >= 0) or c == float("inf") for c in counts):
+                raise ValueError(f"run.calibration.{name} are counts: each must be 0 or more")
+        if self.cases is not None and sum(1 for c in self.cases if c > 0) < 3:
             raise ValueError("run.calibration.cases needs at least 3 periods with cases")
+        if self.cases is None and sum(1 for c in self.deaths if c > 0) < 3:
+            raise ValueError("run.calibration.deaths needs at least 3 periods with deaths when there are no cases beside them")
+        if self.cases is not None and self.deaths is not None and len(self.cases) != len(self.deaths):
+            raise ValueError(f"run.calibration: cases ({len(self.cases)} counts) and deaths ({len(self.deaths)}) are of the same periods, so they must be as many; give 0 for a period without deaths")
+        if self.cases is None and self.fit_reporting_rate:
+            raise ValueError("run.calibration.fit_reporting_rate fits the share of infections reported as cases, so it needs cases")
+        if (self.death_delay_days > 0 or self.death_delay_sd_days is not None) and self.deaths is None:
+            raise ValueError("run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths")
+        if self.death_delay_sd_days is not None and not (0 < self.death_delay_sd_days <= 2 * self.death_delay_days):
+            raise ValueError("run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days")
         if self.fit_seed and self.fit_start:
             raise ValueError("run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve")
         return self
 
     def days(self) -> int:
         """The days the counts cover."""
-        return len(self.cases) * self.period_days
+        return self.points() * self.period_days
+
+    def points(self) -> int:
+        """The periods the counts are of."""
+        return len(self.cases if self.cases is not None else self.deaths)
 
 
 class RunParams(BaseModel):
@@ -397,6 +426,8 @@ class SimParamsV2(BaseModel):
                 raise ValueError("run.calibration and run.fit were both given: fit to the reported cases or to one known outcome, not both")
             if self.disease.library is not None:
                 raise ValueError("run.calibration is not available with a library disease (disease.library)")
+            if c.deaths is not None and not (self.disease.model in DEATH_MODELS and max(self.disease.death_probabilities()) > 0):
+                raise ValueError("run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery")
             if c.fit_seed and seed.day != 0:
                 raise ValueError("run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0")
             start = 0 if c.fit_start else c.start_day
