@@ -165,8 +165,29 @@ describe("composeReport", () => {
     expect(rows.get("Disease")).toBe("not named");
     expect(rows.get("Country")).toBe("not set");
     expect(rows.get("Duration")).toBe("120 days");
-    expect(rows.get("R₀")).toBeDefined();          // exact on a compartmental run
+    expect(rows.get("R₀")).toMatch(/^\d+\.\d$/);          // exact on a compartmental run: no "(approx.)"
     expect(rows.has("R₀ (approx.)")).toBe(false);
+    // runs of both modes share the row (review)
+    const mixed = composeReport({ ...FIXTURE, runs: [base, { ...cut, stats: { ...cut.stats, solver: "abm" as const } }] }, NOW).sections.find((s) => s.id === "modelled")!.blocks[0] as { items: [string, string][] };
+    expect(mixed.items.filter(([label]) => label.startsWith("R₀")).map(([, value]) => value)).toEqual([expect.stringMatching(/^Run 5: \d+\.\d; Run 6: \d+\.\d \(approx\.\)$/)]);
+    // the signed paths, and what is not compared (review)
+    const diff = (run: object, baseline: object = base) => {
+      const t = composeReport({ ...FIXTURE, runs: [baseline, run] as never }, NOW).sections.find((s) => s.id === "results")!.blocks.find((b) => b.kind === "table" && b.caption?.startsWith("Difference"));
+      return t && t.kind === "table" ? t.rows[0].slice(1) : null;
+    };
+    expect(diff({ ...cut, stats: { ...cut.stats, peak_day: 15, peak_infections: 12_000, total_infected: 39_840, total_deaths: 4 } })).toEqual(["+3 days", "−2,938 (−19.7%)", "−10", "+4"]);
+    expect(diff({ ...cut, stats: { ...cut.stats, peak_day: 11, total_infected: 41_850 } })).toEqual(["−1 day", "no change", "+2,000 (+4.0 points of attack rate)", "no change"]);
+    const unfinished = [{ id: "unfinished", severity: "warning", title: "The run ended before the epidemic did", evidence: { still_rising: false }, levers: [] }] as never;
+    expect(diff({ ...cut, diagnostics: unfinished })).toBeNull();
+    expect(diff(cut, { ...base, diagnostics: unfinished })).toBeNull();
+    expect(diff({ ...cut, effectiveParams: params({ n_agents: 10000, sim_dur_years: 1, dur_inf: 3 }) })).toBeNull();           // another duration
+    expect(diff({ ...cut, stats: { ...cut.stats, repeat_infections: true } })).toBeNull();
+    const spread = (v: number) => ({ mean: v, median: v, min: v, max: v });
+    const summary = (died_out: number) => ({ n: 4, died_out, peak_day: spread(14), peak_infections: spread(14_000), total_infected: spread(39_000), total_deaths: spread(0), attack_rate_pct: spread(78) });
+    expect(diff({ ...cut, stats: { ...cut.stats, replicate_summary: summary(1) } })).toEqual(["+2 days", "−938 (−6.3%)", "−850 (−1.7 points of attack rate)", "no change"]);      // the medians of those that took off
+    expect(diff({ ...cut, stats: { ...cut.stats, replicate_summary: summary(4) } })).toBeNull();          // all died out
+    expect(composeReport({ ...FIXTURE, scenario: { ...FIXTURE.scenario, params: params({ n_agents: 10000, sim_dur_years: 0.329 }) }, narrative: { ...FIXTURE.narrative, title: undefined } }, NOW).title).toContain("120 days");
+    expect(durationText(1.1)).toBe("1.1 years");
     expect(rows.get("Interventions")).toBe("Run 6: All contacts reduced by 40% from day 20 to day 60; Run 5: none");
     expect(report.sections.find((s) => s.id === "decisions")!.blocks).toEqual([{ kind: "bullets", items: ["A fixed infectious period of 3 days", "Run as a compartmental model"] }]);
     expect(durationText(2)).toBe("2 years");

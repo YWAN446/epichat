@@ -109,9 +109,9 @@ export function supabaseRunStore(admin: SupabaseClient): RunStore {
       return (data as { id: string }).id;
     },
     async countSuccessful(conversationId) {
-      const { data, error } = await admin.from("runs").select("id").eq("conversation_id", conversationId).is("error", null);
-      if (error) throw new Error(`runs read failed: ${error.message}`);
-      return (data ?? []).length;
+      const { count, error } = await admin.from("runs").select("id", { count: "exact", head: true }).eq("conversation_id", conversationId).is("error", null);
+      if (error || count === null) throw new Error(`runs read failed: ${error?.message ?? "no count"}`);
+      return count;
     },
     async listForReport(conversationId, scenarioId, turnId, scenarioSeq) {
       const { data, error } = await admin

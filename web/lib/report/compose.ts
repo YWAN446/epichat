@@ -43,7 +43,7 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
   const where = place ? ` in ${place}` : "";
   const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";
-  const years = scenario.params ? `, ${formatQuantity(scenario.params.run.sim_dur_years, "years")}` : "";
+  const years = scenario.params ? `, ${durationText(scenario.params.run.sim_dur_years)}` : "";
   return `${name}${where}${model}${years}`;
 }
 
@@ -99,7 +99,8 @@ function soFar(run: ReportRun, cell: number): boolean {
 
 /** "+1,200", "−151" (a minus sign), "no change". */
 const signed = (n: number, unit = ""): string => (n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${commaInt(Math.abs(n))}${unit}`);
-const signedPct = (pct: number, unit: string): string => `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(1)}${unit}`;
+/** " (−0.3 points)", or nothing when it rounds to 0.0. */
+const signedPct = (pct: number, unit: string): string => (Math.abs(pct) < 0.05 ? "" : ` (${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}${unit})`);
 
 /** The people a run stands for. */
 const peopleOf = (run: ReportRun): number => (run.statsAgents.n_agents || 0) * (run.popScale || 1);
@@ -112,8 +113,11 @@ function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (runs.length < 2) return [];
   const at = Math.max(0, runs.findIndex((run) => run.effectiveParams.interventions.length === 0));
   const base = runs[at];
-  const like = (run: ReportRun): boolean => run !== base && Math.abs(peopleOf(run) - peopleOf(base)) <= 0.01 * peopleOf(base)
-    && Boolean(run.stats.repeat_infections) === Boolean(base.stats.repeat_infections) && (run.stats.peak_infectious === undefined) === (base.stats.peak_infectious === undefined);
+  // totals "so far" and medians of die-outs are not an epidemic's size: such a run is neither a baseline nor compared
+  const whole = (run: ReportRun): boolean => !isUnfinished(run.diagnostics) && !(run.stats.replicate_summary && run.stats.replicate_summary.died_out === run.stats.replicate_summary.n);
+  if (!whole(base)) return [];
+  const kind = (run: ReportRun): string => JSON.stringify([run.effectiveParams.run.sim_dur_years, run.effectiveParams.disease.model, run.effectiveParams.disease.library, Boolean(run.stats.repeat_infections), run.stats.peak_infectious === undefined]);
+  const like = (run: ReportRun): boolean => run !== base && whole(run) && Math.abs(peopleOf(run) - peopleOf(base)) <= 0.01 * peopleOf(base) && kind(run) === kind(base);
   const others = runs.map((run, i) => ({ run, label: labels[i] })).filter(({ run }) => like(run));
   if (others.length === 0) return [];
   const then = headlineStats(base.stats);
@@ -126,8 +130,8 @@ function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
     return [
       label,
       days === 0 ? "same day" : `${signed(days)} ${Math.abs(days) === 1 ? "day" : "days"}`,
-      peak === 0 || then.peak_infections <= 0 ? signed(peak) : `${signed(peak)} (${signedPct((peak / then.peak_infections) * 100, "%")})`,
-      total === 0 || base.stats.repeat_infections || people <= 0 ? signed(total) : `${signed(total)} (${signedPct((total / people) * 100, " points of attack rate")})`,
+      peak === 0 || then.peak_infections <= 0 ? signed(peak) : `${signed(peak)}${signedPct((peak / then.peak_infections) * 100, "%")}`,
+      total === 0 || base.stats.repeat_infections || people <= 0 ? signed(total) : `${signed(total)}${signedPct((total / people) * 100, " points of attack rate")}`,
       signed(now.total_deaths - then.total_deaths),
     ];
   });
@@ -211,7 +215,8 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
       if (label === "Interventions") return [label, parameterTable([p]).find((row) => row.label === "Interventions")?.values[0] ?? "none"];
       if (label === "Country" && value === "—") return [label, "not set"];
       // a compartmental run has the formula's R0 exactly, unless the formula itself is approximate (hybrid, Poisson contacts)
-      if (label.startsWith("R₀") && solver === "ode" && !r0IsApproximate(p)) return ["R₀", value];
+      // (one label, so runs of both modes share a row)
+      if (label.startsWith("R₀")) return ["R₀", solver === "ode" && !r0IsApproximate(p) ? value : `${value} (approx.)`];
       return [label, value];
     });
     // how Starsim ran it: compartments (deterministic, one run) or agents on a network
@@ -301,9 +306,9 @@ function nationalBlock(scenario: Scenario): ReportBlock[] {
   return note ? [{ kind: "paragraph", text: note }] : [];
 }
 
-/** "2 years", "0.5 years", and "120 days" where the years are not a round quarter. */
+/** "2 years", "1.1 years", "0.5 years", and "120 days" for under a year that is not a round quarter. */
 export function durationText(years: number): string {
-  return Number.isInteger(years * 4) ? formatQuantity(years, "years") : formatQuantity(simDays(years), "days");
+  return years >= 1 || Number.isInteger(years * 4) ? formatQuantity(years, "years") : formatQuantity(simDays(years), "days");
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

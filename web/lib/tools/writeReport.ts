@@ -32,6 +32,29 @@ function literatureFor(disease: string | null): DiseasePayload | null {
   return { kind: "disease", canonical_name: entry.key, display_name: entry.display_name, parameters };
 }
 
+/** A number after "Run" that is a count, not a run: "Run 20 replicates", "Run 30 more days", "Run 5, 39,699 people", "Run 6-40%". */
+const NOT_A_RUN = String.raw`(?!\d|[,.]\d|%| ?(?:replicates?|days?|weeks?|months?|years?|more|times|agents|people|fewer)\b)`;
+const RUN_LIST = new RegExp(String.raw`\bRuns?[ \u00a0]#?(\d+)${NOT_A_RUN}((?:(?:,? and |, | to |–)\d+${NOT_A_RUN})*)`, "g");
+
+/**
+ * The run numbers a text names: "Run 3", "Runs 3 and 5", "Runs 3, 4 and 5", "Runs 3 to 5" (every run of the range). A number
+ * above the conversation's highest run is a count ("Run 151 fewer"), and so is one followed by a unit.
+ */
+export function namedRuns(text: string, highest: number): number[] {
+  const found: number[] = [];
+  for (const match of text.matchAll(RUN_LIST)) {
+    let last = Number(match[1]);
+    found.push(last);
+    for (const more of match[2].matchAll(/(,? and |, | to |–)(\d+)/g)) {
+      const n = Number(more[2]);
+      if (more[1] === " to " || more[1] === "–") for (let k = last + 1; k < n; k++) found.push(k);
+      found.push(n);
+      last = n;
+    }
+  }
+  return found.filter((n) => n >= 1 && n <= highest);
+}
+
 /** "3", "3 and 5", "3, 4 and 5". */
 const listText = (n: number[]): string => (n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`);
 
@@ -49,10 +72,10 @@ export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promi
   const runs = input.runs ? all.filter((r) => input.runs!.includes(r.index)) : all;
   // audit 2026-12-07: the tables name runs by the Runs section's numbers, so the text must too ("Run 1" beside a table of Run 5 and Run 6)
   const covered = runs.map((r) => r.index);
-  const named = new Set([input.title ?? "", input.summary, input.meaning, input.limitations, input.next_steps, ...(input.decisions ?? [])].flatMap((text) => [...text.matchAll(/\bRuns? (\d+)(?:(?:, | and | to |–|-)(\d+))*/g)].flatMap((m) => [...m[0].matchAll(/\d+/g)].map((d) => Number(d[0])))));
-  const wrong = [...named].filter((n) => !covered.includes(n)).sort((a, b) => a - b);
+  const wrong = [...new Set([input.title ?? "", input.summary, input.meaning, input.limitations, input.next_steps, ...(input.decisions ?? [])].flatMap((text) => namedRuns(text, Math.max(...all.map((r) => r.index)))))]
+    .filter((n) => !covered.includes(n)).sort((a, b) => a - b);
   if (wrong.length > 0) {
-    return { content: `REPORT NOT WRITTEN: the text names Run ${listText(wrong)}, but this report's tables and figure cover Run ${listText(covered)}, numbered as in the Runs section. Name the runs by those numbers and call write_report again.` };
+    return { content: `REPORT NOT WRITTEN: the text names Run ${listText(wrong)}, but this report's tables and figure cover Run ${listText(covered)}, numbered as in the Runs section. Name the covered runs by those numbers, describe any other run in words without a number, and call write_report again.` };
   }
   const [recap, version] = await Promise.all([deps.reports.recap(), deps.reports.nextVersion()]);
   const document = composeReport(
