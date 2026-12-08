@@ -76,7 +76,7 @@ const LIBRARY_ROWS = new Set(["R₀ (approx.)", "Model", "Initial infections", "
 const DISEASE: RowSpec[] = [
   { label: "R₀ (approx.)", paths: [], text: (p) => approxR0(p).toFixed(1), show: () => true, sectionOnly: true },
   { label: "Model", paths: ["disease.model", "disease.library", "disease.r0_target"], text: (p) => libraryModel(p.disease.library)?.label ?? p.disease.model.toUpperCase() },
-  { label: "Transmission rate (β)", paths: ["disease.beta"], text: (p) => fmtValue(p.disease.beta) },
+  { label: "Transmission rate (β)", paths: ["disease.beta"], text: (p) => `${fmtValue(p.disease.beta)} per year` },
   { label: "Infectious period", paths: ["disease.dur_inf.mean_days", "disease.dur_inf.dist", "disease.dur_inf.sd_days"], text: (p) => duration(p, "dur_inf") },
   { label: "Exposed period", paths: ["disease.dur_exp.mean_days", "disease.dur_exp.dist", "disease.dur_exp.sd_days"], text: (p) => duration(p, "dur_exp") },
   { label: "Immunity duration", paths: ["disease.dur_immune.mean_days", "disease.dur_immune.dist", "disease.dur_immune.sd_days"], text: (p) => duration(p, "dur_immune") },

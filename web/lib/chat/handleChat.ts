@@ -205,6 +205,14 @@ export async function handleChat(
       if (shown.length > 0) step("diagnostic_shown", { tool: "run_simulation", meta: { run_id: id, ids: shown.join(",") } });
       return id;
     },
+    async runNumber() {
+      try {
+        return (await deps.runs.countSuccessful?.(conversationId)) ?? null;
+      } catch (error) {
+        console.error("runs count failed", failureText(error));
+        return null;
+      }
+    },
     limits: { maxAgentYears: deps.settings.simMaxAgentYears },
     onScenarioStart() {
       step("new_scenario");

@@ -8,8 +8,8 @@ import { parameterTable } from "@/lib/client/parameters";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
-import { approxR0, type SimParams } from "@/lib/sim/params";
-import { INFECTIONS_LABEL, headline, isUnfinished } from "@/lib/sim/headline";
+import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
+import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { configView } from "@/lib/tools/configView";
@@ -43,7 +43,7 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
   const where = place ? ` in ${place}` : "";
   const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";
-  const years = scenario.params ? `, ${formatQuantity(scenario.params.run.sim_dur_years, "years")}` : "";
+  const years = scenario.params ? `, ${durationText(scenario.params.run.sim_dur_years)}` : "";
   return `${name}${where}${model}${years}`;
 }
 
@@ -97,6 +97,50 @@ function soFar(run: ReportRun, cell: number): boolean {
   return cell < 4 && (unfinished === "rising" || (unfinished === "tail" && cell >= 2));
 }
 
+/** "+1,200", "−151" (a minus sign), "no change". */
+const signed = (n: number, unit = ""): string => (n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${commaInt(Math.abs(n))}${unit}`);
+/** " (−0.3 points)", or nothing when it rounds to 0.0. */
+const signedPct = (pct: number, unit: string): string => (Math.abs(pct) < 0.05 ? "" : ` (${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}${unit})`);
+
+/** The people a run stands for. */
+const peopleOf = (run: ReportRun): number => (run.statsAgents.n_agents || 0) * (run.popScale || 1);
+
+/**
+ * Audit 2026-12-07: a report on several runs showed them side by side and the difference nowhere. Each other run against the
+ * baseline: the first run without interventions, else the first. Only runs of the same population and the same kind of count.
+ */
+function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
+  if (runs.length < 2) return [];
+  const at = Math.max(0, runs.findIndex((run) => run.effectiveParams.interventions.length === 0));
+  const base = runs[at];
+  // totals "so far" and medians of die-outs are not an epidemic's size: such a run is neither a baseline nor compared
+  const whole = (run: ReportRun): boolean => !isUnfinished(run.diagnostics) && !(run.stats.replicate_summary && run.stats.replicate_summary.died_out === run.stats.replicate_summary.n);
+  if (!whole(base)) return [];
+  const kind = (run: ReportRun): string => JSON.stringify([run.effectiveParams.run.sim_dur_years, run.effectiveParams.disease.model, run.effectiveParams.disease.library, Boolean(run.stats.repeat_infections), run.stats.peak_infectious === undefined]);
+  const like = (run: ReportRun): boolean => run !== base && whole(run) && Math.abs(peopleOf(run) - peopleOf(base)) <= 0.01 * peopleOf(base) && kind(run) === kind(base);
+  const others = runs.map((run, i) => ({ run, label: labels[i] })).filter(({ run }) => like(run));
+  if (others.length === 0) return [];
+  const then = headlineStats(base.stats);
+  const people = peopleOf(base);
+  const rows = others.map(({ run, label }) => {
+    const now = headlineStats(run.stats);
+    const days = now.peak_day - then.peak_day;
+    const peak = now.peak_infections - then.peak_infections;
+    const total = now.total_infected - then.total_infected;
+    return [
+      label,
+      days === 0 ? "same day" : `${signed(days)} ${Math.abs(days) === 1 ? "day" : "days"}`,
+      peak === 0 || then.peak_infections <= 0 ? signed(peak) : `${signed(peak)}${signedPct((peak / then.peak_infections) * 100, "%")}`,
+      total === 0 || base.stats.repeat_infections || people <= 0 ? signed(total) : `${signed(total)}${signedPct((total / people) * 100, " points of attack rate")}`,
+      signed(now.total_deaths - then.total_deaths),
+    ];
+  });
+  return [{ kind: "table", caption: `Difference from ${labels[at]}${base.effectiveParams.interventions.length === 0 ? " (no interventions)" : ""}`, columns: ["Run", "Peak day", "Peak infected", "Infections", "Disease deaths"], rows }];
+}
+
+/** Warnings that have their own note in the results (the "so far" marks and the count of die-outs). */
+const NOTED = ["unfinished", "most_died_out"];
+
 function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const severity = runs.some((run) => run.stats.peak_hospital !== undefined);
   const extra = ([["vaccine", "Doses"], ["treatment", "Treatments given"], ["testing", "Tests"], ["cured_testing", "Cured after a positive test"]] as const).filter(([type]) => runs.some((run) => delivered(run, type) !== null));
@@ -110,6 +154,13 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
+  blocks.push(...differences(runs, labels));
+  // audit 2026-12-07: a warning that fired on a covered run stands beside its numbers, whatever the text says
+  for (const run of runs) {
+    for (const d of run.diagnostics ?? []) {
+      if (d.severity === "warning" && !NOTED.includes(d.id)) blocks.push({ kind: "note", text: `Warning on Run ${run.index}: ${d.title.charAt(0).toLowerCase()}${d.title.slice(1)}.` });
+    }
+  }
   const open = runs.filter((run) => isUnfinished(run.diagnostics));
   if (open.length > 0) blocks.push({ kind: "note", text: `${andList(open.map((run) => `Run ${run.index}`))} ended before the epidemic did: the numbers marked "so far" are not final.` });
   // a run stored before 2026-12-07 counted the infectious only at its peak and in its curve
@@ -158,7 +209,16 @@ function mergeRows(perRun: { name: string; rows: [string, string][] }[]): [strin
 function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBlock[] {
   const blocks: ReportBlock[] = [];
   const rowsFor = (p: SimParams, solver?: "ode" | "abm"): [string, string][] => {
-    const rows = configurationRows(configView(p, scenario.disease), approxR0(p), name);
+    // audit 2026-12-07: in words, as the appendix has them, not as settings ("Epidemic", "0.329 years", "contact_reduction")
+    const rows = configurationRows(configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map(([label, value]): [string, string] => {
+      if (label === "Duration") return [label, durationText(p.run.sim_dur_years)];
+      if (label === "Interventions") return [label, parameterTable([p]).find((row) => row.label === "Interventions")?.values[0] ?? "none"];
+      if (label === "Country" && value === "—") return [label, "not set"];
+      // a compartmental run has the formula's R0 exactly, unless the formula itself is approximate (hybrid, Poisson contacts)
+      // (one label, so runs of both modes share a row)
+      if (label.startsWith("R₀")) return ["R₀", solver === "ode" && !r0IsApproximate(p) ? value : `${value} (approx.)`];
+      return [label, value];
+    });
     // how Starsim ran it: compartments (deterministic, one run) or agents on a network
     if (solver) rows.push(["Ran as", SOLVER_LABELS[solver]]);
     return rows;
@@ -193,7 +253,7 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
   // a chosen literature reference is a row of that table, and still no real data
   if (!scenario.dataSources.some((f) => !f.field.startsWith("ref:") && !f.field.startsWith("web:"))) {
     const web = scenario.dataSources.some((f) => f.field.startsWith("web:"));
-    blocks.push({ kind: "paragraph", text: web ? "No real data was fetched; every value is a web-sourced value the user confirmed, a literature value or an assumption." : "No real data was fetched; every value is a literature value or an assumption." });
+    blocks.push({ kind: "paragraph", text: web ? "No real data was fetched; every value is one the user set, a web-sourced value the user confirmed, a literature value or an assumption." : "No real data was fetched; every value is one the user set, a literature value or an assumption." });
   }
   return blocks;
 }
@@ -246,11 +306,18 @@ function nationalBlock(scenario: Scenario): ReportBlock[] {
   return note ? [{ kind: "paragraph", text: note }] : [];
 }
 
+/** "2 years", "1.1 years", "0.5 years", and "120 days" for under a year that is not a round quarter. */
+export function durationText(years: number): string {
+  return years >= 1 || Number.isInteger(years * 4) ? formatQuantity(years, "years") : formatQuantity(simDays(years), "days");
+}
+
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 export function composeReport(input: ComposeInput, now: Date): ReportDocument {
   const name = diseaseName(input.scenario, input.literature);
   const labels = runLabels(input.runs);
+  // audit 2026-12-07: the scenario's decisions as the model lists them; the conversation's recap (other scenarios, results) only without them
+  const decisions = input.narrative.decisions?.length ? input.narrative.decisions : input.recap;
   const section = (id: SectionId, blocks: ReportBlock[]): ReportSection => ({ id, heading: SECTION_HEADINGS[id], blocks });
   return {
     version: DOCUMENT_VERSION,
@@ -263,7 +330,7 @@ export function composeReport(input: ComposeInput, now: Date): ReportDocument {
       section("results", results(input.runs, labels)),
       section("meaning", narrativeBlocks(input.narrative.meaning)),
       section("modelled", modelled(input.scenario, name, input.runs)),
-      section("decisions", input.recap.length > 0 ? [{ kind: "bullets", items: input.recap }] : [{ kind: "paragraph", text: "The conversation recorded no decisions." }]),
+      section("decisions", decisions.length > 0 ? [{ kind: "bullets", items: decisions }] : [{ kind: "paragraph", text: "The conversation recorded no decisions." }]),
       section("limitations", [...narrativeBlocks(input.narrative.limitations), ...nationalBlock(input.scenario)]),
       section("next_steps", narrativeBlocks(input.narrative.next_steps)),
       section("appendix", appendix(input.runs, labels, input.literature)),

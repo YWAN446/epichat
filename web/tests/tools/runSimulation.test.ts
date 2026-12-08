@@ -210,6 +210,14 @@ describe("run_simulation and an ODE run", () => {
     expect(against).not.toHaveProperty("died_out");
   });
 
+  it("tells the assistant the run's number in the Runs section (audit 2026-12-07)", async () => {
+    const deps = makeDeps({ simulate: success(), runId: "run-9" });
+    deps.scenario.params = params({});
+    expect(JSON.parse((await runSimulation({}, deps)).content)).not.toHaveProperty("run_number");      // no store to ask
+    deps.runNumber = async () => 5;
+    expect(JSON.parse((await runSimulation({}, deps)).content).run_number).toBe(5);
+  });
+
   it("passes the solver and Starsim's R0 through, and has no replicates or notes for a run that ran once", async () => {
     const result = success();
     result.stats = { ...result.stats, solver: "ode", r0_model: 2.5 };
