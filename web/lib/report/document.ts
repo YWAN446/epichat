@@ -45,7 +45,7 @@ export type ReportDocument = {
 };
 
 /** The model's part, validated by the tool's schema. */
-export type ReportNarrative = { title?: string; summary: string; meaning: string; limitations: string; next_steps: string };
+export type ReportNarrative = { title?: string; decisions?: string[]; summary: string; meaning: string; limitations: string; next_steps: string };
 
 /** The stored tool result: enough for the panel; the document lives in the reports table. */
 export type ReportPayload = { kind: "report"; report_id: string | null; version: number; title: string; sections: { id: SectionId; heading: string }[]; words: number };

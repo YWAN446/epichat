@@ -157,6 +157,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
     return errorOutcome(message);
   }
 
+  const run_number = runId && deps.runNumber ? await deps.runNumber() : null;
   scenario.hasRun = true;
   scenario.reportCurrent = false; // the report, if any, no longer covers this run
   // Part 2, 7.7: the service moved a lever to the participant's known outcome.
@@ -225,7 +226,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   };
   return {
     content: JSON.stringify({
-      ...told, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
+      ...(run_number ? { run_number } : {}), ...told, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
       warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}),
       // above REPLICATE_STATS_SHOWN the assistant reads stats.replicate_summary (means and ranges); each replicate's stats stay in the payload
       ...(replicates ? { replicates: replicates.n > REPLICATE_STATS_SHOWN ? { n: replicates.n, representative: replicates.representative } : replicates } : {}),

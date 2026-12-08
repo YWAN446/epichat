@@ -41,7 +41,7 @@ describe("the Parameters section's rows come from the registry (follow-up spec 8
     expect(parameterGroups(p)[0].rows[0]).toMatchObject({ label: "R₀ (approx.)", value: approxR0(p).toFixed(1), shown: true });
     expect(defaultRows(p)).toEqual([                                                         // the flat list of a run has no derived R₀: that is the formula on the run's own beta
       ["Model", "SEIR"],
-      ["Transmission rate (β)", "171.1"],
+      ["Transmission rate (β)", "171.1 per year"],
       ["Infectious period", "8 days"],
       ["Exposed period", "11 days"],
       ["Death probability", "0.1%"],

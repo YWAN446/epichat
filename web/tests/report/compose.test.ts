@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SOLVER_LABELS } from "@/lib/client/format";
-import { composeReport, runLabels } from "@/lib/report/compose";
+import { composeReport, durationText, runLabels } from "@/lib/report/compose";
 import { params } from "../tools/helpers";
 import { FIXTURE } from "./fixture";
 
@@ -31,12 +31,12 @@ describe("composeReport", () => {
     expect(table.rows.map((r) => r[0])).toEqual(["Run 1", "Run 2", "Run 3"]);
     expect(table.rows[0].slice(1)).toEqual(["Day 40", "900", "40.0%", "12"]);
     expect(table.rows[1].slice(1)).toEqual(["Day 55", "300", "12.5%", "3"]);
-    const figure = results.blocks[1];
+    const figure = results.blocks.find((b) => b.kind === "figure")!;
     expect(figure).toMatchObject({ kind: "figure", id: "infected", xLabel: "Day", yLabel: "People infected" });
     if (figure.kind !== "figure") throw new Error("figure");
     expect(figure.lines.map((l) => l.label)).toEqual(["Run 1", "Run 2"]);
     expect(figure.lines[0].x.at(-1)).toBe(365);
-    expect(results.blocks[2]).toEqual({ kind: "note", text: "Run 3's curve is not available." });
+    expect(results.blocks.at(-1)).toEqual({ kind: "note", text: "Run 3's curve is not available." });
   });
 
   it("writes the narrative sections as paragraphs and bullets", () => {
@@ -85,7 +85,7 @@ describe("composeReport", () => {
   it("says so when there is no data and no recap, and omits the literature when unknown", () => {
     const unversioned = FIXTURE.runs.map((run) => ({ ...run, stats: { ...run.stats, starsim_version: undefined } }));   // runs stored before 2026-11-21
     const bare = composeReport({ ...FIXTURE, scenario: { ...FIXTURE.scenario, dataSources: [] }, recap: [], literature: null, runs: unversioned }, NOW);
-    expect(bare.sections.find((s) => s.id === "modelled")!.blocks[1]).toEqual({ kind: "paragraph", text: "No real data was fetched; every value is a literature value or an assumption." });
+    expect(bare.sections.find((s) => s.id === "modelled")!.blocks[1]).toEqual({ kind: "paragraph", text: "No real data was fetched; every value is one the user set, a literature value or an assumption." });
     expect(bare.sections.find((s) => s.id === "decisions")!.blocks).toEqual([{ kind: "paragraph", text: "The conversation recorded no decisions." }]);
     const appendix = bare.sections.find((s) => s.id === "appendix")!;
     expect(appendix.blocks.some((b) => b.kind === "table" && b.caption === "Literature parameters")).toBe(false);
@@ -145,8 +145,35 @@ describe("composeReport", () => {
     if (table.kind !== "table") throw new Error("table");
     expect(table.rows[0].slice(1, 5)).toEqual(["Day 42 (38 to 47)", "950 (800 to 1,100)", "41.0% (39.0% to 43.0%)", "12"]);
     expect(table.rows[1].slice(1, 5)).toEqual(["Day 55", "300", "12.5%", "3"]);
-    expect(results.blocks[1]).toEqual({ kind: "note", text: "Run 1: each number is the median over the run's replicates that took off (the mean over all of them for Run 1, stored before 7 December 2026), with the lowest and highest in brackets. The figure draws the middle replicate." });
+    expect(results.blocks[2]).toEqual({ kind: "note", text: "Run 1: each number is the median over the run's replicates that took off (the mean over all of them for Run 1, stored before 7 December 2026), with the lowest and highest in brackets. The figure draws the middle replicate." });
     expect(doc.sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "note" && b.text.includes("median over"))).toBe(false);
+  });
+
+  it("shows each run's difference from the baseline, the warnings, and the settings in words (audit 2026-12-07)", () => {
+    const [first] = FIXTURE.runs;
+    const base = { ...first, index: 5, effectiveParams: params({ n_agents: 10000, sim_dur_years: 0.329, dur_inf: 3 }), stats: { ...first.stats, solver: "ode" as const, peak_day: 12, peak_infections: 14_938, total_infected: 39_850, total_deaths: 0, peak_infectious: 14_938 }, statsAgents: { ...first.statsAgents, n_agents: 50_000 }, popScale: 1 };
+    const cut = { ...base, index: 6, effectiveParams: params({ n_agents: 10000, sim_dur_years: 0.329, dur_inf: 3, interventions: [{ type: "contact_reduction", scale: 0.4, start_day: 20, end_day: 60 }] }), stats: { ...base.stats, total_infected: 39_699 },
+      diagnostics: [{ id: "sub_person_rebound", severity: "warning", title: "Infections fell below one person and came back", evidence: {}, levers: [] }, { id: "what_if", severity: "info", title: "Interventions to try", evidence: {}, levers: [] }] as never };
+    const report = composeReport({ ...FIXTURE, scenario: { ...FIXTURE.scenario, disease: null, countryIso3: null }, runs: [cut, base], narrative: { ...FIXTURE.narrative, decisions: ["A fixed infectious period of 3 days", "Run as a compartmental model"] } }, NOW);
+    const results = report.sections.find((s) => s.id === "results")!;
+    // the baseline is the run without interventions, wherever it stands
+    expect(results.blocks[1]).toEqual({ kind: "table", caption: "Difference from Run 5 (no interventions)", columns: ["Run", "Peak day", "Peak infected", "Infections", "Disease deaths"],
+      rows: [["Run 6", "same day", "no change", "−151 (−0.3 points of attack rate)", "no change"]] });
+    expect(results.blocks).toContainEqual({ kind: "note", text: "Warning on Run 6: infections fell below one person and came back." });
+    expect(JSON.stringify(results)).not.toContain("interventions to try");
+    const rows = new Map((report.sections.find((s) => s.id === "modelled")!.blocks[0] as { items: [string, string][] }).items);
+    expect(rows.get("Disease")).toBe("not named");
+    expect(rows.get("Country")).toBe("not set");
+    expect(rows.get("Duration")).toBe("120 days");
+    expect(rows.get("R₀")).toBeDefined();          // exact on a compartmental run
+    expect(rows.has("R₀ (approx.)")).toBe(false);
+    expect(rows.get("Interventions")).toBe("Run 6: All contacts reduced by 40% from day 20 to day 60; Run 5: none");
+    expect(report.sections.find((s) => s.id === "decisions")!.blocks).toEqual([{ kind: "bullets", items: ["A fixed infectious period of 3 days", "Run as a compartmental model"] }]);
+    expect(durationText(2)).toBe("2 years");
+    expect(durationText(0.5)).toBe("0.5 years");
+    // a run of another population is not compared
+    const other = composeReport({ ...FIXTURE, runs: [base, { ...cut, statsAgents: { ...cut.statsAgents, n_agents: 80_000 } }] }, NOW).sections.find((s) => s.id === "results")!;
+    expect(other.blocks.some((b) => b.kind === "table" && b.caption?.startsWith("Difference"))).toBe(false);
   });
 
   it("marks a run that ended before its epidemic did (run audit, 2026-12-07)", () => {
@@ -233,7 +260,7 @@ describe("a chosen reference alone is not real data (review of phase D)", () => 
     const table = blocks.find((b) => b.kind === "table" && b.caption === "Data sources");
     if (!table || table.kind !== "table") throw new Error("table");
     expect(table.rows).toEqual([["Literature", "R₀ (literature)", "14", citation]]);
-    expect(blocks).toContainEqual({ kind: "paragraph", text: "No real data was fetched; every value is a literature value or an assumption." });
+    expect(blocks).toContainEqual({ kind: "paragraph", text: "No real data was fetched; every value is one the user set, a literature value or an assumption." });
   });
 });
 

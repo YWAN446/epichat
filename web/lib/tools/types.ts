@@ -179,6 +179,8 @@ export type ToolDeps = {
   turnId: string;
   /** Insert the runs row; returns its id or null when the insert failed. */
   onRun: (run: RunRecord) => Promise<string | null>;
+  /** The number the Runs section gives the run just stored: its place among the conversation's successful runs. Null when unknown. */
+  runNumber?: () => Promise<number | null>;
   /** The scenario was just reset; the handler records new_scenario. */
   onScenarioStart: () => void;
   /** The scenario's latest successful run (this turn's included), for the comparison and the option matching; null when there is none or the read failed. */

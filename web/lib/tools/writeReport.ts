@@ -10,6 +10,8 @@ export const WriteReportInput = z.strictObject({
   meaning: z.string().trim().min(40).max(4000),
   limitations: z.string().trim().min(40).max(4000),
   next_steps: z.string().trim().min(20).max(2000),
+  /** Audit 2026-12-07: the choices made for this scenario, one per line; without them the report lists the conversation's recap. */
+  decisions: z.array(z.string().trim().min(3).max(200)).min(1).max(12).optional(),
   /** Round-1 spec 8: the Runs section's numbers of the runs to cover; absent for every run of the scenario. */
   runs: z.array(z.number().int().min(1)).min(1).max(12).refine((r) => new Set(r).size === r.length, "no duplicates").optional(),
 });
@@ -45,6 +47,13 @@ export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promi
     return { content: `REPORT NOT WRITTEN: run ${listText(missing)} ${missing.length === 1 ? "is" : "are"} not one of this scenario's runs; its runs are ${listText(all.map((r) => r.index))}.` };
   }
   const runs = input.runs ? all.filter((r) => input.runs!.includes(r.index)) : all;
+  // audit 2026-12-07: the tables name runs by the Runs section's numbers, so the text must too ("Run 1" beside a table of Run 5 and Run 6)
+  const covered = runs.map((r) => r.index);
+  const named = new Set([input.title ?? "", input.summary, input.meaning, input.limitations, input.next_steps, ...(input.decisions ?? [])].flatMap((text) => [...text.matchAll(/\bRuns? (\d+)(?:(?:, | and | to |–|-)(\d+))*/g)].flatMap((m) => [...m[0].matchAll(/\d+/g)].map((d) => Number(d[0])))));
+  const wrong = [...named].filter((n) => !covered.includes(n)).sort((a, b) => a - b);
+  if (wrong.length > 0) {
+    return { content: `REPORT NOT WRITTEN: the text names Run ${listText(wrong)}, but this report's tables and figure cover Run ${listText(covered)}, numbered as in the Runs section. Name the runs by those numbers and call write_report again.` };
+  }
   const [recap, version] = await Promise.all([deps.reports.recap(), deps.reports.nextVersion()]);
   const document = composeReport(
     { scenario, runs, recap, literature: literatureFor(scenario.disease), narrative: input, version, conversationTitle: deps.reports.conversationTitle },
@@ -64,7 +73,7 @@ export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promi
     words,
   };
   return {
-    content: `Report written: "${document.title}", version ${version}, ${document.sections.length} sections, ~${words} words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
+    content: `Report written: "${document.title}", version ${version}, covering Run ${listText(covered)}, ${document.sections.length} sections, ~${words} words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
     payload,
   };
 }
