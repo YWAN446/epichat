@@ -52,6 +52,8 @@ def scale_stats(stats: dict, pop_scale: float) -> dict:
     for key in COUNT_STATS:
         if key in stats:
             scaled[key] = int(round(stats[key] * pop_scale))
+    if "by_age" in stats:                                      # people, infections and deaths of each age group
+        scaled["by_age"] = {**stats["by_age"], **{key: [int(round(v * pop_scale)) for v in stats["by_age"][key]] for key in ("people", "infections", "deaths")}}
     if "delivered" in stats:                                   # doses and treatments given, by intervention (round-1 spec 4)
         scaled["delivered"] = {name: int(round(n * pop_scale)) for name, n in stats["delivered"].items()}
     return scaled

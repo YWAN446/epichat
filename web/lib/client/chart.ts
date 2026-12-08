@@ -28,11 +28,29 @@ const LINES: Record<ChartView, LineSpec[]> = {
   ],
   // the effective reproduction number (Starsim's Rt()): transmission as the measures leave it, times the share still susceptible
   rt: [{ key: "rt", label: "Reproduction number (Rt)", color: ACCENT }],
+  // made from the series the run has (seriesFor): one line per age group, one per replicate
+  age: [],
+  replicates: [],
 };
+
+/** One colour per age group, youngest first (a library disease has six). */
+export const AGE_COLORS = ["#2b5f8a", "#3b7d4f", "#b8860b", "#8c3b2a", "#6a4c93", "#16a085", "#7a7a7a", "#c0569a"];
+const ageKey = (k: number) => `new_infections_age${k}`;
+const repKey = (k: number) => `n_infected_rep${k}`;
+/** How many series of a numbered family (…age0, …age1, …) a run carries. */
+function counted(series: Series, key: (k: number) => string): number {
+  let n = 0;
+  while (present(series[key(n)])) n++;
+  return n;
+}
+/** A replicate's own curve (the replicates view), not the run shown. */
+export const isReplicateLine = (line: Line): boolean => /^n_infected_rep\d+$/.test(line.key);
 
 /** The views a run has: the hospital view only when the run reports people in hospital. */
 export function viewsFor(series: Series | null | undefined, all: readonly ChartView[]): ChartView[] {
-  return all.filter((view) => (view !== "hospital" || (series != null && present(series.n_hospital))) && (view !== "rt" || (series != null && present(series.rt))));
+  const has = (key: string) => series != null && present(series[key]);
+  // by age for a model split by age; the replicates for a run of several
+  return all.filter((view) => (view !== "hospital" || has("n_hospital")) && (view !== "rt" || has("rt")) && (view !== "age" || has(ageKey(1))) && (view !== "replicates" || has(repKey(1))));
 }
 
 const present = (values: unknown): values is number[] => Array.isArray(values) && values.length > 0;
@@ -67,7 +85,15 @@ export function bandPath(days: number[], p10: number[], p90: number[], width: nu
 }
 
 /** The view's lines that the series actually has, in display order; a series without a line's key draws its other key. */
-export function seriesFor(view: ChartView, series: Series): Line[] {
+export function seriesFor(view: ChartView, series: Series, ageGroups?: string[]): Line[] {
+  if (view === "age") {
+    return Array.from({ length: counted(series, ageKey) }, (_, k) => ({ key: ageKey(k), label: ageGroups?.[k] ? `Age ${ageGroups[k]}` : `Age group ${k + 1}`, color: AGE_COLORS[k % AGE_COLORS.length], values: series[ageKey(k)] }));
+  }
+  if (view === "replicates") {
+    // each replicate's own curve, then the run shown on top of them
+    const each = Array.from({ length: counted(series, repKey) }, (_, k) => ({ key: repKey(k), label: `Run ${k + 1}`, color: "var(--color-ink-faint)", values: series[repKey(k)] }));
+    return [...each, ...seriesFor("infected", series).map((line) => ({ ...line, label: "The run shown" }))];
+  }
   return LINES[view].flatMap((line) => {
     const values = present(series[line.key]) ? series[line.key] : line.alt && present(series[line.alt]) ? series[line.alt] : null;
     return values ? [{ key: line.key, label: line.label, color: line.color, values }] : [];

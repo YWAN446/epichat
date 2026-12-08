@@ -180,7 +180,9 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const meanAttack = summary ? middle(summary.attack_rate_pct) : attack_rate_pct;
   // where people can be infected again or are born into the run, the total over the starting population is not a share of people
   // a calibration's curves stay in the payload: the assistant reads its numbers and notes
-  const { calibration: found, ...headline } = headlineStats(result.stats);
+  // (nor does the model's diagram: the assistant chose the model, and the panel draws it)
+  const { calibration: found, diagram: _diagram, ...headline } = headlineStats(result.stats);
+  void _diagram;
   const told = {
     stats: headline,
     ...(result.stats.repeat_infections ? { infections_per_person: pyRound(meanAttack / 100, 2) } : { attack_rate_pct: meanAttack }),

@@ -9,12 +9,14 @@ import type { RunArtifact } from "@/lib/client/artifacts";
 import { viewsFor, type ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { fmtValue } from "@/lib/sim/pyformat";
+import { ByAgeTable } from "../ByAgeTable";
 import { Chart } from "../Chart";
+import { ModelDiagram } from "../ModelDiagram";
 import { CompareRuns } from "./CompareRuns";
 import { interventionSpans } from "@/lib/client/spans";
 import { StatTiles, useRunSeries } from "../RunSummary";
 
-const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital", rt: "Rt" };
+const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital", rt: "Rt", age: "By age", replicates: "Replicates" };
 
 /** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
 export function bedsReference(payload: RunArtifact["payload"]): { value: number; label: string } | undefined {
@@ -83,12 +85,21 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             {series === "loading" ? (
               <p className="text-ink-faint">Loading the curve…</p>
             ) : series ? (
-              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} spans={interventionSpans(run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(p) : undefined} />
+              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} ageGroups={p.stats.by_age?.groups} spans={interventionSpans(run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(p) : undefined} />
             ) : (
               <p className="text-ink-faint">Series unavailable.</p>
             )}
           </div>
+          {view === "age" && p.stats.by_age && <ByAgeTable ages={p.stats.by_age} repeats={Boolean(p.stats.repeat_infections)} />}
           {p.stats.calibration && <FitChart calibration={p.stats.calibration} width={320} />}
+          {p.stats.diagram && (
+            <details>
+              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Model diagram</summary>
+              <div className="mt-2">
+                <ModelDiagram diagram={p.stats.diagram} />
+              </div>
+            </details>
+          )}
           <details>
             <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters</summary>
             <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
