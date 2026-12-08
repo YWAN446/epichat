@@ -3,7 +3,7 @@ import { calibrationNotes, calibrationText, periodWord, type CalibrationResult }
 
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 
-/** A calibration's counts (dots) against the fitted model (line, with its 95% band), each at the middle of its period; under it, what was fitted and what to keep in mind. */
+/** A calibration's counts (dots) against the fitted model (line, with the 95% range of the fitted curve), each at the middle of its period; under it, what was fitted and what to keep in mind. */
 export function FitChart({ calibration: c, height = 200, width = 640 }: { calibration: CalibrationResult; height?: number; width?: number }) {
   const plotW = width - PAD.left - PAD.right;
   const plotH = height - PAD.top - PAD.bottom;
@@ -53,7 +53,7 @@ export function FitChart({ calibration: c, height = 200, width = 640 }: { calibr
           {band && (
             <span>
               <span aria-hidden="true" className="mr-1 inline-block h-2 w-3 bg-accent align-middle opacity-30" />
-              95% interval of the model
+              95% range of the fitted curve (single counts scatter more widely)
             </span>
           )}
           <span>Days</span>

@@ -191,7 +191,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
     const band = c.expected_low && c.expected_high ? { lower: c.expected_low, upper: c.expected_high } : undefined;
     blocks.push({
       kind: "figure", id: "calibration", xLabel: "Day", yLabel: `Reported cases per ${periodWord(c.period_days, false)}`,
-      caption: `Run ${calibrated.index}: the reported cases and the fitted model${band ? ", with the model's 95% interval shaded" : ""}. ${calibrationText(c)}.`,
+      caption: `Run ${calibrated.index}: the reported cases and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}. ${calibrationText(c)}.`,
       lines: [figureLine("Fitted model", mid, c.expected, band), figureLine("Reported cases", mid, c.observed)],
     });
     for (const note of calibrationNotes(c)) blocks.push({ kind: "note", text: note });

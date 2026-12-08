@@ -5,9 +5,14 @@ contacts and Poisson contacts become well-mixed contact at the same R0), and the
 
 What is fitted: the transmission rate (reported as the R0) and the spread of the counts around the model (a negative binomial's
 dispersion), and on request the share of infections reported, and the share infected on day 0 or the day of the run the counts
-start on. The search is Starsim's Nelder-Mead; the 95% interval is of Starsim's MCMC with the model's exact likelihood."""
+start on. The search is Starsim's Nelder-Mead; the 95% interval is of Starsim's MCMC with the model's exact likelihood.
+
+The stand-in runs only to the end of the counts. Some measures make each of its runs slow (a behaviour response, a treatment's
+capacity), so the search for the start day and the interval each have a time budget: the search tries fewer days, and the interval
+takes fewer draws or is left out, and the record says so (review, 2026-12-08)."""
 from __future__ import annotations
 
+import time
 import warnings
 
 import numpy as np
@@ -25,24 +30,43 @@ R0_BOUNDS = (0.2, 30.0)             # the R0 the search stays within
 RATE_BOUNDS = (0.001, 1.0)          # the share of infections reported, when fitted
 SEED_MAX = 0.05                     # the largest share infected on day 0 the search tries
 DISPERSION = (10.0, (0.5, 1000.0))  # the negative binomial's size: where it starts and its bounds
-START_GRID = 12                     # the start days tried first, evenly spaced; then the gaps around the best are halved
-AT_BOUND = 0.01                     # a value within this share of a bound's distance is reported as at the bound
-MCMC = dict(draws=1000, warmup=500, chains=4, parallel=False)
+START_GRID = 12                     # the most start days tried first, evenly spaced; then the gaps around the best are halved
+AT_BOUND = 0.01                     # a value within this share of a bound is reported as at the bound
+BUDGET_SECONDS = 60.0               # the time the start-day search may take, and the interval
+MCMC = dict(draws=1000, warmup=500, chains=4)
+MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
+SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
 
 
 def stand_in(p: SimParamsV2) -> SimParamsV2:
-    """The compartmental model the fit is made on: the scenario on the people the counts are of, with its seed as a share; a
-    network only agents can run becomes well-mixed contact at the same R0."""
+    """The compartmental model the fit is made on: the scenario on the people the counts are of, with its seed as a share and its
+    treatment capacities in those people; a network only agents can run becomes well-mixed contact at the same R0."""
     c = p.run.calibration
+    people = int(c.population or p.run.n_agents)
     body = p.model_dump()
     seed = body["disease"]["seed"]
-    if seed["mode"] == "count":
-        seed.update(mode="fraction", value=min(seed["value"] / p.run.n_agents, 0.999999))
-    body["run"].update(calibration=None, fit=None, solver="ode", n_replicates=1, n_agents=int(c.population or p.run.n_agents))
+    if seed["mode"] == "count":         # the people the user gave when the web sent them: a count in agents is rounded
+        share = c.seed_people / people if c.seed_people is not None else seed["value"] / p.run.n_agents
+        seed.update(mode="fraction", value=min(share, 0.999999))
+    for i in body["interventions"]:
+        if i["type"] == "treatment" and i.get("capacity") is not None:
+            i["capacity"] = max(1, round(i["capacity"] * people / p.run.n_agents))
+    body["run"].update(calibration=None, fit=None, solver="ode", n_replicates=1, n_agents=people)
     if not needs_agents(p):
         return SimParamsV2.model_validate(body)
     body["network"] = {"network_type": "random", "n_contacts": p.network.n_contacts, "network_beta": p.network.network_beta}
     return with_r0(SimParamsV2.model_validate(body), approx_r0(p))
+
+
+def _until(q: SimParamsV2, end: int) -> SimParamsV2:
+    """The stand-in ending on day end (no earlier than its seeding), without the measures that start later."""
+    end = max(end, q.disease.seed.day, 4)
+    if end >= sim_days(q.run.sim_dur_years):
+        return q
+    body = q.model_dump()
+    body["run"]["sim_dur_years"] = end / 365.0
+    body["interventions"] = [i for i in body["interventions"] if (i.get("start_day") or 0) <= end]
+    return SimParamsV2.model_validate(body)
 
 
 def _table(c, start_day: int) -> pd.DataFrame:
@@ -50,8 +74,8 @@ def _table(c, start_day: int) -> pd.DataFrame:
 
 
 def _problem(q: SimParamsV2, c, start_day: int, start: dict):
-    """The stand-in's sim with the counts and its free parameters, started at the values in start, and the transmission rate
-    Starsim holds at the stand-in's own beta (the fitted rate over it is the factor the beta moved by)."""
+    """The stand-in's sim to the end of the counts, with the counts and its free parameters started at the values in start, and
+    the transmission rate Starsim holds at the stand-in's own beta (the fitted rate over it is the factor the beta moved by)."""
     r0_now = approx_r0(q)
     scale = lambda r: max(0.001, min(BETA_MAX, q.disease.beta * r / r0_now)) / q.disease.beta      # as a multiple of the stand-in's beta
     people = q.run.n_agents
@@ -59,7 +83,7 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
                    likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")),
                    seed=ss.par(start["seed"], bounds=[min(1.0 / people, start["seed"]), max(SEED_MAX, start["seed"])], name="seed") if c.fit_seed else None)
     low, high = scale(R0_BOUNDS[0]), scale(R0_BOUNDS[1])
-    at = q.model_copy(deep=True)
+    at = _until(q, start_day + c.days()).model_copy(deep=True)
     at.disease.beta = q.disease.beta * min(max(start["scale"], low), high)
     sim = build_sim(at, observe=observe)
     beta = sc.tolist(sim.pars.diseases)[0].pars.beta
@@ -77,18 +101,22 @@ def _fit(q: SimParamsV2, c, start_day: int, start: dict, method: str = "nelder-m
     return fit, base
 
 
-def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int]:
-    """The day of the run the counts start on that fits best, and the fits made: an even grid first, then the gaps beside the
-    best day halved until they close."""
+def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool]:
+    """The day of the run the counts start on that fits best, the fits made, and whether the time budget cut the search short: an
+    even grid first (fewer days when a fit is slow), then the gaps beside the best day halved until they close."""
     last = sim_days(q.run.sim_dur_years) - c.days()
     scores: dict[int, float] = {}
+    began = time.time()
 
     def score(day: int) -> float:
         if day not in scores:
             scores[day] = float(_fit(q, c, day, start)[0].objective)
         return scores[day]
 
-    for day in sorted({int(round(v)) for v in np.linspace(0, last, min(START_GRID, last + 1))}):
+    score(last)                                     # the longest run of them: its time sets how many days the grid can hold
+    each = max(time.time() - began, 1e-3)
+    grid = int(min(START_GRID, max(3, BUDGET_SECONDS / 2 / each), last + 1))
+    for day in sorted({int(round(v)) for v in np.linspace(0, last, grid)}):
         score(day)
     while True:
         days = sorted(scores)
@@ -96,9 +124,23 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int]:
         i = days.index(best)
         new = [(days[j] + days[j + 1]) // 2 for j in (i - 1, i) if 0 <= j < len(days) - 1 and days[j + 1] - days[j] > 1]
         if not new:
-            return best, len(scores)
+            return best, len(scores), False
+        if time.time() - began > BUDGET_SECONDS:
+            return best, len(scores), True
         for day in new:
             score(day)
+
+
+def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
+    """The chains the budget allows, from what the search's evaluations took: the full plan, fewer draws, or none."""
+    each = max(seconds, 1e-3) / max(evaluations, 1)
+    allowed = BUDGET_SECONDS / each / MCMC["chains"]            # evaluations per chain
+    full = MCMC["draws"] + MCMC["warmup"]
+    if allowed >= full:
+        return dict(MCMC)
+    if allowed < MCMC_LEAST:
+        return None
+    return dict(MCMC, warmup=int(allowed / 3), draws=int(allowed - int(allowed / 3)))
 
 
 def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
@@ -108,18 +150,31 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     if c is None:
         return p, None
     q = stand_in(p)
+    reported = sum(c.cases) / (1.0 if c.fit_reporting_rate else c.reporting_rate)
+    if reported > q.run.n_agents:
+        raise ValueError(f"run.calibration: the counts add up to {reported:,.0f} infections at the reporting rate given, more than the "
+                         f"{q.run.n_agents:,} people they are of; check the counts, the reporting rate and the population")
     r0_before = approx_r0(q)
     start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], seed=float(q.disease.seed.value))
-    start_day, searches = (c.start_day, 0) if not c.fit_start else _best_start(q, c, start)
+    start_day, searches, cut = (c.start_day, 0, False) if not c.fit_start else _best_start(q, c, start)
+    began = time.time()
     fit, base = _fit(q, c, start_day, start)
-    best = {row["par"]: float(row["best"]) for _, row in fit.table.iterrows()}
-    interval, band, interval_converged = {}, None, None
+    took = time.time() - began
+    rows = {row["par"]: row for _, row in fit.table.iterrows()}
+    best = {name: float(row["best"]) for name, row in rows.items()}
+    interval, band, interval_settled, interval_note = {}, None, None, None
     if c.interval:
-        at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best["dispersion"], seed=best.get("seed", start["seed"]))
-        sampled, _ = _fit(q, c, start_day, at, method="pmcmc", **MCMC)
-        interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
-        interval_converged = bool(sampled.converged)
-        band = (sampled.diagnostics.band or {}).get("cases")
+        plan = _mcmc_plan(took, len(fit.trials) if fit.trials is not None and len(fit.trials) else 400)
+        if plan is None:
+            interval_note = "skipped"
+        else:
+            at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best["dispersion"], seed=best.get("seed", start["seed"]))
+            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, **plan)
+            interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
+            interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
+            band = (sampled.diagnostics.band or {}).get("cases")
+            if plan["draws"] < MCMC["draws"]:
+                interval_note = "fewer_draws"
 
     scale = best["beta"] / base
     fitted_q = q.model_copy(deep=True)
@@ -137,14 +192,16 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
                   "population": q.run.n_agents, "reporting_rate": round(best.get("reporting_rate", c.reporting_rate), 4),
                   "dispersion": round(best["dispersion"], 3), "fitted": ["r0"], "converged": bool(fit.converged),
                   "stand_in": "well_mixed" if needs_agents(p) else ("compartmental" if runs_as_agents(p) else None)}
+    if p.network.network_type == "random" and p.network.contact_duration_days > 0:
+        info["lasting_contacts"] = True         # the run delivers less than its R0 there (params/r0.py)
     if "beta" in interval:
         info["r0_low"], info["r0_high"] = (round(r0_before * v / base, 4) for v in interval["beta"])
-        info["interval_converged"] = interval_converged
-    bounds = {"r0": R0_BOUNDS}
+        info["interval_converged"] = interval_settled
+    if interval_note:
+        info["interval_note"] = interval_note
     if c.fit_reporting_rate:
         info["fitted"].append("reporting_rate")
         out.run.calibration.reporting_rate = info["reporting_rate"]
-        bounds["reporting_rate"] = RATE_BOUNDS
         if "reporting_rate" in interval:
             info["reporting_rate_low"], info["reporting_rate_high"] = (round(v, 4) for v in interval["reporting_rate"])
     if c.fit_seed:
@@ -153,17 +210,22 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
         info["seed"] = seed
         if "seed" in interval:
             info["seed_low"], info["seed_high"] = interval["seed"]
-        bounds["seed"] = (1.0 / q.run.n_agents, SEED_MAX)
         if runs_as_agents(p) and seed * p.run.n_agents < 1:        # under one agent would mostly seed nobody
             seed = 1.0 / p.run.n_agents
             info["seed_raised_to"] = seed
         out.disease.seed.mode, out.disease.seed.value = "fraction", float(seed)
+    last = sim_days(q.run.sim_dur_years) - c.days()
     if c.fit_start:
         info["fitted"].append("start_day")
         info["start_searches"] = searches
+        if cut:
+            info["start_search_cut"] = True
         out.run.calibration.start_day = int(start_day)
-    value = {"r0": r0, "reporting_rate": info["reporting_rate"], "seed": info.get("seed")}
-    info["at_bound"] = [name for name, (lo, hi) in bounds.items() if value[name] <= lo * (1 + AT_BOUND) or value[name] >= hi * (1 - AT_BOUND)]
+    # at the edge of what the search could try (the bounds Starsim held, which the beta's own limits can narrow)
+    edge = lambda row: float(row["best"]) <= float(row["low"]) * (1 + AT_BOUND) or float(row["best"]) >= float(row["high"]) * (1 - AT_BOUND)
+    info["at_bound"] = [name for par, name in (("beta", "r0"), ("reporting_rate", "reporting_rate"), ("seed", "seed")) if par in rows and (par == "beta" or name in info["fitted"]) and edge(rows[par])]
+    if c.fit_start and last > 0 and start_day in (0, last):
+        info["at_bound"].append("start_day")
     observed, expected = ss.results.compare(fit.sim)["cases"]
     info["days"] = [int(start_day + i * c.period_days) for i in range(len(c.cases))]
     info["observed"] = [float(v) for v in observed]

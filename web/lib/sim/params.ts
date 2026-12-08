@@ -172,6 +172,8 @@ export const CalibrationSchema = z
     period_days: z.number().int().min(CALIBRATION_PERIOD_DAYS[0]).max(CALIBRATION_PERIOD_DAYS[1]).default(7),
     start_day: z.number().int().min(0).default(0),
     population: nullable(z.number().int().min(1)),
+    /** A seed count as the user gave it, in those people; filled with population (the run's own count is in agents). */
+    seed_people: nullable(z.number().gt(0)),
     reporting_rate: z.number().gt(0).max(1).default(1),
     fit_reporting_rate: z.boolean().default(false),
     fit_seed: z.boolean().default(false),
@@ -503,6 +505,9 @@ export const SimParamsSchema = z
       const covered = c.cases.length * c.period_days;
       if (start + covered > days) {
         issue(ctx, `run.calibration: the counts cover ${covered} days from day ${start}, past the end of the simulation (${days} days); lengthen run.sim_dur_years or give fewer counts`);
+      }
+      if (!c.fit_start && seed.day >= start + covered) {
+        issue(ctx, `run.calibration: the seeding (day ${seed.day}) is after the counts end (day ${start + covered}), so the model has no cases to fit to them`);
       }
       // the fit is of a compartmental model (epichat/sim/calibrate.py), which has no clock per person and no contact layers
       if (p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0)) {

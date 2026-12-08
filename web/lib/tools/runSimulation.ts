@@ -31,6 +31,7 @@ export const SMALL_SEED_HELD = "Not run yet: the initial cases are fewer than on
 /** The small seed that holds a run_simulation call back until the user has chosen, or null when the call runs. */
 export function seedHold(scenario: ToolDeps["scenario"], input: unknown, maxAgentYears: number): SmallSeed | null {
   if (!scenario.params || (input as RunSimulationArgs | null)?.accept_one_agent_seed === true) return null;
+  if (scenario.params.run.calibration?.fit_seed) return null;      // the calibration is about to replace the seed
   const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
   return smallSeed(scenario.params, popScale, agentsRequired(scenario.params), maxAgentYears);
 }

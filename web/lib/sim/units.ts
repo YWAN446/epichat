@@ -126,7 +126,10 @@ export function toAgentUnits(p: SimParams, popScale: number): SimParams {
   body.interventions = body.interventions.map((i) => (i.type === "treatment" && i.capacity !== null ? { ...i, capacity: capacityAgents(i.capacity, popScale) } : i));
   if (body.run.fit && body.run.fit.target === "peak_infections") body.run.fit = { ...body.run.fit, value: seedAgents(body.run.fit.value, popScale, n) };
   // a calibration's counts stay in people: the service fits them on the people they are of (epichat/sim/calibrate.py)
-  if (body.run.calibration) body.run.calibration = { ...body.run.calibration, population: Math.max(1, Math.round(n * popScale)) };
+  // and so does a seed count beside them, which the run's own (above) rounds to agents
+  if (body.run.calibration) {
+    body.run.calibration = { ...body.run.calibration, population: Math.max(1, Math.round(n * popScale)), seed_people: p.disease.seed.mode === "count" ? p.disease.seed.value : null };
+  }
   return revalidated(body);
 }
 
@@ -142,7 +145,7 @@ export function toPeopleUnits(p: SimParams, popScale: number, configured?: SimPa
   const body = structuredClone(p);
   const seed = configured?.disease.seed;
   const fittedSeed = body.run.calibration?.fit_seed === true;      // the run's own share, not the one configured
-  if (body.run.calibration) body.run.calibration = { ...body.run.calibration, population: configured?.run.calibration?.population ?? null };
+  if (body.run.calibration) body.run.calibration = { ...body.run.calibration, population: configured?.run.calibration?.population ?? null, seed_people: configured?.run.calibration?.seed_people ?? null };
   // a compartmental run's count went as a share (odeSeedShare): the run started with the people the user gave
   if (configured && seed && !fittedSeed && body.disease.seed.mode === "fraction" && odeSeedShare(configured, popScale) !== null) body.disease.seed = { ...body.disease.seed, mode: "count", value: seed.value };
   else if (body.disease.seed.mode === "count") {

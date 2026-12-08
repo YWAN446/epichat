@@ -25,7 +25,8 @@ def test_defaults_match_the_registry_on_every_leaf():
 def test_every_leaf_has_exactly_one_param_spec():
     full = v2(disease={"model": "seirs", "dur_exp": {"mean_days": 3}, "dur_immune": {"mean_days": 90}},
               interventions=[{"type": "treatment", "capacity": 5}], run={"fit": {"target": "attack_rate", "value": 0.3}}).model_dump()
-    leaves = {p for p in paths.flatten(full) if not p.startswith("interventions")} - {"schema_version"}
+    # run.calibration is the user's data and its fit options, set through the configure tool's own field: not a registry parameter
+    leaves = {p for p in paths.flatten(full) if not p.startswith("interventions")} - {"schema_version", "run.calibration"}
     registered = {p for p in REGISTRY_BY_PATH if not p.startswith("interventions[]")}
     assert leaves == registered
     assert {p.split(".", 1)[1] for p in REGISTRY_BY_PATH if p.startswith("interventions[]")} == {"type", "coverage", "start_day", "capacity", "scale", "shift", "end_day", "kind", "at_age_months", "every_days", "sensitivity", "specificity", "efficacy", "leaky", "age_min", "age_max", "protection_days", "delay_days", "rel_trans_treated", "symptomatic_only", "layer", "half_prevalence", "memory_days"}

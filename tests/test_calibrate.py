@@ -147,3 +147,46 @@ def test_the_schema_refuses_a_calibration_beside_what_it_cannot_run_with():
     with pytest.raises(ValueError, match="library disease"):
         SimParamsV2.model_validate({"schema_version": 2, "disease": {"library": "covid", "r0_target": 2.5}, "run": {"calibration": cal(), "sim_dur_years": 0.5}})
     assert scenario(2.0, run={"calibration": cal(fit_start=True, start_day=100)}).run.calibration.fit_start      # the start is searched for
+
+
+# Review, 2026-12-08
+
+def test_the_stand_in_has_the_seed_and_a_treatment_capacity_in_the_people_the_counts_are_of():
+    p = scenario(2.0, n=10_000, seed={"mode": "count", "value": 1, "day": 0}, interventions=[{"type": "treatment", "coverage": 0.6, "capacity": 20}],
+                 run={"solver": "abm", "calibration": cal(population=1_000_000, seed_people=5)})
+    q = stand_in(p)
+    assert q.disease.seed.value == pytest.approx(5e-6)             # the 5 people the user gave, not the one agent they were rounded to
+    assert q.interventions[0].capacity == 2000                     # 20 agents a day are 2,000 people a day
+    assert stand_in(scenario(2.0, n=10_000, seed={"mode": "count", "value": 3, "day": 0}, run={"solver": "abm", "calibration": cal(population=1_000_000)})).disease.seed.value == pytest.approx(3e-4)
+
+
+def test_the_stand_in_runs_only_to_the_end_of_the_counts():
+    import time
+    from epichat.sim.calibrate import _until
+    late = [{"type": "transmission_reduction", "start_day": 300, "scale": 0.3}, {"type": "transmission_reduction", "start_day": 30, "scale": 0.1}]
+    p = scenario(3.0, interventions=late, run={"sim_dur_years": 20, "calibration": cal()})
+    short = _until(stand_in(p), 140)
+    assert round(365 * short.run.sim_dur_years) == 140 and [i.start_day for i in short.interventions] == [30]
+    began = time.time()
+    _, info = calibrate(p)
+    assert time.time() - began < 15 and info["converged"]
+
+
+def test_the_interval_takes_fewer_draws_or_is_left_out_when_the_model_is_slow():
+    from epichat.sim.calibrate import MCMC, _mcmc_plan
+    assert _mcmc_plan(1.0, 400) == MCMC
+    fewer = _mcmc_plan(12.0, 400)                                   # 30 ms a run: 500 evaluations a chain in the budget
+    assert fewer["chains"] == 4 and fewer["draws"] + fewer["warmup"] == 500 and fewer["draws"] > fewer["warmup"]
+    assert _mcmc_plan(32.0, 400) is None
+
+
+def test_counts_beyond_the_people_and_a_seeding_after_the_counts_are_refused():
+    with pytest.raises(ValueError, match="more than the 2,000 people"):
+        calibrate(scenario(2.0, n=2000, run={"calibration": cal()}))
+    with pytest.raises(ValueError, match=r"the seeding \(day 150\) is after the counts end \(day 140\)"):
+        scenario(2.0, seed={"mode": "fraction", "value": 0.001, "day": 150}, run={"calibration": cal()})
+
+
+def test_a_start_day_at_the_edge_of_the_search_is_reported():
+    _, info = calibrate(scenario(3.0, run={"calibration": cal(fit_start=True)}))        # the counts do start on day 0
+    assert info["start_day"] == 0 and "start_day" in info["at_bound"] and "start_search_cut" not in info

@@ -10,6 +10,12 @@ export type CalibrationResult = {
   r0_low?: number;
   r0_high?: number;
   interval_converged?: boolean;
+  /** The interval was asked for and the model was slow: made with fewer draws, or left out. */
+  interval_note?: "fewer_draws" | "skipped";
+  /** The search for the start day ran out of time before it closed in on one day. */
+  start_search_cut?: boolean;
+  /** The scenario's contacts last for days, where a run spreads less than its R0 says. */
+  lasting_contacts?: boolean;
   reporting_rate: number;
   reporting_rate_low?: number;
   reporting_rate_high?: number;
@@ -83,10 +89,12 @@ export function calibrationNotes(c: CalibrationResult): string[] {
     notes.push(`The fitted curve is far from the counts (on average ${pct(c.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
   }
   if (c.at_bound.length > 0) {
-    const names = c.at_bound.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed" })[name] ?? name);
+    const names = c.at_bound.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
     notes.push(`The fitted ${names.join(" and ")} ${names.length > 1 ? "are" : "is"} at the edge of the range searched: the counts do not pin ${names.length > 1 ? "them" : "it"} down with the other settings as they are.`);
   }
   if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");
+  if (c.start_search_cut) notes.push(`The search for the start day was stopped for time after ${c.start_searches ?? "some"} tries, so day ${c.start_day} may be a few days off.`);
+  if (c.interval_note === "skipped") notes.push("No interval: this scenario's measures make each run of the model slow, and the interval needs thousands of runs.");
   if (c.fitted.includes("reporting_rate")) {
     const range = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? ` (95% interval ${pct(c.reporting_rate_low)} to ${pct(c.reporting_rate_high)})` : "";
     notes.push(`The reporting rate was fitted with the R₀${range}. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.`);
@@ -94,10 +102,13 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   if (c.seed_raised_to !== undefined && c.seed !== undefined) {
     notes.push(`The fitted share infected on day 0 (${pct(c.seed)}) is less than one agent, so the run started with one agent (${pct(c.seed_raised_to)}): more agents, or a compartmental run, would start with the fitted share.`);
   }
-  if (c.stand_in === "well_mixed") notes.push("The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one.");
+  if (c.stand_in === "well_mixed") {
+    notes.push(`The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one.${c.lasting_contacts ? " With contacts that last for days a run spreads less than its R₀ says, so expect the run below the counts." : ""}`);
+  }
   else if (c.stand_in === "compartmental") notes.push("The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.");
   if (c.r0_low !== undefined) {
-    notes.push(`The interval covers the scatter of the counts around this model${c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : ""}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") ? "" : ", the reporting rate"} or the other settings.`);
+    const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because this scenario's measures make each run of the model slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
+    notes.push(`The interval covers the scatter of the counts around this model${rough}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") ? "" : ", the reporting rate"} or the other settings.`);
   }
   return notes;
 }

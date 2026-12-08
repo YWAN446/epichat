@@ -287,13 +287,14 @@ CALIBRATION_PERIOD_DAYS = (1, 31)
 class Calibration(BaseModel):
     """Reported cases over time, which the run's R0 is fitted to before it runs (sim/calibrate.py; calibration design, 2026-12-08).
     cases[i] is the count of the period_days days from day start_day + i × period_days of the run; population is the number
-    of people the counts are of (unset: run.n_agents). The share of infections that is reported (reporting_rate) is given, or
+    of people the counts are of (unset: run.n_agents), and seed_people a seed count in those people. The share of infections that is reported (reporting_rate) is given, or
     fitted with the R0; so are the share infected on day 0 (fit_seed) and the day of the run the counts start on (fit_start), one or
     the other, since an earlier start and a larger seed give the same early curve. interval adds the R0's 95% interval."""
     cases: list[float] = Field(min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     period_days: int = Field(default=7, ge=CALIBRATION_PERIOD_DAYS[0], le=CALIBRATION_PERIOD_DAYS[1])
     start_day: int = Field(default=0, ge=0)
     population: Optional[int] = Field(default=None, ge=1)
+    seed_people: Optional[float] = Field(default=None, gt=0)       # a seed count as the user gave it, in those people (the run's own is in agents)
     reporting_rate: float = Field(default=1.0, gt=0.0, le=1.0)
     fit_reporting_rate: bool = False
     fit_seed: bool = False
@@ -402,6 +403,8 @@ class SimParamsV2(BaseModel):
             if start + c.days() > days:
                 raise ValueError(f"run.calibration: the counts cover {c.days()} days from day {start}, past the end of the simulation ({days} days); "
                                  "lengthen run.sim_dur_years or give fewer counts")
+            if not c.fit_start and seed.day >= start + c.days():
+                raise ValueError(f"run.calibration: the seeding (day {seed.day}) is after the counts end (day {start + c.days()}), so the model has no cases to fit to them")
             # the fit is of a compartmental model (sim/calibrate.py), which has no clock per person and no contact layers
             if any(i.type == "treatment" and i.delay_days > 0 for i in self.interventions):
                 raise ValueError("run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0")

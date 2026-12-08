@@ -1,8 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FitChart } from "@/components/FitChart";
 import type { PreviousRun } from "@/lib/db/runs";
 import { composeReport } from "@/lib/report/compose";
 import { calibrationNotes, calibrationSetting, calibrationText, calibrationTold, type CalibrationResult } from "@/lib/sim/calibration";
-import { validateParams, type SimParams } from "@/lib/sim/params";
+import { approxR0, validateParams, type SimParams } from "@/lib/sim/params";
 import { toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
 import { parameterGroups } from "@/lib/client/parameters";
 import { describeField } from "@/lib/client/format";
@@ -25,7 +28,7 @@ const v2 = (run: Record<string, unknown>, rest: Record<string, unknown> = {}) =>
 describe("the calibration in the schema", () => {
   it("takes weekly counts with its defaults", () => {
     const r = validateParams(v2({ calibration: { cases: CASES } }));
-    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, period_days: 7, start_day: 0, population: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
+    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
     expect(validateParams({ schema_version: 2 })).toMatchObject({ ok: true, params: { run: { calibration: null } } });
   });
   it("refuses what the service would refuse, in its words", () => {
@@ -35,6 +38,7 @@ describe("the calibration in the schema", () => {
     expect(error(v2({ calibration: { cases: CASES, fit_seed: true, fit_start: true } }))).toContain("not both");
     expect(error(v2({ calibration: { cases: CASES, start_day: 120 } }))).toContain("the counts cover 84 days from day 120, past the end of the simulation (182 days)");
     expect(error(v2({ calibration: { cases: CASES, start_day: 120, fit_start: true } }))).toBeNull();
+    expect(error(v2({ calibration: { cases: CASES } }, { disease: { seed: { mode: "fraction", value: 0.001, day: 90 } } }))).toContain("the seeding (day 90) is after the counts end (day 84)");
     expect(error(v2({ calibration: { cases: CASES }, fit: { target: "attack_rate", value: 0.3 } }))).toContain("were both given");
     expect(error(v2({ calibration: { cases: CASES, fit_seed: true } }, { disease: { seed: { mode: "fraction", value: 0.001, day: 5 } } }))).toContain("disease.seed.day must be 0");
     expect(error(v2({ calibration: { cases: CASES } }, { disease: { library: "covid", r0_target: 2.5 } }))).toContain("not available with a library disease");
@@ -46,8 +50,14 @@ describe("the calibration in the schema", () => {
     if (!made.ok) throw new Error(made.error);
     const p = made.params;
     const sent = toAgentUnits(p, 20);
-    expect(sent.run.calibration).toMatchObject({ population: 200_000, cases: CASES });
+    expect(sent.run.calibration).toMatchObject({ population: 200_000, cases: CASES, seed_people: null });
     expect(toPeopleUnits(sent, 20, p).run.calibration?.population).toBeNull();
+    // a seed count goes beside them in people: the run's own is rounded to agents (5 people are one agent of 20)
+    const counted = validateParams(v2({ n_agents: 10_000, solver: "abm", calibration: { cases: CASES } }, { disease: { model: "sir", seed: { mode: "count", value: 5, day: 0 } } }));
+    if (!counted.ok) throw new Error(counted.error);
+    const ran = toAgentUnits(counted.params, 20);
+    expect([ran.disease.seed.value, ran.run.calibration?.seed_people]).toEqual([1, 5]);
+    expect(toPeopleUnits(ran, 20, counted.params).run.calibration?.seed_people).toBeNull();
   });
   it("keeps a fitted seed as the run's share, not the count that was configured", () => {
     const base = validateParams(v2({ n_agents: 200_000, solver: "ode", calibration: { cases: CASES, fit_seed: true } }, { disease: { model: "sir", seed: { mode: "count", value: 30, day: 0 } } }));
@@ -80,6 +90,12 @@ describe("the words for a calibration", () => {
     expect(notes).toContain("reporting rate was fitted with the R₀ (95% interval 20% to 40%)");
     expect(notes).toContain("well-mixed contact at the same R₀");
     expect(notes).toContain("approximate (its sampler had not fully settled)");
+    const slow = calibrationNotes(found({ interval_note: "fewer_draws", start_search_cut: true, start_searches: 7, start_day: 12, at_bound: ["start_day"], stand_in: "well_mixed", lasting_contacts: true })).join(" ");
+    expect(slow).toContain("approximate (made with fewer draws");
+    expect(slow).toContain("stopped for time after 7 tries, so day 12 may be a few days off");
+    expect(slow).toContain("The fitted start day is at the edge");
+    expect(slow).toContain("expect the run below the counts");
+    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "skipped" }))).toEqual([expect.stringContaining("No interval")]);
     expect(calibrationNotes(found({ seed: 0.00002, seed_raised_to: 0.0002, fitted: ["r0", "seed"], stand_in: "compartmental" })).join("\n")).toMatch(/less than one agent[\s\S]*as a compartmental model/);
   });
   it("gives the assistant the numbers and notes without the curves", () => {
@@ -114,6 +130,27 @@ describe("configure_simulation with a calibration", () => {
     expect(long.content).toMatch(/CONFIG ERROR[\s\S]*past the end of the simulation/);
     expect(deps.scenario.params!.run.calibration).toBeNull();
   });
+  it("takes a null field as one not given, and refuses a field it does not know or counts beyond the people", async () => {
+    const deps = makeDeps();
+    await run(deps, { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, calibration: { cases: CASES, reporting_rate: 0.3, period_days: null, start_day: null } });
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ period_days: 7, start_day: 0, reporting_rate: 0.3 });
+    expect((await run(deps, { calibration: { fit_seeds: true } })).content).toMatch(/CONFIG ERROR: calibration: unknown field fit_seeds; it takes cases, period_days/);
+    expect((await run(deps, { calibration: { population: 5 } })).content).toContain("unknown field population");
+    const many = await run(deps, { n_agents: 2000, calibration: { reporting_rate: 1 } });
+    expect(many.content).toMatch(/CONFIG ERROR: calibration: the counts add up to 2,736 infections at the reporting rate given, more than the 2,000 people in the run/);
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ reporting_rate: 0.3 });
+  });
+  it("does not end on a change of interventions when its settings changed since the run", async () => {
+    const first = makeDeps();
+    await run(first, { disease: "influenza", model: "sir", r0: 3, sim_dur_years: 0.5, calibration: { cases: CASES, reporting_rate: 0.3 } });
+    const stats = { peak_infections: 1, peak_day: 1, total_infected: 1, total_deaths: 0, n_agents: 10000, sim_days: 182, calibration: found() };
+    const previous = { id: "run-1", effectiveParams: first.scenario.params!, stats, statsAgents: stats, popScale: 1, diagnostics: [] } as unknown as PreviousRun;
+    const deps = makeDeps({ scenario: first.scenario, previousRun: previous });
+    deps.scenario.hasRun = true;
+    await run(deps, { calibration: { reporting_rate: 0.6 } });
+    await run(deps, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }] });
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ reporting_rate: 0.6 });
+  });
   it("shows it in the parameters", async () => {
     const deps = makeDeps();
     await run(deps, { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, calibration: { cases: CASES, reporting_rate: 0.3 } });
@@ -134,7 +171,7 @@ describe("configure_simulation with a calibration", () => {
     const out = JSON.parse((await run(deps, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }] })).content);
     const p = deps.scenario.params!;
     expect(p.run.calibration).toBeNull();
-    expect(p.disease.beta).toBe(31.25);
+    expect(approxR0(p)).toBeCloseTo(1.812, 3);          // the R0 the fit found, on the scenario as it is now
     expect(p.disease.seed).toEqual({ mode: "fraction", value: 0.0007, day: 0 });
     expect(out.warnings.join(" ")).toContain("ended the calibration and kept what it found (R₀ 1.81 (95% interval 1.78 to 1.84))");
     // a call that passes the calibration again fits with the change in place
@@ -163,6 +200,18 @@ describe("a calibrated run", () => {
   });
 });
 
+describe("the chart of a calibration", () => {
+  it("draws a dot per count, the model's line and its band, with the summary and notes under it", () => {
+    const html = renderToStaticMarkup(createElement(FitChart, { calibration: found({ stand_in: "well_mixed" }) }));
+    expect(html.match(/<circle/g)).toHaveLength(12);
+    expect(html).toContain('data-band="fit"');
+    expect(html).toContain("Reported cases per week");
+    expect(html).toContain("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases.");
+    expect(html).toContain("well-mixed contact at the same R₀");
+    expect(renderToStaticMarkup(createElement(FitChart, { calibration: found({ expected_low: undefined, expected_high: undefined }) }))).not.toContain("data-band");
+  });
+});
+
 describe("a calibration in the report", () => {
   it("adds the row, the figure of counts against the model, and the notes", () => {
     const runs = FIXTURE.runs.map((run, i) => (i === 0 ? { ...run, stats: { ...run.stats, calibration: found({ stand_in: "compartmental" }) } } : run));
@@ -173,7 +222,7 @@ describe("a calibration in the report", () => {
     expect(figure.lines.map((l) => l.label)).toEqual(["Fitted model", "Reported cases"]);
     expect(figure.lines[0].band?.upper).toHaveLength(12);
     expect(figure.lines[1].x[0]).toBe(3.5);
-    expect(figure.caption).toContain(`Run ${runs[0].index}: the reported cases and the fitted model, with the model's 95% interval shaded. R₀ 1.81`);
+    expect(figure.caption).toContain(`Run ${runs[0].index}: the reported cases and the fitted model, with the 95% range of the fitted curve shaded (single counts scatter more widely). R₀ 1.81`);
     expect(results.some((b) => b.kind === "note" && b.text.includes("as a compartmental model"))).toBe(true);
     const modelled = doc.sections.find((s) => s.id === "modelled")!.blocks.find((b) => b.kind === "keyValues");
     expect(modelled?.kind === "keyValues" && modelled.items.find(([label]) => label === "Calibrated to")?.[1]).toContain("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases (Run");

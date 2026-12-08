@@ -26,6 +26,9 @@ import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOu
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
 
+/** What the calibration field takes; the population and the seed in people are filled when a run starts. */
+const CALIBRATION_INPUT = ["cases", "period_days", "start_day", "reporting_rate", "fit_reporting_rate", "fit_seed", "fit_start", "interval"];
+
 /** The database disease each library model is for. */
 const LIBRARY_DISEASE: Record<string, string> = { covid: "covid19" };
 
@@ -129,12 +132,26 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   const calibration = params.run.calibration;
   const ran = previous.effectiveParams.run?.calibration;
   const found = previous.stats.calibration;
-  if (!calibration || !ran || !found || JSON.stringify(ran.cases) !== JSON.stringify(calibration.cases) || ran.period_days !== calibration.period_days) return null;
+  if (!calibration || !ran || !found) return null;
+  // the same counts and settings as the run fitted; a value the run fitted itself (the rate, the start day) came back changed
+  const same = JSON.stringify(ran.cases) === JSON.stringify(calibration.cases) && ran.period_days === calibration.period_days
+    && ran.fit_reporting_rate === calibration.fit_reporting_rate && ran.fit_seed === calibration.fit_seed && ran.fit_start === calibration.fit_start
+    && (calibration.fit_reporting_rate || near(ran.reporting_rate, calibration.reporting_rate)) && (calibration.fit_start || ran.start_day === calibration.start_day);
+  if (!same) return null;
   const body = structuredClone(params) as unknown as Obj;
   (body.run as Obj).calibration = null;
-  setPath(body, "disease.beta", previous.effectiveParams.disease.beta);
   if (found.fitted.includes("seed")) (body.disease as Obj).seed = structuredClone(previous.effectiveParams.disease.seed);
-  const validated = validateParams(body);
+  const cleared = validateParams(body);
+  if (!cleared.ok) return null;
+  // the R0 the fit found, on the scenario as it is now (its contacts or periods may have changed since the run)
+  let kept: SimParams;
+  try {
+    kept = withR0(cleared.params, found.r0);
+  } catch (error) {
+    if (!(error instanceof R0UnreachableError)) throw error;
+    return null;
+  }
+  const validated = validateParams(kept);
   if (!validated.ok) return null;
   return {
     params: validated.params,
@@ -573,8 +590,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       run.calibration = null;
       applied.calibration = null;
     } else {
-      // a call that changes one setting keeps the counts and the other settings already given
-      const parsed = CalibrationSchema.safeParse({ ...(run.calibration as Obj | null | undefined ?? {}), ...input.calibration, population: null });
+      // a call that changes one setting keeps the counts and the other settings already given; a null field is one not given
+      const given = Object.fromEntries(Object.entries(input.calibration).filter(([, value]) => value !== null && value !== undefined));
+      const unknown = Object.keys(given).filter((key) => !CALIBRATION_INPUT.includes(key));
+      if (unknown.length > 0) return errorOutcome(`CONFIG ERROR: calibration: unknown field ${unknown.join(", ")}; it takes ${CALIBRATION_INPUT.join(", ")}`);
+      const parsed = CalibrationSchema.safeParse({ ...(run.calibration as Obj | null | undefined ?? {}), ...given, population: null, seed_people: null });
       if (!parsed.success) return errorOutcome(`CONFIG ERROR: calibration: ${parsed.error.issues.map((i) => `${i.path.join(".")}${i.path.length ? ": " : ""}${i.message.replace(/^Value error, /, "")}`).join("; ")}`);
       run.calibration = parsed.data;
       applied.calibration = { ...input.calibration, ...(Array.isArray(input.calibration.cases) ? { cases: `${input.calibration.cases.length} counts` } : {}) };
@@ -657,6 +677,15 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     if (!lowered.ok) return errorOutcome(`CONFIG ERROR: ${lowered.error}`);
     params = lowered.params;
     applied.n_agents_lowered_to_population = population;
+  }
+  // a calibration's counts are of this population (or of the agents when there is none): they cannot hold more infections than people
+  const counts = params.run.calibration;
+  if (counts) {
+    const people = population ?? params.run.n_agents;
+    const infections = counts.cases.reduce((a, b) => a + b, 0) / (counts.fit_reporting_rate ? 1 : counts.reporting_rate);
+    if (infections > people) {
+      return errorOutcome(`CONFIG ERROR: calibration: the counts add up to ${commaInt(Math.round(infections))} infections at the reporting rate given, more than the ${commaInt(people)} people ${population === null ? "in the run (no population is set: set the country or the area the counts are of)" : "they are of"}; check the counts, the reporting rate and the population.`);
+    }
   }
   // Final review 4: a capacity the health-system data gave (per 1,000 people) follows a change of area; one the user typed stays
   const rate = scenario.dataSources.find((f) => f.field === "treatment_capacity");
