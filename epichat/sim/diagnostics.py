@@ -20,7 +20,7 @@ from epichat.params.indicators import has_vaccine
 from epichat.params import tables
 from epichat.params.r0 import R0Unreachable, age_shares, approx_r0, immune_at_start, calibrate_beta, clamp_beta, r_start, weighted_cfr
 from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, REGISTRY_BY_PATH, WANING_MODELS
-from epichat.params.solver import escape_root
+from epichat.params.solver import AGENT_CODES, escape_root, recommend_solver
 from epichat.params.schema_v2 import SimParamsV2
 
 Severity = Literal["info", "warning"]
@@ -226,6 +226,28 @@ def _early_fadeout(run: _Run) -> Diagnostic | None:
                       {"r_eff": round(run.r_eff, 2), "seeds": run.seeds, "total_infected": int(run.total), "last_infectious": 0}, levers)
 
 
+MOST_DIED_OUT = 0.5
+
+
+def _most_died_out(run: _Run) -> Diagnostic | None:
+    """Half or more of the replicates died out early while the shown one took off: the early fade-out's levers, which the shown
+    run no longer brings (review)."""
+    stats = (run.replicates or {}).get("stats", [])
+    died = sum(1 for s in stats if s.get("died_out"))
+    if len(stats) < 2 or died == len(stats) or died < MOST_DIED_OUT * len(stats):
+        return None
+    p = run.params
+    seeds_to = min(max(FADEOUT_SEED_FACTOR * run.seeds, FADEOUT_SEED_FLOOR), p.run.n_agents)
+    levers = [Lever({"disease.seed.mode": "count", "disease.seed.value": seeds_to},
+                    {"disease.seed.mode": p.disease.seed.mode, "disease.seed.value": p.disease.seed.value}, "increase",
+                    f"More seeds make an early fade-out less likely: {seeds_to} instead of {run.seeds}.", "rule")]
+    recheck = _r0_recheck(run)
+    if recheck:
+        levers.append(recheck)
+    return Diagnostic("most_died_out", "warning", f"{died} of {len(stats)} replicates died out early",
+                      {"r_eff": round(run.r_eff, 2), "seeds": run.seeds, "died_out": died, "n_replicates": len(stats)}, levers)
+
+
 def _instant_peak(run: _Run) -> Diagnostic | None:
     # (with a latent period the infectious peak on day 0 while the infected go on rising: the peak the tiles show decides)
     if not (run.days and run.n and max(run.t_peak, run.t_peak_infected) <= INSTANT_PEAK_DAY and run.seeds / run.n >= INSTANT_PEAK_SEED_SHARE):
@@ -285,6 +307,35 @@ def _unfinished(run: _Run) -> Diagnostic | None:
                             label=f"Run for {longer:g} year{'' if longer == 1 else 's'}"))
     return Diagnostic("unfinished", "warning", "The run ended before the epidemic did",
                       {"last_infectious": run.infectious[-1] if run.days else 0, "peak": run.peak, "still_rising": rising}, levers)
+
+
+COARSE_STEP_SHARE = 0.3              # coarse_step fires when Starsim says at least this share leave a state within one step
+
+
+def _coarse_step(run: _Run) -> Diagnostic | None:
+    """A run as agents moves in whole days, which is coarse for a latent or infectious period of under three days: with a latent
+    period of 1 day and 1.5 infectious, agents peaked at 1,715 on day 35 where the exact curve peaks at 1,968 on day 26; the
+    final size agreed (run audit, 2026-12-07). Starsim leaves a note of its own on such a run (sim.notes), but its wording names
+    whichever is fastest, transmission included, so the periods are read here. A fixed period is not a rate: it is rounded."""
+    p = run.params
+    if run.stats.get("solver") != "abm":
+        return None
+    periods = [("infectious", p.disease.dur_inf)] + ([("latent", p.disease.dur_exp)] if p.disease.dur_exp is not None and p.disease.model in LATENT_MODELS else [])
+    varying = [(name, d.mean_days) for name, d in periods if d.dist != "constant"]
+    if not varying:
+        return None
+    name, mean = min(varying, key=lambda x: x[1])
+    share = 1 - math.exp(-1 / mean)
+    if share < COARSE_STEP_SHARE:
+        return None
+    levers = []
+    advice = recommend_solver(p.model_copy(update={"run": p.run.model_copy(update={"solver": None})}))
+    if advice["recommended"] == "ode" and not any(r["code"] in AGENT_CODES for r in advice["reasons"]):
+        levers.append(Lever({"run.solver": "ode"}, {"run.solver": p.run.solver}, "change",
+                            "A compartmental model does not move in whole days, so its peak is the exact one.", "rule",
+                            label="Rerun as a compartmental model"))
+    return Diagnostic("coarse_step", "info", "The one-day step is coarse for this disease",
+                      {"period": name, "mean_days": mean, "share_leaving_per_step": round(share, 2)}, levers)
 
 
 SUB_PERSON = 1.0                     # a compartmental run below this many infected people is carrying a fraction of a person
@@ -443,7 +494,9 @@ def _high_variance(run: _Run) -> Diagnostic | None:
     spread = (p90 - p10) / median
     if spread <= HIGH_VARIANCE_SPREAD:
         return None
-    faded = sum(1 for t in totals if _faded_out(run, t))
+    stats = rep.get("stats", [])
+    # the replicates the service marked as died out (replicates.died_out), so this agrees with the tiles' note
+    faded = sum(1 for s in stats if s.get("died_out")) if any("died_out" in s for s in stats) else sum(1 for t in totals if _faded_out(run, t))
     return Diagnostic("high_variance", "info", "The replicates disagree widely",
                       {"p10_total_infected": p10, "p90_total_infected": p90, "median_total_infected": median, "spread": round(spread, 2),
                        "faded_out_share": round(faded / len(totals), 2), "n_replicates": len(totals)}, [])
@@ -591,7 +644,7 @@ def diagnose(params: SimParamsV2, series: dict, stats: dict, replicates: dict | 
         return [c for c in (_unfinished(run), _high_variance(run)) if c is not None]
     fadeout = _early_fadeout(run)
     unfinished = _unfinished(run)
-    candidates = (fadeout, _instant_peak(run), unfinished, _sub_person_rebound(run), _r0_differs(run),
+    candidates = (fadeout, None if fadeout else _most_died_out(run), _instant_peak(run), unfinished, _sub_person_rebound(run), _r0_differs(run), _coarse_step(run),
                   None if fadeout else _final_size_gap(run, unfinished is not None),
                   _sharp_curve(run), _cfr_out_of_range(run), _fatality_on_all_infections(run),
                   _no_reinfection(run), _high_variance(run), _well_mixed(run), _what_if(run, fadeout is not None))

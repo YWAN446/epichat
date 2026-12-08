@@ -7,7 +7,7 @@ import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
 import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
-import { headlineStats, summarizeReplicates } from "@/lib/sim/headline";
+import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
 import { errorOutcome, paramWarnings, runNotes } from "./shared";
@@ -52,7 +52,7 @@ export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale:
   const curN = result.stats_agents.n_agents || result.effective_params.run.n_agents;
   // owner's test 2026-12-04: a run with replicates is compared by its means; a stored summary is in people at that run's scale
   const then = previous.stats?.replicate_summary;
-  const prevAgents = (key: keyof RunCompare["stats_delta"]) => (then ? (key === "peak_day" ? then.peak_day.mean : then[key].mean / (previous.popScale || 1)) : previous.statsAgents[key]);
+  const prevAgents = (key: keyof RunCompare["stats_delta"]) => (then ? (key === "peak_day" ? middle(then.peak_day) : middle(then[key]) / (previous.popScale || 1)) : previous.statsAgents[key]);
   const before = (key: keyof RunCompare["stats_delta"]) => (key === "peak_day" ? prevAgents(key) : Math.round((prevAgents(key) * popScale * curN) / prevN));
   const now = headlineStats(result.stats);
   const delta = (key: keyof RunCompare["stats_delta"]) => now[key] - before(key);
@@ -64,6 +64,10 @@ export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale:
     pop_scale: { from: pyRound(previous.popScale, 2), to: pyRound(popScale, 2) },
     // a run stored before 2026-12-07 counted the infectious only at its peak: its peak and peak day are not this run's kind
     ...(previous.stats?.peak_infectious === undefined ? { peak_not_comparable: true as const } : {}),
+    // an earlier run with replicates gave their mean over all of them; this one gives the median of those that took off
+    ...(then && then.peak_day.median === undefined && result.stats.replicate_summary ? { replicates_not_comparable: true as const } : {}),
+    ...(then?.died_out !== undefined && result.stats.replicate_summary?.died_out !== undefined
+      ? { died_out: { from: `${then.died_out} of ${then.n}`, to: `${result.stats.replicate_summary.died_out} of ${result.stats.replicate_summary.n}` } } : {}),
   };
 }
 
@@ -170,7 +174,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const attack_rate_pct = pyRound((agents.total_infected / n) * 100, 1);
   // what the assistant reads: a run with replicates by its means
   const summary = result.stats.replicate_summary;
-  const meanAttack = summary ? summary.attack_rate_pct.mean : attack_rate_pct;
+  const meanAttack = summary ? middle(summary.attack_rate_pct) : attack_rate_pct;
   // where people can be infected again or are born into the run, the total over the starting population is not a share of people
   const told = result.stats.repeat_infections
     ? { stats: headlineStats(result.stats), infections_per_person: pyRound(meanAttack / 100, 2) }
@@ -179,7 +183,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // (a repair can move a compartmental scenario to agents: the mode that ran decides)
   const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
-  const band_shown = (result.replicates?.n ?? 0) > 1;
+  const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0;       // no band over a single take-off
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
   // The per-replicate stats travel; the bands went into the series the chart draws (round-1 spec 5). An ODE run has none.
   const replicates = result.replicates ? { n: result.replicates.n, seeds: result.replicates.seeds, representative: result.replicates.representative, stats: result.replicates.stats } : undefined;

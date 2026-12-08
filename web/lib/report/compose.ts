@@ -76,8 +76,9 @@ const FIGURE_CAPTION = "People infected over time, every run";
 function figureCaption(banded: ReportRun[]): string {
   if (banded.length === 0) return FIGURE_CAPTION;
   const whose = banded.map((run) => {
-    const n = run.effectiveParams.run.n_replicates;
-    return typeof n === "number" && n > 1 ? `Run ${run.index}'s ${n} replicates` : `Run ${run.index}'s replicates`;
+    const s = run.stats.replicate_summary;
+    const n = s?.died_out && s.died_out < s.n ? s.n - s.died_out : run.effectiveParams.run.n_replicates;        // the band is over those that took off
+    return typeof n === "number" && n > 1 ? `Run ${run.index}'s ${n} replicates${s?.died_out && s.died_out < s.n ? " that took off" : ""}` : `Run ${run.index}'s replicates`;
   });
   return `${FIGURE_CAPTION}. The shaded band is the 10th to 90th percentile of ${andList(whose)}.`;
 }
@@ -112,7 +113,11 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const averaged = runs.filter((run) => run.stats.replicate_summary);
   if (averaged.length > 0) {
     const whose = andList(averaged.map((run) => `Run ${run.index}`));
-    blocks.push({ kind: "note", text: `${whose}: each number is the mean over the run's replicates, with the lowest and highest in brackets. The figure draws the middle replicate.` });
+    blocks.push({ kind: "note", text: `${whose}: each number is the median over the run's replicates that took off${averaged.some((run) => run.stats.replicate_summary!.peak_day.median === undefined) ? ` (the mean over all of them for ${andList(averaged.filter((run) => run.stats.replicate_summary!.peak_day.median === undefined).map((run) => `Run ${run.index}`))}, stored before 7 December 2026)` : ""}, with the lowest and highest in brackets. The figure draws the middle replicate.` });
+    for (const run of averaged) {
+      const s = run.stats.replicate_summary!;
+      if (s.died_out) blocks.push({ kind: "note", text: `Run ${run.index}: ${s.died_out} of ${s.n} replicates died out early${s.died_out === s.n ? "" : " and are left out of its numbers and its curve"}.` });
+    }
   }
   const drawn = runs.flatMap((run, i) => (hasCurve(run) ? [{ run, line: figureLine(labels[i], run.series!.day, curve(run)!, band(run)) }] : []));
   const lines = drawn.map((d) => d.line);

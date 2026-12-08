@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
+import { bandRuns } from "@/lib/sim/headline";
 import { defaultRows } from "@/lib/client/parameters";
 import type { RunArtifact } from "@/lib/client/artifacts";
 import { viewsFor, type ChartView } from "@/lib/client/chart";
@@ -49,7 +50,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
               </button>
             ))}
           </div>
-          <div data-tutorial="chart">{series === "loading" ? <p className="text-ink-faint">Loading the curve…</p> : series ? <Chart series={series} view={view} width={320} replicates={p.replicates?.n} /> : <p className="text-ink-faint">Series unavailable.</p>}</div>
+          <div data-tutorial="chart">{series === "loading" ? <p className="text-ink-faint">Loading the curve…</p> : series ? <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} /> : <p className="text-ink-faint">Series unavailable.</p>}</div>
           <details>
             <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters</summary>
             <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
