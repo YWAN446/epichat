@@ -36,7 +36,7 @@ describe("the runs panel as it renders (review of phase C)", () => {
     // v1 allowed an infectious period of ten years; v2 does not, so the stored parameters cannot be read as today's
     const legacy = { disease_type: "sir", beta: 22.8, dur_inf: 3650, n_agents: 10000, sim_dur_years: 1 };
     const html = render([run(legacy), run({ schema_version: 2, disease: { model: "sir" } }), run(null)]);
-    expect(html.match(/Run \d/g)).toHaveLength(3);
+    expect(html.match(/<span>Run \d<\/span>/g)).toHaveLength(3);          // each run's own entry (the compare section names them too)
     expect(html).toContain("stored in a form that can no longer be listed");
     expect(deriveArtifacts([{ id: "t1", blocks: [run(legacy)] }]).runs[0].effective).toBeNull();
     expect(deriveArtifacts([{ id: "t1", blocks: [run(params({}))] }]).runs[0].effective).not.toBeNull();

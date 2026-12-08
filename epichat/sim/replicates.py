@@ -3,6 +3,8 @@ it runs once; runs as agents give n seeds, the lower-median replicate by total i
 per-day 10th and 90th percentile bands across them. The payload carries the parameters that ran."""
 from __future__ import annotations
 
+import time
+
 import numpy as np
 
 from epichat.params.schema_v2 import SimParamsV2
@@ -13,6 +15,9 @@ from .fit import fit_lever
 from .outputs import extract
 
 BAND_KEYS = ("n_infected", "n_infectious", "cum_infections", "new_infections", "cum_deaths")   # the chart views that draw a band (round-1 spec 5)
+
+
+RT_BUDGET_SECONDS = 20.0   # the time the replicates' Rt series may take in all; the replicates past it carry none
 
 
 DIEOUT_MIN_R = 1.2      # below this R at the start the sizes of outbreaks run into each other: no line between a die-out and a take-off
@@ -37,11 +42,14 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     params, fitted = fit_lever(params, first)
     params, calibrated = calibrate(params)      # the schema takes a fit or a calibration, not both
     results, seeds = [], []
+    rt_seconds = 0.0
     for i in range(n):
         seed = int(first) + i
         sim = build_sim(params, seed=seed)
         sim.run()
-        results.append(extract(sim, params))
+        began = time.time()
+        results.append(extract(sim, params, rt=rt_seconds < RT_BUDGET_SECONDS))     # Rt takes a second or two a replicate
+        rt_seconds += time.time() - began
         seeds.append(seed)
         if sim.solver.name == "ode":
             break                       # deterministic: every replicate would be the same

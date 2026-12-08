@@ -26,6 +26,9 @@ def thin(series: dict[str, list], max_points: int) -> dict[str, list]:
     return {key: [values[i] for i in keep] for key, values in series.items()}
 
 
+RATIO_SERIES = ("rt",)      # not counts: the same at any population
+
+
 def scale_counts(values: list[float], factor: float) -> list[int]:
     return [int(round(v * factor)) for v in values]
 
@@ -57,7 +60,7 @@ def scale_stats(stats: dict, pop_scale: float) -> dict:
 def scaled_outcome(stats: dict, series: dict[str, list], pop_scale: float) -> tuple[dict, dict]:
     scaled_stats = scale_stats(stats, pop_scale)
     scaled_series = {
-        key: (list(values) if key == "day" else scale_counts(values, pop_scale))
+        key: (list(values) if key == "day" or key in RATIO_SERIES else scale_counts(values, pop_scale))
         for key, values in series.items()
     }
     return scaled_stats, scaled_series

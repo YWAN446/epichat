@@ -34,7 +34,7 @@ def test_real_run_returns_consistent_stats_and_series(client, params, expected_e
     body = r.json()
     series = body["series"]
     base_keys = {"day", "n_susceptible", "n_infectious", "n_infected", "n_recovered", "new_infections", "cum_infections",
-                 "new_deaths", "cum_deaths"}
+                 "new_deaths", "cum_deaths", "rt"}          # rt: a compartmental run's reproduction number (2026-12-08)
     assert set(series) == base_keys | expected_extra
     lengths = {len(v) for v in series.values()}
     assert lengths == {31}
