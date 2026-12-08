@@ -55,6 +55,9 @@ describe("the measures of a run as spans", () => {
       { start: 20, end: 60, label: "vaccination, days 20 to 60" },
     ]);
     expect(interventionSpans(null, 100)).toEqual([]);
+    expect(interventionSpans({ disease: {} } as never, 100)).toEqual([]);                    // stored parameters of an older shape
+    // review: a behaviour response or routine vaccination is shaded only when it was given a window
+    expect(interventionSpans(v2([{ type: "behavior_response", scale: 0.5, start_day: 30, end_day: 90 }, { type: "vaccine", kind: "routine", coverage: 0.9 }]), 182).map((s) => s.label)).toEqual(["behaviour response, days 30 to 90"]);
   });
 });
 
@@ -95,9 +98,11 @@ describe("the chart's options", () => {
     expect(far).toContain("All hospital beds (5,000, for every cause) (above the chart)");
   });
   it("reads the beds from the run's data sources and population", () => {
-    const payload = { population: 2_000_000, data_sources: [{ field: "treatment_capacity", value: 1.4, citation: "World Bank" }] } as unknown as RunArtifact["payload"];
+    const payload = { population: 2_000_000, data_sources: [{ field: "treatment_capacity", value: 1.4, description: "hospital beds/1,000", citation: "World Bank" }] } as unknown as RunArtifact["payload"];
     expect(bedsReference(payload)).toEqual({ value: 2800, label: "All hospital beds (2,800, for every cause)" });
     expect(bedsReference({ population: 2_000_000, data_sources: [] } as unknown as RunArtifact["payload"])).toBeUndefined();
+    // review: a country without a beds figure has physicians per 1,000 in the same field, which are not beds
+    expect(bedsReference({ population: 2_000_000, data_sources: [{ field: "treatment_capacity", value: 0.8, description: "physicians/1,000" }] } as unknown as RunArtifact["payload"])).toBeUndefined();
   });
 });
 
@@ -115,6 +120,13 @@ describe("runs compared", () => {
     expect(avertedTotals([base, closed, other])).toEqual([{ index: 2, baseline: 1, averted: 300, share: 0.3 }]);
     expect(compareLines("cumulative", [base, closed]).map((line) => line.label)).toEqual(["Run 1", "Run 2"]);
   });
+  it("subtracts only runs of the same model that ran to the end (review)", () => {
+    const seir = { ...closed, params: { ...closed.params!, disease: { ...closed.params!.disease, model: "seir" } } as SimParams };
+    expect(avertedTotals([base, seir])).toEqual([]);
+    expect(avertedTotals([base, { ...closed, whole: false }])).toEqual([]);
+    expect(avertedTotals([{ ...base, whole: false }, closed])).toEqual([]);
+    expect(avertedTotals([base, { ...closed, repeats: true }])).toEqual([]);
+  });
   it("offers Rt and the averted view only when the runs have them", () => {
     expect(compareViews([base, closed])).toEqual(["infected", "incidence", "cumulative", "averted", "rt"]);
     expect(compareViews([closed, other])).toEqual(["infected", "incidence", "cumulative"]);
@@ -124,7 +136,7 @@ describe("runs compared", () => {
     expect(compareSpans([base, closed, other]).map((span) => span.label)).toEqual(["Run 2: contact reduction, days 1 to 3"]);
   });
   it("renders the picked runs with the averted line under the chart, and nothing for one run", () => {
-    const artifact = (r: ComparedRun): RunArtifact => ({ turnId: "t", index: r.index, effective: r.params, payload: { run_id: null, series: r.series, population: r.population } } as unknown as RunArtifact);
+    const artifact = (r: ComparedRun): RunArtifact => ({ turnId: "t", index: r.index, effective: r.params, payload: { run_id: null, series: r.series, population: r.population, stats: {} } } as unknown as RunArtifact);
     const html = renderToStaticMarkup(createElement(CompareRuns, { runs: [artifact(base), artifact(closed)] }));
     expect(html.match(/data-run=/g)).toHaveLength(2);
     expect(html).toContain("Run 2 against Run 1: 300 infections averted (30.0% fewer)");
@@ -147,7 +159,7 @@ describe("the report's figures", () => {
     expect(figure("infected").spans).toEqual([expect.objectContaining({ start: 30, end: 90, label: expect.stringMatching(/^Run \d+.*: contact reduction, days 30 to 90$/) })]);
     expect(figure("infected").caption).toContain("Shaded: ");
     expect(figure("cumulative").lines).toHaveLength(2);
-    expect(figure("cumulative").caption).toContain("the gap between two lines on a day is the infections averted by then");
+    expect(figure("cumulative").caption).toContain("Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then");
     expect(figure("rt")).toMatchObject({ level: { value: 1, label: "Rt = 1" }, lines: [expect.objectContaining({ y: expect.arrayContaining([2.5]) })] });
     expect(figure("rt").caption).toContain("Not available for every run");
     const svg = figureSvg(figure("rt"));

@@ -5,6 +5,7 @@ import type { RunArtifact } from "@/lib/client/artifacts";
 import { compact, linePath, niceTicks, thinPoints, yScale, type Series } from "@/lib/client/chart";
 import { COMPARE_LABELS, MAX_COMPARED, avertedTotals, baselineOf, compareLines, compareSpans, compareViews, type CompareView, type ComparedRun } from "@/lib/client/compare";
 import { loadSeries } from "@/lib/client/series";
+import { isUnfinished } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
@@ -42,7 +43,10 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
   const chosen = picked ?? runs.slice(-4).map((run) => run.index);
   const compared: ComparedRun[] = runs.flatMap((run) => {
     const own = series.get(run.index);
-    return chosen.includes(run.index) && own && Array.isArray(own.day) && own.day.length > 0 ? [{ index: run.index, series: own, params: run.effective, population: run.payload.population }] : [];
+    return chosen.includes(run.index) && own && Array.isArray(own.day) && own.day.length > 0 ? [{
+      index: run.index, series: own, params: run.effective, population: run.payload.population, repeats: Boolean(run.payload.stats.repeat_infections),
+      whole: !isUnfinished(run.payload.diagnostics) && !(run.payload.stats.replicate_summary && run.payload.stats.replicate_summary.died_out === run.payload.stats.replicate_summary.n),
+    }] : [];
   });
   const views = compareViews(compared);
   const shown = views.includes(view) ? view : "infected";
@@ -50,6 +54,7 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
   const spans = compareSpans(compared);
   const baseline = baselineOf(compared);
   const totals = avertedTotals(compared);
+  const byChance = runs.some((run) => totals.some((row) => row.index === run.index || row.baseline === run.index) && (typeof run.payload.replicates === "object" ? run.payload.replicates.n : (run.payload.replicates ?? 1)) > 1);
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const xMax = Math.max(1, ...lines.map((line) => line.days.at(-1) ?? 0));
@@ -132,6 +137,7 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
               {row.share !== null && ` (${Math.abs(row.share * 100).toFixed(1)}% ${row.averted >= 0 ? "fewer" : "more"})`}
             </li>
           ))}
+          {byChance && <li>Runs as agents vary by chance: these numbers are of the one run drawn for each, so they can differ from the table in a report.</li>}
         </ul>
       )}
     </section>

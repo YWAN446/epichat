@@ -9,6 +9,7 @@ import { UNFINISHED_NOTE, bandRuns, headline, isUnfinished, replicateNote, runSc
 import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
 import { interventionSpans } from "@/lib/client/spans";
+import { coerceParams } from "@/lib/sim/params";
 
 /** The run's series: the payload's own, or fetched once for a replayed run. */
 export function useRunSeries(payload: RunPayload): Series | null | "loading" {
@@ -60,7 +61,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
         {series === "loading" ? (
           <p className="text-sm text-ink-faint">Loading the curve…</p>
         ) : series ? (
-          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(payload.effective_params, series.day?.at(-1) ?? 0)} />
+          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(coerceParams(payload.effective_params), series.day?.at(-1) ?? 0)} />
         ) : (
           <p className="text-sm text-ink-faint">Series unavailable.</p>
         )}

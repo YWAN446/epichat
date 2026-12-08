@@ -10,7 +10,8 @@ export const COMPARE_LABELS: Record<CompareView, string> = { infected: "Currentl
 export const RUN_COLORS = ["#8c3b2a", "#2b5f8a", "#3b7d4f", "#b8860b", "#6a4c93", "#16a085"];
 export const MAX_COMPARED = RUN_COLORS.length;
 
-export type ComparedRun = { index: number; series: Series; params: SimParams | null; population: number };
+/** `whole`: false for a run that ended before its epidemic did or whose replicates all died out; `repeats`: people can be infected again. */
+export type ComparedRun = { index: number; series: Series; params: SimParams | null; population: number; whole?: boolean; repeats?: boolean };
 export type CompareLine = { index: number; label: string; color: string; days: number[]; values: number[] };
 
 const KEYS: Record<Exclude<CompareView, "averted">, [string, string?]> = { infected: ["n_infected", "n_infectious"], incidence: ["new_infections"], cumulative: ["cum_infections"], rt: ["rt"] };
@@ -18,12 +19,17 @@ const values = (series: Series, view: Exclude<CompareView, "averted">): number[]
 
 /** The run the others are read against: the first with no measure that starts or ends within the run, or else the first. */
 export function baselineOf(runs: ComparedRun[]): ComparedRun | null {
-  return runs.find((run) => run.params !== null && run.params.interventions.length === 0) ?? runs[0] ?? null;
+  return runs.find((run) => run.params !== null && Array.isArray(run.params.interventions) && run.params.interventions.length === 0) ?? runs[0] ?? null;
 }
 
-/** Whether a run's counts can be subtracted from the baseline's: the same people over the same days. */
+const kind = (run: ComparedRun): string => JSON.stringify([run.params?.run.sim_dur_years, run.params?.disease.model, run.params?.disease.library ?? null, Boolean(run.repeats)]);
+
+/**
+ * Whether a run's counts can be subtracted from the baseline's: the same people over the same days, the same model, and both run
+ * to the end of their epidemics (the report's rule, compose.ts differences()).
+ */
 export function comparable(run: ComparedRun, baseline: ComparedRun): boolean {
-  return Math.abs(run.population - baseline.population) <= 0.01 * baseline.population && run.series.day.length === baseline.series.day.length && run.series.day.at(-1) === baseline.series.day.at(-1);
+  return run.whole !== false && baseline.whole !== false && kind(run) === kind(baseline) && Math.abs(run.population - baseline.population) <= 0.01 * baseline.population && run.series.day.length === baseline.series.day.length && run.series.day.at(-1) === baseline.series.day.at(-1);
 }
 
 /** The views these runs can show: Rt when at least one carries it, the averted view when a second run is comparable with the baseline. */

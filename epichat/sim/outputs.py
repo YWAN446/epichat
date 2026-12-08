@@ -80,9 +80,13 @@ def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
     """The effective reproduction number on each day, from Starsim's own Rt() (the model laid out as compartments beside the run:
     transmission as the measures leave it, times the share still susceptible), or None where Starsim gives none or takes long:
     the hybrid network and other contacts only agents can run (no compartmental form), and a model split by age or by
-    susceptibility (half a minute for a year; starsim issue 1641)."""
+    susceptibility (half a minute for a year; starsim issue 1641). None too with treatment or testing: they cut infections by
+    shortening the infectious period, which Rt() does not count, so its line would stay at R0 times the susceptible share while
+    the epidemic falls (review, 2026-12-08)."""
     from .model import needs_ages
     if needs_agents(params) or needs_ages(params) or params.disease.rel_sus_cv > 0:
+        return None
+    if any(i.type in ("treatment", "testing") for i in params.interventions):
         return None
     try:
         values = np.asarray(sim.diseases[0].Rt().values, dtype=float)

@@ -18,7 +18,8 @@ const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected",
 
 /** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
 export function bedsReference(payload: RunArtifact["payload"]): { value: number; label: string } | undefined {
-  const beds = payload.data_sources.find((source) => source.field === "treatment_capacity");
+  // the field also carries physicians or nurses per 1,000 when a country has no beds figure (lib/data/wbData360.ts): beds only
+  const beds = payload.data_sources.find((source) => source.field === "treatment_capacity" && String(source.description ?? "").startsWith("hospital beds"));
   const per1000 = Number(beds?.value);
   if (!beds || !(per1000 > 0) || !(payload.population > 0)) return undefined;
   const value = Math.round((per1000 * payload.population) / 1000);

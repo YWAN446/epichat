@@ -185,20 +185,21 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const caption = figureCaption(drawn.filter((d) => d.line.band).map((d) => d.run));
   // visualization round, 2026-12-08: the measures in place are shaded, and the runs are also drawn as cumulative infections (the
   // gap between two lines is the infections averted) and as the reproduction number over time
-  const spans = runs.flatMap((run, i) => (hasCurve(run) ? interventionSpans(run.effectiveParams, run.series!.day.at(-1) ?? 0).map((span) => ({ ...span, label: `${labels[i]}: ${span.label}` })) : []));
+  const seen = new Set<string>();                         // the same measure in two runs is shaded and named once
+  const spans = runs.flatMap((run, i) => (hasCurve(run) ? interventionSpans(run.effectiveParams, run.series!.day.at(-1) ?? 0).filter((span) => !seen.has(span.label) && Boolean(seen.add(span.label))).map((span) => ({ ...span, label: `${labels[i]}: ${span.label}` })) : []));
   const shaded = spans.length > 0 ? ` Shaded: ${spans.map((span) => span.label).join("; ")}.` : "";
   const withSpans = spans.length > 0 ? { spans } : {};
   if (lines.length > 0) blocks.push({ kind: "figure", id: "infected", caption: `${caption}${shaded}`, xLabel: "Day", yLabel: "People infected", lines, ...withSpans });
   const series = (key: string) => runs.flatMap((run, i) => (hasCurve(run) && Array.isArray(run.series![key]) && run.series![key].length === run.series!.day.length ? [figureLine(labels[i], run.series!.day, run.series![key])] : []));
   const cumulative = series("cum_infections");
   if (cumulative.length > 1) {
-    blocks.push({ kind: "figure", id: "cumulative", caption: `Cumulative infections by run: the gap between two lines on a day is the infections averted by then.${shaded}`, xLabel: "Day", yLabel: "Cumulative infections", lines: cumulative, ...withSpans });
+    blocks.push({ kind: "figure", id: "cumulative", caption: `Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then.${shaded}`, xLabel: "Day", yLabel: "Cumulative infections", lines: cumulative, ...withSpans });
   }
   const rt = series("rt");
   if (rt.length > 0) {
     blocks.push({
       kind: "figure", id: "rt", xLabel: "Day", yLabel: "Reproduction number (Rt)", lines: rt, ...withSpans, level: { value: 1, label: "Rt = 1" },
-      caption: `The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it.${rt.length < lines.length ? " Not available for every run (not on a network of households, schools and workplaces, or a model split by age)." : ""}${shaded}`,
+      caption: `The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it.${rt.length < lines.length ? " Not available for every run: not for a run as agents on a network of households, schools and workplaces, a model split by age or with births and deaths, varying susceptibility, treatment or testing, or a run made before this figure was added." : ""}${shaded}`,
     });
   }
   // a calibration: the counts against the fitted model, and what to keep in mind about the fit (the latest calibrated run's)

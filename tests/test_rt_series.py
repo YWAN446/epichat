@@ -52,3 +52,9 @@ def test_no_rt_where_starsim_gives_none_or_takes_long(parts):
 def test_rt_is_not_scaled_to_the_population():
     _, series = scaled_outcome({"peak_infections": 5}, {"day": [0, 1], "n_infected": [1.0, 2.0], "rt": [2.5, 1.25]}, 100.0)
     assert series["rt"] == [2.5, 1.25] and series["n_infected"] == [100, 200]
+
+
+@pytest.mark.parametrize("measure", [{"type": "treatment", "coverage": 0.9, "start_day": 0}, {"type": "testing", "coverage": 0.5, "start_day": 0}])
+def test_a_run_with_treatment_or_testing_carries_no_rt(measure):
+    """Review, 2026-12-08: they shorten the infectious period, which Starsim's Rt() does not count: its line stayed at R0."""
+    assert "rt" not in run_replicates(scenario(interventions=[measure]))["series"]
