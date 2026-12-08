@@ -6,7 +6,7 @@ import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed } from "@/lib/sim/units";
+import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed, willRunAsAgents } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
@@ -647,6 +647,12 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     applied.solver = "abm";
     applied.solver_changed_for_replicates = true;
   }
+  // Run audit, 2026-12-07 (starsim issue 1651): a compartmental model runs a fixed period as whole days, so 1.5 days becomes 1
+  // and the R0 with it; refuse it there and name the ways out.
+  const fixed = fractionalFixedPeriod(params);
+  if (fixed && !willRunAsAgents(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents))) {
+    return errorOutcome(`CONFIG ERROR: ${fixed.path} is a fixed period of ${fmtValue(fixed.days)} days, which a compartmental model runs as ${fixed.runsAs} ${fixed.runsAs === 1 ? "day" : "days"}${fixed.path === "disease.dur_inf" ? `, changing R0 by a factor of ${(fixed.runsAs / fixed.days).toFixed(2)}` : ""}. Use a whole number of days, give the period a spread (dist gamma with sd_days), or run as agents (solver abm), which keep the mean.`);
+  }
   // Round-1 spec 7: the service refuses a run above its cap, so refuse the configuration and name the largest run that fits
   // a compartmental run is not counted (2026-12-05): choosing agents later is checked then, by this same line
   const cost = runCost(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents));
@@ -794,4 +800,16 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...started }),
     payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
+}
+
+/** A fixed (constant) period of the scenario's own model that is not a whole number of days, with the days a compartmental model runs it as. */
+export function fractionalFixedPeriod(p: SimParams): { path: string; days: number; runsAs: number } | null {
+  if (p.disease.library !== null) return null;
+  for (const key of ["dur_inf", "dur_exp", "dur_immune"] as const) {
+    const dur = p.disease[key];
+    if (dur && dur.dist === "constant" && Math.abs(dur.mean_days - Math.round(dur.mean_days)) > 1e-9) {
+      return { path: `disease.${key}`, days: dur.mean_days, runsAs: Math.max(1, Math.ceil(dur.mean_days - 0.5)) }       // Starsim rounds a half down: 1.5 days is 1 step, 2.5 is 2;
+    }
+  }
+  return null;
 }

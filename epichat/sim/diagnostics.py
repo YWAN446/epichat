@@ -18,7 +18,7 @@ import numpy as np
 from epichat.disease_db import _num, _range_of, lookup
 from epichat.params.indicators import has_vaccine
 from epichat.params import tables
-from epichat.params.r0 import R0Unreachable, age_shares, approx_r0, immune_at_start, calibrate_beta, clamp_beta, weighted_cfr
+from epichat.params.r0 import R0Unreachable, age_shares, approx_r0, immune_at_start, calibrate_beta, clamp_beta, r_start, weighted_cfr
 from epichat.params.registry import DEATH_MODELS, REGISTRY_BY_PATH, WANING_MODELS
 from epichat.params.schema_v2 import SimParamsV2
 
@@ -164,9 +164,11 @@ class _Run:
         self.total = float(self.stats.get("total_infected", 0))
         self.seeds = int(self.stats.get("seeds", 0))          # every seed, the delayed ones included
         self.r0 = approx_r0(p)
-        self.r_eff = self.r0 * (1 - immune_at_start(p))
+        self.r_eff = r_start(p)             # the next-generation value where immunity differs by age
+        # (susceptibility by age lowers the final size below the R0's: the simple relation does not hold then)
         self.simple = (p.disease.model in SIMPLE_MODELS and p.network.network_type == "random"
-                       and not p.demographics.use_demographics and not p.interventions)
+                       and not p.demographics.use_demographics and not p.interventions
+                       and all(v == 1 for v in p.disease.rel_sus_age.as_tuple()))
 
 
 def _r0_recheck(run: _Run) -> Lever | None:
@@ -237,9 +239,26 @@ def _instant_peak(run: _Run) -> Diagnostic | None:
                              f"{INSTANT_PEAK_SEEDS} seeds let the epidemic build.", "rule")])
 
 
+def _years_needed(run: _Run) -> float | None:
+    """A duration that should show the end of an epidemic still growing when the run ended: the days to its peak at the growth
+    rate of the last weeks (the peak share of an SIR at the starting R), and as long again to come down. None when not growing."""
+    w = max(7, math.ceil(UNFINISHED_WINDOW_SHARE * run.days))
+    if run.days <= w or run.r_eff <= 1 or run.n <= 0:
+        return None
+    now, before = run.infectious[-1], run.infectious[-1 - w]
+    if now <= 0 or before <= 0 or now <= before:
+        return None
+    rate = math.log(now / before) / w
+    peak = (1 - (1 + math.log(run.r_eff)) / run.r_eff) * run.n * (1 - immune_at_start(run.params))
+    days = (run.days + math.log(max(1.0, peak / now)) / rate) * 2
+    return math.ceil(days / 365 * 2) / 2            # to the half year above
+
+
 def _unfinished(run: _Run) -> Diagnostic | None:
     p = run.params
-    tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS and not p.demographics.use_demographics
+    if p.disease.library is None and (p.disease.model == "sis" or p.disease.model in WANING_MODELS):
+        return None                             # an endemic disease does not end: infections at the end of the run are its level
+    tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS
                 and run.infectious[-1] >= UNFINISHED_TAIL_SHARE * run.peak and run.infectious[-1] >= UNFINISHED_MIN_AGENTS)
     new = [float(v) for v in run.series.get("new_infections", [])]
     window = math.ceil(UNFINISHED_WINDOW_SHARE * run.days)
@@ -252,10 +271,59 @@ def _unfinished(run: _Run) -> Diagnostic | None:
     hi = REGISTRY_BY_PATH["run.sim_dur_years"].bounds[1]
     levers = []
     if years < hi:
-        levers.append(Lever({"run.sim_dur_years": min(2 * years, hi)}, {"run.sim_dur_years": years}, "increase",
-                            "The epidemic was still going when the run ended; a longer run shows how it ends.", "rule"))
+        needed = _years_needed(run)
+        longer = min(max(needed, 2 * years) if needed else 2 * years, hi)
+        levers.append(Lever({"run.sim_dur_years": longer}, {"run.sim_dur_years": years}, "increase",
+                            "The epidemic was still going when the run ended; a longer run shows how it ends"
+                            + (f" (about {longer:g} years at the growth of its last weeks)." if needed else "."), "rule",
+                            label=f"Run for {longer:g} years"))
     return Diagnostic("unfinished", "warning", "The run ended before the epidemic did",
                       {"last_infectious": run.infectious[-1] if run.days else 0, "peak": run.peak, "still_rising": rising}, levers)
+
+
+SUB_PERSON = 1.0                     # a compartmental run below this many infected people is carrying a fraction of a person
+REBOUND_FACTOR = 100.0               # ... and it counts as coming back when the infected later reach this many times the trough
+
+
+def _sub_person_rebound(run: _Run) -> Diagnostic | None:
+    """A compartmental run never reaches zero: after a wave the infected can fall to a fraction of one person and the next wave
+    grows from that fraction, where real infections (and a run as agents) would have ended (run audit, 2026-12-07: SIRS, R0 2.5,
+    falls to 6e-15 of the population, then 3.5 infections per person in three years; agents stop at 0.9)."""
+    if run.stats.get("solver") != "ode":
+        return None
+    infected = [float(v) for v in (run.series.get("n_infected") or run.infectious)]
+    if len(infected) < 3:
+        return None
+    peak_day = max(range(len(infected)), key=infected.__getitem__)
+    first = next((t for t in range(1, len(infected)) if infected[t] < infected[t - 1]), None)      # the first day the curve turns down
+    if first is None:
+        return None
+    low_day = min(range(first, len(infected)), key=infected.__getitem__)
+    low = infected[low_day]
+    after = max(infected[low_day:])
+    if not (low < SUB_PERSON and after >= max(SUB_PERSON, REBOUND_FACTOR * low) and low_day < len(infected) - 1):
+        return None
+    return Diagnostic("sub_person_rebound", "warning", "Infections fell below one person and came back",
+                      {"lowest_infected": low, "lowest_day": low_day, "later_peak": after, "peak_day": peak_day},
+                      [Lever({"run.solver": "abm"}, {"run.solver": run.params.run.solver}, "change",
+                             "A compartmental model keeps a fraction of an infected person and regrows from it; as agents the "
+                             "infection can end there, which is what would happen.", "rule", label="Rerun as agents")])
+
+
+R0_MODEL_TOLERANCE = 0.02
+
+
+def _r0_differs(run: _Run) -> Diagnostic | None:
+    """Starsim's own R0 for the model as built differs from the configured one: a fixed period that is not a whole number of
+    days runs as whole days in a compartmental model (starsim issue 1651)."""
+    model = run.stats.get("r0_model")
+    if run.stats.get("solver") != "ode" or not model or run.r0 <= 0 or abs(model - run.r0) <= R0_MODEL_TOLERANCE * run.r0:
+        return None
+    return Diagnostic("r0_differs", "warning", "The run's R0 is not the configured one",
+                      {"r0_configured": round(run.r0, 3), "r0_model": round(float(model), 3)},
+                      [Lever({"run.solver": "abm"}, {"run.solver": run.params.run.solver}, "change",
+                             "A compartmental model rounds a fixed period to whole days, which changes R0; agents keep the period's mean. "
+                             "A period with spread (gamma) also avoids it.", "rule", label="Rerun as agents")])
 
 
 def _final_size_gap(run: _Run, unfinished: bool) -> Diagnostic | None:
@@ -514,7 +582,7 @@ def diagnose(params: SimParamsV2, series: dict, stats: dict, replicates: dict | 
         return [c for c in (_unfinished(run), _high_variance(run)) if c is not None]
     fadeout = _early_fadeout(run)
     unfinished = _unfinished(run)
-    candidates = (fadeout, _instant_peak(run), unfinished,
+    candidates = (fadeout, _instant_peak(run), unfinished, _sub_person_rebound(run), _r0_differs(run),
                   None if fadeout else _final_size_gap(run, unfinished is not None),
                   _sharp_curve(run), _cfr_out_of_range(run), _fatality_on_all_infections(run),
                   _no_reinfection(run), _high_variance(run), _well_mixed(run), _what_if(run, fadeout is not None))

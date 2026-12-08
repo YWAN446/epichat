@@ -370,6 +370,42 @@ export function immuneAtStart(p: SimParams): number {
   return total;
 }
 
+/** r0.py susceptible_by_group: the share of each age group susceptible at the start, with the immunity's age limits. */
+function susceptibleByGroup(p: SimParams): number[] {
+  const d = p.disease;
+  const limits = [[d.vaccinated_under_age, d.initial_immune_frac], [d.past_infection_min_age, d.past_infection_frac]]
+    .filter(([age, share]) => age !== null && (share as number) > 0).map(([age]) => age as number);
+  const edges = [...new Set([0, 18, 65, ...limits])].sort((a, b) => a - b).concat([Infinity]);
+  const under = (age: number) => (age === Infinity ? 1 : shareUnder(p, age));
+  return [[0, 18], [18, 65], [65, Infinity]].map(([lo, hi]) => {
+    let people = 0;
+    let immune = 0;
+    for (let i = 0; i + 1 < edges.length; i += 1) {
+      const [a, b] = [edges[i], edges[i + 1]];
+      if (a < lo || b > hi) continue;
+      const n = under(b) - under(a);
+      const vaccinated = d.vaccinated_under_age === null || b <= d.vaccinated_under_age ? d.initial_immune_frac : 0;
+      const infected = d.past_infection_min_age === null || a >= d.past_infection_min_age ? d.past_infection_frac : 0;
+      people += n;
+      immune += n * (1 - (1 - vaccinated) * (1 - infected));
+    }
+    return people > 0 ? 1 - immune / people : 1;
+  });
+}
+
+/** r0.py r_start: R at the start; with immunity by age on the age-structured network the next-generation value. */
+export function rStart(p: SimParams): number {
+  const R0 = approxR0(p);
+  const d = p.disease;
+  const byAge = (d.vaccinated_under_age !== null && d.initial_immune_frac > 0) || (d.past_infection_min_age !== null && d.past_infection_frac > 0);
+  if (d.library !== null || p.network.network_type !== "age_structured" || !byAge) return R0 * (1 - immuneAtStart(p));
+  const r = [d.rel_sus_age.children, d.rel_sus_age.adults, d.rel_sus_age.elderly];
+  const sus = susceptibleByGroup(p);
+  const rho = (w: number[]) => spectralRadius3(contactMatrix(p).map((row) => row.map((v, j) => v * w[j])));
+  const whole = rho(r);
+  return whole > 0 ? (R0 * rho(r.map((v, j) => v * sus[j]))) / whole : 0;
+}
+
 export const MAX_AGENTS = 1_000_000;
 /** The largest count of people the schema takes (the registry's MAX_PEOPLE): above it a compartmental run is scaled, as before. */
 export const MAX_PEOPLE = 2_000_000_000;

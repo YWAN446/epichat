@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimStats } from "@/lib/sim/client";
-import { headline, headlineStats, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
+import { headline, headlineStats, isUnfinished, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
 
 const one = (peak_day: number, peak_infections: number, total_infected: number, total_deaths: number): SimStats => ({ peak_day, peak_infections, total_infected, total_deaths, n_agents: 1000, sim_days: 365 });
 const EACH = [one(10, 1000, 20_000, 2), one(20, 3000, 30_000, 4), one(33, 5000, 46_000, 9)];
@@ -80,5 +80,16 @@ describe("review of the results labels (2026-12-07)", () => {
     expect(runScale("ode", 5900)).toBe("");
     expect(runScale("abm", 1)).toBe("");
     expect(headline(stats, 30, undefined, 5900).cells[3]).toEqual({ label: "Disease deaths", value: "0", range: "in steps of 5,900" });
+  });
+});
+
+describe("a run that ended before the epidemic did (run audit, 2026-12-07)", () => {
+  it("labels the tiles as so far", () => {
+    const stats = { peak_day: 365, peak_infections: 900, total_infected: 5000, total_deaths: 3, n_agents: 1000000, sim_days: 366, solver: "ode" } as never;
+    expect(headline(stats, 0.5, undefined, 1, true).cells.map((c) => c.label)).toEqual(["Peak day so far", "Peak infected so far", "Attack rate so far", "Disease deaths so far"]);
+    expect(headline(stats, 0.5, undefined, 1, false).cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate", "Disease deaths"]);
+    expect(isUnfinished([{ id: "what_if" }, { id: "unfinished" }])).toBe(true);
+    expect(isUnfinished([{ id: "what_if" }])).toBe(false);
+    expect(isUnfinished(undefined)).toBe(false);
   });
 });

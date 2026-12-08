@@ -51,7 +51,7 @@ describe("parity with the Python package", () => {
   it("recommend_solver agrees, codes and texts", () => {
     for (const c of parity.params) expect(recommendSolver(must(c.input)), JSON.stringify(c.input)).toEqual((c as { solver: unknown }).solver);
     for (const c of parity.solver) expect(recommendSolver(must(c.input)), JSON.stringify(c.input)).toEqual(c.advice);
-    expect(new Set(parity.solver.flatMap((c) => c.advice.reasons.map((r) => r.code))).size).toBe(10);
+    expect(new Set(parity.solver.flatMap((c) => c.advice.reasons.map((r) => r.code))).size).toBe(11);
   });
 
   it("reads a saved scenario without run.solver as not chosen", () => {
