@@ -17,6 +17,7 @@ from .outputs import extract
 BAND_KEYS = ("n_infected", "n_infectious", "cum_infections", "new_infections", "cum_deaths")   # the chart views that draw a band (round-1 spec 5)
 
 
+CURVES = 20                # the most replicates whose own curve goes with the run
 RT_BUDGET_SECONDS = 20.0   # the time the replicates' Rt series may take in all; the replicates past it carry none
 
 
@@ -73,6 +74,14 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
             stack = np.array([results[i]["series"][key] for i in banded], dtype=float)
             bands[key] = {"p10": [float(v) for v in np.percentile(stack, 10, axis=0)],
                           "p90": [float(v) for v in np.percentile(stack, 90, axis=0)]}
+        # each replicate's own curve, for the chart of all of them (visualization round 2): at most CURVES, evenly through the
+        # seeds, as series "n_infected_rep0", ... so they are scaled, thinned and stored with the run's series
+        shown = sorted({int(round(v)) for v in np.linspace(0, len(results) - 1, min(CURVES, len(results)))})
+        series = dict(payload["series"])
+        for k, i in enumerate(shown):
+            series[f"n_infected_rep{k}"] = results[i]["series"]["n_infected"]
+        payload["series"] = series
         payload["replicates"] = {"n": len(results), "seeds": seeds, "representative": seeds[rep],
-                                 "stats": [r["stats"] for r in results], "bands": bands}
+                                 "stats": [{k: v for k, v in r["stats"].items() if k not in ("diagram", "by_age")} for r in results],        # the shown run's own stats carry those
+                                 "bands": bands, "curves": [seeds[i] for i in shown]}
     return payload

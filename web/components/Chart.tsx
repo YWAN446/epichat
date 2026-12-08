@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
-import { bandFor, bandPath, compact, linePath, nearestIndex, niceTicks, seriesFor, stackLines, thinPoints, yScale, type ChartView, type Series, type Span } from "@/lib/client/chart";
+import { bandFor, bandPath, compact, isReplicateLine, linePath, nearestIndex, niceTicks, seriesFor, stackLines, thinPoints, yScale, type ChartView, type Series, type Span } from "@/lib/client/chart";
 
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 const MAX_POINTS = 400;
@@ -24,12 +24,19 @@ type Props = {
   spans?: Span[];
   /** A level to read the curves against: hospital beds; Rt has its own at 1. */
   reference?: { value: number; label: string };
+  /** The replicates view: how many runs there were in all (the band's count leaves out those that died out). */
+  replicateTotal?: number;
+  /** The by-age view: each group's label, youngest first. */
+  ageGroups?: string[];
 };
 
 /** An epidemic curve as inline SVG: axes, one path per line, a legend, and a readout of the day under the pointer. */
-export function Chart({ series, view, height = 240, width = 640, replicates, log = false, stacked = false, spans = [], reference }: Props) {
+export function Chart({ series, view, height = 240, width = 640, replicates, log = false, stacked = false, spans = [], reference, ageGroups, replicateTotal }: Props) {
   const [hover, setHover] = useState<number | null>(null);
-  const lines = seriesFor(view, series);
+  const drawn = seriesFor(view, series, ageGroups);
+  // the replicates view: every replicate's own curve drawn faint, under the run shown; the legend and the readout are of that run
+  const faint = view === "replicates" ? drawn.filter(isReplicateLine) : [];
+  const lines = view === "replicates" ? drawn.filter((line) => !isReplicateLine(line)) : drawn;
   const days = Array.isArray(series.day) ? series.day : [];
   if (lines.length === 0 || days.length === 0) return <p className="text-sm text-ink-faint">Series unavailable.</p>;
 
@@ -39,7 +46,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
   const pile = stacked && lines.length > 1 ? stackLines(lines) : null;
   const band = pile ? null : bandFor(view, series);
   const level = view === "rt" ? { value: 1, label: "Rt = 1: each case infects one other" } : reference;
-  const curveMax = Math.max(...(pile ? pile.at(-1)!.upper : lines.flatMap((line) => line.values)), ...(band ? band.p90 : []));
+  const curveMax = Math.max(...(pile ? pile.at(-1)!.upper : [...lines, ...faint].flatMap((line) => line.values)), ...(band ? band.p90 : []));
   const levelDrawn = level !== undefined && level.value <= REFERENCE_REACH * Math.max(curveMax, 1e-9);
   const scale = yScale(Math.max(curveMax, levelDrawn ? level.value : 0), log && !pile && view !== "rt");
   const xTicks = niceTicks(xMax, 5).filter((tick) => tick <= xMax);
@@ -84,6 +91,9 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
               {tick}
             </text>
           ))}
+          {faint.map((line) => (
+            <path key={line.key} data-replicate={line.key} d={path(line.values)} fill="none" stroke="var(--color-ink-soft)" strokeOpacity={0.45} strokeWidth={0.8} strokeLinejoin="round" />
+          ))}
           {bandD && <path data-band={lines[0].key} d={bandD} fill={lines[0].color} fillOpacity={0.15} stroke="none" />}
           {pile
             ? pile.map((area) => <path key={area.key} data-area={area.key} d={bandPath(days, area.lower, area.upper, plotW, plotH, xMax, scale.top)} fill={area.color} fillOpacity={0.55} stroke={area.color} strokeWidth={0.6} />)
@@ -100,6 +110,12 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
             {hover !== null && `: ${view === "rt" ? (line.values[hover] ?? 0).toFixed(2) : compact(line.values[hover] ?? 0)}`}
           </span>
         ))}
+        {faint.length > 0 && (
+          <span>
+            <span aria-hidden="true" className="mr-1 inline-block w-3 border-t border-ink-soft align-middle opacity-60" />
+            {`Each of ${faint.length}${replicateTotal && replicateTotal > faint.length ? ` of the ${replicateTotal}` : ""} runs, with those that died out early`}
+          </span>
+        )}
         {band && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-3 align-middle opacity-30" style={{ background: lines[0].color }} />

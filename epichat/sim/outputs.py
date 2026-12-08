@@ -3,6 +3,8 @@ infection (Starsim's `infected`), n_infectious those who transmit; deaths are th
 the start of each day (day 0 is the initial state) and each flow over the day."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import starsim as ss
 
@@ -97,6 +99,59 @@ def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
     return [round(float(v), 4) if np.isfinite(v) else 0.0 for v in values]
 
 
+NODE = re.compile(r'^\s+(\w+)\(\["(.*)"\]\)\s*$')
+EDGE = re.compile(r'^\s+(\w+) (-\.->|-->)\|"(.*)"\| (\w+)(\(\( \)\))?\s*$')
+
+
+def model_diagram(sim: ss.Sim) -> dict | None:
+    """The disease's states and transitions as Starsim's own diagram gives them (disease.diagram(kind="text"), a Mermaid
+    flowchart), read into {"states": [names], "flows": [{"from", "to" (None: death), "name", "detail", "transmission"}]}; None
+    when Starsim gives no diagram or its text is not of that form (visualization round 2, 2026-12-08)."""
+    try:
+        text = sim.diseases[0].diagram(kind="text")
+    except Exception:
+        return None
+    states, flows = [], []
+    for line in str(text).splitlines():
+        node, edge = NODE.match(line), EDGE.match(line)
+        if node:
+            states.append(node.group(1))
+        elif edge:
+            name, _, detail = edge.group(3).partition(": ")
+            flows.append({"from": edge.group(1), "to": None if edge.group(5) else edge.group(4), "name": name, "detail": detail,
+                          "transmission": edge.group(2) == "-.->"})
+    known = set(states)
+    if not states or not flows or any(f["from"] not in known or (f["to"] is not None and f["to"] not in known) for f in flows):
+        return None
+    return {"states": states, "flows": flows}
+
+
+def by_age(sim: ss.Sim, states: list[str], death: str = "death") -> tuple[dict, dict] | None:
+    """For a model split by age: the new infections a day of each age group (series "new_infections_age0", ...), and each
+    group's label, people at the start, infections and deaths from the disease (stats "by_age"; death: the result the deaths
+    are read from). None for a model with no age
+    groups. The infections are the infection flow's: the people seeded are not in it."""
+    disease = sim.diseases[0]
+    res = sim.results[disease.name]
+    try:
+        split = res.infection.by("age")
+        infections = np.asarray(split.values, dtype=float)
+        labels = [str(v) for v in split.columns]
+        people = sum(np.asarray(res[s].by("age").values, dtype=float)[0] for s in states)
+    except Exception:
+        return None
+    if infections.ndim != 2 or infections.shape[1] != len(labels) or len(labels) < 2:
+        return None
+    try:
+        deaths = np.asarray(res[death].by("age").values, dtype=float).sum(axis=0) if death in res else np.zeros(len(labels))
+    except Exception:
+        deaths = np.zeros(len(labels))
+    series = {f"new_infections_age{k}": _floats(infections[:, k]) for k in range(len(labels))}
+    stats = {"groups": labels, "people": [round(float(v), 3) for v in people], "infections": [round(float(v), 3) for v in infections.sum(axis=0)],
+             "deaths": [round(float(v), 3) for v in deaths]}
+    return series, stats
+
+
 def extract(sim: ss.Sim, params, rt: bool = False) -> dict:
     """params: the SimParamsV2 the sim was built from. rt: add the series "rt" (reproduction_number) when Starsim gives one."""
     demographics_on = params.demographics.use_demographics
@@ -188,4 +243,11 @@ def extract(sim: ss.Sim, params, rt: bool = False) -> dict:
         values = reproduction_number(sim, params)
         if values is not None:
             series["rt"] = values
+    diagram = model_diagram(sim)
+    if diagram is not None:
+        stats["diagram"] = diagram
+        ages = by_age(sim, diagram["states"], library["deaths"] if library else "death")
+        if ages is not None:
+            series.update(ages[0])
+            stats["by_age"] = ages[1]
     return {"stats": stats, "series": series}

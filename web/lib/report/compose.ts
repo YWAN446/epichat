@@ -13,6 +13,9 @@ import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished } from "@/lib/s
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
+import { flowWords } from "@/lib/client/diagram";
+import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
+import { ageLines } from "@/lib/client/chart";
 import { calibrationNotes, calibrationText, fittedSeries, periodWord } from "@/lib/sim/calibration";
 import { configView } from "@/lib/tools/configView";
 import { populationView } from "@/lib/tools/population";
@@ -218,6 +221,16 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
     });
     for (const note of calibrationNotes(c)) blocks.push({ kind: "note", text: note });
   }
+  // by age group, for the latest run of a model split by age: the numbers, and the new infections a day of each group
+  const aged = runs.findLast((run) => run.stats.by_age);
+  if (aged) {
+    const ages = aged.stats.by_age!;
+    const label = labels[runs.indexOf(aged)];
+    blocks.push({ kind: "table", caption: `${label} by age group. ${byAgeNote(ages, Boolean(aged.stats.repeat_infections), Boolean(aged.stats.replicate_summary))}`, ...byAgeRows(ages, Boolean(aged.stats.repeat_infections)) });
+    // (at most eight lines: a model with more groups has neighbours added together, as the Dashboard's chart does)
+    const byGroup = hasCurve(aged) ? ageLines(aged.series!, ages.groups).flatMap((line) => (line.values.length === aged.series!.day.length ? [figureLine(line.label, aged.series!.day, line.values)] : [])) : [];
+    if (byGroup.length > 1) blocks.push({ kind: "figure", id: "by-age", caption: `${label}: new infections a day in each age group.`, xLabel: "Day", yLabel: "New infections per day", lines: byGroup });
+  }
   runs.forEach((run, i) => {
     if (!hasCurve(run)) blocks.push({ kind: "note", text: `${labels[i]}'s curve is not available.` });
   });
@@ -301,6 +314,14 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
 }
 
 /** Live test 2026-11-21: the version each covered run was stored with; one value when they agree, else grouped by run. */
+/** The model's states and transitions as Starsim's own diagram gives them (the latest run's), as a table: what the Dashboard draws. */
+function structure(runs: ReportRun[], labels: string[]): ReportBlock[] {
+  const run = runs.findLast((r) => r.stats.diagram);
+  if (!run) return [];
+  const rows = run.stats.diagram!.flows.map((flow) => { const words = flowWords(flow); return [words.name, words.from, words.to, flow.detail]; });
+  return [{ kind: "table", caption: `Model structure (${labels[runs.indexOf(run)]}): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.`, columns: ["Transition", "From", "To", "Rate or duration"], rows }];
+}
+
 function starsimText(runs: ReportRun[]): string {
   const groups = new Map<string, number[]>();
   for (const run of runs) {
@@ -371,7 +392,7 @@ export function composeReport(input: ComposeInput, now: Date): ReportDocument {
       section("summary", narrativeBlocks(input.narrative.summary)),
       section("results", results(input.runs, labels)),
       section("meaning", narrativeBlocks(input.narrative.meaning)),
-      section("modelled", modelled(input.scenario, name, input.runs)),
+      section("modelled", [...modelled(input.scenario, name, input.runs), ...structure(input.runs, labels)]),
       section("decisions", decisions.length > 0 ? [{ kind: "bullets", items: decisions }] : [{ kind: "paragraph", text: "The conversation recorded no decisions." }]),
       section("limitations", [...narrativeBlocks(input.narrative.limitations), ...nationalBlock(input.scenario)]),
       section("next_steps", narrativeBlocks(input.narrative.next_steps)),

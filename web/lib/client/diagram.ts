@@ -1,0 +1,110 @@
+/** Where the states and arrows of a model's diagram go (visualization round 2, 2026-12-08). Pure. */
+import type { ModelDiagram } from "@/lib/sim/client";
+
+/** Plain words for the states EpiChat's models and the COVID-19 library have; any other state shows its own name. */
+const STATE_NAMES: Record<string, string> = {
+  S: "Susceptible", E: "Exposed", I: "Infectious", A: "Asymptomatic", R: "Recovered",
+  INS: "Infectious, no symptoms", ISy: "Symptomatic", ISev: "Severe (in hospital)", ICr: "Critical (intensive care)",
+};
+export const stateName = (id: string): string => STATE_NAMES[id] ?? id;
+
+export const NODE = { w: 138, h: 28, dy: 62, dx: 148 };
+/** The room beside the states: wide on a side that arrows bend out to, narrow otherwise. */
+const MARGIN = { top: 10, side: 86, bare: 8 };
+
+export type PlacedNode = { id: string; label: string; x: number; y: number };
+/** An arrow as an SVG path, where its label goes, and what it is. */
+export type PlacedFlow = { d: string; lx: number; ly: number; name: string; from: string; to: string | null; transmission: boolean; kind: "next" | "skip" | "back" | "death" };
+export type DiagramLayout = { width: number; height: number; nodes: PlacedNode[]; flows: PlacedFlow[] };
+
+/**
+ * Top to bottom, in the order an infection passes through the states: each state one row below the last state that leads to it
+ * (states reached together share a row). An arrow to the next row is straight; one that skips rows bends out to the right,
+ * one that goes back up (waning) to the left; a death is a short arrow out of its state, on the side with fewer arrows.
+ */
+/** Deaths from other causes (births and deaths on): Starsim gives every state one, and they are listed, not drawn. */
+export const isBackgroundDeath = (flow: { to: string | null; name: string }): boolean => flow.to === null && flow.name === "deaths";
+
+export function layoutDiagram(full: ModelDiagram): DiagramLayout {
+  const diagram = { states: full.states, flows: full.flows.filter((flow) => !isBackgroundDeath(flow)) };
+  const start = diagram.flows.find((f) => f.transmission)?.from ?? diagram.states[0];
+  // an arrow back to a state already on the way here (waning) is a way back, not a step on; every other arrow goes down
+  const onward = new Map<string, string[]>();
+  const walking = new Set<string>();
+  const walked = new Set<string>();
+  const walk = (id: string) => {
+    walking.add(id);
+    walked.add(id);
+    onward.set(id, []);
+    for (const flow of diagram.flows) {
+      if (flow.from !== id || flow.to === null || walking.has(flow.to)) continue;
+      onward.get(id)!.push(flow.to);
+      if (!walked.has(flow.to)) walk(flow.to);
+    }
+    walking.delete(id);
+  };
+  walk(start);
+  // each state as far down as its longest way from the start, so a state every branch ends in (recovered) is below them all
+  const depth = new Map<string, number>([[start, 0]]);
+  const settle = (id: string) => {
+    for (const to of onward.get(id) ?? []) {
+      if ((depth.get(to) ?? -1) < depth.get(id)! + 1) {
+        depth.set(to, depth.get(id)! + 1);
+        settle(to);
+      }
+    }
+  };
+  settle(start);
+  // a state no arrow reaches goes on a row of its own at the end
+  let last = Math.max(0, ...depth.values());
+  for (const id of diagram.states) if (!depth.has(id)) depth.set(id, ++last);
+  const rows: string[][] = [];
+  for (const id of diagram.states) (rows[depth.get(id)!] ??= []).push(id);
+  const widest = Math.max(1, ...rows.map((row) => row?.length ?? 0));
+  const span = (f: ModelDiagram["flows"][number]) => (f.to === null ? 0 : depth.get(f.to)! - depth.get(f.from)!);
+  const backs = diagram.flows.some((f) => span(f) < 0);
+  // a death leaves its state on the outer side of its row; from the middle (or a row of one), on the side without the arrows back up
+  const place = new Map<string, number>();
+  for (const row of rows) (row ?? []).forEach((id, k) => place.set(id, row.length > 1 ? Math.sign(k - (row.length - 1) / 2) : 0));
+  const deathSide = (id: string): number => place.get(id) || (backs ? 1 : -1);
+  const dying = diagram.flows.filter((f) => f.to === null).map((f) => deathSide(f.from));
+  const left = backs || dying.includes(-1) ? MARGIN.side : MARGIN.bare;
+  const right = diagram.flows.some((f) => span(f) > 1) || dying.includes(1) ? MARGIN.side : MARGIN.bare;
+  const inner = NODE.w + (widest - 1) * NODE.dx;
+  const width = left + inner + right;
+  const centre = left + inner / 2;
+  const nodes: PlacedNode[] = rows.flatMap((row, r) => (row ?? []).map((id, k) => ({ id, label: stateName(id), x: centre + (k - (row.length - 1) / 2) * NODE.dx, y: MARGIN.top + NODE.h / 2 + r * NODE.dy })));
+  const at = new Map(nodes.map((node) => [node.id, node]));
+  const flows: PlacedFlow[] = diagram.flows.flatMap((flow): PlacedFlow[] => {
+    const a = at.get(flow.from);
+    if (!a) return [];
+    // an arrow out of the model is a death, whatever Starsim calls the transition (the COVID-19 library's is "outcome")
+    const base = { name: flow.to === null ? "death" : flow.name, from: flow.from, to: flow.to, transmission: flow.transmission };
+    if (flow.to === null) {
+      const side = deathSide(flow.from);
+      const x0 = a.x + side * (NODE.w / 2);
+      const x1 = x0 + side * 34;
+      return [{ ...base, kind: "death" as const, d: `M${x0} ${a.y} L${x1} ${a.y}`, lx: x1 + side * 4, ly: a.y + 3.5 }];
+    }
+    const b = at.get(flow.to);
+    if (!b) return [];
+    const rows = span(flow);
+    if (rows === 1) {
+      const y0 = a.y + NODE.h / 2;
+      const y1 = b.y - NODE.h / 2;
+      return [{ ...base, kind: "next" as const, d: `M${a.x} ${y0} L${b.x} ${y1}`, lx: (a.x + b.x) / 2, ly: (y0 + y1) / 2 + 3.5 }];
+    }
+    // out of the side of one state and into the side of the other, bending further out the more rows it passes
+    const side = rows > 1 ? 1 : -1;
+    const x0 = a.x + side * (NODE.w / 2);
+    const x1 = b.x + side * (NODE.w / 2);
+    const out = Math.max(x0 * side, x1 * side) * side + side * Math.min(MARGIN.side * 1.7, 40 + 22 * Math.abs(rows));
+    return [{ ...base, kind: rows > 1 ? ("skip" as const) : ("back" as const), d: `M${x0} ${a.y} Q${out} ${(a.y + b.y) / 2} ${x1} ${b.y}`, lx: (x0 + 2 * out + x1) / 4, ly: (a.y + b.y) / 2 + 3.5 }];
+  });
+  return { width, height: MARGIN.top * 2 + NODE.h + (rows.length - 1) * NODE.dy, nodes, flows };
+}
+
+/** "infection (Susceptible → Exposed)": an arrow in words, for the list of rates under the diagram and the report's table. */
+export function flowWords(flow: { from: string; to: string | null; name: string }): { name: string; from: string; to: string } {
+  return { name: flow.name.replace(/_/g, " "), from: stateName(flow.from), to: flow.to === null ? "Death" : stateName(flow.to) };
+}

@@ -26,7 +26,8 @@ def test_agent_runs_seed_in_order_report_the_lower_median_and_bands():
         assert out["stats"]["solver"] == "abm" and rep["n"] == 3 and rep["seeds"] == [5, 6, 7] and len(rep["stats"]) == 3
         totals = [s["total_infected"] for s in rep["stats"]]
         assert out["stats"]["total_infected"] == sorted(totals)[1]
-        assert rep["stats"][rep["seeds"].index(rep["representative"])] == out["stats"]
+        # (the list leaves out the model's diagram and the age groups, which the shown run's own stats carry)
+        assert rep["stats"][rep["seeds"].index(rep["representative"])] == {k: v for k, v in out["stats"].items() if k not in ("diagram", "by_age")}
         for key in ("n_infectious", "cum_infections"):
             band = rep["bands"][key]
             assert len(band["p10"]) == len(band["p90"]) == 41 and all(lo <= hi for lo, hi in zip(band["p10"], band["p90"]))
