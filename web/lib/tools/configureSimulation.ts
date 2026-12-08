@@ -651,7 +651,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   // and the R0 with it; refuse it there and name the ways out.
   const fixed = fractionalFixedPeriod(params);
   if (fixed && !willRunAsAgents(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents))) {
-    return errorOutcome(`CONFIG ERROR: ${fixed.path} is a fixed period of ${fmtValue(fixed.days)} days, which a compartmental model runs as ${fixed.runsAs} ${fixed.runsAs === 1 ? "day" : "days"}${fixed.path === "disease.dur_inf" ? `, changing R0 by a factor of ${(fixed.runsAs / fixed.days).toFixed(2)}` : ""}. Use a whole number of days, give the period a spread (dist gamma with sd_days), or run as agents (solver abm), which keep the mean.`);
+    return errorOutcome(`CONFIG ERROR: ${fixed.path} is a fixed period of ${fmtValue(fixed.days)} days, which a compartmental model runs as ${fixed.runsAs} ${fixed.runsAs === 1 ? "day" : "days"}${fixed.path === "disease.dur_inf" ? `, changing R0 by a factor of ${(fixed.runsAs / fixed.days).toFixed(2)}` : ""}. Use a whole number of days, give the period a spread (dist gamma with sd_days), or run as agents (solver abm), which keep the mean by giving each person the whole number of days below or above.`);
   }
   // Round-1 spec 7: the service refuses a run above its cap, so refuse the configuration and name the largest run that fits
   // a compartmental run is not counted (2026-12-05): choosing agents later is checked then, by this same line

@@ -17,6 +17,8 @@ export type ReportRun = {
   stats: SimStats;
   statsAgents: SimStats;
   popScale: number;
+  /** What the run's shape suggested when it ran; the report reads "unfinished" for its "so far" marks. Absent on a snapshot made before 2026-12-07. */
+  diagnostics?: Diagnostic[];
   series: Record<string, number[]> | null;
   repairs: RepairRecord[];
   warnings: string[];
@@ -39,7 +41,7 @@ export interface RunStore {
 
 type ReportRunRow = {
   id: string; created_at: string; scenario_id: string | null; scenario_seq?: number | null; turn_id: string | null; effective_params: unknown; stats: SimStats; stats_agents: SimStats;
-  pop_scale: number | string | null; series: Record<string, number[]> | null; repairs: RepairRecord[] | null; warnings: string[] | null; data_sources: ResolvedField[] | null;
+  pop_scale: number | string | null; series: Record<string, number[]> | null; repairs: RepairRecord[] | null; warnings: string[] | null; data_sources: ResolvedField[] | null; diagnostics?: Diagnostic[] | null;
 };
 
 type PreviousRow = {
@@ -107,7 +109,7 @@ export function supabaseRunStore(admin: SupabaseClient): RunStore {
     async listForReport(conversationId, scenarioId, turnId, scenarioSeq) {
       const { data, error } = await admin
         .from("runs")
-        .select("id, created_at, scenario_id, scenario_seq, turn_id, effective_params, stats, stats_agents, pop_scale, series, repairs, warnings, data_sources")
+        .select("id, created_at, scenario_id, scenario_seq, turn_id, effective_params, stats, stats_agents, pop_scale, series, repairs, warnings, data_sources, diagnostics")
         .eq("conversation_id", conversationId)
         .is("error", null)
         .order("created_at", { ascending: true });
@@ -131,6 +133,7 @@ export function supabaseRunStore(admin: SupabaseClient): RunStore {
             stats: row.stats,
             statsAgents: row.stats_agents,
             popScale: Number(row.pop_scale ?? 1),
+            diagnostics: Array.isArray(row.diagnostics) ? row.diagnostics : [],
             series: row.series ?? null,
             repairs: row.repairs ?? [],
             warnings: row.warnings ?? [],
