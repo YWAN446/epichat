@@ -11,6 +11,7 @@ import { agentsRequired } from "@/lib/sim/solver";
 import { AGE_GROUPS, approxR0, immuneAtStart, deathProbabilities, type SimParams } from "@/lib/sim/params";
 import { flattenParams, getPath } from "@/lib/sim/paths";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
+import { calibrationSetting } from "@/lib/sim/calibration";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { libraryModel, libraryValueText } from "@/lib/sim/library";
 import { AGE_SOURCE_LABELS, LEVER_LABELS, SOLVER_LABELS, ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, interventionLines, networkLabel, seedText } from "./format";
@@ -166,6 +167,7 @@ const RUN: RowSpec[] = [
     text: (p) => (p.run.fit ? `${fitText(p.run.fit.target, p.run.fit.value)} by moving ${LEVER_LABELS[p.run.fit.lever] ?? p.run.fit.lever}` : "not fitted"),
     show: (p) => p.run.fit !== null,
   },
+  { label: "Calibrated to", paths: [], text: (p) => (p.run.calibration ? calibrationSetting(p.run.calibration) : "not calibrated"), show: (p) => p.run.calibration !== null },
 ];
 
 const GROUPS: { id: GroupId; title: string; specs: RowSpec[] }[] = [

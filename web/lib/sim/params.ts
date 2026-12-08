@@ -158,6 +158,33 @@ export const FitSchema = z
   });
 export type Fit = z.infer<typeof FitSchema>;
 
+/** The fewest and the most counts a calibration takes, and its period in days (schema_v2.py). */
+export const CALIBRATION_POINTS = [4, 400] as const;
+export const CALIBRATION_PERIOD_DAYS = [1, 31] as const;
+/**
+ * Reported cases over time, which the run's R0 is fitted to before it runs (epichat/sim/calibrate.py). cases[i] is the count of the
+ * period_days days from day start_day + i × period_days of the run; population is the people the counts are of, filled when a run
+ * starts (lib/sim/units.ts).
+ */
+export const CalibrationSchema = z
+  .object({
+    cases: z.array(z.number()).min(CALIBRATION_POINTS[0]).max(CALIBRATION_POINTS[1]),
+    period_days: z.number().int().min(CALIBRATION_PERIOD_DAYS[0]).max(CALIBRATION_PERIOD_DAYS[1]).default(7),
+    start_day: z.number().int().min(0).default(0),
+    population: nullable(z.number().int().min(1)),
+    reporting_rate: z.number().gt(0).max(1).default(1),
+    fit_reporting_rate: z.boolean().default(false),
+    fit_seed: z.boolean().default(false),
+    fit_start: z.boolean().default(false),
+    interval: z.boolean().default(true),
+  })
+  .superRefine((c, ctx) => {
+    if (c.cases.some((v) => !(v >= 0) || v === Infinity)) issue(ctx, "run.calibration.cases are counts: each must be 0 or more");
+    if (c.cases.filter((v) => v > 0).length < 3) issue(ctx, "run.calibration.cases needs at least 3 periods with cases");
+    if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");
+  });
+export type Calibration = z.infer<typeof CalibrationSchema>;
+
 export const DurationSchema = z
   .object({
     mean_days: z.number().gt(0),
@@ -329,6 +356,7 @@ export const RunSchema = z.object({
   sim_dur_years: withDefault("run.sim_dur_years"),
   rand_seed: nullable(z.number().int()),
   fit: nullable(FitSchema),
+  calibration: nullable(CalibrationSchema),
   n_replicates: withDefault("run.n_replicates", true),
   solver: nullable(z.enum(["abm", "ode"])),          // agents or a compartmental model; null: not chosen yet (lib/sim/solver.ts)
 });
@@ -466,6 +494,24 @@ export const SimParamsSchema = z
     const responses = p.interventions.filter((i) => i.type === "behavior_response");
     if (responses.length > 1) issue(ctx, "interventions may hold one behavior_response entry");
     if (p.run.fit && p.run.fit.lever === "behavior_response.scale" && responses.length === 0) issue(ctx, "run.fit.lever behavior_response.scale needs a behavior_response entry in interventions");
+    const c = p.run.calibration;
+    if (c) {
+      if (p.run.fit) issue(ctx, "run.calibration and run.fit were both given: fit to the reported cases or to one known outcome, not both");
+      if (p.disease.library !== null) issue(ctx, "run.calibration is not available with a library disease (disease.library)");
+      if (c.fit_seed && seed.day !== 0) issue(ctx, "run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0");
+      const start = c.fit_start ? 0 : c.start_day;
+      const covered = c.cases.length * c.period_days;
+      if (start + covered > days) {
+        issue(ctx, `run.calibration: the counts cover ${covered} days from day ${start}, past the end of the simulation (${days} days); lengthen run.sim_dur_years or give fewer counts`);
+      }
+      // the fit is of a compartmental model (epichat/sim/calibrate.py), which has no clock per person and no contact layers
+      if (p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0)) {
+        issue(ctx, "run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0");
+      }
+      if (p.network.network_type === "hybrid" && p.interventions.some((i) => i.type === "contact_reduction" && i.layer !== "all")) {
+        issue(ctx, "run.calibration is fitted with a compartmental model, which has no households, schools or workplaces: a contact_reduction takes layer 'all' here");
+      }
+    }
     if (p.network.network_type !== "hybrid") {
       for (const i of p.interventions) {
         // the age-structured network has Prem's four settings while its matrix is a country's own (the Python package also checks the cells are unchanged)

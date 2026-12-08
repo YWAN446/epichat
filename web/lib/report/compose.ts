@@ -12,6 +12,7 @@ import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/pa
 import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
+import { calibrationNotes, calibrationText, periodWord } from "@/lib/sim/calibration";
 import { configView } from "@/lib/tools/configView";
 import { populationView } from "@/lib/tools/population";
 import type { DiseasePayload, Scenario } from "@/lib/tools/types";
@@ -182,6 +183,19 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const lines = drawn.map((d) => d.line);
   const caption = figureCaption(drawn.filter((d) => d.line.band).map((d) => d.run));
   if (lines.length > 0) blocks.push({ kind: "figure", id: "infected", caption, xLabel: "Day", yLabel: "People infected", lines });
+  // a calibration: the counts against the fitted model, and what to keep in mind about the fit (the latest calibrated run's)
+  const calibrated = runs.findLast((run) => run.stats.calibration);
+  if (calibrated) {
+    const c = calibrated.stats.calibration!;
+    const mid = c.days.map((day) => day + c.period_days / 2);
+    const band = c.expected_low && c.expected_high ? { lower: c.expected_low, upper: c.expected_high } : undefined;
+    blocks.push({
+      kind: "figure", id: "calibration", xLabel: "Day", yLabel: `Reported cases per ${periodWord(c.period_days, false)}`,
+      caption: `Run ${calibrated.index}: the reported cases and the fitted model${band ? ", with the model's 95% interval shaded" : ""}. ${calibrationText(c)}.`,
+      lines: [figureLine("Fitted model", mid, c.expected, band), figureLine("Reported cases", mid, c.observed)],
+    });
+    for (const note of calibrationNotes(c)) blocks.push({ kind: "note", text: note });
+  }
   runs.forEach((run, i) => {
     if (!hasCurve(run)) blocks.push({ kind: "note", text: `${labels[i]}'s curve is not available.` });
   });
@@ -236,6 +250,12 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
     if (fit) {
       const after = rows.map(([label]) => label.startsWith("R₀")).lastIndexOf(true) + 1;
       rows.splice(after, 0, ["Fitted to", `${fitText(fit.target, fit.wanted)} (reached ${fitValueText(fit.target, fit.achieved)} in ${fit.runs} runs)`]);
+    }
+    // the latest calibrated run: what its R0 was fitted to and what the fit found
+    const calibrated = runs.findLast((run) => run.stats.calibration);
+    if (calibrated) {
+      const after = rows.map(([label]) => label.startsWith("R₀")).lastIndexOf(true) + 1;
+      rows.splice(after, 0, ["Calibrated to", `${calibrationText(calibrated.stats.calibration!)} (Run ${calibrated.index})`]);
     }
     blocks.push({ kind: "keyValues", items: rows });
   }

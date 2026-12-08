@@ -7,6 +7,7 @@ import { changedPaths } from "@/lib/sim/paths";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
 import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
+import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
@@ -177,9 +178,13 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const summary = result.stats.replicate_summary;
   const meanAttack = summary ? middle(summary.attack_rate_pct) : attack_rate_pct;
   // where people can be infected again or are born into the run, the total over the starting population is not a share of people
-  const told = result.stats.repeat_infections
-    ? { stats: headlineStats(result.stats), infections_per_person: pyRound(meanAttack / 100, 2) }
-    : { stats: headlineStats(result.stats), attack_rate_pct: meanAttack };
+  // a calibration's curves stay in the payload: the assistant reads its numbers and notes
+  const { calibration: found, ...headline } = headlineStats(result.stats);
+  const told = {
+    stats: headline,
+    ...(result.stats.repeat_infections ? { infections_per_person: pyRound(meanAttack / 100, 2) } : { attack_rate_pct: meanAttack }),
+    ...(found ? { calibration: calibrationTold(found) } : {}),
+  };
   const pop_scale = pyRound(scale, 2);
   // (a repair can move a compartmental scenario to agents: the mode that ran decides)
   const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };

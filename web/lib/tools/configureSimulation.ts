@@ -2,7 +2,7 @@ import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { CalibrationSchema, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
@@ -21,6 +21,7 @@ import { errorOutcome, given, paramWarnings, upsertIntervention } from "./shared
 import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
+import { fittedR0Text } from "@/lib/sim/calibration";
 import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
@@ -54,6 +55,7 @@ export const ConfigureSimulationInput = z.strictObject({
   interventions: opt(z.array(z.record(z.string(), z.unknown()))),
   remove_interventions: opt(z.array(z.string())),
   fit: z.record(z.string(), z.unknown()).nullable().optional(),
+  calibration: z.record(z.string(), z.unknown()).nullable().optional(),
   use_reference: opt(z.strictObject({ parameter: z.string(), index: z.number(), disease: opt(z.string()), value: opt(z.number()) })),
   web_values: opt(z.array(z.strictObject({ parameter: z.string(), value: z.number(), source_title: z.string(), source_url: z.string(), year: opt(z.number()) }))),
   advanced: opt(z.record(z.string(), z.unknown())),
@@ -116,6 +118,27 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
   return {
     params: validated.params,
     note: `This change to the interventions ended the fit (${fitText(fit.target, fit.value)}) and kept the fitted value of ${fit.lever} (${fmtValue(found.value)}), so the next run shows the change against the fitted baseline. Pass fit again in the same call to fit with the change in place.`,
+  };
+}
+
+/**
+ * The scenario with its calibration ended and the values the calibrated run found kept (the transmission rate, and the seed when
+ * it was fitted), or null when the last run was not a run of this calibration.
+ */
+function keepCalibratedValues(params: SimParams, previous: PreviousRun): { params: SimParams; note: string } | null {
+  const calibration = params.run.calibration;
+  const ran = previous.effectiveParams.run?.calibration;
+  const found = previous.stats.calibration;
+  if (!calibration || !ran || !found || JSON.stringify(ran.cases) !== JSON.stringify(calibration.cases) || ran.period_days !== calibration.period_days) return null;
+  const body = structuredClone(params) as unknown as Obj;
+  (body.run as Obj).calibration = null;
+  setPath(body, "disease.beta", previous.effectiveParams.disease.beta);
+  if (found.fitted.includes("seed")) (body.disease as Obj).seed = structuredClone(previous.effectiveParams.disease.seed);
+  const validated = validateParams(body);
+  if (!validated.ok) return null;
+  return {
+    params: validated.params,
+    note: `This change to the interventions ended the calibration and kept what it found (${fittedR0Text(found)}), so the next run shows the change against the calibrated baseline. Pass calibration again in the same call to fit with the change in place (right when the measure was in place while the cases were counted).`,
   };
 }
 
@@ -544,6 +567,19 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       applied.fit = input.fit;
     }
   }
+  if (input.calibration !== undefined) {
+    // reported cases over time, in people, which the service fits the R0 to (epichat/sim/calibrate.py)
+    if (input.calibration === null) {
+      run.calibration = null;
+      applied.calibration = null;
+    } else {
+      // a call that changes one setting keeps the counts and the other settings already given
+      const parsed = CalibrationSchema.safeParse({ ...(run.calibration as Obj | null | undefined ?? {}), ...input.calibration, population: null });
+      if (!parsed.success) return errorOutcome(`CONFIG ERROR: calibration: ${parsed.error.issues.map((i) => `${i.path.join(".")}${i.path.length ? ": " : ""}${i.message.replace(/^Value error, /, "")}`).join("; ")}`);
+      run.calibration = parsed.data;
+      applied.calibration = { ...input.calibration, ...(Array.isArray(input.calibration.cases) ? { cases: `${input.calibration.cases.length} counts` } : {}) };
+    }
+  }
 
   if (given(input.advanced) && Object.keys(input.advanced).length > 0) {
     // After the core fields, so a path given both ways takes the patch's value (spec 19); checked whole before anything is written.
@@ -702,6 +738,15 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     && JSON.stringify(before.interventions) !== JSON.stringify(params.interventions)) {
     previous = await deps.previousRun();
     const kept = previous ? keepFittedValue(params, previous) : null;
+    if (kept) {
+      params = kept.params;
+      fitEnded = kept.note;
+    }
+  }
+  if (before?.run.calibration && params.run.calibration && input.calibration === undefined && scenario.hasRun
+    && JSON.stringify(before.interventions) !== JSON.stringify(params.interventions)) {
+    previous = previous ?? await deps.previousRun();
+    const kept = previous ? keepCalibratedValues(params, previous) : null;
     if (kept) {
       params = kept.params;
       fitEnded = kept.note;

@@ -280,12 +280,48 @@ class Fit(BaseModel):
         return self
 
 
+CALIBRATION_POINTS = (4, 400)       # the fewest and the most counts a calibration takes
+CALIBRATION_PERIOD_DAYS = (1, 31)
+
+
+class Calibration(BaseModel):
+    """Reported cases over time, which the run's R0 is fitted to before it runs (sim/calibrate.py; calibration design, 2026-12-08).
+    cases[i] is the count of the period_days days from day start_day + i × period_days of the run; population is the number
+    of people the counts are of (unset: run.n_agents). The share of infections that is reported (reporting_rate) is given, or
+    fitted with the R0; so are the share infected on day 0 (fit_seed) and the day of the run the counts start on (fit_start), one or
+    the other, since an earlier start and a larger seed give the same early curve. interval adds the R0's 95% interval."""
+    cases: list[float] = Field(min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
+    period_days: int = Field(default=7, ge=CALIBRATION_PERIOD_DAYS[0], le=CALIBRATION_PERIOD_DAYS[1])
+    start_day: int = Field(default=0, ge=0)
+    population: Optional[int] = Field(default=None, ge=1)
+    reporting_rate: float = Field(default=1.0, gt=0.0, le=1.0)
+    fit_reporting_rate: bool = False
+    fit_seed: bool = False
+    fit_start: bool = False
+    interval: bool = True
+
+    @model_validator(mode="after")
+    def check_counts(self) -> "Calibration":
+        if any(not (c >= 0) or c == float("inf") for c in self.cases):
+            raise ValueError("run.calibration.cases are counts: each must be 0 or more")
+        if sum(1 for c in self.cases if c > 0) < 3:
+            raise ValueError("run.calibration.cases needs at least 3 periods with cases")
+        if self.fit_seed and self.fit_start:
+            raise ValueError("run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve")
+        return self
+
+    def days(self) -> int:
+        """The days the counts cover."""
+        return len(self.cases) * self.period_days
+
+
 class RunParams(BaseModel):
     n_agents: int = _field("run.n_agents")
     sim_dur_years: float = _field("run.sim_dur_years")
     rand_seed: Optional[int] = None
     n_replicates: int = _field("run.n_replicates")
     fit: Optional[Fit] = None
+    calibration: Optional[Calibration] = None
     solver: Optional[Literal["abm", "ode"]] = None    # agents or a compartmental model; unset: not chosen yet (see params/solver.py)
 
 
@@ -354,6 +390,24 @@ class SimParamsV2(BaseModel):
             raise ValueError("interventions may hold one behavior_response entry")
         if self.run.fit is not None and self.run.fit.lever == "behavior_response.scale" and not responses:
             raise ValueError("run.fit.lever behavior_response.scale needs a behavior_response entry in interventions")
+        c = self.run.calibration
+        if c is not None:
+            if self.run.fit is not None:
+                raise ValueError("run.calibration and run.fit were both given: fit to the reported cases or to one known outcome, not both")
+            if self.disease.library is not None:
+                raise ValueError("run.calibration is not available with a library disease (disease.library)")
+            if c.fit_seed and seed.day != 0:
+                raise ValueError("run.calibration.fit_seed fits the share infected on day 0, so disease.seed.day must be 0")
+            start = 0 if c.fit_start else c.start_day
+            if start + c.days() > days:
+                raise ValueError(f"run.calibration: the counts cover {c.days()} days from day {start}, past the end of the simulation ({days} days); "
+                                 "lengthen run.sim_dur_years or give fewer counts")
+            # the fit is of a compartmental model (sim/calibrate.py), which has no clock per person and no contact layers
+            if any(i.type == "treatment" and i.delay_days > 0 for i in self.interventions):
+                raise ValueError("run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0")
+            if self.network.network_type == "hybrid" and any(i.type == "contact_reduction" and i.layer != "all" for i in self.interventions):
+                raise ValueError("run.calibration is fitted with a compartmental model, which has no households, schools or workplaces: "
+                                 "a contact_reduction takes layer 'all' here")
         if self.network.network_type != "hybrid":
             # the age-structured network has Prem's four settings while its matrix is a country's own (network audit, 2026-12-07)
             layered = self.network.network_type == "age_structured" and tables.source_layers(self.network.contacts_source, self.network.contacts.as_rows()) is not None

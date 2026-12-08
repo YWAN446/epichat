@@ -1,5 +1,6 @@
 "use client";
 
+import { FitChart } from "@/components/FitChart";
 import { useEffect, useState } from "react";
 import type { Series } from "@/lib/client/chart";
 import { SOLVER_LABELS } from "@/lib/client/format";
@@ -63,6 +64,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
           <p className="text-sm text-ink-faint">Series unavailable.</p>
         )}
       </div>
+      {payload.stats.calibration && <FitChart calibration={payload.stats.calibration} />}
       {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
       {options && options.length > 0 && onPick && (
         <div aria-label="Try next" className="mt-3 flex flex-wrap items-center gap-2">

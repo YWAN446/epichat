@@ -70,6 +70,11 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
           description: "Fit the run to one outcome the user knows: {target: attack_rate | peak_day | peak_infections (the peak of everyone infected at once, the exposed included, and its day), value, lever?: disease.beta | network.network_beta | disease.rel_sus_cv | behavior_response.scale}; the last two keep R0 and fit an attack rate or a peak size, not a peak day (behavior_response.scale needs a behavior_response entry); attack_rate is a fraction, peak_day a day, peak_infections people when a population is known (else agents). null clears the fit.",
           additionalProperties: true,
         },
+        calibration: {
+          type: ["object", "null"],
+          description: "Fit R0 to reported cases over time before the run (Starsim's own fitting, on a compartmental model, about a second; with the 95% interval about 15 more): {cases: the counts in order, in people, one per period, with 0 for a period with none (4 to 400 of them); period_days (7 for weekly, 1 for daily; default 7); start_day (the day of the run the first period starts on; default 0); reporting_rate (the share of infections that were reported, 0 to 1; default 1); fit_reporting_rate, fit_seed (the share infected on day 0), fit_start (the day the counts start on): true to fit that with R0, the seed or the start but not both; interval (default true)}. The run must be long enough to cover the counts. Passing some fields keeps the others; null ends the calibration.",
+          additionalProperties: true,
+        },
         use_reference: {
           type: ["object", "null"],
           description: "Apply one literature estimate from the Data section's reference list: {parameter, index}, the parameter's database name (r0, incubation_days, infectious_days, fatality_rate, average_contacts_daily, immunity_duration, asymptomatic_fraction) and the number shown in the list. The tool reads the value and the citation from the reference data itself, converts the unit, and records the reference as the value's source; a CONFIG ERROR says what to change first.",

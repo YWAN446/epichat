@@ -261,7 +261,7 @@ export function formatRange(min: number, max: number, unit?: string): string {
   return `${plain(min)}–${plain(max)} ${unit}`;
 }
 
-type FieldSpec = { label: string; unit?: string; kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "interventions" | "intervention_keys" };
+type FieldSpec = { label: string; unit?: string; kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "calibration" | "interventions" | "intervention_keys" };
 
 /** WHO routine-immunization indicators, by the prefix of the field the adapter names. */
 const VACCINES: Record<string, string> = {
@@ -300,6 +300,7 @@ const FIELDS: Record<string, FieldSpec> = {
   applied_to_ages_under: { label: "Coverage applied to people under", unit: "years" },
   behavior_response_min_factor: { label: "Strongest reduction by the behaviour response", kind: "reduction" },
   fit: { label: "Fit", kind: "fit" },
+  calibration: { label: "Calibration", kind: "calibration" },
   interventions: { label: "Interventions set", kind: "interventions" },
   remove_interventions: { label: "Interventions removed", kind: "intervention_keys" },
   tb_incidence: { label: "TB incidence", unit: "per 100,000 per year" },
@@ -330,6 +331,21 @@ function fitFieldText(value: unknown): string {
   return fitText(f.target, f.value);
 }
 
+/** What a configure call set of a calibration: "12 counts, weekly, 30% of infections reported, fitting the seed". */
+function calibrationFieldText(value: unknown): string {
+  if (value === null || value === undefined) return "ended";
+  const c = value as Record<string, unknown>;
+  const parts = [
+    typeof c.cases === "string" ? c.cases : null,
+    typeof c.period_days === "number" ? (c.period_days === 7 ? "weekly" : c.period_days === 1 ? "daily" : `every ${c.period_days} days`) : null,
+    typeof c.start_day === "number" ? `from day ${c.start_day}` : null,
+    typeof c.reporting_rate === "number" ? `${plain(c.reporting_rate * 100)}% of infections reported` : null,
+    ...([["fit_reporting_rate", "the reporting rate"], ["fit_seed", "the seed"], ["fit_start", "the start day"]] as const).map(([key, name]) => (c[key] === true ? `fitting ${name}` : c[key] === false ? `not fitting ${name}` : null)),
+    c.interval === false ? "no interval" : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(", ") : "set";
+}
+
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
 const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction", past_infection: "fraction" };
 
@@ -352,6 +368,7 @@ export function describeField(key: string, value: unknown): { label: string; val
   const spec = FIELDS[key];
   if (!spec) return { label: words(key), value: fmtValue(value) };
   if (spec.kind === "fit") return { label: spec.label, value: fitFieldText(value) };
+  if (spec.kind === "calibration") return { label: spec.label, value: calibrationFieldText(value) };
   if (spec.kind === "interventions" && Array.isArray(value)) return { label: spec.label, value: value.map((i) => interventionName(String((i as { type?: unknown })?.type ?? "?"), (i as { layer?: unknown })?.layer)).join(", ") };
   if (spec.kind === "intervention_keys" && Array.isArray(value)) return { label: spec.label, value: value.map((k) => { const [type, layer] = String(k).split(":"); return interventionName(type, layer); }).join(", ") };
   if (spec.kind === "age") return { label: spec.label, value: ageStructure(value) };
