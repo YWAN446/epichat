@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { ShowAll } from "@/components/panel/ShowAll";
 import { parameterGroups, type ParameterGrid, type ParameterRow } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 
@@ -81,7 +82,8 @@ function Rows({ rows }: { rows: ParameterRow[] }) {
 /**
  * The scenario's current parameters in words with units, generated from the registry (follow-up spec 8): what the next run uses,
  * or what the latest run used. Five groups; each shows its core parameters and the values that are not the default, and keeps
- * every other parameter of the scenario's model and network behind "Show all". A value's tags say where it came from.
+ * every other parameter of the scenario's model and network behind "Show all", a control that stays under the list and reads
+ * "Show fewer" once the rest are shown. A value's tags say where it came from.
  */
 export function ParametersSection({ params, sources, references, configured }: Props) {
   if (!params) {
@@ -117,14 +119,9 @@ export function ParametersSection({ params, sources, references, configured }: P
               <>
                 <Rows rows={shown} />
                 {hidden.length > 0 && (
-                  <details className="mt-1">
-                    <summary className="cursor-pointer text-xs text-ink-faint">
-                      Show all ({group.rows.length})<span className="sr-only"> {group.title.toLowerCase()} parameters</span>
-                    </summary>
-                    <div className="mt-1">
-                      <Rows rows={hidden} />
-                    </div>
-                  </details>
+                  <ShowAll label={`Show all (${group.rows.length})`} about={`${group.title.toLowerCase()} parameters`}>
+                    <Rows rows={hidden} />
+                  </ShowAll>
                 )}
               </>
             )}

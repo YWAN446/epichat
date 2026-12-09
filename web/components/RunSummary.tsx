@@ -2,7 +2,8 @@
 
 import { FitChart } from "@/components/FitChart";
 import { useEffect, useState } from "react";
-import type { Series } from "@/lib/client/chart";
+import { runViews, type Series } from "@/lib/client/chart";
+import { CHART_VIEWS } from "@/lib/enums";
 import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
 import { UNFINISHED_NOTE, bandRuns, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
@@ -51,9 +52,12 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
   );
 }
 
-/** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send the reply. */
+/** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest, and a line here names it. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send the reply. */
 export function RunSummary({ payload, options, onPick, optionTarget }: { payload: RunPayload; options?: string[]; onPick?: (label: string) => void; /** The tutorial: the option it asks the participant to press. */ optionTarget?: string }) {
   const series = useRunSeries(payload);
+  // manual testing, 2026-12-09: the card draws one view (and the fit); it names the others, so they are found
+  // (the same card is on a shared conversation's page, which has a Runs section and no Dashboard by name)
+  const more = series && series !== "loading" ? runViews(series, payload.stats, CHART_VIEWS).slice(1) : [];
   return (
     <section aria-label="Simulation results" className="my-3 rounded-xl border border-line bg-surface p-3">
       <StatTiles payload={payload} />
@@ -67,6 +71,11 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
         )}
       </div>
       {payload.stats.calibration && <FitChart calibration={payload.stats.calibration} />}
+      {more.length > 0 && (
+        <p className="mt-2 text-xs text-ink-faint">
+          More views of this run in the Runs section: <span className="text-ink-soft">{more.join(", ")}</span>.
+        </p>
+      )}
       {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
       {options && options.length > 0 && onPick && (
         <div aria-label="Try next" className="mt-3 flex flex-wrap items-center gap-2">

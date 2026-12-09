@@ -27,7 +27,7 @@ describe("the Parameters section as it renders (follow-up spec 8)", () => {
   it("keeps a row at its default behind Show all and shows it when it changes", () => {
     const hidden = render({ params: params({}), sources: null, configured: true });
     const shown = render({ params: params({ schema_version: 2, disease: { initial_immune_frac: 0.4 } }), sources: null, configured: true });
-    const before = (html: string, label: string) => html.indexOf(`${label}</dt>`) < html.indexOf("<details");
+    const before = (html: string, label: string) => html.indexOf(`${label}</dt>`) < html.indexOf(' hidden=""');
     expect(hidden).toContain("Initially immune</dt>");
     expect(before(hidden, "Initially immune")).toBe(false);
     expect(before(shown, "Initially immune")).toBe(true);
@@ -40,6 +40,24 @@ describe("the Parameters section as it renders (follow-up spec 8)", () => {
     expect(html).toContain("No interventions.");
     expect(render({ params: null, sources: null, configured: false })).toContain("The exact values a run will use appear here once a scenario is set up.");
     expect(render({ params: null, sources: null, configured: true })).toContain("were not recorded");
+  });
+});
+
+describe("the Show all control (manual testing, 2026-12-09)", () => {
+  it("sits under the whole list, the rest hidden above it, and says what it opens", () => {
+    const html = render({ params: params({}), sources: null, configured: true });
+    const disease = html.slice(html.indexOf(">Disease</h4>"), html.indexOf(">Contact network</h4>"));
+    const rest = disease.indexOf(' hidden=""');
+    const control = disease.indexOf("<button");
+    expect(rest).toBeGreaterThan(0);
+    expect(disease.indexOf("R₀ (approx.)</dt>")).toBeLessThan(rest);                       // the rows always shown come first
+    expect(disease.indexOf("Initially immune</dt>")).toBeGreaterThan(rest);                // then the rest, in the page but hidden
+    expect(disease.indexOf("Initially immune</dt>")).toBeLessThan(control);                // and the control after every row
+    expect(disease).toMatch(/<button type="button" aria-expanded="false" aria-controls="[^"]+"[^>]*>Show all \(\d+\)<span class="sr-only"> disease parameters<\/span><\/button>/);
+    const id = /aria-controls="([^"]+)"/.exec(disease)![1];
+    expect(disease).toContain(`<div id="${id}" hidden="" tabindex="-1"`);                   // focus goes to the rows the control reveals
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("Show fewer");                                              // the label once opened
   });
 });
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT, firstUserMessage, systemBlocks } from "@/lib/chat/prompt";
+import { DIAGRAM_VIEW, VIEW_LABELS } from "@/lib/client/chart";
+import { COMPARE_LABELS } from "@/lib/client/compare";
 import { TOOLS } from "@/lib/tools";
 import promptFile from "@/data/system_prompt.json";
 
@@ -10,7 +12,7 @@ describe("system prompt", () => {
     expect(SYSTEM_PROMPT).toContain('"This conversation" tab');
     expect(SYSTEM_PROMPT).toContain("point to the Dashboard's chart views");
     expect(SYSTEM_PROMPT).toContain('Call it the Dashboard when you point the participant to it; the profile lives in its "Profile" tab.');
-    expect(SYSTEM_PROMPT).not.toMatch(/in a panel|the panel's/);
+    expect(SYSTEM_PROMPT).not.toMatch(/\bin a panel\b|the panel's/);
   });
 
   it("starts with the Python agent's prompt verbatim and adds the four sections", () => {
@@ -42,6 +44,42 @@ describe("system prompt", () => {
     expect(SYSTEM_PROMPT).toContain("Dashboard beside the conversation");
     expect(SYSTEM_PROMPT).toContain("in the Dashboard");
     expect(SYSTEM_PROMPT).not.toContain("Details panel");
+  });
+
+  it("answers the welcome's four questions with what EpiChat does today (manual testing, 2026-12-09)", () => {
+    const about = SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("## About EpiChat"), SYSTEM_PROMPT.indexOf("## The participant"));
+    // one paragraph per question, so an answer is the one asked for
+    for (const opening of ["- What EpiChat is:", "- What it can do,", "- The data it uses:", "- How a simulation works:"]) expect(about).toContain(opening);
+    expect(about).toContain("not all four at once");
+    // what was added since the section was written: calibration, the library model, testing, routine vaccination, the views, the diagram, the downloads
+    for (const phrase of ["reported cases or deaths over time", "95% interval", "Starsim's own COVID-19 model", "rounds of testing", "routine vaccination at an age",
+      "the reproduction number over time", "results by age group", "a diagram of the model", "Markdown, HTML, Word and PDF", "a disease outside it"]) expect(about).toContain(phrase);
+    // every source of data, by name
+    for (const source of ["World Population Prospects", "WHO/UNICEF estimates", "Data360", "Prem et al.", "WorldPop", "its population and ages from the US Census Bureau", "National Immunization Survey-Child", "Household Size and Composition", "MEmilio", "illustrative assumption"]) expect(about).toContain(source);
+    // (review) no more than the app does: the interval can be left out, and a default is not called an assumption
+    for (const phrase of ["unless the model is too slow for one", "a default or an illustrative assumption", "read-only link", "variation between people in susceptibility"]) expect(about).toContain(phrase);
+    // both ways of running, not agents alone
+    for (const phrase of ["A compartmental model follows the average of the whole population", "A run as agents simulates individual people", "not forecasts"]) expect(about).toContain(phrase);
+  });
+
+  it("knows the views the Dashboard draws and points to the ones a run has (manual testing, 2026-12-09)", () => {
+    const ui = SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("## The interface"), SYSTEM_PROMPT.indexOf("## Report"));
+    // by the names the Dashboard's buttons carry: a renamed view fails here until the instructions follow
+    for (const view of [...Object.values(VIEW_LABELS).filter((label) => label !== "Currently infected"), DIAGRAM_VIEW, ...Object.values(COMPARE_LABELS)]) expect(ui).toContain(view);
+    for (const phrase of ["run_simulation's chart_views", "never point to a view the run does not have", "which charts or visualizations EpiChat has", "do not quote a value read from a view"]) expect(ui).toContain(phrase);
+    // what a view does not do (review): no log scale for Rt or the stacked compartments, at most 20 replicate curves, the compare views that need a condition
+    for (const phrase of ["not Rt, not the stacked compartments", "up to 20 of the replicates", "only when the runs allow them", "same model, population and length, both finished"]) expect(ui).toContain(phrase);
+    expect(ui).not.toContain("Every chart");
+    expect(ui).not.toContain("Fit to the counts");
+    expect(SYSTEM_PROMPT).toContain("point to the Rt view when chart_views has it");
+    expect(SYSTEM_PROMPT).not.toContain("which the run does not report");
+  });
+
+  it("names the fit before the first run, once, without a question (manual testing, 2026-12-09)", () => {
+    for (const phrase of ["A user cannot ask for a fit they do not know exists", "before the first run of a conversation", "It is a sentence, not a question", "Say it once in a conversation",
+      "In the message that offers to run", "say it instead in your interpretation of the first run",
+      "for a library disease (it takes neither)", "counts over time are a calibration, one known number a fit"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    expect(SYSTEM_PROMPT.indexOf("A user cannot ask for a fit")).toBeGreaterThan(SYSTEM_PROMPT.indexOf("can have R0 fitted to them: configure_simulation's calibration field"));
   });
 
   it("tells the assistant how to use the About block and the remember tool, between About EpiChat and the recap", () => {

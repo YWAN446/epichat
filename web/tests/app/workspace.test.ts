@@ -29,10 +29,21 @@ describe("the columns by screen width (round-1 UI cleanup)", () => {
   it("shows the Dashboard as a column from lg and the list from xl", () => {
     const html = shell({});
     expect(aside(html, "Dashboard")).toContain("lg:flex");
-    expect(aside(html, "Dashboard")).toContain("lg:static");
+    expect(aside(html, "Dashboard")).toContain("lg:relative");
     expect(aside(html, "Dashboard")).not.toContain("xl:");
     expect(aside(html, "Conversations")).toContain("xl:flex");
     expect(aside(html, "Conversations")).not.toContain("lg:");
+  });
+
+  it("keeps the page itself from scrolling: every scrolling column is positioned and the shell clips (manual testing, 2026-12-09)", () => {
+    // a screen-reader label (sr-only: position absolute) inside a static scrolling column is laid out against the row, and far
+    // down a long Dashboard it made the page scroll into blank space
+    const html = shell({});
+    expect(aside(html, "Dashboard")).toMatch(/\babsolute\b.*\blg:relative\b/);
+    expect(aside(html, "Conversations")).toMatch(/\babsolute\b.*\bxl:relative\b/);
+    expect(html.match(/<main[^>]*>/)![0]).toMatch(/class="relative [^"]*overflow-y-auto/);
+    expect(html).toMatch(/^<div class="flex h-dvh flex-col overflow-clip">/);
+    expect(html).not.toMatch(/\b(lg|xl):static\b/);
   });
 
   it("keeps 480 px for the conversation however wide the Dashboard was left", () => {
@@ -222,7 +233,7 @@ describe("the bottom stack, the sidebar, and the header", () => {
 describe("the shell", () => {
   it("lays out three regions, overlays on narrow screens, and closes them on Escape", () => {
     const shell = read("components/WorkspaceShell.tsx");
-    for (const piece of ['aria-label="Conversations"', 'aria-label="Dashboard"', "<main", "xl:static", "lg:static", "xl:hidden", "lg:hidden", '"Escape"', "overflow-y-auto", "h-dvh"]) expect(shell).toContain(piece);
+    for (const piece of ['aria-label="Conversations"', 'aria-label="Dashboard"', "<main", "xl:relative", "lg:relative", "xl:hidden", "lg:hidden", '"Escape"', "overflow-y-auto", "h-dvh"]) expect(shell).toContain(piece);
   });
 
   it("composes the chat from the shell, the panel, the strip, the recap, and the chips, and reports the panel events", () => {
@@ -279,7 +290,7 @@ describe("readable values", () => {
   });
 
   it("calls deaths what they are: deaths the disease caused", () => {
-    expect(read("components/panel/RunsSection.tsx")).toContain('deaths: "Disease deaths"');
+    expect(read("lib/client/chart.ts")).toContain('deaths: "Disease deaths"');
     expect(read("components/RunSummary.tsx")).not.toContain('["Deaths",');
   });
 });

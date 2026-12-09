@@ -6,7 +6,7 @@ import { formatDuration } from "@/lib/client/activity";
 import { bandRuns } from "@/lib/sim/headline";
 import { defaultRows } from "@/lib/client/parameters";
 import type { RunArtifact } from "@/lib/client/artifacts";
-import { viewsFor, type ChartView } from "@/lib/client/chart";
+import { VIEW_LABELS, viewsFor, type ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { fmtValue } from "@/lib/sim/pyformat";
 import { ByAgeTable } from "../ByAgeTable";
@@ -16,7 +16,6 @@ import { CompareRuns } from "./CompareRuns";
 import { interventionSpans } from "@/lib/client/spans";
 import { StatTiles, useRunSeries } from "../RunSummary";
 
-const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital", rt: "Rt", age: "By age", replicates: "Replicates" };
 
 /** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
 export function bedsReference(payload: RunArtifact["payload"]): { value: number; label: string } | undefined {

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { PreviousRun } from "@/lib/db/runs";
+import { runViews } from "@/lib/client/chart";
 import { detectDisease } from "@/lib/disease/db";
+import { CHART_VIEWS } from "@/lib/enums";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import { MAX_PEOPLE, type SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
@@ -195,6 +197,8 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
   const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0;       // no band over a single take-off
+  // manual testing, 2026-12-09: what the Dashboard draws for this run, so the assistant points to a view the run has
+  const chart_views = runViews(result.series, result.stats, CHART_VIEWS);
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
   // The per-replicate stats travel; the bands went into the series the chart draws (round-1 spec 5). An ODE run has none.
   const replicates = result.replicates ? { n: result.replicates.n, seeds: result.replicates.seeds, representative: result.replicates.representative, stats: result.replicates.stats } : undefined;
@@ -236,7 +240,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   };
   return {
     content: JSON.stringify({
-      ...(run_number ? { run_number } : {}), ...told, pop_scale, run_size, count_notes, band_shown, effective_params: result.effective_params,
+      ...(run_number ? { run_number } : {}), ...told, pop_scale, run_size, count_notes, band_shown, chart_views, effective_params: result.effective_params,
       warnings, repairs: result.repairs, data_sources: sources, diagnostics, compare, ...(applied ? { applied } : {}),
       // above REPLICATE_STATS_SHOWN the assistant reads stats.replicate_summary (means and ranges); each replicate's stats stay in the payload
       ...(replicates ? { replicates: replicates.n > REPLICATE_STATS_SHOWN ? { n: replicates.n, representative: replicates.representative } : replicates } : {}),

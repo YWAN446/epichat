@@ -452,6 +452,19 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   });
 });
 
+describe("run_simulation: the views the Dashboard draws for the run (manual testing, 2026-12-09)", () => {
+  it("names the views the run has, and no other", async () => {
+    const plain = makeDeps({ simulate: success() });
+    await configureSimulation({ n_agents: 50000 } as never, plain);
+    expect(JSON.parse((await runSimulation({}, plain)).content).chart_views).toEqual(["Currently infected", "Compartments", "Incidence", "Cumulative", "Disease deaths"]);
+    const series = { day: [0, 1], n_infected: [500, 600], rt: [2, 1.5], new_infections_age0: [1, 2], new_infections_age1: [3, 4], n_infected_rep0: [1, 2], n_infected_rep1: [2, 3], n_hospital: [0, 1] };
+    const rich = makeDeps({ simulate: success({ series, stats: { ...success().stats, diagram: { nodes: [], flows: [] } } as never }) });
+    await configureSimulation({ n_agents: 50000 } as never, rich);
+    expect(JSON.parse((await runSimulation({}, rich)).content).chart_views).toEqual(
+      ["Currently infected", "Compartments", "Incidence", "Cumulative", "Disease deaths", "Hospital", "Rt", "By age", "Replicates", "Model diagram"]);
+  });
+});
+
 describe("run_simulation: the replicate band (round-1 spec 5)", () => {
   it("run with replicates stores bands and says so", async () => {
     const replicates = { n: 3, seeds: [1, 2, 3], representative: 2, stats: [STATS, STATS, STATS], bands: { n_infectious: { p10: [400, 500], p90: [600, 700] } } };
