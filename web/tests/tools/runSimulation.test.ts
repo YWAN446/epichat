@@ -452,6 +452,25 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
   });
 });
 
+describe("run_simulation: the ranges of a fitted compartmental run (2026-12-09)", () => {
+  it("tells the assistant the range of each headline number and that a band is shown, and stores the band's series", async () => {
+    const base = success();
+    const posterior = { n: 100, level: 95, of: ["r0"], peak_day: [38, 43], peak_infections: [3_000_000, 4_500_000], total_infected: [23_000_000, 28_000_000], total_deaths: [40_000, 60_000] };
+    const series = { ...base.series, n_infected_low95: [400, 500], n_infected_high95: [600, 700] };
+    const deps = makeDeps({ simulate: success({ series, stats: { ...base.stats, posterior } as never }) });
+    await configureSimulation({ n_agents: 50000 } as never, deps);
+    const body = JSON.parse((await runSimulation({}, deps)).content);
+    expect(body.band_shown).toBe(true);
+    expect(body.posterior).toMatchObject({ n: 100, level: 95, of: ["r0"], peak_day: [38, 43], peak_infections: [3_000_000, 4_500_000], total_deaths: [40_000, 60_000] });
+    // the attack rate at each end, on the run's own denominator (25.56 million infected are 12% of the population)
+    expect(body.posterior.attack_rate_pct).toEqual([10.8, 13.1]);
+    expect(body.stats.posterior).toBeUndefined();                                          // said once, beside the stats
+    const stored = deps.runs[0].result;
+    expect(stored.ok && stored.series.n_infected_low95).toEqual([400, 500]);
+    expect(stored.ok && stored.stats.posterior).toEqual(posterior);                         // the tiles read it from the stored run
+  });
+});
+
 describe("run_simulation: the views the Dashboard draws for the run (manual testing, 2026-12-09)", () => {
   it("names the views the run has, and no other", async () => {
     const plain = makeDeps({ simulate: success() });

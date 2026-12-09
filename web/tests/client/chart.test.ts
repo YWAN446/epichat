@@ -49,8 +49,8 @@ describe("chart math", () => {
 describe("the replicate band (round-1 spec 5)", () => {
   const series = { day: [0, 1], n_infected: [5, 6], n_infected_p10: [4, 5], n_infected_p90: [7, 9], new_infections: [1, 1], cum_deaths: [0, 1], cum_deaths_p10: [0, 0], cum_deaths_p90: [0, 2] };
   it("bandFor picks the view's band, none for compartments or without keys", () => {
-    expect(bandFor("infected", series)).toEqual({ p10: [4, 5], p90: [7, 9] });
-    expect(bandFor("deaths", series)).toEqual({ p10: [0, 0], p90: [0, 2] });
+    expect(bandFor("infected", series)).toEqual({ lower: [4, 5], upper: [7, 9], kind: "replicates" });
+    expect(bandFor("deaths", series)).toEqual({ lower: [0, 0], upper: [0, 2], kind: "replicates" });
     expect(bandFor("compartments", series)).toBeNull();
     expect(bandFor("incidence", series)).toBeNull();                // series without band keys draws no band
   });
@@ -63,8 +63,22 @@ describe("a run stored before the infected curve counted the exposed (review, 20
   it("draws its line and its band, which are stored under the infectious", () => {
     const stored = { day: [0, 1], n_infected: [5, 6], n_infectious: [5, 6], n_infectious_p10: [4, 5], n_infectious_p90: [7, 9] };
     expect(seriesFor("infected", stored).map((l) => l.values)).toEqual([[5, 6]]);
-    expect(bandFor("infected", stored)).toEqual({ p10: [4, 5], p90: [7, 9] });
+    expect(bandFor("infected", stored)).toEqual({ lower: [4, 5], upper: [7, 9], kind: "replicates" });
     const now = { ...stored, n_infected: [8, 9], n_infected_p10: [6, 7], n_infected_p90: [9, 12] };
-    expect(bandFor("infected", now)).toEqual({ p10: [6, 7], p90: [9, 12] });
+    expect(bandFor("infected", now)).toEqual({ lower: [6, 7], upper: [9, 12], kind: "replicates" });
+  });
+});
+
+describe("the band of a compartmental run fitted to counts (2026-12-09)", () => {
+  const fitted = { day: [0, 1], n_infected: [5, 6], n_infected_low95: [4, 5], n_infected_high95: [7, 9], new_infections: [1, 1], new_infections_low95: [0, 1], new_infections_high95: [2, 2], cum_infections: [1, 2] };
+  it("bandFor reads the fit's 95% range where the run has no replicates", () => {
+    expect(bandFor("infected", fitted)).toEqual({ lower: [4, 5], upper: [7, 9], kind: "fit" });
+    expect(bandFor("incidence", fitted)).toEqual({ lower: [0, 1], upper: [2, 2], kind: "fit" });
+    expect(bandFor("cumulative", fitted)).toBeNull();               // a view whose range the run does not carry
+    expect(bandFor("compartments", fitted)).toBeNull();
+    expect(bandFor("rt", fitted)).toBeNull();
+  });
+  it("a replicate band comes first: a run has one kind or the other", () => {
+    expect(bandFor("infected", { ...fitted, n_infected_p10: [1, 1], n_infected_p90: [8, 8] })!.kind).toBe("replicates");
   });
 });

@@ -309,6 +309,14 @@ describe("report fixes from the 2026-11-21 live test", () => {
     expect(figure.lines[0].band).toBeUndefined();
     expect(figure.lines[1].band).toEqual({ lower, upper });
     expect(figure.caption).toBe("People infected over time, every run. The shaded band is the 10th to 90th percentile of Run 2's 5 replicates.");
+    // a compartmental run fitted to counts: the band of its fit, said to be that (2026-12-09)
+    const fitted = { ...FIXTURE.runs[0], series: { ...FIXTURE.runs[0].series!, n_infected_low95: FIXTURE.runs[0].series!.n_infected.map((v) => v * 0.8), n_infected_high95: FIXTURE.runs[0].series!.n_infected.map((v) => v * 1.2) } };
+    const alone = figureOf(composeReport({ ...FIXTURE, runs: [fitted, FIXTURE.runs[1]] }, NOW));
+    expect(alone.lines[0].band).toEqual({ lower: fitted.series.n_infected_low95, upper: fitted.series.n_infected_high95 });
+    expect(alone.lines[1].band).toBeUndefined();
+    expect(alone.caption).toBe("People infected over time, every run. The shaded band of Run 1 is the 95% range of its curve over the values the fit to the counts allows, every other value held as set.");
+    const both = figureOf(composeReport({ ...FIXTURE, runs: [fitted, banded] }, NOW));
+    expect(both.caption).toBe("People infected over time, every run. The shaded band of Run 2 is the 10th to 90th percentile of Run 2's 5 replicates. The shaded band of Run 1 is the 95% range of its curve over the values the fit to the counts allows, every other value held as set.");
     expect(figureOf(composeReport(FIXTURE, NOW)).caption).toBe("People infected over time, every run");
   });
 

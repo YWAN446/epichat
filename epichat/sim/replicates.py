@@ -1,6 +1,7 @@
 """Run a scenario: fit its lever to a known outcome or its R0 to reported cases if asked, then run its replicates in one process. An ODE run is deterministic, so
 it runs once; runs as agents give n seeds, the lower-median replicate by total infections among those that took off as the result, and
-per-day 10th and 90th percentile bands across them. The payload carries the parameters that ran."""
+per-day 10th and 90th percentile bands across them. A compartmental run whose R0 was fitted to counts with an interval is run again
+at draws of the fit's posterior, for the 95% range of its curves. The payload carries the parameters that ran."""
 from __future__ import annotations
 
 import time
@@ -10,7 +11,7 @@ import numpy as np
 from epichat.params.schema_v2 import SimParamsV2
 
 from .builder import build_sim
-from .calibrate import calibrate
+from .calibrate import calibrate_with_draws
 from .fit import fit_lever
 from .outputs import extract
 
@@ -19,6 +20,51 @@ BAND_KEYS = ("n_infected", "n_infectious", "cum_infections", "new_infections", "
 
 CURVES = 20                # the most replicates whose own curve goes with the run
 RT_BUDGET_SECONDS = 20.0   # the time the replicates' Rt series may take in all; the replicates past it carry none
+
+
+# The band of a compartmental run from its calibration (owner, 2026-12-09): the scenario run at draws of the fit's posterior.
+POSTERIOR_LEVEL = 95                # the share of the curves the band holds, as the fit's own interval
+POSTERIOR_BUDGET_SECONDS = 20.0     # the time the runs at the draws may take; a slow model gets fewer
+POSTERIOR_LEAST = 20                # the fewest runs a 95% range is drawn from; under it there is no band
+POSTERIOR_STATS = ("peak_infections", "peak_day", "total_infected", "total_deaths")     # the headline numbers that get a range
+
+
+def posterior_band(params: SimParamsV2, draws: list[dict], seed: int) -> tuple[dict, dict] | None:
+    """The scenario run at each draw of the fit's posterior (calibrate_with_draws): the series of the band's lower and upper edge
+    for each chart view that draws one, as "<key>_low95" and "<key>_high95" (so they are scaled, thinned and stored with the
+    run's own series), and the range of each headline number. Only what was fitted differs between the runs, so the band is the
+    fit's uncertainty about R0 (and the seed), with every other value held as set; it holds no chance, which a compartmental run
+    does not have. None when the time allows too few runs."""
+    began = time.time()
+    curves: dict[str, list] = {key: [] for key in BAND_KEYS}
+    numbers: dict[str, list] = {key: [] for key in POSTERIOR_STATS}
+    for draw in draws:
+        if time.time() - began > POSTERIOR_BUDGET_SECONDS:
+            break
+        at = params.model_copy(deep=True)
+        at.disease.beta = draw["beta"]
+        if draw.get("seed") is not None:
+            at.disease.seed.mode, at.disease.seed.value = "fraction", draw["seed"]
+        sim = build_sim(at, seed=seed)
+        sim.run()
+        result = extract(sim, at)
+        for key in BAND_KEYS:
+            curves[key].append(result["series"][key])
+        for key in POSTERIOR_STATS:
+            numbers[key].append(result["stats"][key])
+    n = len(numbers["peak_day"])
+    if n < POSTERIOR_LEAST:
+        return None
+    edges = [(100 - POSTERIOR_LEVEL) / 2, 100 - (100 - POSTERIOR_LEVEL) / 2]
+    series = {}
+    for key in BAND_KEYS:
+        low, high = np.percentile(np.array(curves[key], dtype=float), edges, axis=0)
+        series[f"{key}_low{POSTERIOR_LEVEL}"], series[f"{key}_high{POSTERIOR_LEVEL}"] = [float(v) for v in low], [float(v) for v in high]
+    summary = {"n": n, "level": POSTERIOR_LEVEL, "of": ["r0"] + (["seed"] if draws[0].get("seed") is not None else [])}
+    for key in POSTERIOR_STATS:
+        low, high = np.percentile(np.array(numbers[key], dtype=float), edges)
+        summary[key] = [int(round(float(low))), int(round(float(high)))]
+    return series, summary
 
 
 DIEOUT_MIN_R = 1.2      # below this R at the start the sizes of outbreaks run into each other: no line between a die-out and a take-off
@@ -41,7 +87,7 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     n = int(n or params.run.n_replicates)
     first = params.run.rand_seed if params.run.rand_seed is not None else 1
     params, fitted = fit_lever(params, first)
-    params, calibrated = calibrate(params)      # the schema takes a fit or a calibration, not both
+    params, calibrated, draws = calibrate_with_draws(params)      # the schema takes a fit or a calibration, not both
     results, seeds = [], []
     rt_seconds = 0.0
     for i in range(n):
@@ -67,6 +113,11 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
         payload["stats"] = {**payload["stats"], "fit": fitted}
     if calibrated is not None:
         payload["stats"] = {**payload["stats"], "calibration": calibrated}
+    if draws and len(results) == 1 and results[0]["stats"]["solver"] == "ode":
+        banded = posterior_band(params, draws, int(first))
+        if banded is not None:
+            payload["series"] = {**payload["series"], **banded[0]}
+            payload["stats"] = {**payload["stats"], "posterior": banded[1]}
     if len(results) > 1:
         bands = {}
         banded = took_off if len(took_off) > 1 else []          # one run has no spread: no band

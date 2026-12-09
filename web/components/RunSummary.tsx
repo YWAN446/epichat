@@ -45,7 +45,7 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
           </div>
         ))}
       </dl>
-      {replicates !== null && <p className="mt-1.5 text-xs text-ink-faint">{note ?? replicateNote(replicates)}</p>}
+      {replicates !== null ? <p className="mt-1.5 text-xs text-ink-faint">{note ?? replicateNote(replicates)}</p> : note ? <p className="mt-1.5 text-xs text-ink-faint">{note}</p> : null}
       {scale && <p className="mt-1.5 text-xs text-ink-faint">{scale}</p>}
       {unfinished && <p className="mt-1.5 text-xs text-warn">{UNFINISHED_NOTE}</p>}
     </div>

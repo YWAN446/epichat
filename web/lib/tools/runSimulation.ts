@@ -183,7 +183,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // where people can be infected again or are born into the run, the total over the starting population is not a share of people
   // a calibration's curves stay in the payload: the assistant reads its numbers and notes
   // (nor does the model's diagram: the assistant chose the model, and the panel draws it)
-  const { calibration: found, diagram: _diagram, by_age: ages, ...headline } = headlineStats(result.stats);
+  const { calibration: found, diagram: _diagram, by_age: ages, posterior: spread, ...headline } = headlineStats(result.stats);
   void _diagram;
   const told = {
     stats: headline,
@@ -191,12 +191,15 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
     ...(ages ? (summary ? { by_age_of_the_run_shown: ages } : { by_age: ages }) : {}),
     ...(result.stats.repeat_infections ? { infections_per_person: pyRound(meanAttack / 100, 2) } : { attack_rate_pct: meanAttack }),
     ...(found ? { calibration: calibrationTold(found) } : {}),
+    // the range of each headline number over the fit's posterior, with the attack rate on the run's own denominator
+    ...(spread ? { posterior: { ...spread, ...(result.stats.total_infected > 0 ? { [result.stats.repeat_infections ? "infections_per_person" : "attack_rate_pct"]: spread.total_infected.map((v) => pyRound((meanAttack * v) / result.stats.total_infected / (result.stats.repeat_infections ? 100 : 1), result.stats.repeat_infections ? 2 : 1)) } : {}) } } : {}),
   };
   const pop_scale = pyRound(scale, 2);
   // (a repair can move a compartmental scenario to agents: the mode that ran decides)
   const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
-  const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0;       // no band over a single take-off
+  // no band over a single take-off; a compartmental run fitted to counts has the band of its fit (2026-12-09)
+  const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0 || Boolean(result.stats.posterior);
   // manual testing, 2026-12-09: what the Dashboard draws for this run, so the assistant points to a view the run has
   const chart_views = runViews(result.series, result.stats, CHART_VIEWS);
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));

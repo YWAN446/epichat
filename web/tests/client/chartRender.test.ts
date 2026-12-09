@@ -18,3 +18,14 @@ describe("the chart draws the replicate band (round-1 spec 5)", () => {
     expect(html).not.toContain("10 to 90%");
   });
 });
+
+describe("the chart draws the band of a fit (2026-12-09)", () => {
+  const series = { day: [0, 1, 2], n_infected: [5, 9, 4], n_infected_low95: [4, 6, 2], n_infected_high95: [7, 20, 8] };
+  it("shades it, calls it the 95% range of the fit, and fits its top", () => {
+    const html = renderToStaticMarkup(createElement(Chart, { series, view: "infected" }));
+    expect(html).toContain('data-band="n_infected"');
+    expect(html).toContain("95% range of the fit");
+    expect(html).not.toContain("10 to 90%");                            // it is not a band of replicates
+    expect(html).toContain(">20<");
+  });
+});

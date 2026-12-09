@@ -424,3 +424,65 @@ def test_each_series_has_its_own_delay_and_its_own_periods_left_out():
     out, info = calibrate(deadly(3.0, run={"calibration": {**both, "case_delay_days": 8, "death_delay_days": 14}}))
     assert info["r0"] == pytest.approx(1.8, abs=0.01) and info["skipped"] == 1 and info["deaths_skipped"] == 2
     assert info["error"] < 0.02 and info["deaths_error"] < 0.02
+
+# --- the band of a compartmental run from the posterior of its fit (owner, 2026-12-09)
+
+BANDED = ("n_infected", "n_infectious", "cum_infections", "new_infections", "cum_deaths")
+
+
+def test_a_compartmental_run_fitted_with_an_interval_has_the_band_of_its_fit():
+    payload = run_replicates(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
+    stats, series = payload["stats"], payload["series"]
+    post, info = stats["posterior"], stats["calibration"]
+    assert post["n"] == 100 and post["level"] == 95 and post["of"] == ["r0"] and "replicates" not in payload
+    for key in BANDED:
+        low, high, own = (np.array(series[name]) for name in (f"{key}_low95", f"{key}_high95", key))
+        assert len(low) == len(high) == len(series["day"]) and (low <= high + 1e-9).all()
+        assert np.mean((own >= low - 1e-6) & (own <= high + 1e-6)) > 0.95          # the run's own curve lies in the band of its fit
+    for key in ("peak_infections", "peak_day", "total_infected", "total_deaths"):
+        assert post[key][0] <= stats[key] <= post[key][1]
+    assert post["peak_infections"][0] < stats["peak_infections"] < post["peak_infections"][1]
+    # only the R0 differs between the runs, and the total infected rises with it: the band's ends are the runs at the interval's ends
+    for edge, bound in zip(post["total_infected"], (info["r0_low"], info["r0_high"])):
+        at = r0.with_r0(SimParamsV2.model_validate({**payload["effective_params"], "run": {**payload["effective_params"]["run"], "calibration": None}}), bound)
+        assert run_replicates(at)["stats"]["total_infected"] == pytest.approx(edge, rel=0.02)
+
+
+def test_the_band_follows_a_fitted_seed_too():
+    payload = run_replicates(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3, "fit_seed": True}}))
+    post = payload["stats"]["posterior"]
+    assert post["of"] == ["r0", "seed"] and post["n"] == 100
+    low, high = payload["series"]["n_infected_low95"], payload["series"]["n_infected_high95"]
+    assert low[0] < payload["series"]["n_infected"][0] < high[0]                    # the runs start from different numbers infected
+
+
+def test_no_band_without_an_interval_and_none_for_a_run_as_agents():
+    plain = run_replicates(scenario(3.0, run={"calibration": cal()}))
+    assert "posterior" not in plain["stats"] and not [key for key in plain["series"] if key.endswith("95")]
+    from epichat.sim.calibrate import calibrate_with_draws
+    assert calibrate_with_draws(scenario(3.0, run={"calibration": cal()}))[2] is None and calibrate_with_draws(scenario(3.0))[2] is None
+    # a run as agents has replicates for chance at the fitted values: the draws are not kept for it
+    agents = scenario(3.0, n=4000, seed={"mode": "count", "value": 2, "day": 0}, run={"solver": "abm", "calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3, "population": 200_000}})
+    out, info, draws = calibrate_with_draws(agents)
+    assert "r0_low" in info and draws is None
+
+
+def test_the_band_is_of_the_runs_at_the_draws_and_a_slow_model_gets_none(monkeypatch):
+    from epichat.sim import replicates
+    p = scenario(1.8)
+    factors = np.linspace(0.9, 1.1, 41)
+    draws = [{"beta": p.disease.beta * f, "seed": None} for f in factors]
+    series, summary = replicates.posterior_band(p, draws, 1)
+    assert summary["n"] == 41 and summary["of"] == ["r0"] and set(series) == {f"{key}_{edge}95" for key in BANDED for edge in ("low", "high")}
+    totals = []
+    for f in (factors[1], factors[-2]):                                             # the 2.5th and 97.5th percentiles of 41 runs are the second from each end
+        at = p.model_copy(deep=True)
+        at.disease.beta = p.disease.beta * f
+        totals.append(run_replicates(at)["stats"]["total_infected"])
+    assert summary["total_infected"] == pytest.approx(totals, rel=1e-3)
+    seeded, with_seed = replicates.posterior_band(p, [{"beta": p.disease.beta, "seed": s} for s in np.linspace(0.0002, 0.001, 25)], 1)
+    assert with_seed["of"] == ["r0", "seed"] and seeded["n_infected_low95"][0] < seeded["n_infected_high95"][0]
+    # under the fewest runs a range is drawn from, there is no band: too few draws, or no time for them
+    assert replicates.posterior_band(p, draws[:replicates.POSTERIOR_LEAST - 1], 1) is None
+    monkeypatch.setattr(replicates, "POSTERIOR_BUDGET_SECONDS", -1.0)
+    assert replicates.posterior_band(p, draws, 1) is None

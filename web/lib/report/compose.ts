@@ -63,14 +63,20 @@ const curveKey = (run: ReportRun): "n_infectious" | "n_infected" => (run.series?
 const curve = (run: ReportRun): number[] | undefined => run.series?.[curveKey(run)];
 const hasCurve = (run: ReportRun): boolean => Array.isArray(run.series?.day) && Array.isArray(curve(run));
 
-/** A replicate run's 10th and 90th percentiles of its curve, stored beside it as `<key>_p10` and `<key>_p90` (round-1 spec 6). */
+/** A replicate run's 10th and 90th percentiles of its curve, stored beside it as `<key>_p10` and `<key>_p90` (round-1 spec 6); or,
+ *  for a compartmental run fitted to counts, the 95% range of its curve over the fit's posterior, as `<key>_low95` and `<key>_high95`. */
 function band(run: ReportRun): { lower: number[]; upper: number[] } | undefined {
   // a run stored before 2026-12-07 has the infectious under n_infected, and its band under n_infectious
   const key = Array.isArray(run.series?.[`${curveKey(run)}_p10`]) ? curveKey(run) : "n_infectious";
   const lower = run.series?.[`${key}_p10`];
   const upper = run.series?.[`${key}_p90`];
-  return Array.isArray(lower) && Array.isArray(upper) ? { lower, upper } : undefined;
+  if (Array.isArray(lower) && Array.isArray(upper)) return { lower, upper };
+  const low = run.series?.[`${curveKey(run)}_low95`];
+  const high = run.series?.[`${curveKey(run)}_high95`];
+  return Array.isArray(low) && Array.isArray(high) ? { lower: low, upper: high } : undefined;
 }
+/** The band is of the fit, not of replicates. */
+const fitBanded = (run: ReportRun): boolean => !Array.isArray(run.series?.[`${curveKey(run)}_p10`]) && !Array.isArray(run.series?.n_infectious_p10) && Array.isArray(run.series?.[`${curveKey(run)}_low95`]);
 
 /** "Run 3", "Run 3 and Run 5", "Run 1, Run 3 and Run 5". */
 const andList = (items: string[]): string => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
@@ -78,14 +84,21 @@ const andList = (items: string[]): string => (items.length <= 1 ? items.join("")
 const FIGURE_CAPTION = "People infected over time, every run";
 
 /** Live test 2026-11-21: the caption says whose replicates a shaded band shows. */
-function figureCaption(banded: ReportRun[]): string {
-  if (banded.length === 0) return FIGURE_CAPTION;
+function figureCaption(all: ReportRun[]): string {
+  if (all.length === 0) return FIGURE_CAPTION;
+  const fitted = all.filter(fitBanded);
+  const banded = all.filter((run) => !fitBanded(run));
+  // a compartmental run fitted to counts: its band is what the fit leaves open, not chance
+  const ofFit = fitted.length > 0
+    ? ` The shaded band of ${andList(fitted.map((run) => `Run ${run.index}`))} is the 95% range of its curve over the values the fit to the counts allows, every other value held as set.`
+    : "";
+  if (banded.length === 0) return `${FIGURE_CAPTION}.${ofFit}`;
   const whose = banded.map((run) => {
     const s = run.stats.replicate_summary;
     const n = s?.died_out && s.died_out < s.n ? s.n - s.died_out : run.effectiveParams.run.n_replicates;        // the band is over those that took off
     return typeof n === "number" && n > 1 ? `Run ${run.index}'s ${n} replicates${s?.died_out && s.died_out < s.n ? " that took off" : ""}` : `Run ${run.index}'s replicates`;
   });
-  return `${FIGURE_CAPTION}. The shaded band is the 10th to 90th percentile of ${andList(whose)}.`;
+  return `${FIGURE_CAPTION}. The shaded band${fitted.length > 0 ? ` of ${andList(banded.map((run) => `Run ${run.index}`))}` : ""} is the 10th to 90th percentile of ${andList(whose)}.${ofFit}`;
 }
 
 /** Round-1 spec 4: a run's doses (or treatments) given, summed over its vaccine (or treatment) interventions; null when it has none. */

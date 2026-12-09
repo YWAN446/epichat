@@ -36,6 +36,7 @@ BUDGET_SECONDS = 60.0               # the time the start-day search may take, an
 MCMC = dict(draws=1000, warmup=500, chains=4)
 MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
 SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
+POSTERIOR_RUNS = 100                # the most draws of the posterior kept for the band of a compartmental run (Starsim's own band uses as many)
 
 
 def stand_in(p: SimParamsV2) -> SimParamsV2:
@@ -176,9 +177,18 @@ def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
 def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     """The parameters to run (the R0 fitted, and the seed, the reporting rate and the start day when they were) and the record
     of the fit for the results, or (p, None) without a calibration."""
+    return calibrate_with_draws(p)[:2]
+
+
+def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list[dict] | None]:
+    """calibrate(), and the draws of the posterior for the band of a compartmental run (owner, 2026-12-09: a compartmental run has
+    no replicates, but the fit's posterior gives its curve a band): each the transmission rate, and the share infected on day 0
+    when it was fitted, to run the scenario with. At most POSTERIOR_RUNS of them, picked at random so that the first few are a
+    fair sample too. None without an interval, and for a scenario that runs as agents, whose replicates show chance at the
+    fitted values."""
     c = p.run.calibration
     if c is None:
-        return p, None
+        return p, None, None
     q = stand_in(p)
     reported = sum(c.cases) / (1.0 if c.fit_reporting_rate else c.reporting_rate) if c.cases is not None else 0.0
     if reported > q.run.n_agents:
@@ -195,7 +205,7 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
     took = time.time() - began
     rows = {row["par"]: row for _, row in fit.table.iterrows()}
     best = {name: float(row["best"]) for name, row in rows.items()}
-    interval, band, interval_settled, interval_note = {}, None, None, None
+    interval, band, interval_settled, interval_note, samples = {}, None, None, None, None
     if c.interval:
         plan = _mcmc_plan(took, len(fit.trials) if fit.trials is not None and len(fit.trials) else 400)
         if plan is None:
@@ -207,6 +217,7 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
             band = sampled.diagnostics.band or {}
+            samples = sampled.samples
             if plan["draws"] < MCMC["draws"]:
                 interval_note = "fewer_draws"
 
@@ -291,4 +302,8 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
             info["death_delay_sd_days"] = c.death_delay_sd_days
         if p.disease.model == "seiar" and p.disease.p_asymp > 0:
             info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
-    return out, info
+    draws = None
+    if samples is not None and len(samples) and not runs_as_agents(p):
+        picked = samples.sample(n=min(POSTERIOR_RUNS, len(samples)), random_state=1)
+        draws = [{"beta": clamp_beta(q.disease.beta * float(row["beta"]) / base), "seed": float(row["seed"]) if c.fit_seed else None} for _, row in picked.iterrows()]
+    return out, info, draws
