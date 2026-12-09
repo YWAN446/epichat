@@ -42,7 +42,7 @@ describe("the columns by screen width (round-1 UI cleanup)", () => {
     expect(aside(html, "Dashboard")).toMatch(/\babsolute\b.*\blg:relative\b/);
     expect(aside(html, "Conversations")).toMatch(/\babsolute\b.*\bxl:relative\b/);
     expect(html.match(/<main[^>]*>/)![0]).toMatch(/class="relative [^"]*overflow-y-auto/);
-    expect(html).toMatch(/^<div class="flex h-dvh flex-col overflow-hidden">/);
+    expect(html).toMatch(/^<div class="flex h-dvh flex-col overflow-clip">/);
     expect(html).not.toMatch(/\b(lg|xl):static\b/);
   });
 

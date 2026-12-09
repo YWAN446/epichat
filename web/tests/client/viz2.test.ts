@@ -1,11 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { ByAgeTable } from "@/components/ByAgeTable";
 import { Chart } from "@/components/Chart";
 import { ModelDiagram } from "@/components/ModelDiagram";
+import { RunSummary } from "@/components/RunSummary";
 import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
 import { ageLines, runViews, seriesFor, viewsFor } from "@/lib/client/chart";
 import { flowWords, layoutDiagram, stateName } from "@/lib/client/diagram";
@@ -195,12 +196,22 @@ describe("a run's views by name (manual testing, 2026-12-09)", () => {
   it("lists the chart views the series has, then the fit and the diagram when the run carries them", () => {
     const base = { day: DAYS, n_infected: [1, 2, 3, 4] };
     expect(runViews(base, {}, CHART_VIEWS)).toEqual(["Currently infected", "Compartments", "Incidence", "Cumulative", "Disease deaths"]);
-    expect(runViews({ ...base, rt: [2, 2, 1, 1] }, { calibration: {}, diagram: {} }, CHART_VIEWS).slice(-3)).toEqual(["Rt", "Fit to the counts", "Model diagram"]);
+    // (the fitted model against the counts has no name on the card, so it is not listed)
+    expect(runViews({ ...base, rt: [2, 2, 1, 1] }, { calibration: {}, diagram: {} } as never, CHART_VIEWS).slice(-2)).toEqual(["Rt", "Model diagram"]);
     expect(runViews(null, {}, CHART_VIEWS)[0]).toBe("Currently infected");
   });
 
   it("the run's card in the conversation names the views it does not draw", () => {
-    const card = readFileSync(new URL("../../components/RunSummary.tsx", import.meta.url), "utf8");
-    for (const piece of ["runViews(series, payload.stats, CHART_VIEWS).slice(1)", "name !== FIT_VIEW", "More views of this run in the Dashboard, under Runs:"]) expect(card).toContain(piece);
+    const stats = { peak_infections: 4, peak_day: 3, total_infected: 10, total_deaths: 0, n_agents: 100, sim_days: 4 };
+    const card = (series: Record<string, number[]>, more: object = {}) => renderToStaticMarkup(createElement(RunSummary, { payload: {
+      kind: "run", run_id: null, stats: { ...stats, ...more }, stats_agents: stats, attack_rate_pct: 10, pop_scale: 1, population: 100, warnings: [], repairs: [], data_sources: [], duration_ms: 1, cold_start: false, series, diagnostics: [],
+    } as never }));
+    const plain = card({ day: DAYS, n_infected: [1, 2, 3, 4] });
+    expect(plain).toContain('More views of this run in the Runs section: <span class="text-ink-soft">Compartments, Incidence, Cumulative, Disease deaths</span>.');
+    expect(plain).not.toContain("Currently infected,");                                    // the view the card itself draws is not among them
+    const rich = card({ day: DAYS, n_infected: [1, 2, 3, 4], rt: [2, 2, 1, 1], new_infections_age0: [1, 1, 1, 1], new_infections_age1: [1, 1, 1, 1] }, { diagram: { states: [], flows: [] } });
+    expect(rich).toContain("Disease deaths, Rt, By age, Model diagram</span>.");
+    // a replayed run whose series are still loading names nothing yet
+    expect(renderToStaticMarkup(createElement(RunSummary, { payload: { kind: "run", run_id: "r1", stats, stats_agents: stats, attack_rate_pct: 10, pop_scale: 1, population: 100, warnings: [], repairs: [], data_sources: [], duration_ms: 1, cold_start: false, diagnostics: [] } as never }))).not.toContain("More views");
   });
 });

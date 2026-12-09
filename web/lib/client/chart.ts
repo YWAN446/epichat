@@ -57,17 +57,17 @@ const present = (values: unknown): values is number[] => Array.isArray(values) &
 
 /** The name of each view, as its button reads in the Dashboard's Runs section. */
 export const VIEW_LABELS: Record<ChartView, string> = { infected: "Currently infected", compartments: "Compartments", incidence: "Incidence", cumulative: "Cumulative", deaths: "Disease deaths", hospital: "Hospital", rt: "Rt", age: "By age", replicates: "Replicates" };
-/** What a run's card in the Dashboard draws besides the chart views: the fitted model against the counts, and the model's diagram. */
-export const FIT_VIEW = "Fit to the counts";
+/** What a run's card in the Dashboard has besides the chart views, under this heading: the model's diagram. */
 export const DIAGRAM_VIEW = "Model diagram";
 
 /**
- * Everything the Dashboard draws for a run, by name (manual testing, 2026-12-09): the chart views it has, then the fit and the
- * diagram when the run carries them. The conversation shows the first alone, so the run's card there names the rest, and the
- * assistant is told them, so it points to a view the run has and to no other.
+ * What the Dashboard's card for a run has to open, each by the name on the card (manual testing, 2026-12-09): the chart views
+ * the run has, then the diagram when the run carries one. The conversation shows the first alone, so the run's card there
+ * names the rest, and the assistant is told them, so it points to a view the run has and to no other. (The fitted model
+ * against the counts is not among them: it has no name on the card, and the conversation draws it too.)
  */
-export function runViews(series: Series | null | undefined, stats: { calibration?: unknown; diagram?: unknown }, all: readonly ChartView[]): string[] {
-  return [...viewsFor(series, all).map((view) => VIEW_LABELS[view]), ...(stats.calibration ? [FIT_VIEW] : []), ...(stats.diagram ? [DIAGRAM_VIEW] : [])];
+export function runViews(series: Series | null | undefined, stats: { diagram?: unknown }, all: readonly ChartView[]): string[] {
+  return [...viewsFor(series, all).map((view) => VIEW_LABELS[view]), ...(stats.diagram ? [DIAGRAM_VIEW] : [])];
 }
 
 /** Round-1 spec 5: the series each view's band is drawn around; the compartments view has none. */

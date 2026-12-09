@@ -55,7 +55,7 @@ describe("the Show all control (manual testing, 2026-12-09)", () => {
     expect(disease.indexOf("Initially immune</dt>")).toBeLessThan(control);                // and the control after every row
     expect(disease).toMatch(/<button type="button" aria-expanded="false" aria-controls="[^"]+"[^>]*>Show all \(\d+\)<span class="sr-only"> disease parameters<\/span><\/button>/);
     const id = /aria-controls="([^"]+)"/.exec(disease)![1];
-    expect(disease).toContain(`<div id="${id}" hidden=""`);
+    expect(disease).toContain(`<div id="${id}" hidden="" tabindex="-1"`);                   // focus goes to the rows the control reveals
     expect(html).not.toContain("<details");
     expect(html).not.toContain("Show fewer");                                              // the label once opened
   });

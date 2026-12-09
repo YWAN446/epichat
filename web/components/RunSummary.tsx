@@ -2,7 +2,7 @@
 
 import { FitChart } from "@/components/FitChart";
 import { useEffect, useState } from "react";
-import { FIT_VIEW, runViews, type Series } from "@/lib/client/chart";
+import { runViews, type Series } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
@@ -56,7 +56,8 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
 export function RunSummary({ payload, options, onPick, optionTarget }: { payload: RunPayload; options?: string[]; onPick?: (label: string) => void; /** The tutorial: the option it asks the participant to press. */ optionTarget?: string }) {
   const series = useRunSeries(payload);
   // manual testing, 2026-12-09: the card draws one view (and the fit); it names the others, so they are found
-  const more = series && series !== "loading" ? runViews(series, payload.stats, CHART_VIEWS).slice(1).filter((name) => name !== FIT_VIEW) : [];
+  // (the same card is on a shared conversation's page, which has a Runs section and no Dashboard by name)
+  const more = series && series !== "loading" ? runViews(series, payload.stats, CHART_VIEWS).slice(1) : [];
   return (
     <section aria-label="Simulation results" className="my-3 rounded-xl border border-line bg-surface p-3">
       <StatTiles payload={payload} />
@@ -72,7 +73,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
       {payload.stats.calibration && <FitChart calibration={payload.stats.calibration} />}
       {more.length > 0 && (
         <p className="mt-2 text-xs text-ink-faint">
-          More views of this run in the Dashboard, under Runs: <span className="text-ink-soft">{more.join(", ")}</span>.
+          More views of this run in the Runs section: <span className="text-ink-soft">{more.join(", ")}</span>.
         </p>
       )}
       {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
