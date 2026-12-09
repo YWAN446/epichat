@@ -55,7 +55,10 @@ export type Headline = { replicates: number | null; /** What the numbers of a ru
 const fittedWords = (of: string[]): string => (of.includes("seed") ? "R0 and the initial infections" : "R0");
 /** Under the tiles of a compartmental run fitted to counts: what its ranges and its band are, and what they leave out. */
 export const posteriorNote = (p: Posterior): string =>
-  `The ranges and the chart's band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit allows. Every other value is held as set, so the real uncertainty is wider.`;
+  `The ranges and the chart's band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}. Every other value is held fixed${p.held?.includes("start_day") ? ", the fitted start day too" : ""}, so the real uncertainty is wider.`;
+/** The same for a report's note, which names the run: "the brackets and the shaded band hold 95% of 200 runs at values of R0 the fit to the counts allows…". */
+export const posteriorBrackets = (p: Posterior): string =>
+  `the brackets and the shaded band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit to the counts allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}, every other value held fixed${p.held?.includes("start_day") ? " (the fitted start day too)" : ""}, so the real uncertainty is wider`;
 
 const range = (s: Spread, text: (x: number) => string): string | null => (s.min === s.max ? null : `${text(s.min)} to ${text(s.max)}`);
 
@@ -124,8 +127,10 @@ function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats
     // a compartmental run fitted to counts: the range of each number over the fit's posterior (2026-12-09)
     const p = stats.posterior;
     const between = (pair: [number, number] | undefined, text: (x: number) => string): string | null => (pair && text(pair[0]) !== text(pair[1]) ? `${text(pair[0])} to ${text(pair[1])}` : null);
-    // the attack rate of each end, on the run's own denominator
-    const share = (total: number) => (stats.total_infected > 0 ? (attackRatePct * total) / stats.total_infected : 0);
+    // the attack rate of each end, over the people of the run when they are given (exact), else on the run's own ratio (which
+    // carries the rounding of the attack rate: a tenth of a point at most where the attack rate is not tiny)
+    const people = fallback?.population ?? 0;
+    const share = (total: number) => (people > 0 ? (total / people) * 100 : stats.total_infected > 0 ? (attackRatePct * total) / stats.total_infected : 0);
     return {
       replicates: null,
       ...(p ? { note: posteriorNote(p) } : {}),

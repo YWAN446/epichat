@@ -36,7 +36,7 @@ BUDGET_SECONDS = 60.0               # the time the start-day search may take, an
 MCMC = dict(draws=1000, warmup=500, chains=4)
 MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
 SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
-POSTERIOR_RUNS = 100                # the most draws of the posterior kept for the band of a compartmental run (Starsim's own band uses as many)
+POSTERIOR_RUNS = 200                # the most draws of the posterior kept for the band of a compartmental run (the range of 200 holds about 94% of the posterior)
 
 
 def stand_in(p: SimParamsV2) -> SimParamsV2:
@@ -184,8 +184,9 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     """calibrate(), and the draws of the posterior for the band of a compartmental run (owner, 2026-12-09: a compartmental run has
     no replicates, but the fit's posterior gives its curve a band): each the transmission rate, and the share infected on day 0
     when it was fitted, to run the scenario with. At most POSTERIOR_RUNS of them, picked at random so that the first few are a
-    fair sample too. None without an interval, and for a scenario that runs as agents, whose replicates show chance at the
-    fitted values."""
+    fair sample too. None without an interval; for a scenario that runs as agents, whose replicates show chance at the fitted
+    values; and when the R0 or the seed ended at an edge of the range searched, where the posterior is cut off by that edge and
+    the best fit can lie outside the middle of it (review, 2026-12-09)."""
     c = p.run.calibration
     if c is None:
         return p, None, None
@@ -303,7 +304,8 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         if p.disease.model == "seiar" and p.disease.p_asymp > 0:
             info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
     draws = None
-    if samples is not None and len(samples) and not runs_as_agents(p):
+    # (whether it runs as agents is asked of the fitted parameters: the fit moves the R0 and the seed, which the mode can turn on)
+    if samples is not None and len(samples) and not runs_as_agents(out) and not {"r0", "seed"} & set(info["at_bound"]):
         picked = samples.sample(n=min(POSTERIOR_RUNS, len(samples)), random_state=1)
         draws = [{"beta": clamp_beta(q.disease.beta * float(row["beta"]) / base), "seed": float(row["seed"]) if c.fit_seed else None} for _, row in picked.iterrows()]
     return out, info, draws

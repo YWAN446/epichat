@@ -314,9 +314,25 @@ describe("report fixes from the 2026-11-21 live test", () => {
     const alone = figureOf(composeReport({ ...FIXTURE, runs: [fitted, FIXTURE.runs[1]] }, NOW));
     expect(alone.lines[0].band).toEqual({ lower: fitted.series.n_infected_low95, upper: fitted.series.n_infected_high95 });
     expect(alone.lines[1].band).toBeUndefined();
-    expect(alone.caption).toBe("People infected over time, every run. The shaded band of Run 1 is the 95% range of its curve over the values the fit to the counts allows, every other value held as set.");
+    expect(alone.caption).toBe("People infected over time, every run. The shaded band of Run 1 holds 95% of the curves at values the fit to the counts allows, every other value held fixed.");
     const both = figureOf(composeReport({ ...FIXTURE, runs: [fitted, banded] }, NOW));
-    expect(both.caption).toBe("People infected over time, every run. The shaded band of Run 2 is the 10th to 90th percentile of Run 2's 5 replicates. The shaded band of Run 1 is the 95% range of its curve over the values the fit to the counts allows, every other value held as set.");
+    expect(both.caption).toBe("People infected over time, every run. The shaded band of Run 2 is the 10th to 90th percentile of Run 2's 5 replicates. The shaded band of Run 1 holds 95% of the curves at values the fit to the counts allows, every other value held fixed.");
+    // with the ranges of the fit in its stats: the caption gives the number of runs, the table's brackets are the ranges, and a note says what they are
+    const s = fitted.stats;
+    const posterior = { n: 200, level: 95, of: ["r0"], peak_day: [s.peak_day - 2, s.peak_day + 3] as [number, number], peak_infections: [s.peak_infections - 10, s.peak_infections + 10] as [number, number],
+      total_infected: [s.total_infected - 100, s.total_infected + 100] as [number, number], total_deaths: [s.total_deaths, s.total_deaths] as [number, number] };
+    const ranged = { ...fitted, stats: { ...s, posterior } };
+    const doc = composeReport({ ...FIXTURE, runs: [ranged, FIXTURE.runs[1]] }, NOW);
+    expect(figureOf(doc).caption).toContain("The shaded band of Run 1 holds 95% of the curves at values the fit to the counts allows (200 runs), every other value held fixed.");
+    const results = doc.sections.flatMap((section) => section.blocks);
+    const table = results.find((block) => block.kind === "table" && block.caption === "Results by run");
+    if (!table || table.kind !== "table") throw new Error("table");
+    expect(table.rows[0][1]).toBe(`Day ${s.peak_day} (${s.peak_day - 2} to ${s.peak_day + 3})`);
+    expect(table.rows[1][1]).not.toContain("(");                                           // the run without a fit has no brackets
+    expect(results).toContainEqual({ kind: "note", text: "Run 1: the brackets and the shaded band hold 95% of 200 runs at values of R0 the fit to the counts allows, every other value held fixed, so the real uncertainty is wider." });
+    // two fitted runs: each has its own curves
+    const pair = figureOf(composeReport({ ...FIXTURE, runs: [ranged, { ...ranged, id: "other", index: 2 }] }, NOW));
+    expect(pair.caption).toBe("People infected over time, every run. The shaded band of Run 1 and Run 2 holds 95% of each run's curves at values the fit to the counts allows, every other value held fixed.");
     expect(figureOf(composeReport(FIXTURE, NOW)).caption).toBe("People infected over time, every run");
   });
 

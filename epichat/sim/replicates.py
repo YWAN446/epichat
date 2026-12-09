@@ -1,9 +1,10 @@
 """Run a scenario: fit its lever to a known outcome or its R0 to reported cases if asked, then run its replicates in one process. An ODE run is deterministic, so
 it runs once; runs as agents give n seeds, the lower-median replicate by total infections among those that took off as the result, and
 per-day 10th and 90th percentile bands across them. A compartmental run whose R0 was fitted to counts with an interval is run again
-at draws of the fit's posterior, for the 95% range of its curves. The payload carries the parameters that ran."""
+at draws of the fit's posterior, for the range that holds 95% of those runs. The payload carries the parameters that ran."""
 from __future__ import annotations
 
+import sys
 import time
 
 import numpy as np
@@ -23,32 +24,41 @@ RT_BUDGET_SECONDS = 20.0   # the time the replicates' Rt series may take in all;
 
 
 # The band of a compartmental run from its calibration (owner, 2026-12-09): the scenario run at draws of the fit's posterior.
-POSTERIOR_LEVEL = 95                # the share of the curves the band holds, as the fit's own interval
+POSTERIOR_LEVEL = 95                # the share of the runs the band holds, as the fit's own interval
 POSTERIOR_BUDGET_SECONDS = 20.0     # the time the runs at the draws may take; a slow model gets fewer
-POSTERIOR_LEAST = 20                # the fewest runs a 95% range is drawn from; under it there is no band
+POSTERIOR_LEAST = 50                # the fewest runs a range is drawn from (their 95% range holds about 91% of the posterior); under it there is no band
+POSTERIOR_KEYS = ("n_infected", "cum_infections", "new_infections", "cum_deaths")       # the series the chart views and the report draw a band around
 POSTERIOR_STATS = ("peak_infections", "peak_day", "total_infected", "total_deaths")     # the headline numbers that get a range
 
 
-def posterior_band(params: SimParamsV2, draws: list[dict], seed: int) -> tuple[dict, dict] | None:
+def posterior_band(params: SimParamsV2, draws: list[dict], seed: int, own: dict | None = None) -> tuple[dict, dict] | None:
     """The scenario run at each draw of the fit's posterior (calibrate_with_draws): the series of the band's lower and upper edge
     for each chart view that draws one, as "<key>_low95" and "<key>_high95" (so they are scaled, thinned and stored with the
     run's own series), and the range of each headline number. Only what was fitted differs between the runs, so the band is the
-    fit's uncertainty about R0 (and the seed), with every other value held as set; it holds no chance, which a compartmental run
-    does not have. None when the time allows too few runs."""
+    fit's uncertainty about R0 (and the seed), with every other value held fixed; it holds no chance, which a compartmental run
+    does not have.
+
+    The range is the middle 95% of the runs, widened where needed to hold the run's own result (`own`, at the best fit, which is
+    not one of the draws): a number is never shown outside its own range. None when the time allows fewer than POSTERIOR_LEAST
+    runs, which is known after the first two (review, 2026-12-09: a 20-year run takes seconds, and spent the whole budget on a
+    band it could not have)."""
     began = time.time()
-    curves: dict[str, list] = {key: [] for key in BAND_KEYS}
+    curves: dict[str, list] = {key: [] for key in POSTERIOR_KEYS}
     numbers: dict[str, list] = {key: [] for key in POSTERIOR_STATS}
-    for draw in draws:
-        if time.time() - began > POSTERIOR_BUDGET_SECONDS:
+    for done, draw in enumerate(draws):
+        spent = time.time() - began
+        if spent > POSTERIOR_BUDGET_SECONDS:
             break
+        if done >= 2 and spent / done * POSTERIOR_LEAST > POSTERIOR_BUDGET_SECONDS:
+            return None
         at = params.model_copy(deep=True)
         at.disease.beta = draw["beta"]
         if draw.get("seed") is not None:
             at.disease.seed.mode, at.disease.seed.value = "fraction", draw["seed"]
         sim = build_sim(at, seed=seed)
         sim.run()
-        result = extract(sim, at)
-        for key in BAND_KEYS:
+        result = extract(sim, at, light=True)
+        for key in POSTERIOR_KEYS:
             curves[key].append(result["series"][key])
         for key in POSTERIOR_STATS:
             numbers[key].append(result["stats"][key])
@@ -57,12 +67,19 @@ def posterior_band(params: SimParamsV2, draws: list[dict], seed: int) -> tuple[d
         return None
     edges = [(100 - POSTERIOR_LEVEL) / 2, 100 - (100 - POSTERIOR_LEVEL) / 2]
     series = {}
-    for key in BAND_KEYS:
+    for key in POSTERIOR_KEYS:
         low, high = np.percentile(np.array(curves[key], dtype=float), edges, axis=0)
+        if own is not None:
+            mine = np.asarray(own["series"][key], dtype=float)
+            low, high = np.minimum(low, mine), np.maximum(high, mine)
+        if not (np.isfinite(low).all() and np.isfinite(high).all()):
+            return None
         series[f"{key}_low{POSTERIOR_LEVEL}"], series[f"{key}_high{POSTERIOR_LEVEL}"] = [float(v) for v in low], [float(v) for v in high]
     summary = {"n": n, "level": POSTERIOR_LEVEL, "of": ["r0"] + (["seed"] if draws[0].get("seed") is not None else [])}
     for key in POSTERIOR_STATS:
         low, high = np.percentile(np.array(numbers[key], dtype=float), edges)
+        if own is not None:
+            low, high = min(low, own["stats"][key]), max(high, own["stats"][key])
         summary[key] = [int(round(float(low))), int(round(float(high)))]
     return series, summary
 
@@ -114,10 +131,20 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     if calibrated is not None:
         payload["stats"] = {**payload["stats"], "calibration": calibrated}
     if draws and len(results) == 1 and results[0]["stats"]["solver"] == "ode":
-        banded = posterior_band(params, draws, int(first))
+        try:
+            banded = posterior_band(params, draws, int(first), results[0])
+        except Exception as error:      # the band is an extra: the run it would go around has succeeded, and is kept
+            print(f"the band of the fit was left out: {type(error).__name__}: {error}", file=sys.stderr)
+            banded = None
         if banded is not None:
+            summary = dict(banded[1])
+            # the sampler had not settled, or had time for fewer draws: the calibration calls its interval approximate, and so is this
+            if calibrated.get("interval_converged") is False or calibrated.get("interval_note"):
+                summary["approximate"] = True
+            if "start_day" in calibrated["fitted"]:
+                summary["held"] = ["start_day"]             # fitted, but by a search with no posterior: the runs all start on the day found
             payload["series"] = {**payload["series"], **banded[0]}
-            payload["stats"] = {**payload["stats"], "posterior": banded[1]}
+            payload["stats"] = {**payload["stats"], "posterior": summary}
     if len(results) > 1:
         bands = {}
         banded = took_off if len(took_off) > 1 else []          # one run has no spread: no band

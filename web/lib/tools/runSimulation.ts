@@ -191,8 +191,10 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
     ...(ages ? (summary ? { by_age_of_the_run_shown: ages } : { by_age: ages }) : {}),
     ...(result.stats.repeat_infections ? { infections_per_person: pyRound(meanAttack / 100, 2) } : { attack_rate_pct: meanAttack }),
     ...(found ? { calibration: calibrationTold(found) } : {}),
-    // the range of each headline number over the fit's posterior, with the attack rate on the run's own denominator
-    ...(spread ? { posterior: { ...spread, ...(result.stats.total_infected > 0 ? { [result.stats.repeat_infections ? "infections_per_person" : "attack_rate_pct"]: spread.total_infected.map((v) => pyRound((meanAttack * v) / result.stats.total_infected / (result.stats.repeat_infections ? 100 : 1), result.stats.repeat_infections ? 2 : 1)) } : {}) } } : {}),
+    // the range of each headline number over the fit's posterior, with the attack rate of each end over the run's people
+    ...(spread ? { posterior: { ...spread, ...(result.population > 0
+      ? (result.stats.repeat_infections ? { infections_per_person: spread.total_infected.map((v) => pyRound(v / result.population, 2)) } : { attack_rate_pct: spread.total_infected.map((v) => pyRound((v / result.population) * 100, 1)) })
+      : {}) } } : {}),
   };
   const pop_scale = pyRound(scale, 2);
   // (a repair can move a compartmental scenario to agents: the mode that ran decides)

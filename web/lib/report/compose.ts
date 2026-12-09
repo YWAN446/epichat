@@ -9,7 +9,7 @@ import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
-import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished } from "@/lib/sim/headline";
+import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished, posteriorBrackets } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
@@ -90,7 +90,7 @@ function figureCaption(all: ReportRun[]): string {
   const banded = all.filter((run) => !fitBanded(run));
   // a compartmental run fitted to counts: its band is what the fit leaves open, not chance
   const ofFit = fitted.length > 0
-    ? ` The shaded band of ${andList(fitted.map((run) => `Run ${run.index}`))} is the 95% range of its curve over the values the fit to the counts allows, every other value held as set.`
+    ? ` The shaded band of ${andList(fitted.map((run) => `Run ${run.index}`))} holds 95% of ${fitted.length > 1 ? "each run's" : "the"} curves at values the fit to the counts allows${fitted.length === 1 && fitted[0].stats.posterior ? ` (${fitted[0].stats.posterior.n} runs)` : ""}, every other value held fixed.`
     : "";
   if (banded.length === 0) return `${FIGURE_CAPTION}.${ofFit}`;
   const whose = banded.map((run) => {
@@ -168,7 +168,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
       columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? INFECTIONS_LABEL : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${INFECTIONS_LABEL.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run)).cells.map(({ value, range }, c) => `${range ? `${value} (${range})` : value}${soFar(run, c) ? " so far" : ""}`), severity ? 6 : 4),
+      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ value, range }, c) => `${range ? `${value} (${range})` : value}${soFar(run, c) ? " so far" : ""}`), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
@@ -185,6 +185,10 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const older = runs.filter((run) => run.stats.peak_infectious === undefined);
   if (older.length > 0 && older.length < runs.length) {
     blocks.push({ kind: "note", text: `${andList(older.map((run) => `Run ${run.index}`))}: the peak and the curve count the infectious only (runs before 7 December 2026); the other runs count everyone infected, the exposed included.` });
+  }
+  // a compartmental run fitted to counts: its brackets are the range of its fit, not a lowest and highest (review, 2026-12-09)
+  for (const run of runs) {
+    if (run.stats.posterior && !run.stats.replicate_summary) blocks.push({ kind: "note", text: `Run ${run.index}: ${posteriorBrackets(run.stats.posterior)}.` });
   }
   // owner's test 2026-12-04: a run with replicates is reported by their means
   const averaged = runs.filter((run) => run.stats.replicate_summary);

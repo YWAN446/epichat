@@ -462,12 +462,24 @@ describe("run_simulation: the ranges of a fitted compartmental run (2026-12-09)"
     const body = JSON.parse((await runSimulation({}, deps)).content);
     expect(body.band_shown).toBe(true);
     expect(body.posterior).toMatchObject({ n: 100, level: 95, of: ["r0"], peak_day: [38, 43], peak_infections: [3_000_000, 4_500_000], total_deaths: [40_000, 60_000] });
-    // the attack rate at each end, on the run's own denominator (25.56 million infected are 12% of the population)
+    // the attack rate at each end, over the run's people (213 million)
     expect(body.posterior.attack_rate_pct).toEqual([10.8, 13.1]);
+    expect(body.posterior.infections_per_person).toBeUndefined();
     expect(body.stats.posterior).toBeUndefined();                                          // said once, beside the stats
     const stored = deps.runs[0].result;
     expect(stored.ok && stored.series.n_infected_low95).toEqual([400, 500]);
     expect(stored.ok && stored.stats.posterior).toEqual(posterior);                         // the tiles read it from the stored run
+  });
+
+  it("gives the ends as infections per person where people can be infected again, and passes on what the ranges leave out", async () => {
+    const base = success();
+    const posterior = { n: 60, level: 95, of: ["r0", "seed"], approximate: true, held: ["start_day"], peak_day: [38, 43], peak_infections: [3_000_000, 4_500_000], total_infected: [213_000_000, 319_500_000], total_deaths: [40_000, 60_000] };
+    const deps = makeDeps({ simulate: success({ stats: { ...base.stats, repeat_infections: true, posterior } as never }) });
+    await configureSimulation({ n_agents: 50000 } as never, deps);
+    const body = JSON.parse((await runSimulation({}, deps)).content);
+    expect(body.posterior.infections_per_person).toEqual([1, 1.5]);
+    expect(body.posterior.attack_rate_pct).toBeUndefined();
+    expect(body.posterior).toMatchObject({ n: 60, approximate: true, held: ["start_day"], of: ["r0", "seed"] });
   });
 });
 
