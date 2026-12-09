@@ -97,3 +97,8 @@ def test_scale_stats_scales_the_seed_counts_and_leaves_days_alone():
 def test_scale_stats_scales_delivered():
     """Round-1 spec 4: doses and treatments scale like the other counts."""
     assert scale_stats({"delivered": {"vaccine_0": 50, "treatment_1": 3}}, 200.0)["delivered"] == {"vaccine_0": 10_000, "treatment_1": 600}
+
+def test_scale_stats_scales_the_counts_of_the_posterior_ranges_and_leaves_days_alone():
+    posterior = {"n": 100, "level": 95, "of": ["r0"], "peak_infections": [10, 20], "peak_day": [60, 70], "total_infected": [100, 150], "total_deaths": [1, 2]}
+    assert scale_stats({"posterior": posterior}, 50)["posterior"] == {
+        "n": 100, "level": 95, "of": ["r0"], "peak_infections": [500, 1000], "peak_day": [60, 70], "total_infected": [5000, 7500], "total_deaths": [50, 100]}

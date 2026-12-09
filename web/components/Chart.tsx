@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
-import { bandFor, bandPath, compact, isReplicateLine, linePath, nearestIndex, niceTicks, seriesFor, stackLines, thinPoints, yScale, type ChartView, type Series, type Span } from "@/lib/client/chart";
+import { FIT_BAND_LABEL, bandFor, bandPath, compact, isReplicateLine, linePath, nearestIndex, niceTicks, seriesFor, stackLines, thinPoints, yScale, type ChartView, type Series, type Span } from "@/lib/client/chart";
 
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 const MAX_POINTS = 400;
@@ -46,7 +46,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
   const pile = stacked && lines.length > 1 ? stackLines(lines) : null;
   const band = pile ? null : bandFor(view, series);
   const level = view === "rt" ? { value: 1, label: "Rt = 1: each case infects one other" } : reference;
-  const curveMax = Math.max(...(pile ? pile.at(-1)!.upper : [...lines, ...faint].flatMap((line) => line.values)), ...(band ? band.p90 : []));
+  const curveMax = Math.max(...(pile ? pile.at(-1)!.upper : [...lines, ...faint].flatMap((line) => line.values)), ...(band ? band.upper : []));
   const levelDrawn = level !== undefined && level.value <= REFERENCE_REACH * Math.max(curveMax, 1e-9);
   const scale = yScale(Math.max(curveMax, levelDrawn ? level.value : 0), log && !pile && view !== "rt");
   const xTicks = niceTicks(xMax, 5).filter((tick) => tick <= xMax);
@@ -55,7 +55,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
   const placed = (values: number[]) => values.map(scale.at);
   const path = (values: number[]) => linePath(thinPoints(days, placed(values), MAX_POINTS), plotW, plotH, xMax, scale.top);
   const paths = lines.map((line) => ({ ...line, d: path(line.values) }));
-  const bandD = band ? bandPath(days, placed(band.p10), placed(band.p90), plotW, plotH, xMax, scale.top) : null;
+  const bandD = band ? bandPath(days, placed(band.lower), placed(band.upper), plotW, plotH, xMax, scale.top) : null;
 
   function onMove(event: PointerEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -119,7 +119,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
         {band && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-3 align-middle opacity-30" style={{ background: lines[0].color }} />
-            {`10 to 90% of ${replicates ?? "the"} runs`}
+            {band.kind === "fit" ? FIT_BAND_LABEL : `10 to 90% of ${replicates ?? "the"} runs`}
           </span>
         )}
         {level && (

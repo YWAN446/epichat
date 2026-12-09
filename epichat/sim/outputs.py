@@ -152,8 +152,10 @@ def by_age(sim: ss.Sim, states: list[str], death: str = "death") -> tuple[dict, 
     return series, stats
 
 
-def extract(sim: ss.Sim, params, rt: bool = False) -> dict:
-    """params: the SimParamsV2 the sim was built from. rt: add the series "rt" (reproduction_number) when Starsim gives one."""
+def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
+    """params: the SimParamsV2 the sim was built from. rt: add the series "rt" (reproduction_number) when Starsim gives one.
+    light: the series and the headline numbers only, without what takes a second build or a table by age (Starsim's R0, what
+    was delivered, the diagram, the results by age): for the many runs of a band, which read nothing else."""
     demographics_on = params.demographics.use_demographics
     disease = sim.diseases[0]
     res = sim.results[disease.name]
@@ -207,8 +209,10 @@ def extract(sim: ss.Sim, params, rt: bool = False) -> dict:
         "seeds_day0": int(round(day0)),
         "seeds": int(round(all_seeds)),
         "solver": sim.solver.name,
-        "r0_model": model_r0(params, sim.solver.name),
+        "r0_model": None if light else model_r0(params, sim.solver.name),
     }
+    if light:
+        return {"stats": stats, "series": series}
     # People can be infected more than once, or births add people: total_infected over the starting population is then
     # infections per person, not the share of people infected (run audit, 2026-12-07).
     # Births count only when they add materially to the people there were (a country scenario has them on by default, and over

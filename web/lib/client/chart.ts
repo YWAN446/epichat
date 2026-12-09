@@ -73,18 +73,26 @@ export function runViews(series: Series | null | undefined, stats: { diagram?: u
 /** Round-1 spec 5: the series each view's band is drawn around; the compartments view has none. */
 const BAND_KEYS: Partial<Record<ChartView, string>> = { infected: "n_infected", incidence: "new_infections", cumulative: "cum_infections", deaths: "cum_deaths" };
 
-/** The view's 10 to 90% replicate band, or null for a view without one or a series stored without it. */
-export function bandFor(view: ChartView, series: Series): { p10: number[]; p90: number[] } | null {
+/** What a band is of: the middle 80% of a run's replicates (chance), or the 95% range of a compartmental run's curves over the posterior of its calibration (what the fit leaves open). */
+export type Band = { lower: number[]; upper: number[]; kind: "replicates" | "fit" };
+/** The band's words in a legend. */
+export const FIT_BAND_LABEL = "95% range of the fit";
+
+/** The view's band, or null for a view without one or a series stored without it: a run has replicates or a fitted compartmental curve, never both. */
+export function bandFor(view: ChartView, series: Series): Band | null {
   const key = BAND_KEYS[view];
   if (!key) return null;
   // a run stored before 2026-12-07 has the infectious under n_infected, and its band under n_infectious
   const old = view === "infected" && !present(series[`${key}_p10`]) ? "n_infectious" : key;
   const p10 = series[`${old}_p10`];
   const p90 = series[`${old}_p90`];
-  return present(p10) && present(p90) ? { p10, p90 } : null;
+  if (present(p10) && present(p90)) return { lower: p10, upper: p90, kind: "replicates" };
+  const low = series[`${key}_low95`];
+  const high = series[`${key}_high95`];
+  return present(low) && present(high) ? { lower: low, upper: high, kind: "fit" } : null;
 }
 
-/** A closed SVG path along p90 forward and p10 back, on the same scales as linePath. */
+/** A closed SVG path along the upper edge forward and the lower edge back, on the same scales as linePath. */
 export function bandPath(days: number[], p10: number[], p90: number[], width: number, height: number, xMax: number, yMax: number): string {
   const n = Math.min(days.length, p10.length, p90.length);
   const upper: Point[] = [];

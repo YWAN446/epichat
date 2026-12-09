@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimStats } from "@/lib/sim/client";
-import { bandRuns, headline, headlineStats, isUnfinished, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
+import { bandRuns, headline, headlineStats, isUnfinished, posteriorBrackets, posteriorNote, replicateNote, runScale, summarizeReplicates } from "@/lib/sim/headline";
 
 const one = (peak_day: number, peak_infections: number, total_infected: number, total_deaths: number): SimStats => ({ peak_day, peak_infections, total_infected, total_deaths, n_agents: 1000, sim_days: 365 });
 const EACH = [one(10, 1000, 20_000, 2), one(20, 3000, 30_000, 4), one(33, 5000, 46_000, 9)];
@@ -129,5 +129,39 @@ describe("review of the replicate summary (2026-12-07)", () => {
     expect(bandRuns({ n: 3, stats: [took, took, took] })).toBe(3);
     expect(bandRuns(undefined)).toBeUndefined();
     expect(replicateNote(summarizeReplicates([took, died, died], 100_000)!)).toBe("2 of 3 replicates died out early. The numbers and the chart are of the one that took off.");
+  });
+});
+
+describe("a compartmental run fitted to counts shows the ranges of its fit (2026-12-09)", () => {
+  const posterior = { n: 100, level: 95, of: ["r0"], peak_day: [68, 73] as [number, number], peak_infections: [31_267, 35_245] as [number, number], total_infected: [142_873, 148_827] as [number, number], total_deaths: [0, 0] as [number, number] };
+  const stats: SimStats = { peak_day: 71, peak_infections: 33_066, total_infected: 145_647, total_deaths: 0, n_agents: 200_000, sim_days: 366, solver: "ode", posterior };
+  it("puts each range under its number, the attack rate on the run's own denominator, and says what the ranges are", () => {
+    const h = headline(stats, 72.8);
+    expect(h.replicates).toBeNull();
+    expect(h.cells).toEqual([
+      { label: "Peak day", value: "Day 71", range: "68 to 73" },
+      { label: "Peak infected", value: "33,066", range: "31,267 to 35,245" },
+      { label: "Attack rate", value: "72.8%", range: "71.4% to 74.4%" },
+      { label: "Disease deaths", value: "0", range: null },                 // both ends the same: no range to show
+    ]);
+    expect(h.note).toBe("The ranges and the chart's band hold 95% of 100 runs at values of R0 the fit allows. Every other value is held fixed, so the real uncertainty is wider.");
+    expect(posteriorNote({ ...posterior, of: ["r0", "seed"] })).toContain("values of R0 and the initial infections the fit allows");
+    // (review) an unsettled sampler and a start day found by the search are said with the ranges
+    expect(posteriorNote({ ...posterior, approximate: true, held: ["start_day"] })).toBe(
+      "The ranges and the chart's band hold 95% of 100 runs at values of R0 the fit allows (approximate: the fit's sampler had not settled). Every other value is held fixed, the fitted start day too, so the real uncertainty is wider.");
+    expect(posteriorBrackets(posterior)).toBe("the brackets and the shaded band hold 95% of 100 runs at values of R0 the fit to the counts allows, every other value held fixed, so the real uncertainty is wider");
+  });
+  it("takes the attack rate of each end over the people of the run when they are given, not from the rounded attack rate (review)", () => {
+    // 2,980 infected of 2,000,000 is 0.149%, shown as 0.1%; a high end of 5,100 is 0.255%, which the rounded ratio would show as 0.2%
+    const small: SimStats = { ...stats, total_infected: 2_980, posterior: { ...posterior, total_infected: [2_000, 5_100] } };
+    expect(headline(small, 0.1, { population: 2_000_000 }).cells[2]).toEqual({ label: "Attack rate", value: "0.1%", range: "0.1% to 0.3%" });
+    expect(headline(small, 0.1).cells[2].range).toBe("0.1% to 0.2%");                    // without the people: the ratio, with its rounding
+    expect(headline(stats, 72.8, { population: 200_000 }).cells[2].range).toBe("71.4% to 74.4%");
+  });
+  it("gives infections per person a range where people can be infected again, and none to a run without a fit's ranges", () => {
+    expect(headline({ ...stats, repeat_infections: true }, 72.8).cells[2]).toEqual({ label: "Infections per person", value: "0.73", range: "0.71 to 0.74" });
+    const plain = headline({ ...stats, posterior: undefined }, 72.8);
+    expect(plain.note).toBeUndefined();
+    expect(plain.cells.every((cell) => cell.range === null)).toBe(true);
   });
 });

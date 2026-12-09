@@ -9,7 +9,7 @@ import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
-import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished } from "@/lib/sim/headline";
+import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished, posteriorBrackets } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
@@ -63,14 +63,20 @@ const curveKey = (run: ReportRun): "n_infectious" | "n_infected" => (run.series?
 const curve = (run: ReportRun): number[] | undefined => run.series?.[curveKey(run)];
 const hasCurve = (run: ReportRun): boolean => Array.isArray(run.series?.day) && Array.isArray(curve(run));
 
-/** A replicate run's 10th and 90th percentiles of its curve, stored beside it as `<key>_p10` and `<key>_p90` (round-1 spec 6). */
+/** A replicate run's 10th and 90th percentiles of its curve, stored beside it as `<key>_p10` and `<key>_p90` (round-1 spec 6); or,
+ *  for a compartmental run fitted to counts, the 95% range of its curve over the fit's posterior, as `<key>_low95` and `<key>_high95`. */
 function band(run: ReportRun): { lower: number[]; upper: number[] } | undefined {
   // a run stored before 2026-12-07 has the infectious under n_infected, and its band under n_infectious
   const key = Array.isArray(run.series?.[`${curveKey(run)}_p10`]) ? curveKey(run) : "n_infectious";
   const lower = run.series?.[`${key}_p10`];
   const upper = run.series?.[`${key}_p90`];
-  return Array.isArray(lower) && Array.isArray(upper) ? { lower, upper } : undefined;
+  if (Array.isArray(lower) && Array.isArray(upper)) return { lower, upper };
+  const low = run.series?.[`${curveKey(run)}_low95`];
+  const high = run.series?.[`${curveKey(run)}_high95`];
+  return Array.isArray(low) && Array.isArray(high) ? { lower: low, upper: high } : undefined;
 }
+/** The band is of the fit, not of replicates. */
+const fitBanded = (run: ReportRun): boolean => !Array.isArray(run.series?.[`${curveKey(run)}_p10`]) && !Array.isArray(run.series?.n_infectious_p10) && Array.isArray(run.series?.[`${curveKey(run)}_low95`]);
 
 /** "Run 3", "Run 3 and Run 5", "Run 1, Run 3 and Run 5". */
 const andList = (items: string[]): string => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
@@ -78,14 +84,21 @@ const andList = (items: string[]): string => (items.length <= 1 ? items.join("")
 const FIGURE_CAPTION = "People infected over time, every run";
 
 /** Live test 2026-11-21: the caption says whose replicates a shaded band shows. */
-function figureCaption(banded: ReportRun[]): string {
-  if (banded.length === 0) return FIGURE_CAPTION;
+function figureCaption(all: ReportRun[]): string {
+  if (all.length === 0) return FIGURE_CAPTION;
+  const fitted = all.filter(fitBanded);
+  const banded = all.filter((run) => !fitBanded(run));
+  // a compartmental run fitted to counts: its band is what the fit leaves open, not chance
+  const ofFit = fitted.length > 0
+    ? ` The shaded band of ${andList(fitted.map((run) => `Run ${run.index}`))} holds 95% of ${fitted.length > 1 ? "each run's" : "the"} curves at values the fit to the counts allows${fitted.length === 1 && fitted[0].stats.posterior ? ` (${fitted[0].stats.posterior.n} runs)` : ""}, every other value held fixed.`
+    : "";
+  if (banded.length === 0) return `${FIGURE_CAPTION}.${ofFit}`;
   const whose = banded.map((run) => {
     const s = run.stats.replicate_summary;
     const n = s?.died_out && s.died_out < s.n ? s.n - s.died_out : run.effectiveParams.run.n_replicates;        // the band is over those that took off
     return typeof n === "number" && n > 1 ? `Run ${run.index}'s ${n} replicates${s?.died_out && s.died_out < s.n ? " that took off" : ""}` : `Run ${run.index}'s replicates`;
   });
-  return `${FIGURE_CAPTION}. The shaded band is the 10th to 90th percentile of ${andList(whose)}.`;
+  return `${FIGURE_CAPTION}. The shaded band${fitted.length > 0 ? ` of ${andList(banded.map((run) => `Run ${run.index}`))}` : ""} is the 10th to 90th percentile of ${andList(whose)}.${ofFit}`;
 }
 
 /** Round-1 spec 4: a run's doses (or treatments) given, summed over its vaccine (or treatment) interventions; null when it has none. */
@@ -155,7 +168,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
       columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? INFECTIONS_LABEL : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${INFECTIONS_LABEL.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run)).cells.map(({ value, range }, c) => `${range ? `${value} (${range})` : value}${soFar(run, c) ? " so far" : ""}`), severity ? 6 : 4),
+      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ value, range }, c) => `${range ? `${value} (${range})` : value}${soFar(run, c) ? " so far" : ""}`), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
@@ -172,6 +185,10 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const older = runs.filter((run) => run.stats.peak_infectious === undefined);
   if (older.length > 0 && older.length < runs.length) {
     blocks.push({ kind: "note", text: `${andList(older.map((run) => `Run ${run.index}`))}: the peak and the curve count the infectious only (runs before 7 December 2026); the other runs count everyone infected, the exposed included.` });
+  }
+  // a compartmental run fitted to counts: its brackets are the range of its fit, not a lowest and highest (review, 2026-12-09)
+  for (const run of runs) {
+    if (run.stats.posterior && !run.stats.replicate_summary) blocks.push({ kind: "note", text: `Run ${run.index}: ${posteriorBrackets(run.stats.posterior)}.` });
   }
   // owner's test 2026-12-04: a run with replicates is reported by their means
   const averaged = runs.filter((run) => run.stats.replicate_summary);
