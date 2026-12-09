@@ -1,13 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { ByAgeTable } from "@/components/ByAgeTable";
 import { Chart } from "@/components/Chart";
 import { ModelDiagram } from "@/components/ModelDiagram";
 import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
-import { ageLines, seriesFor, viewsFor } from "@/lib/client/chart";
+import { ageLines, runViews, seriesFor, viewsFor } from "@/lib/client/chart";
 import { flowWords, layoutDiagram, stateName } from "@/lib/client/diagram";
 import { CHART_VIEWS } from "@/lib/enums";
 import { composeReport } from "@/lib/report/compose";
@@ -188,5 +188,19 @@ describe("the report", () => {
     const chain = withDiagram({ states, flows: states.slice(1).map((to, k) => ({ from: states[k], to, name: "next", detail: "1 day", transmission: false })) });
     expect(chain.some((b) => b.kind === "diagram")).toBe(false);
     expect(chain.some((b) => b.kind === "table" && b.caption?.startsWith("Model structure"))).toBe(true);
+  });
+});
+
+describe("a run's views by name (manual testing, 2026-12-09)", () => {
+  it("lists the chart views the series has, then the fit and the diagram when the run carries them", () => {
+    const base = { day: DAYS, n_infected: [1, 2, 3, 4] };
+    expect(runViews(base, {}, CHART_VIEWS)).toEqual(["Currently infected", "Compartments", "Incidence", "Cumulative", "Disease deaths"]);
+    expect(runViews({ ...base, rt: [2, 2, 1, 1] }, { calibration: {}, diagram: {} }, CHART_VIEWS).slice(-3)).toEqual(["Rt", "Fit to the counts", "Model diagram"]);
+    expect(runViews(null, {}, CHART_VIEWS)[0]).toBe("Currently infected");
+  });
+
+  it("the run's card in the conversation names the views it does not draw", () => {
+    const card = readFileSync(new URL("../../components/RunSummary.tsx", import.meta.url), "utf8");
+    for (const piece of ["runViews(series, payload.stats, CHART_VIEWS).slice(1)", "name !== FIT_VIEW", "More views of this run in the Dashboard, under Runs:"]) expect(card).toContain(piece);
   });
 });
