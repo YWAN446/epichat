@@ -84,6 +84,12 @@ export function eventOfBlock(block: Anthropic.Beta.BetaContentBlock): TurnEvent 
 
 function apiCallOf(model: string, message: Anthropic.Beta.BetaMessage, latency_ms: number): ApiCall {
   const usage = message.usage;
+  const searches = usage.server_tool_use?.web_search_requests ?? 0;
+  // Every cache breakpoint this app sets has the one-hour lifetime, so what was written is one-hour apart from any
+  // five-minute part the API names. The breakdown itself (usage.cache_creation) comes with the start of the stream only,
+  // while the total grows when the call runs web searches: read alone, it priced the later writes at the lower
+  // five-minute rate (review, 2026-12-11).
+  const written = usage.cache_creation_input_tokens ?? 0;
   const fallback = usage.iterations?.find((it): it is Anthropic.Beta.BetaFallbackMessageIterationUsage => it.type === "fallback_message");
   return {
     model,
@@ -91,10 +97,11 @@ function apiCallOf(model: string, message: Anthropic.Beta.BetaMessage, latency_m
     output_tokens: usage.output_tokens,
     cache_read_tokens: usage.cache_read_input_tokens ?? 0,
     cache_write_tokens: usage.cache_creation_input_tokens ?? 0,
-    cache_write_1h_tokens: usage.cache_creation?.ephemeral_1h_input_tokens ?? 0,
+    cache_write_1h_tokens: Math.max(0, written - (usage.cache_creation?.ephemeral_5m_input_tokens ?? 0)),
     stop_reason: message.stop_reason,
     latency_ms,
     served_by: fallback ? String(fallback.model) : model,
+    ...(searches > 0 ? { web_searches: searches } : {}),
   };
 }
 

@@ -20,6 +20,8 @@ export type ApiCall = {
   latency_ms: number;
   /** The model that answered: the fallback when the refusal fallback rerouted the call. */
   served_by: string;
+  /** Web searches the call made, each billed on top of its tokens; absent when it made none, and on calls stored before 2026-12-11. */
+  web_searches?: number;
 };
 
 export type TurnJson = {

@@ -1,12 +1,15 @@
 import { notFound, redirect } from "next/navigation";
+import { CostTable } from "@/components/admin/CostTable";
 import { SuggestionUseTable } from "@/components/admin/SuggestionUseTable";
 import { TutorialTable } from "@/components/admin/TutorialTable";
 import { Brand } from "@/components/Brand";
+import { loadTurnCosts, loadUsageDays, previousMonthStart, summarizeCost } from "@/lib/admin/cost";
 import { loadUseEvents, researcherUserIds, sinceFor, weeklySuggestionUse } from "@/lib/admin/suggestionUse";
 import { loadTutorialEvents, summarizeTutorial } from "@/lib/admin/tutorialUse";
 import { isResearcher } from "@/lib/config";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
 import { adminClient } from "@/lib/supabase/admin";
+import { easternMonthStart } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +21,21 @@ export default async function AdminPage() {
 
   const admin = adminClient();
   const now = new Date();
-  const [{ count }, events, researchers, tutorialEvents] = await Promise.all([
+  const monthStart = easternMonthStart(now);
+  // The cost reads are the page's heaviest: when one fails, its section says so and the rest of the page stands.
+  const costRead = Promise.all([loadUsageDays(admin, previousMonthStart(monthStart)), loadTurnCosts(admin, monthStart)]).catch((error: unknown) => {
+    console.error("cost read failed", error instanceof Error ? error.message : "unknown error");
+    return null;
+  });
+  const [{ count }, events, researchers, tutorialEvents, costRows] = await Promise.all([
     admin.from("profiles").select("user_id", { count: "exact", head: true }),
     loadUseEvents(admin, sinceFor(now)),
     researcherUserIds(admin, participant.settings.researcherEmails),
     loadTutorialEvents(admin),
+    costRead,
   ]);
   const weeks = weeklySuggestionUse(events, now, researchers);
+  const cost = costRows && summarizeCost(costRows[0], costRows[1], { monthStart, budgetUsd: participant.settings.monthlyBudgetUsd, model: participant.settings.model, researcherIds: researchers });
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-10">
@@ -33,7 +44,12 @@ export default async function AdminPage() {
       <p className="mt-2 text-ink-soft">
         Enrolled participants so far: <span className="font-mono">{count ?? 0}</span>. Replay and export come later.
       </p>
-      <h3 className="mt-8 text-lg font-semibold">Suggested replies, by week</h3>
+      <h3 className="mt-8 text-lg font-semibold">Cost of the model calls, {monthStart.slice(0, 7)}</h3>
+      <p className="mt-1 mb-3 text-sm text-ink-soft">
+        What the chat model and the web searches cost at list prices, every account included, against the monthly budget. What it went to and the conversations are of the turns that finished. Days and months are in US Eastern time. Conversations are named by the start of their id only.
+      </p>
+      {cost ? <CostTable summary={cost} /> : <p className="text-sm font-semibold">The cost could not be read just now. Reload the page to try again.</p>}
+      <h3 className="mt-10 text-lg font-semibold">Suggested replies, by week</h3>
       <p className="mt-1 mb-3 text-sm text-ink-soft">
         Turns sent, and how many of them came from pressing a button rather than typing. Weeks start on Monday (UTC). Researcher accounts are left out.
       </p>
