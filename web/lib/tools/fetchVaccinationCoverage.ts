@@ -57,6 +57,9 @@ async function fetchCoverage(codes: string[], iso3: string, deps: ToolDeps): Pro
  */
 export { VACCINATED_UNDER_AGE };
 
+/** A vaccine given on day 0 alone: the coverage people have at the start, not a campaign over a window or from a later day. */
+const isAtStart = (i: { start_day: number; end_day: number | null }): boolean => i.start_day === 0 && (i.end_day ?? 0) === 0;
+
 export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;
   if (!scenario.params) return errorOutcome(NEEDS_CONFIG);
@@ -73,8 +76,13 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
     // Review: a figure fetched earlier (the country's, or another state's before the area changed) gives way to this one while the
     // scenario still stands on it; a coverage the user set stays theirs. The earlier figure's rows leave the data sources.
     const earlier = scenario.dataSources.filter(isVaccinationCoverage);
-    // the coverage at the start: routine vaccination of the children born during the run is another entry, left alone (review)
-    const vaccine = scenario.params.interventions.find((i) => i.type === "vaccine" && !isRoutineVaccine(i)) ?? null;
+    // The coverage at the start. A vaccine given on day 0 alone is the scenario's own figure for it (the user's, or an earlier
+    // fetch's with the database's efficacy). Routine vaccination of the children born during the run, and a campaign over a window
+    // or from a later day, are measures of the run: they come on top and are left alone (test run of 2026-12-11: a campaign for
+    // the under-fives from day 30 kept the country's coverage out, and everyone started susceptible).
+    const campaign = scenario.params.interventions.find((i) => i.type === "vaccine" && !isRoutineVaccine(i)) ?? null;
+    const vaccine = campaign && isAtStart(campaign) ? campaign : null;
+    const response = campaign && !vaccine ? campaign : null;
     const immune = scenario.params.disease.initial_immune_frac;
     const standsOnEarlier = earlier.some((f) => {
       const was = Math.min(0.99, Number(f.value) / 100);
@@ -86,7 +94,10 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
       const entry = (deps.lookupDisease ?? lookup)(canonical);
       const efficacy = entry?.summaries.vaccine_efficacy?.typical;
       let next: Record<string, unknown>;
-      if (typeof efficacy === "number" && efficacy > 0 && efficacy <= 1 && (vaccine || immune === 0)) {
+      // One campaign entry is kept beside the routine one, so with a campaign of the run in that place the coverage is plain
+      // immunity at the start (full protection), and the result says the database's efficacy was left out.
+      if (typeof efficacy === "number" && efficacy > 0 && efficacy <= 1 && response) applied.vaccine_efficacy_not_applied = efficacy;
+      if (typeof efficacy === "number" && efficacy > 0 && efficacy <= 1 && !response && (vaccine || immune === 0)) {
         const kept = (scenario.params.interventions as unknown as Record<string, unknown>[]).filter((i) => i.type !== "vaccine" || isRoutineVaccine(i));
         const interventions = [...kept, { type: "vaccine", kind: "campaign", coverage, start_day: 0, end_day: 0, efficacy }];
         next = { ...scenario.params, interventions };
