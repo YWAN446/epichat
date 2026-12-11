@@ -185,4 +185,10 @@ describe("disease scope (2026-12-04)", () => {
     expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
     expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");
   });
+  it("reads the peak of a run as agents as Starsim 4.0.0 gives it, and a comparison across versions as one", () => {
+    for (const phrase of ["with a latent period it comes about a day late and up to a tenth higher, without one several days late",
+      "When compare carries starsim_changed", "a run as agents peaks two to five days earlier on the new one"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    expect(SYSTEM_PROMPT).not.toContain("r0_differs");                              // Starsim 4.0.0 runs a fixed period of part days as set
+    expect(SYSTEM_PROMPT).not.toContain("the peak comes a few days late and lower");
+  });
 });

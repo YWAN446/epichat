@@ -289,7 +289,7 @@ def test_death_shares_of_zero_in_every_age_group_do_not_count_as_a_disease_that_
 def late(days, weeks=20):
     """DEATHS and CASES of the same epidemic, with each death reported `days` later."""
     observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None,
-                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.days(days)))
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.constant(ss.days(days))))
     sim = build_sim(deadly(1.8), observe=observe)
     sim.run()
     weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
@@ -297,6 +297,22 @@ def late(days, weeks=20):
 
 
 LATE_CASES, LATE_DEATHS = late(14)
+
+
+def test_a_delay_without_a_spread_moves_the_counts_by_that_many_days():
+    """Starsim 4.0.0 reads a bare duration as the mean of an exponential, which spreads the counts; ours is said as a constant."""
+    from epichat.sim.calibrate import _delay
+    daily = lambda delay: np.asarray(build_sim(deadly(1.8), observe=dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None, delay=delay, deaths=None)).run().results.seir.cases.values)
+    prompt, late8 = daily(None), daily(_delay(8, None))
+    assert late8[:8].sum() == 0 and late8[8:100] == pytest.approx(prompt[:92], rel=1e-6)
+    assert _delay(0, None) is None
+    # part days land on the two days beside them, in the shares that keep the mean (review: as a constant 2.5 ran as 2, 0.4 as none)
+    for days, early, late in ((2.5, 2, 3), (5.2, 5, 6), (0.4, 0, 1)):
+        share = days - early
+        mixed = (1 - share) * np.concatenate([np.zeros(early), prompt])[:100] + share * np.concatenate([np.zeros(late), prompt])[:100]
+        assert daily(_delay(days, None))[:100] == pytest.approx(mixed, rel=0.02, abs=0.5), days
+    spread = daily(_delay(8, 3))                                                    # with a spread: a gamma, some arrive early
+    assert 0 < spread[4] < prompt[4] and spread.sum() == pytest.approx(late8.sum(), rel=1e-3)
 
 
 def test_a_given_death_delay_recovers_the_r0_that_no_delay_gets_wrong():
@@ -333,7 +349,7 @@ def test_the_schema_refuses_a_death_delay_it_cannot_use(change, message):
 
 def late_cases(days, weeks=20):
     """Cases and deaths of the same epidemic, each case reported `days` after its infection."""
-    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None, delay=ss.days(days),
+    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None, delay=ss.constant(ss.days(days)),
                    deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=None))
     sim = build_sim(deadly(1.8), observe=observe)
     sim.run()
@@ -381,7 +397,7 @@ def midway(delay, skip=4, weeks=14):
 
 
 @pytest.mark.parametrize("delay, setting, skipped", [
-    (ss.days(8), {"case_delay_days": 8}, 1),
+    (ss.constant(ss.days(8)), {"case_delay_days": 8}, 1),
     (ss.gamma(mean=ss.days(8), std=ss.days(3)), {"case_delay_days": 8, "case_delay_sd_days": 3}, 2),      # (gave R0 1.63 with every week fitted)
 ])
 def test_counts_that_begin_mid_outbreak_fit_with_a_delay_and_a_fitted_seed(delay, setting, skipped):
@@ -395,7 +411,7 @@ def test_counts_that_begin_mid_outbreak_fit_with_a_delay_and_a_fitted_seed(delay
 
 
 def test_the_interval_and_its_band_cover_every_period_when_some_are_left_out():
-    out, info = calibrate(deadly(3.0, run={"calibration": {"cases": midway(ss.days(8)), "reporting_rate": 0.3, "fit_seed": True, "case_delay_days": 8}}))
+    out, info = calibrate(deadly(3.0, run={"calibration": {"cases": midway(ss.constant(ss.days(8))), "reporting_rate": 0.3, "fit_seed": True, "case_delay_days": 8}}))
     assert info["r0_low"] < 1.8 < info["r0_high"] or abs(info["r0"] - 1.8) < 0.03
     assert len(info["expected_low"]) == len(info["expected_high"]) == len(info["expected"])
 
@@ -415,8 +431,8 @@ def test_a_delay_that_leaves_too_few_periods_is_refused():
 
 
 def test_each_series_has_its_own_delay_and_its_own_periods_left_out():
-    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None, delay=ss.days(8),
-                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.days(14)))
+    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None, delay=ss.constant(ss.days(8)),
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.constant(ss.days(14))))
     sim = build_sim(deadly(1.8), observe=observe)
     sim.run()
     weekly = lambda values: [float(v) for v in np.asarray(values)[:140].reshape(-1, 7).sum(axis=1)]

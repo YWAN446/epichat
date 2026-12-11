@@ -25,8 +25,8 @@ const TEXTS: Record<string, string> = {
   births: "Births bring back enough susceptible people within the run for infections to return: agents can die out first, while a compartmental model always comes back.",
   temporary_measure: "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model always rebounds when the measure ends.",
   replicates: "Several replicates are asked for, and only agents vary from run to run.",
-  dated_measure: "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode.",
-  same_answer: "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people.",
+  dated_measure: "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode.",
+  same_answer: "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people.",
 };
 
 function requiredCodes(p: SimParams): string[] {

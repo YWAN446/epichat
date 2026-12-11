@@ -48,16 +48,11 @@ def seeds(sim: ss.Sim) -> tuple[float, float]:
     return day0, day0 + float(delayed_seeds(sim).sum())
 
 
-def model_r0(params, solver: str | None = None) -> float | None:
-    """Starsim's R0 for the scenario before any intervention (its R0() takes a sim's modifiers at the start, so a reduction from
-    day 0 would lower it). None on the hybrid network and with Poisson or lasting contacts: Starsim's R0() is the well-mixed one (it refuses the
+def model_r0(params) -> float | None:
+    """Starsim's R0 for the scenario before any intervention (the sim is built without them; since 4.0.0 Starsim's R0() leaves
+    them out itself). None on the hybrid network and with Poisson or lasting contacts: Starsim's R0() is the well-mixed one (it refuses the
     hybrid network), which is not theirs."""
     if r0_is_approximate(params):
-        return None
-    dur = params.disease.dur_inf
-    if solver != "ode" and params.disease.library is None and dur.dist == "constant" and abs(dur.mean_days - round(dur.mean_days)) > 1e-9:
-        # Starsim's R0() takes a fixed period as whole steps (2.5 days as 2: starsim issue 1651), but its agents draw 2 or 3 days
-        # and keep the mean, so the run's R0 is the configured one (final size 58.6% at R0 1.5, where R0() says 1.2)
         return None
     try:
         with coarse_age_groups():
@@ -209,7 +204,7 @@ def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
         "seeds_day0": int(round(day0)),
         "seeds": int(round(all_seeds)),
         "solver": sim.solver.name,
-        "r0_model": None if light else model_r0(params, sim.solver.name),
+        "r0_model": None if light else model_r0(params),
     }
     if light:
         return {"stats": stats, "series": series}

@@ -1,7 +1,7 @@
 /**
  * Place data from Starsim (owner's decision, 2026-12-04): the first-level administrative units of each country (states, counties,
  * provinces) with their populations, and the age shares of the US states. Exported by scripts/export_place_data.py from
- * Starsim's `ss.data` (the starsim_data package); the web app only reads the files.
+ * Starsim's data module (`ss.internals.data` since 4.0.0; the starsim_data package); the web app only reads the files.
  */
 import UNITS_FILE from "@/data/admin_units.json";
 import NAMES from "@/data/country_names.json";

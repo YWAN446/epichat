@@ -43,7 +43,7 @@
           ]
         },
         {
-          "name": "rel_ins",
+          "name": "rel_trans_asym",
           "label": "Infectiousness of people without symptoms, relative to the transmission rate",
           "unit": "",
           "by_age": false,
@@ -52,7 +52,7 @@
           ]
         },
         {
-          "name": "rel_sym",
+          "name": "rel_trans_sym",
           "label": "Infectiousness of people with symptoms, relative to the transmission rate",
           "unit": "",
           "by_age": false,
