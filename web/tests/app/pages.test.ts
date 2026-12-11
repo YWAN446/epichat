@@ -30,6 +30,15 @@ describe("protected pages", () => {
     expect(readFileSync("components/admin/SuggestionUseTable.tsx", "utf8")).not.toMatch(/user_text|userText|email/);
   });
 
+  it("the admin page shows the cost of the model calls behind the researcher check, and stands when the cost cannot be read", () => {
+    const source = readFileSync("app/admin/page.tsx", "utf8");
+    for (const piece of ["<CostTable", "summarizeCost(", "loadUsageDays(admin, previousMonthStart(monthStart))", "loadTurnCosts(admin, monthStart)", "easternMonthStart(now)", "budgetUsd: participant.settings.monthlyBudgetUsd", "researcherIds: researchers"]) expect(source).toContain(piece);
+    expect(source.indexOf("notFound()")).toBeLessThan(source.indexOf("loadUsageDays("));
+    expect(source).toMatch(/Promise\.all\(\[loadUsageDays\([^\]]+\]\)\.catch\(/);            // a failed read leaves the other sections up
+    expect(source).toContain("The cost could not be read just now.");
+    for (const file of ["components/admin/CostTable.tsx", "lib/admin/cost.ts"]) expect(readFileSync(file, "utf8")).not.toMatch(/user_text|userText|email|\btitle\b/);
+  });
+
   it("the admin page shows the tutorial's counts behind the researcher check", () => {
     const source = readFileSync("app/admin/page.tsx", "utf8");
     for (const piece of ["<TutorialTable", "summarizeTutorial(", "loadTutorialEvents(", "Participants on their first run-through. Researcher accounts are left out."]) expect(source).toContain(piece);

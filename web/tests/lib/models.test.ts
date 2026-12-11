@@ -8,7 +8,7 @@ describe("price table", () => {
     for (const id of MODEL_IDS) expect(MODEL_PROFILES[id]).toBeDefined();
     expect(MODEL_PROFILES["claude-opus-5-5"]).toEqual({ inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.2, cacheWritePerMTok: 5, cacheWrite1hPerMTok: 8 });
     expect(MODEL_PROFILES["claude-opus-5"]).toEqual({ inputPerMTok: 5, outputPerMTok: 25, cacheReadPerMTok: 0.5, cacheWritePerMTok: 6.25, cacheWrite1hPerMTok: 10 });
-    expect(MODEL_PROFILES["claude-sonnet-5-5"]).toEqual({ inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.2, cacheWritePerMTok: 2.5, cacheWrite1hPerMTok: 4 });
+    expect(MODEL_PROFILES["claude-sonnet-5-5"]).toEqual({ inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.1, cacheWritePerMTok: 2.5, cacheWrite1hPerMTok: 4 });
   });
 
   it("costs a call by token kind", () => {

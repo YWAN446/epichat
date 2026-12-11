@@ -46,6 +46,21 @@ describe("runTurn and the one-hour cache (round-1 spec 9)", () => {
     expect((requests[0] as { cache_control: unknown }).cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
     expect(apiCalls[0]).toMatchObject({ cache_write_tokens: 1234, cache_write_1h_tokens: 1234 });
   });
+
+  it("counts every write as one-hour when the call's total grew after the breakdown came (a call that searches)", async () => {
+    // the breakdown arrives with the start of the stream; the total is the whole call's (review, 2026-12-11)
+    const grown = { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 0, cache_creation_input_tokens: 5000, cache_creation: { ephemeral_1h_input_tokens: 1234, ephemeral_5m_input_tokens: 0 } };
+    const searched = setup([{ message: message([textBlock("Hi")], "end_turn", { usage: grown }), text: ["Hi"] }]);
+    await searched.run();
+    expect(searched.apiCalls[0]).toMatchObject({ cache_write_tokens: 5000, cache_write_1h_tokens: 5000 });
+    // without a breakdown the writes are one-hour too, since every breakpoint asks for it; a five-minute part the API names is kept apart
+    const bare = setup([{ message: message([textBlock("Hi")], "end_turn", { usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 700 } }), text: ["Hi"] }]);
+    await bare.run();
+    expect(bare.apiCalls[0]).toMatchObject({ cache_write_tokens: 700, cache_write_1h_tokens: 700 });
+    const mixed = setup([{ message: message([textBlock("Hi")], "end_turn", { usage: { ...grown, cache_creation: { ephemeral_1h_input_tokens: 1000, ephemeral_5m_input_tokens: 234 } } }), text: ["Hi"] }]);
+    await mixed.run();
+    expect(mixed.apiCalls[0]).toMatchObject({ cache_write_tokens: 5000, cache_write_1h_tokens: 4766 });
+  });
 });
 
 describe("runTurn and the web searches a call makes", () => {
@@ -57,6 +72,15 @@ describe("runTurn and the web searches a call makes", () => {
     const none = setup([{ message: message([textBlock("Hi")], "end_turn", { usage: { ...message([]).usage, server_tool_use: { web_search_requests: 0, web_fetch_requests: 0 } } }), text: ["Hi"] }]);
     await none.run();
     expect(none.apiCalls[0]).not.toHaveProperty("web_searches");
+  });
+
+  it("counts a paused call's searches and its continuation's apart: one stored call each", async () => {
+    const withSearches = (n: number) => ({ usage: { ...message([]).usage, server_tool_use: { web_search_requests: n, web_fetch_requests: 0 } } });
+    const paused = message([serverSearch("st_1", "measles Kenya"), searchResult("st_1", 3)], "pause_turn", withSearches(2));
+    const answer = message([textBlock("Found it.")], "end_turn", withSearches(1));
+    const { run, apiCalls } = setup([{ message: paused }, { message: answer }], { maxPauseContinuations: 2 });
+    await run();
+    expect(apiCalls.map((c) => c.web_searches)).toEqual([2, 1]);
   });
 });
 

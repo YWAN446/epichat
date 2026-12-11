@@ -9,7 +9,8 @@ import type { ApiCall } from "@/lib/db/turns";
 
 const day = (userId: string, date: string, turns: number, costUsd: number): UsageDay => ({ userId, day: date, turns, costUsd });
 const call = (parts: Partial<ApiCall> = {}): ApiCall => ({ model: "claude-opus-5-5", input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, stop_reason: "end_turn", latency_ms: 1, served_by: "claude-opus-5-5", ...parts });
-const turn = (conversationId: string, startedAt: string, costUsd: number, apiCalls: ApiCall[] = [call()], userId: string | null = "p", model: string | null = "claude-opus-5-5"): TurnCost => ({ conversationId, userId, startedAt, model, costUsd, apiCalls });
+let turnSeq = 0;
+const turn = (conversationId: string, startedAt: string, costUsd: number, apiCalls: ApiCall[] = [call()], userId: string | null = "p", model: string | null = "claude-opus-5-5"): TurnCost => ({ id: `t${(turnSeq += 1)}`, conversationId, userId, startedAt, model, costUsd, apiCalls });
 const OPTIONS = { monthStart: "2026-12-01", budgetUsd: 50, model: "claude-opus-5-5" as const, researcherIds: new Set(["r"]) };
 
 describe("the cost of the model calls for researchers", () => {
@@ -44,8 +45,14 @@ describe("the cost of the model calls for researchers", () => {
     expect(sonnet.kinds).toMatchObject({ output: 1, other: 0 });
     const unknown = summarizeCost([], [turn("c1", "2026-12-05T15:00:00Z", 2, [call({ output_tokens: 100_000 })], "p", null)], OPTIONS);
     expect(unknown.kinds.output).toBeCloseTo(2, 9);
-    // rounding never makes the rest negative
+    // the stored cost is rounded to six decimals: neither direction of that is a repair (review: "Simulation repairs under $0.01" on a month with none)
     expect(summarizeCost([], [turn("c1", "2026-12-05T15:00:00Z", 0.999999, [call({ output_tokens: 50_000 })])], OPTIONS).kinds.other).toBe(0);
+    const roundedUp = summarizeCost([], [turn("c1", "2026-12-05T15:00:00Z", 0.002001, [call({ output_tokens: 100, cache_read_tokens: 3 })])], OPTIONS);    // exactly $0.0020006
+    expect(roundedUp.kinds.other).toBe(0);
+    expect(renderToStaticMarkup(createElement(CostTable, { summary: roundedUp }))).not.toContain("Simulation repairs");
+    expect(summarizeCost([], [turn("c1", "2026-12-05T15:00:00Z", 0.012, [call({ output_tokens: 100 })])], OPTIONS).kinds.other).toBeCloseTo(0.01, 9);       // a repair is far larger
+    // a call stored before the one-hour split was priced at the five-minute rate, and is split that way
+    expect(summarizeCost([], [turn("c1", "2026-12-05T15:00:00Z", 5, [call({ cache_write_tokens: 1_000_000 })])], OPTIONS).kinds).toMatchObject({ cacheWrite: 5, other: 0 });
   });
 
   it("lists the month's conversations newest first, by the start of their id, and leaves out turns before the Eastern month", () => {
@@ -76,13 +83,14 @@ describe("the cost of the model calls for researchers", () => {
       const builder: Record<string, unknown> = {};
       const note = (key: string) => (...args: unknown[]) => { (seen[`${name}.${key}`] ??= []).push(args); return builder; };
       for (const key of ["select", "gte", "order"]) builder[key] = note(key);
-      builder.range = async (from: number) => ({ data: pages[from] ?? [], error: null });
-      builder.in = async (_column: string, ids: string[]) => { (seen[`${name}.in`] ??= []).push(ids.length); return { data: inRows ? inRows(ids) : [], error: null }; };
+      builder.range = async (from: number, to: number) => { expect(to).toBe(from + 999); return { data: pages[from] ?? [], error: null }; };
+      builder.in = async (column: string, ids: string[]) => { expect(column).toBe("id"); (seen[`${name}.in`] ??= []).push(ids.length); return { data: inRows ? inRows(ids) : [], error: null }; };
       return builder;
     };
-    const usage = table("usage_daily", { 0: Array.from({ length: 1000 }, (_, i) => ({ user_id: `u${i}`, day: "2026-11-02", turns: 1, cost_usd: "0.125000" })), 1000: [{ user_id: "x", day: "2026-12-01", turns: 2, cost_usd: 0.5 }] });
+    // the second page repeats the first page's last row, as when a row is stored between the two reads: it is kept once
+    const usage = table("usage_daily", { 0: Array.from({ length: 1000 }, (_, i) => ({ user_id: `u${i}`, day: "2026-11-02", turns: 1, cost_usd: "0.125000" })), 1000: [{ user_id: "u999", day: "2026-11-02", turns: 1, cost_usd: "0.125000" }, { user_id: "x", day: "2026-12-01", turns: 2, cost_usd: 0.5 }] });
     const turnRows = Array.from({ length: 250 }, (_, i) => ({ id: `t${i}`, conversation_id: `c${i}`, started_at: "2026-12-02T12:00:00Z", model: "claude-opus-5-5", cost_usd: "0.100000", api_calls: i === 0 ? null : [call()] }));
-    const turns = table("turns", { 0: turnRows });
+    const turns = table("turns", { 0: turnRows, 250: [turnRows[249]] });
     const conversations = table("conversations", {}, (ids) => ids.filter((id) => id !== "c1").map((id) => ({ id, user_id: `owner-${id}` })));
     const admin = { from: (name: string) => ({ usage_daily: usage, turns, conversations })[name] } as unknown as SupabaseClient;
 
@@ -92,13 +100,15 @@ describe("the cost of the model calls for researchers", () => {
     expect(days[1000]).toEqual({ userId: "x", day: "2026-12-01", turns: 2, costUsd: 0.5 });
     expect(seen["usage_daily.select"]).toEqual([["user_id, day, turns, cost_usd"], ["user_id, day, turns, cost_usd"], ["user_id, day, turns, cost_usd"]]);
     expect(seen["usage_daily.gte"]![0]).toEqual(["day", "2026-11-01"]);
+    expect(seen["usage_daily.order"]!.slice(0, 2)).toEqual([["day"], ["user_id"]]); // the paging rests on a fixed order
 
     const costs = await loadTurnCosts(admin, "2026-12-01");
     expect(costs).toHaveLength(250);
-    expect(costs[0]).toEqual({ conversationId: "c0", userId: "owner-c0", startedAt: "2026-12-02T12:00:00Z", model: "claude-opus-5-5", costUsd: 0.1, apiCalls: [] });
+    expect(costs[0]).toEqual({ id: "t0", conversationId: "c0", userId: "owner-c0", startedAt: "2026-12-02T12:00:00Z", model: "claude-opus-5-5", costUsd: 0.1, apiCalls: [] });
     expect(costs[1].userId).toBeNull(); // a conversation that is gone
     expect(seen["turns.select"]![0]).toEqual(["id, conversation_id, started_at, model, cost_usd, api_calls"]); // no message text
     expect(seen["turns.gte"]![0]).toEqual(["started_at", "2026-12-01T00:00:00Z"]);
+    expect(seen["turns.order"]!.slice(0, 2)).toEqual([["started_at"], ["id"]]);
     expect(seen["conversations.select"]![0]).toEqual(["id, user_id"]); // no titles
     expect(seen["conversations.in"]).toEqual([100, 100, 50]);
   });

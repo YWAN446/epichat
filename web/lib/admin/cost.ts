@@ -10,11 +10,13 @@ import { easternDay } from "@/lib/time";
 
 const PAGE = 1000;
 const ID_CHUNK = 100;
+/** turns.cost_usd keeps six decimals; a real repair call costs thousands of times this. */
+const ROUNDING_USD = 1e-6;
 
 /** One row of usage_daily: what one account used on one Eastern-time day. The monthly budget is checked against these. */
 export type UsageDay = { userId: string; day: string; turns: number; costUsd: number };
 /** One finished turn, with its model calls. */
-export type TurnCost = { conversationId: string; userId: string | null; startedAt: string; model: string | null; costUsd: number; apiCalls: ApiCall[] };
+export type TurnCost = { id: string; conversationId: string; userId: string | null; startedAt: string; model: string | null; costUsd: number; apiCalls: ApiCall[] };
 
 /** Dollars by what was paid for. `other` is what a turn cost beyond its own model calls: the simulation service's repair calls. */
 export type CostKinds = { input: number; output: number; cacheRead: number; cacheWrite: number; webSearch: number; other: number };
@@ -72,7 +74,9 @@ function kindsOf(turn: TurnCost, fallbackModel: ModelId): CostKinds {
     kinds.cacheWrite += ((call.cache_write_tokens - hour) * p.cacheWritePerMTok + hour * p.cacheWrite1hPerMTok) / 1e6;
     kinds.webSearch += (call.web_searches ?? 0) * WEB_SEARCH_USD;
   }
-  kinds.other = Math.max(0, turn.costUsd - (kinds.input + kinds.output + kinds.cacheRead + kinds.cacheWrite + kinds.webSearch));
+  // The stored cost is rounded to a millionth of a dollar, so a remainder that small is rounding, not a repair (review, 2026-12-11).
+  const rest = turn.costUsd - (kinds.input + kinds.output + kinds.cacheRead + kinds.cacheWrite + kinds.webSearch);
+  kinds.other = rest > ROUNDING_USD ? rest : 0;
   return kinds;
 }
 
@@ -144,15 +148,18 @@ export function summarizeCost(
   };
 }
 
-/** Every page of a read, a thousand rows at a time until an empty one (the server may cap a page below what was asked for). */
-async function pages<Row>(what: string, page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<Row[]> {
-  const rows: Row[] = [];
+/**
+ * Every page of a read, a thousand rows at a time until an empty one (the server may cap a page below what was asked for).
+ * A row stored between two pages shifts the ones after it, so a row can come twice: each key is kept once.
+ */
+async function pages<Row>(what: string, key: (row: Row) => string, page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<Row[]> {
+  const rows = new Map<string, Row>();
   for (let from = 0; ; ) {
     const { data, error } = await page(from, from + PAGE - 1);
     if (error) throw new Error(`${what} read failed: ${error.message}`);
     const batch = (data ?? []) as Row[];
-    rows.push(...batch);
-    if (batch.length === 0) return rows;
+    for (const row of batch) rows.set(key(row), row);
+    if (batch.length === 0) return [...rows.values()];
     from += batch.length;
   }
 }
@@ -160,7 +167,7 @@ async function pages<Row>(what: string, page: (from: number, to: number) => Prom
 /** usage_daily from `sinceDay` (YYYY-MM-DD) on, every account. */
 export async function loadUsageDays(admin: SupabaseClient, sinceDay: string): Promise<UsageDay[]> {
   type Row = { user_id: string; day: string; turns: number; cost_usd: number | string };
-  const rows = await pages<Row>("usage_daily", (from, to) =>
+  const rows = await pages<Row>("usage_daily", (row) => `${row.day} ${row.user_id}`, (from, to) =>
     admin.from("usage_daily").select("user_id, day, turns, cost_usd").gte("day", sinceDay).order("day").order("user_id").range(from, to),
   );
   return rows.map((row) => ({ userId: row.user_id, day: row.day, turns: row.turns, costUsd: Number(row.cost_usd) }));
@@ -172,7 +179,7 @@ export async function loadUsageDays(admin: SupabaseClient, sinceDay: string): Pr
  */
 export async function loadTurnCosts(admin: SupabaseClient, monthStart: string): Promise<TurnCost[]> {
   type Row = { id: string; conversation_id: string; started_at: string; model: string | null; cost_usd: number | string; api_calls: ApiCall[] | null };
-  const rows = await pages<Row>("turns", (from, to) =>
+  const rows = await pages<Row>("turns", (row) => row.id, (from, to) =>
     admin.from("turns").select("id, conversation_id, started_at, model, cost_usd, api_calls").gte("started_at", `${monthStart}T00:00:00Z`).order("started_at").order("id").range(from, to),
   );
   const ids = [...new Set(rows.map((row) => row.conversation_id))];
@@ -183,6 +190,7 @@ export async function loadTurnCosts(admin: SupabaseClient, monthStart: string): 
     for (const row of (data ?? []) as { id: string; user_id: string }[]) owner.set(row.id, row.user_id);
   }
   return rows.map((row) => ({
+    id: row.id,
     conversationId: row.conversation_id,
     userId: owner.get(row.conversation_id) ?? null,
     startedAt: row.started_at,
