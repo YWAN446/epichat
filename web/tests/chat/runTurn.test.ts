@@ -48,6 +48,18 @@ describe("runTurn and the one-hour cache (round-1 spec 9)", () => {
   });
 });
 
+describe("runTurn and the web searches a call makes", () => {
+  it("records them with the call, and leaves the field out when there were none", async () => {
+    const usage = { ...message([]).usage, server_tool_use: { web_search_requests: 2, web_fetch_requests: 0 } };
+    const searched = setup([{ message: message([textBlock("Found it")], "end_turn", { usage }), text: ["Found it"] }]);
+    await searched.run();
+    expect(searched.apiCalls[0]).toMatchObject({ web_searches: 2, input_tokens: 100 });
+    const none = setup([{ message: message([textBlock("Hi")], "end_turn", { usage: { ...message([]).usage, server_tool_use: { web_search_requests: 0, web_fetch_requests: 0 } } }), text: ["Hi"] }]);
+    await none.run();
+    expect(none.apiCalls[0]).not.toHaveProperty("web_searches");
+  });
+});
+
 describe("runTurn", () => {
   it("returns a plain answer, streams its text, and records the model call", async () => {
     const answer = message([textBlock("Hello there")]);

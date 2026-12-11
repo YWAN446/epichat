@@ -209,6 +209,15 @@ describe("handleChat", () => {
     logged.mockRestore();
   });
 
+  it("counts the web searches of a turn in its cost, at $10 per 1,000, and in the day's usage", async () => {
+    const searched = message(ANSWER.content, "end_turn", { usage: { ...ANSWER.usage, server_tool_use: { web_search_requests: 3, web_fetch_requests: 0 } } });
+    const { run, finished, records } = setup([{ message: searched }]);
+    await run({ ...HELLO, sessionId: SESSION });
+    expect(finished[0].turn.api_calls[0]).toMatchObject({ web_searches: 3 });
+    expect(finished[0].turn.cost_usd).toBeCloseTo(0.0008 + 0.03, 10);
+    expect(records[0][2].costUsd).toBeCloseTo(0.0308, 10);
+  });
+
   it("answers a first message: creates the conversation, dates the first message, streams, stores the turn, and records usage", async () => {
     const { run, emitted, requests, created, finished, records, reservations } = setup([{ message: ANSWER, text: ["Sure.", "\n\n```next\nConfigure measles\nFetch Kenya data\n```"] }]);
     await run({ ...HELLO, sessionId: SESSION });

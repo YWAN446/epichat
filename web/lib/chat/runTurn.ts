@@ -84,6 +84,7 @@ export function eventOfBlock(block: Anthropic.Beta.BetaContentBlock): TurnEvent 
 
 function apiCallOf(model: string, message: Anthropic.Beta.BetaMessage, latency_ms: number): ApiCall {
   const usage = message.usage;
+  const searches = usage.server_tool_use?.web_search_requests ?? 0;
   const fallback = usage.iterations?.find((it): it is Anthropic.Beta.BetaFallbackMessageIterationUsage => it.type === "fallback_message");
   return {
     model,
@@ -95,6 +96,7 @@ function apiCallOf(model: string, message: Anthropic.Beta.BetaMessage, latency_m
     stop_reason: message.stop_reason,
     latency_ms,
     served_by: fallback ? String(fallback.model) : model,
+    ...(searches > 0 ? { web_searches: searches } : {}),
   };
 }
 

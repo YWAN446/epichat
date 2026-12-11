@@ -17,7 +17,7 @@ import type { ReportStore } from "@/lib/db/reports";
 import { scenarioToJson, type ScenarioStore } from "@/lib/db/scenarios";
 import type { ApiCall, FinishTurnPayload, StepEventJson, StoredStop, TurnStore } from "@/lib/db/turns";
 import type { StepEventKind } from "@/lib/enums";
-import { costUsd, repairCostUsd } from "@/lib/models";
+import { callCostUsd, repairCostUsd } from "@/lib/models";
 import { aboutBlock, withoutKindSuffix, type Memory } from "@/lib/profile/about";
 import type { ProfileFields } from "@/lib/profile/schema";
 import type { ProfileStore } from "@/lib/profiles";
@@ -370,11 +370,8 @@ export async function handleChat(
     (sum, call) => ({ input: sum.input + call.input_tokens, output: sum.output + call.output_tokens, cacheRead: sum.cacheRead + call.cache_read_tokens, cacheWrite: sum.cacheWrite + call.cache_write_tokens }),
     { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   );
-  // Priced at the configured model; a rerouted call is recorded by served_by for the researcher.
-  const modelCost = apiCalls.reduce(
-    (sum, call) => sum + costUsd(deps.settings.model, { input_tokens: call.input_tokens, output_tokens: call.output_tokens, cache_read_input_tokens: call.cache_read_tokens, cache_creation_input_tokens: call.cache_write_tokens, cache_creation_1h_input_tokens: call.cache_write_1h_tokens ?? 0 }),
-    0,
-  );
+  // Priced at the configured model, web searches included; a rerouted call is recorded by served_by for the researcher.
+  const modelCost = apiCalls.reduce((sum, call) => sum + callCostUsd(deps.settings.model, call), 0);
   const cost = modelCost + repairCost;
   step("turn", { meta: { stop, api_calls: apiCalls.length, tool_calls: events.filter((event) => event.kind === "tool_use").length } });
 
