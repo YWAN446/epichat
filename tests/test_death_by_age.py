@@ -106,19 +106,18 @@ def test_the_library_model_takes_its_own_age_groups():
     assert rates[-1] > 12.5 * 1.2                                    # by age: one rate for everyone would stay at 12.5
 
 
-def test_starsims_r0_is_computed_on_the_coarse_age_groups(monkeypatch):
-    """Live test, 2026-12-06: with the nine groups the next-generation calculation took 8 s of an 8.2 s run (44 s on production)."""
-    from epichat.sim import model, outputs
+def test_starsims_r0_is_computed_on_the_scenarios_own_age_groups(monkeypatch):
+    """Starsim 4.0.0 (its issue 1641): the next-generation calculation on the nine groups takes a fraction of a second, where it
+    took 8 s of an 8.2 s run (44 s on production; live test, 2026-12-06), so the coarser groups it was given then are gone."""
+    import time
+    from epichat.sim import outputs
 
     p = scenario()
     assert len(age_edges(p)) == 9
-    with model.coarse_age_groups():
-        assert age_edges(p) == [0, 18, 65]
-    assert len(age_edges(p)) == 9                                    # and back
     seen = []
     build = outputs.build_sim
     monkeypatch.setattr(outputs, "build_sim", lambda q: seen.append(len(age_edges(q))) or build(q))
-    coarse = outputs.model_r0(p)
-    assert seen == [3]
-    fine = float(build_sim(p).init().diseases[0].R0())
-    assert coarse == pytest.approx(fine, rel=0.002)
+    began = time.time()
+    own = outputs.model_r0(p)
+    assert seen == [9] and time.time() - began < 5
+    assert own == pytest.approx(float(build_sim(p).init().diseases[0].R0()), rel=1e-9)

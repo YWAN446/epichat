@@ -39,8 +39,10 @@ def test_an_entry_with_an_age_is_routine_and_one_without_is_a_campaign_or_the_im
     assert plain.kind == "routine" and plain.is_day0_immunity()                         # folded into the immunity at the start
     with pytest.raises(ValueError, match="given at one age"):
         Intervention(type="vaccine", coverage=0.8, at_age_months=9, age_max=5)
+    birth = Intervention(type="vaccine", coverage=0.8, at_age_months=0)                 # at birth: runs since Starsim 4.0.0 (its issue 1647)
+    assert birth.kind == "routine" and birth.at_age_months == 0 and not birth.is_day0_immunity()
     with pytest.raises(ValueError):
-        Intervention(type="vaccine", coverage=0.8, at_age_months=0)                     # at birth: Starsim issue 1647
+        Intervention(type="vaccine", coverage=0.8, at_age_months=-1)
 
 
 def test_routine_vaccination_needs_births_and_an_age_the_librarys_groups_have():
@@ -50,7 +52,8 @@ def test_routine_vaccination_needs_births_and_an_age_the_librarys_groups_have():
     library = lambda months: SimParamsV2.model_validate(dict(schema_version=2, disease=dict(library="covid", r0_target=3.0), demographics=dict(use_demographics=True),
                                                              interventions=[dict(routine, at_age_months=months)]))
     assert library(60).interventions[0].at_age_months == 60
-    with pytest.raises(ValueError, match="must be at one of 60, 180, 420, 720, 960 months"):
+    assert library(0).interventions[0].at_age_months == 0                               # at birth: no age group to cut
+    with pytest.raises(ValueError, match=r"must be at birth \(0\) or at one of 60, 180, 420, 720, 960 months"):
         library(9)
     plain = SimParamsV2.model_validate(dict(schema_version=2, disease=dict(library="covid", r0_target=3.0), interventions=[dict(type="vaccine", coverage=0.5)]))
     assert plain.disease.initial_immune_frac == 0.5 and plain.interventions == []        # immunity at the start, as the web reads it (review)
@@ -74,6 +77,7 @@ def test_the_age_is_an_edge_of_the_age_groups_and_a_fraction_of_a_year_cuts_the_
     assert narrow[1] == pytest.approx(mx[0]) and narrow[2] == pytest.approx((mx[1:5] * hist[1:5]).sum() / hist[1:5].sum())
     assert group_death_rates(mx, hist, [0, 18, 65, 110])[-1] == pytest.approx(mx[-1])   # a group above the table's last age takes its rate
     assert age_edges(scenario(interventions=[dict(type="vaccine", coverage=0.8, start_day=1, at_age_months=12)]))[:3] == [0, 1, 5]
+    assert age_edges(scenario(interventions=[dict(type="vaccine", coverage=0.8, start_day=1, at_age_months=0)]))[:2] == [0, 5]      # at birth: no new group
 
 
 @pytest.mark.parametrize("months", [9, 12])
@@ -83,6 +87,16 @@ def test_routine_vaccination_reaches_its_share_of_each_birth_cohort_in_both_mode
     ode, agents = doses_per_birth(scenario("ode", routine)), doses_per_birth(scenario("abm", routine))
     assert 0.72 < ode < 0.82 and 0.72 < agents < 0.82
     assert ode == pytest.approx(agents, abs=0.04)
+
+
+def test_a_dose_at_birth_reaches_its_share_of_the_newborns_in_both_modes():
+    """Starsim 4.0.0 (its issue 1647: as agents nobody was vaccinated at age 0). Everyone born in the run is at the age, so the
+    doses per birth are the coverage, where a later age loses those not yet there at the run's end."""
+    at_birth = [dict(type="vaccine", coverage=0.8, start_day=0, at_age_months=0)]
+    ode, agents = doses_per_birth(scenario("ode", at_birth)), doses_per_birth(scenario("abm", at_birth))
+    assert ode == pytest.approx(0.8, abs=0.01) and agents == pytest.approx(0.8, abs=0.03)
+    library = SimParamsV2.model_validate(dict(scenario("ode", at_birth, years=2).model_dump(), disease=dict(library="covid", r0_target=2.0)))
+    assert doses_per_birth(library) == pytest.approx(0.8, abs=0.01)
 
 
 def test_the_older_routine_shape_runs_as_a_campaign_to_the_runs_end():

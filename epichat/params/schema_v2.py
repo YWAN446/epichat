@@ -283,6 +283,8 @@ class Fit(BaseModel):
 
 CALIBRATION_FITTED = 3              # the fewest periods of a series a delay may leave to fit
 CALIBRATION_DELAY_DAYS = 120        # the longest delay from the model's death to the reported one
+DELAY_FIT_CV = 0.5                  # a fitted delay's spread over its mean, when none is given (a gamma of shape 4)
+DELAY_FIT_DAYS = (7.0, 1.0)         # where the search for a fitted delay's mean starts when none is given, and its least
 CALIBRATION_POINTS = (4, 400)       # the fewest and the most counts a calibration takes
 CALIBRATION_PERIOD_DAYS = (1, 31)
 
@@ -297,14 +299,21 @@ class Calibration(BaseModel):
     Second series (2026-12-08): deaths, the reported deaths from the disease over the same periods, beside the cases or alone
     (cases unset). The model's deaths are disease.p_death of the infections, at the end of the infectious period;
     death_reporting_rate is the share of them that is reported (given, never fitted). With both series the two agree on one R0,
-    and the deaths pin the size of the epidemic, so a fitted reporting rate of the cases is better identified."""
+    and the deaths pin the size of the epidemic, so a fitted reporting rate of the cases is better identified.
+
+    fit_death_delay (2026-12-11; Starsim 4.0.0 takes a delay as a parameter, its issue 1653) fits the mean of the delay of the
+    reported deaths with the R0. It needs both series: the cases place the epidemic in time, so the gap between the two curves
+    is the delay; with deaths alone a longer delay and a later or smaller start give the same counts. The fitted delay is a
+    gamma distribution of a set shape: the spread over the mean that death_delay_sd_days and death_delay_days give, or
+    DELAY_FIT_CV; death_delay_days above 0 is where the search starts."""
     cases: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     deaths: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     death_reporting_rate: float = Field(default=1.0, gt=0.0, le=1.0)
     # the days from the end of the infectious period, where the model's deaths fall, to the death as reported (Starsim's
-    # ss.outcome(delay=)); with a spread, a gamma distribution of that mean. Given, not fitted.
+    # ss.outcome(delay=)); with a spread, a gamma distribution of that mean. Given, or its mean fitted (fit_death_delay).
     death_delay_days: float = Field(default=0.0, ge=0.0, le=CALIBRATION_DELAY_DAYS)
     death_delay_sd_days: Optional[float] = Field(default=None, gt=0.0)
+    fit_death_delay: bool = False
     # the days from the infection, where the model counts a case, to the case as reported (incubation and the time to a report)
     case_delay_days: float = Field(default=0.0, ge=0.0, le=CALIBRATION_DELAY_DAYS)
     case_delay_sd_days: Optional[float] = Field(default=None, gt=0.0)
@@ -341,6 +350,9 @@ class Calibration(BaseModel):
             raise ValueError("run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths")
         if self.death_delay_sd_days is not None and not (0 < self.death_delay_sd_days <= 2 * self.death_delay_days):
             raise ValueError("run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days")
+        if self.fit_death_delay and (self.cases is None or self.deaths is None):
+            raise ValueError("run.calibration.fit_death_delay fits the delay of the reported deaths from the gap between the cases and the deaths, so it needs both; "
+                             "with deaths alone give the delay (death_delay_days), or fit the seed or the start day, which absorb it")
         if self.fit_seed and self.fit_start:
             raise ValueError("run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve")
         return self
@@ -350,10 +362,14 @@ class Calibration(BaseModel):
         before its seeding, so with a delay it has no reports until the delay has passed (its mean and twice its spread), and
         counts in those periods would be read as far too many. None when the start day is fitted: the search places the counts."""
         delay, sd = (self.case_delay_days, self.case_delay_sd_days) if name == "cases" else (self.death_delay_days, self.death_delay_sd_days)
-        if self.fit_start or delay <= 0:
+        if self.fit_start or delay <= 0 or (name == "deaths" and self.fit_death_delay):      # a fitted delay: the early deaths are what it is read from
             return 0
         clear = seed_day + delay + 2 * (sd or 0.0)          # the day from which the model's reports are whole
         return int(min(self.points(), max(0, math.floor((clear - self.start_day) / self.period_days))))
+
+    def death_delay_cv(self) -> float:
+        """The spread over the mean of a fitted delay of the reported deaths: as given, or DELAY_FIT_CV."""
+        return self.death_delay_sd_days / self.death_delay_days if self.death_delay_sd_days is not None and self.death_delay_days > 0 else DELAY_FIT_CV
 
     def days(self) -> int:
         """The days the counts cover."""
@@ -418,8 +434,8 @@ class SimParamsV2(BaseModel):
                     if limit is not None and limit not in edges:
                         raise ValueError(f"a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of "
                                          f"{', '.join(str(e) for e in edges)}, not {limit:g}")
-                if i.type == "vaccine" and i.at_age_months is not None and i.at_age_months not in [12 * e for e in edges if e > 0]:
-                    raise ValueError(f"a library disease (disease.library) has fixed age groups: routine vaccination (at_age_months) must be at one of "
+                if i.type == "vaccine" and i.at_age_months is not None and i.at_age_months not in [12 * e for e in edges]:
+                    raise ValueError(f"a library disease (disease.library) has fixed age groups: routine vaccination (at_age_months) must be at birth (0) or at one of "
                                      f"{', '.join(str(12 * e) for e in edges if e > 0)} months, not {i.at_age_months}")
         days = sim_days(self.run.sim_dur_years)
         if seed.day > days:

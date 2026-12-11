@@ -1995,12 +1995,12 @@
    "path": "interventions[].at_age_months",
    "module": "interventions",
    "label": "Routine vaccination age",
-   "description": "Age in months at which a routine vaccine is given (measles: 9 or 12; 12 when unknown).",
+   "description": "Age in months at which a routine vaccine is given (measles: 9 or 12; 12 when unknown; 0: at birth).",
    "kind": "integer",
    "unit": "months",
    "default": null,
    "bounds": [
-    1,
+    0,
     1200
    ],
    "choices": null,

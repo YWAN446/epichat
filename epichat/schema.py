@@ -16,7 +16,7 @@ class Intervention(BaseModel):
     # vaccine
     # routine: this share of each birth cohort, vaccinated on reaching at_age_months; campaign: this share of the eligible over a window
     kind: Literal["routine", "campaign"] = "routine"
-    at_age_months: Optional[int] = Field(default=None, ge=1, le=1200)
+    at_age_months: Optional[int] = Field(default=None, ge=0, le=1200)       # 0: at birth (Starsim 4.0.0; its issue 1647)
     leaky: bool = True
     age_min: Optional[int] = Field(default=None, ge=0, le=120)
     age_max: Optional[int] = Field(default=None, ge=0, le=120)

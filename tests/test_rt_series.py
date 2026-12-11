@@ -35,18 +35,74 @@ def test_a_run_as_agents_carries_rt_for_each_replicate_it_had_time_for():
     assert len(payload["series"]["rt"]) == len(payload["series"]["day"]) and payload["series"]["rt"][0] == pytest.approx(2.5, abs=0.05)
 
 
-@pytest.mark.parametrize("parts", [
-    {"network": {"network_type": "hybrid"}, "n": 3000, "solver": "abm"},
+KENYA = {"use_demographics": True, "country": "KEN", "birth_rate": 27.1, "death_rate": 7.2, "age_pct_under18": 44, "age_pct_18_64": 53, "age_pct_over65": 3}
+SPLIT = [
     {"network": {"network_type": "age_structured"}},
     {"disease_extra": {"rel_sus_cv": 0.8}},
+    {"demographics": KENYA},
+    {"network": {"network_type": "age_structured"}, "n": 5000, "solver": "abm"},
+]
+
+
+def with_disease(p, extra):
+    return SimParamsV2.model_validate({**p.model_dump(), "disease": {**p.disease.model_dump(), **extra}}) if extra else p
+
+
+@pytest.mark.parametrize("parts", SPLIT)
+def test_a_model_split_by_age_or_by_susceptibility_carries_rt(parts):
+    """Starsim 4.0.0 (its issue 1641): Rt() of such a model takes milliseconds a day, where it took half a minute a year."""
+    parts = dict(parts)
+    p = with_disease(scenario(**{k: v for k, v in parts.items() if k != "disease_extra"}), parts.get("disease_extra"))
+    series = run_replicates(p)["series"]
+    rt = series["rt"]
+    assert len(rt) == len(series["day"]) and rt[0] == pytest.approx(2.5, abs=0.06) and rt[-1] < 1
+    peak = int(np.argmax(series["n_infectious"]))
+    assert rt[peak] == pytest.approx(1.0, abs=0.3)
+
+
+def test_rt_of_a_model_with_age_mixing_drops_while_contacts_are_cut():
+    cut = [{"type": "contact_reduction", "scale": 0.5, "start_day": 20, "end_day": 50}]
+    rt = run_replicates(scenario(network={"network_type": "age_structured"}, interventions=cut))["series"]["rt"]
+    assert rt[25] < 0.6 * rt[19] and rt[52] > 1.5 * rt[49]
+
+
+CAMPAIGN = {"type": "vaccine", "kind": "campaign", "coverage": 0.5, "start_day": 10, "end_day": 30}
+
+
+@pytest.mark.parametrize("parts", [
+    {"network": {"network_type": "age_structured"}, "interventions": [CAMPAIGN]},
+    {"interventions": [{**CAMPAIGN, "age_min": 5, "age_max": 17}]},
+    {"interventions": [{**CAMPAIGN, "age_min": 5, "age_max": 17}], "n": 5000, "solver": "abm"},
+])
+def test_a_model_split_by_age_carries_rt_with_a_vaccine_too(parts):
+    """Starsim's Rt() reads the people in each group from the results, which are kept by every group, the vaccine's included
+    (builder.CROSS_DELIVERIES): kept by age alone, it failed on such a model."""
+    rt = run_replicates(scenario(**parts))["series"]["rt"]
+    assert rt[0] == pytest.approx(2.5, abs=0.06) and rt[31] < rt[9] - 0.2 and rt[-1] < 1
+
+
+@pytest.mark.parametrize("parts", [
+    {"network": {"network_type": "hybrid"}, "n": 3000, "solver": "abm"},
+    {"demographics": KENYA, "run": {"sim_dur_years": 3}},                                                                       # 9 age groups over 1,096 days
+    {"demographics": KENYA, "run": {"sim_dur_years": 1}, "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]},   # 40 groups
 ])
 def test_no_rt_where_starsim_gives_none_or_takes_long(parts):
-    parts = dict(parts)
-    extra = parts.pop("disease_extra", None)
-    p = scenario(**parts)
-    if extra:
-        p = SimParamsV2.model_validate({**p.model_dump(), "disease": {**p.disease.model_dump(), **extra}})
-    assert "rt" not in run_replicates(p)["series"]
+    """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none."""
+    assert "rt" not in run_replicates(scenario(**parts))["series"]
+
+
+def test_the_time_rt_is_expected_to_take_grows_with_the_days_and_the_groups():
+    from epichat.sim.builder import build_sim
+    from epichat.sim.outputs import RT_SPLIT_SECONDS, group_count, rt_seconds
+
+    assert rt_seconds(366, 9) < RT_SPLIT_SECONDS < rt_seconds(366, 40) and rt_seconds(1096, 9) > RT_SPLIT_SECONDS
+    count = lambda **parts: group_count(build_sim(scenario(**parts)).run())
+    assert count() == 1 and count(network={"network_type": "age_structured"}) == 3
+    assert count(interventions=[{**CAMPAIGN, "age_min": 5, "age_max": 17}]) == 10          # five age groups, vaccinated or not
+
+
+def test_a_plain_model_keeps_rt_with_a_vaccine_and_on_a_long_run():
+    assert "rt" in run_replicates(scenario(interventions=[CAMPAIGN], run={"sim_dur_years": 3}))["series"]
 
 
 def test_rt_is_not_scaled_to_the_population():

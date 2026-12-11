@@ -281,7 +281,7 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "or at once on a one-day window. An entry with at_age_months is routine; one without is a campaign.", "enum", None, "routine", None,
               ("routine", "campaign"), (), "advanced", None, "ss.vaccinate(who=ss.at_age(...), coverage=...) or a daily rate over the window", ("timing", "final_size")),
     ParamSpec("interventions[].at_age_months", "interventions", "Routine vaccination age", "Age in months at which a routine vaccine is given "
-              "(measles: 9 or 12; 12 when unknown).", "integer", "months", None, (1, 1200), None, (), "advanced", None,
+              "(measles: 9 or 12; 12 when unknown; 0: at birth).", "integer", "months", None, (0, 1200), None, (), "advanced", None,
               "ss.vaccinate(who=ss.at_age(ss.months(...)))", ("final_size",)),
     ParamSpec("interventions[].efficacy", "interventions", "Efficacy", "Vaccine: protection against infection, 1 means full; treatment and testing: "
               "the share of treated cases cured. Illustrative unless the database carries it.", "number", "fraction", 1.0, (0.0, 1.0),

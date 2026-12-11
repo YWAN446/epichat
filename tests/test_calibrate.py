@@ -334,8 +334,51 @@ def test_a_delay_with_a_spread_is_a_gamma_and_fits():
     assert info["r0"] == pytest.approx(1.8, abs=0.03)
 
 
+def spread_late(mean, sd, weeks=20):
+    """DEATHS and CASES of the same epidemic, with each death reported after a gamma delay."""
+    observe = dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None,
+                   deaths=dict(rate=ss.par(1.0, name="death_reporting_rate"), likelihood=ss.poisson(), delay=ss.gamma(mean=ss.days(mean), std=ss.days(sd))))
+    sim = build_sim(deadly(1.8), observe=observe)
+    sim.run()
+    weekly = lambda values: [float(v) for v in np.asarray(values)[:weeks * 7].reshape(-1, 7).sum(axis=1)]
+    return weekly(sim.results.seir.cases.values), weekly(sim.results.seir.reported_deaths.values)
+
+
+@pytest.mark.parametrize("mean, given", [(14, {}), (4, {}), (30, {}), (21, {"death_delay_days": 10, "death_delay_sd_days": 4})])
+def test_the_delay_of_the_reported_deaths_is_fitted_from_the_gap_between_the_cases_and_the_deaths(mean, given):
+    """Starsim 4.0.0 takes a delay as a parameter (its issue 1653). The spread keeps its share of the mean: half, or as given."""
+    cv = 0.4 if given else 0.5
+    cases, deaths = spread_late(mean, cv * mean)
+    setting = {"cases": cases, "deaths": deaths, "reporting_rate": 0.3, "fit_death_delay": True, "interval": False, **given}
+    out, info = calibrate(deadly(3.0, run={"calibration": setting}))
+    assert info["r0"] == pytest.approx(1.8, abs=0.01) and info["fitted"] == ["r0", "death_delay"] and "death_delay" not in info["at_bound"]
+    assert info["death_delay_days"] == pytest.approx(mean, rel=0.03) and info["death_delay_sd_days"] == pytest.approx(cv * mean, rel=0.03)
+    assert info["deaths_error"] < 0.03 and info["error"] < 0.02 and "deaths_skipped" not in info
+    c = out.run.calibration                                                    # the run's own parameters carry what was found
+    assert c.fit_death_delay and c.death_delay_days == info["death_delay_days"] and c.death_delay_sd_days == info["death_delay_sd_days"]
+
+
+def test_a_fitted_delay_keeps_the_interval_of_the_r0_which_is_made_at_that_delay():
+    cases, deaths = spread_late(14, 7)
+    rng = np.random.default_rng(4)
+    noisy = lambda counts: [float(v) for v in rng.negative_binomial(20, 20 / (20 + np.maximum(counts, 1e-9)))]
+    out, info = calibrate(deadly(3.0, run={"calibration": {"cases": noisy(cases), "deaths": noisy(deaths), "reporting_rate": 0.3, "fit_death_delay": True}}))
+    assert info["death_delay_days"] == pytest.approx(14, abs=3)
+    assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0_high"] - info["r0_low"] < 0.2 and info["r0"] == pytest.approx(1.8, abs=0.06)
+    assert info["interval_converged"] and len(info["deaths_expected_low"]) == 20
+    assert "death_delay_low" not in info                                       # the sampler holds the delay: no interval of its own
+
+
+def test_a_fitted_delay_at_the_edge_of_its_range_is_reported():
+    """Deaths that come with the cases: the delay goes to its least (a day) and says so."""
+    out, info = calibrate(deadly(3.0, run={"calibration": {"cases": CASES, "deaths": DEATHS, "reporting_rate": 0.3, "fit_death_delay": True, "interval": False}}))
+    assert info["death_delay_days"] == pytest.approx(1.0, abs=0.05) and "death_delay" in info["at_bound"] and info["r0"] == pytest.approx(1.8, abs=0.02)
+
+
 @pytest.mark.parametrize("change, message", [
     ({"death_delay_days": 5}, "so it needs deaths"),
+    ({"cases": None, "deaths": DEATHS, "fit_death_delay": True}, "so it needs both"),
+    ({"fit_death_delay": True}, "so it needs both"),
     ({"deaths": DEATHS, "death_delay_days": 121}, "less than or equal to 120"),
     ({"deaths": DEATHS, "death_delay_sd_days": 3}, "the spread of a delay above 0"),
     ({"deaths": DEATHS, "death_delay_days": 5, "death_delay_sd_days": 11}, "at most twice"),

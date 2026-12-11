@@ -27,7 +27,7 @@ import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOu
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
 
 /** What the calibration field takes; the population and the seed in people are filled when a run starts. */
-const CALIBRATION_INPUT = ["cases", "deaths", "death_reporting_rate", "death_delay_days", "death_delay_sd_days", "case_delay_days", "case_delay_sd_days", "period_days", "start_day", "reporting_rate", "fit_reporting_rate", "fit_seed", "fit_start", "interval"];
+const CALIBRATION_INPUT = ["cases", "deaths", "death_reporting_rate", "death_delay_days", "death_delay_sd_days", "case_delay_days", "case_delay_sd_days", "period_days", "start_day", "reporting_rate", "fit_reporting_rate", "fit_seed", "fit_start", "fit_death_delay", "interval"];
 
 /** The database disease each library model is for. */
 const LIBRARY_DISEASE: Record<string, string> = { covid: "covid19" };
@@ -135,8 +135,10 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   if (!calibration || !ran || !found) return null;
   // the same counts and settings as the run fitted; a value the run fitted itself (the rate, the start day) came back changed
   const same = JSON.stringify(ran.cases ?? null) === JSON.stringify(calibration.cases) && JSON.stringify(ran.deaths ?? null) === JSON.stringify(calibration.deaths)
-    && near(ran.death_reporting_rate ?? 1, calibration.death_reporting_rate) && (ran.death_delay_days ?? 0) === calibration.death_delay_days
-    && (ran.death_delay_sd_days ?? null) === calibration.death_delay_sd_days && (ran.case_delay_days ?? 0) === calibration.case_delay_days
+    && near(ran.death_reporting_rate ?? 1, calibration.death_reporting_rate) && (ran.fit_death_delay ?? false) === calibration.fit_death_delay
+    // (a fitted delay came back as the one found, and its spread with it)
+    && (calibration.fit_death_delay || ((ran.death_delay_days ?? 0) === calibration.death_delay_days && (ran.death_delay_sd_days ?? null) === calibration.death_delay_sd_days))
+    && (ran.case_delay_days ?? 0) === calibration.case_delay_days
     && (ran.case_delay_sd_days ?? null) === calibration.case_delay_sd_days && ran.period_days === calibration.period_days
     && ran.fit_reporting_rate === calibration.fit_reporting_rate && ran.fit_seed === calibration.fit_seed && ran.fit_start === calibration.fit_start
     && (calibration.fit_reporting_rate || near(ran.reporting_rate, calibration.reporting_rate)) && (calibration.fit_start || ran.start_day === calibration.start_day);

@@ -13,7 +13,7 @@ from epichat.params.registry import WANING_MODELS
 from epichat.params.solver import needs_agents
 
 from .builder import build_sim
-from .model import LIBRARY, coarse_age_groups
+from .model import LIBRARY
 
 BIRTHS_SHARE = 0.05        # births over the run above this share of the starting population make the total infections per person
 SERIES_KEYS = ("n_susceptible", "n_exposed", "n_infectious", "n_infected", "n_asymptomatic", "n_recovered",
@@ -55,9 +55,8 @@ def model_r0(params) -> float | None:
     if r0_is_approximate(params):
         return None
     try:
-        with coarse_age_groups():
-            sim = build_sim(params.model_copy(update={"interventions": []})).init()
-            return float(sim.diseases[0].R0())
+        sim = build_sim(params.model_copy(update={"interventions": []})).init()
+        return float(sim.diseases[0].R0())      # on the scenario's own age groups: a fraction of a second since Starsim 4.0.0 (its issue 1641)
     except Exception:
         return None
 
@@ -73,17 +72,41 @@ def behavior_factors(infectious: np.ndarray, alive: np.ndarray, response) -> np.
     return np.where(inside, factors, 1.0)
 
 
+# What Starsim's Rt() takes a day, about, in milliseconds: a base and so much a group (measured 2026-12-11 on one efficiency
+# core: 1.6 for 1 group, 2 to 7 for 3, 9 to 15 for 9, 21 for 18, 41 for 40; a library disease takes more, 21 for 6).
+RT_DAY_MS = (2.0, 1.1)
+RT_SPLIT_SECONDS = 6.0   # the most a model split into groups may be expected to take for its Rt: a year of 9 age groups takes 4
+
+
+def rt_seconds(days: int, groups: int) -> float:
+    """About what Starsim's Rt() takes for a run of so many days with so many groups."""
+    return days * (RT_DAY_MS[0] + RT_DAY_MS[1] * groups) / 1000.0
+
+
+def group_count(sim: ss.Sim) -> int:
+    """The groups the model is split into (ages, levels of susceptibility, vaccinated or not, crossed), read off the disease's
+    results, which are kept by every group (builder.CROSS_DELIVERIES); 1 for a model with none."""
+    for result in sim.results[sim.diseases[0].name].values():
+        strata = getattr(result, "strata", None)
+        if strata is not None and np.ndim(strata) == 2:
+            return int(np.shape(strata)[1])
+    return 1
+
+
 def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
     """The effective reproduction number on each day, from Starsim's own Rt() (the model laid out as compartments beside the run:
     transmission as the measures leave it, times the share still susceptible), or None where Starsim gives none or takes long:
-    the hybrid network and other contacts only agents can run (no compartmental form), and a model split by age or by
-    susceptibility (half a minute for a year; starsim issue 1641). None too with treatment or testing: they cut infections by
-    shortening the infectious period, which Rt() does not count, so its line would stay at R0 times the susceptible share while
-    the epidemic falls (review, 2026-12-08)."""
-    from .model import needs_ages
-    if needs_agents(params) or needs_ages(params) or params.disease.rel_sus_cv > 0:
+    the hybrid network and other contacts only agents can run (no compartmental form). A model split into groups (by age, by
+    susceptibility, by a vaccine beside either) has one while Rt() is quick enough: since Starsim 4.0.0 it takes milliseconds a
+    day there (half a minute a year before; starsim issue 1641), more with more groups, so a long run of many groups has none
+    (rt_seconds). None too with treatment or testing: they cut infections by shortening the infectious period, which Rt() does
+    not count, so its line would stay at R0 times the susceptible share while the epidemic falls (review, 2026-12-08)."""
+    if needs_agents(params):
         return None
     if any(i.type in ("treatment", "testing") for i in params.interventions):
+        return None
+    groups = group_count(sim)
+    if groups > 1 and rt_seconds(len(sim.results[sim.diseases[0].name].S), groups) > RT_SPLIT_SECONDS:
         return None
     try:
         values = np.asarray(sim.diseases[0].Rt().values, dtype=float)
