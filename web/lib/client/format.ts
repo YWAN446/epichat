@@ -181,7 +181,8 @@ function windowText(start: number, end: number | null): string {
 
 /** "9 months", "1 year", "5 years", "18 months". */
 function monthsText(months: number): string {
-  if (months % 12 !== 0 || months === 0) return `${fmtValue(months)} months`;
+  if (months === 0) return "birth";
+  if (months % 12 !== 0) return `${fmtValue(months)} months`;
   return months === 12 ? "1 year" : `${fmtValue(months / 12)} years`;
 }
 
@@ -344,7 +345,7 @@ function calibrationFieldText(value: unknown): string {
     typeof c.period_days === "number" ? (c.period_days === 7 ? "weekly" : c.period_days === 1 ? "daily" : `every ${c.period_days} days`) : null,
     typeof c.start_day === "number" ? `from day ${c.start_day}` : null,
     typeof c.reporting_rate === "number" ? `${plain(c.reporting_rate * 100)}% of infections reported` : null,
-    ...([["fit_reporting_rate", "the reporting rate"], ["fit_seed", "the seed"], ["fit_start", "the start day"]] as const).map(([key, name]) => (c[key] === true ? `fitting ${name}` : c[key] === false ? `not fitting ${name}` : null)),
+    ...([["fit_reporting_rate", "the reporting rate"], ["fit_seed", "the seed"], ["fit_start", "the start day"], ["fit_death_delay", "the delay of the reported deaths"]] as const).map(([key, name]) => (c[key] === true ? `fitting ${name}` : c[key] === false ? `not fitting ${name}` : null)),
     c.interval === false ? "no interval" : null,
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? parts.join(", ") : "set";

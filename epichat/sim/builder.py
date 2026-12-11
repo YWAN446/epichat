@@ -290,8 +290,12 @@ def build_sim(params, seed: int | None = None, observe: dict | None = None) -> s
     edges = age_edges(params) if needs_ages(params) else None
     return ss.Sim(disease, networks=network, demographics=build_demographics(params, agents, edges), interventions=build_interventions(params, disease, agents) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
-                  rand_seed=resolve_seed(params, seed), verbose=0, **kw)
+                  rand_seed=resolve_seed(params, seed), verbose=0, cross_deliveries=CROSS_DELIVERIES, **kw)
 
+
+# Results by group are kept by every group the model has, those a vaccine adds included: Starsim's Rt() reads the people in each
+# group from them, and fails on a model with ages and a vaccine when they are kept by age alone (noted for Starsim, 2026-12-11).
+CROSS_DELIVERIES = True
 
 ODE_AGE_SAMPLE = 20_000     # the people a compartmental run of a library disease is given, only for their ages
 
@@ -319,7 +323,7 @@ def _library_sim(params: SimParamsV2, beta_per_day: float, seed: int | None) -> 
         kw["people"] = people
     return ss.Sim(disease, demographics=build_demographics(params, agents, list(LIBRARY_AGE_EDGES[params.disease.library])), interventions=build_interventions(params, disease, agents) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
-                  rand_seed=resolve_seed(params, seed), verbose=0, **kw)
+                  rand_seed=resolve_seed(params, seed), verbose=0, cross_deliveries=CROSS_DELIVERIES, **kw)
 
 
 def build_library_sim(params: SimParamsV2, seed: int | None = None) -> ss.Sim:

@@ -21,7 +21,7 @@ import sciris as sc
 import starsim as ss
 
 from epichat.params.r0 import BETA_MAX, R0Unreachable, approx_r0, clamp_beta, with_r0
-from epichat.params.schema_v2 import SimParamsV2, sim_days
+from epichat.params.schema_v2 import CALIBRATION_DELAY_DAYS, DELAY_FIT_DAYS, SimParamsV2, sim_days
 from epichat.params.solver import needs_agents
 
 from .builder import build_sim, runs_as_agents
@@ -106,6 +106,20 @@ def _delay(days: float, sd: float | None):
     return ss.gamma(mean=ss.days(days), std=ss.days(sd))
 
 
+def _death_delay(c, start: dict):
+    """The delay of the reported deaths: as set, or with fit_death_delay a gamma of the set shape whose scale is a parameter
+    (Starsim 4.0.0, its issue 1653), so the fit moves its mean and its spread with it. start["death_delay"] is the mean it starts
+    at; start["hold_delay"] keeps it there, for the interval's sampler: with the delay free its chains did not settle in the
+    draws the budget allows (R-hat 1.2 to 1.7 on the R0 in three trials, 2026-12-11), so the interval is at the fitted delay."""
+    if not c.fit_death_delay:
+        return _delay(c.death_delay_days, c.death_delay_sd_days)
+    cv = c.death_delay_cv()
+    shape, mean = 1.0 / cv ** 2, float(start["death_delay"])
+    if start.get("hold_delay"):
+        return ss.gamma(mean=ss.days(mean), std=ss.days(mean * cv))
+    return ss.gamma(shape=shape, scale=ss.par(ss.days(mean / shape), bounds=[DELAY_FIT_DAYS[1] / shape, CALIBRATION_DELAY_DAYS / shape], name="death_delay"))
+
+
 def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     """The stand-in's sim to the end of the counts, with the counts and its free parameters started at the values in start, and
     the transmission rate Starsim holds at the stand-in's own beta (the fitted rate over it is the factor the beta moved by)."""
@@ -115,7 +129,7 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate") if c.cases is not None else None,
                    likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")) if c.cases is not None else None,
                    delay=_delay(c.case_delay_days, c.case_delay_sd_days),
-                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_delay(c.death_delay_days, c.death_delay_sd_days),
+                   deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_death_delay(c, start),
                                likelihood=ss.nbinom(n=ss.par(start["deaths_dispersion"], bounds=list(DISPERSION[1]), name="deaths_dispersion"))) if c.deaths is not None else None,
                    seed=ss.par(start["seed"], bounds=[min(1.0 / people, start["seed"]), max(SEED_MAX, start["seed"])], name="seed") if c.fit_seed else None)
     low, high = scale(R0_BOUNDS[0]), scale(R0_BOUNDS[1])
@@ -204,13 +218,15 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         raise ValueError(f"run.calibration: the deaths add up to {sum(c.deaths) / c.death_reporting_rate:,.0f} at the reporting rate given, more than the "
                          f"{q.run.n_agents:,} people they are of; check the counts and the population")
     r0_before = approx_r0(q)
-    start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], deaths_dispersion=DISPERSION[0], seed=float(q.disease.seed.value))
+    start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], deaths_dispersion=DISPERSION[0], seed=float(q.disease.seed.value),
+                 death_delay=max(c.death_delay_days, DELAY_FIT_DAYS[1]) if c.death_delay_days > 0 else DELAY_FIT_DAYS[0])
     start_day, searches, cut = (c.start_day, 0, False) if not c.fit_start else _best_start(q, c, start)
     began = time.time()
     fit, base = _fit(q, c, start_day, start)
     took = time.time() - began
     rows = {row["par"]: row for _, row in fit.table.iterrows()}
     best = {name: float(row["best"]) for name, row in rows.items()}
+    death_delay = best["death_delay"] / c.death_delay_cv() ** 2 if c.fit_death_delay else None      # the mean: the scale times the shape
     interval, band, interval_settled, interval_note, samples = {}, None, None, None, None
     if c.interval:
         plan = _mcmc_plan(took, len(fit.trials) if fit.trials is not None and len(fit.trials) else 400)
@@ -218,7 +234,8 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             interval_note = "skipped"
         else:
             at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best.get("dispersion", DISPERSION[0]),
-                      deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]))
+                      deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]),
+                      death_delay=death_delay, hold_delay=True)
             sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, **plan)
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
@@ -265,6 +282,10 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             seed = 1.0 / p.run.n_agents
             info["seed_raised_to"] = seed
         out.disease.seed.mode, out.disease.seed.value = "fraction", float(seed)
+    if c.fit_death_delay:
+        info["fitted"].append("death_delay")
+        out.run.calibration.death_delay_days = round(death_delay, 2)
+        out.run.calibration.death_delay_sd_days = round(death_delay * c.death_delay_cv(), 2)
     last = sim_days(q.run.sim_dur_years) - c.days()
     if c.fit_start:
         info["fitted"].append("start_day")
@@ -274,7 +295,7 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         out.run.calibration.start_day = int(start_day)
     # at the edge of what the search could try (the bounds Starsim held, which the beta's own limits can narrow)
     edge = lambda row: float(row["best"]) <= float(row["low"]) * (1 + AT_BOUND) or float(row["best"]) >= float(row["high"]) * (1 - AT_BOUND)
-    info["at_bound"] = [name for par, name in (("beta", "r0"), ("reporting_rate", "reporting_rate"), ("seed", "seed")) if par in rows and (par == "beta" or name in info["fitted"]) and edge(rows[par])]
+    info["at_bound"] = [name for par, name in (("beta", "r0"), ("reporting_rate", "reporting_rate"), ("seed", "seed"), ("death_delay", "death_delay")) if par in rows and (par == "beta" or name in info["fitted"]) and edge(rows[par])]
     if c.fit_start and last > 0 and start_day in (0, last):
         info["at_bound"].append("start_day")
     info["days"] = [int(start_day + i * c.period_days) for i in range(c.points())]
@@ -303,9 +324,10 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             info["case_delay_sd_days"] = c.case_delay_sd_days
     if c.deaths is not None:
         info["death_reporting_rate"] = c.death_reporting_rate
-        info["death_delay_days"] = c.death_delay_days
-        if c.death_delay_sd_days is not None:
-            info["death_delay_sd_days"] = c.death_delay_sd_days
+        after = out.run.calibration                 # as fitted, when it was
+        info["death_delay_days"] = after.death_delay_days
+        if after.death_delay_sd_days is not None:
+            info["death_delay_sd_days"] = after.death_delay_sd_days
         if p.disease.model == "seiar" and p.disease.p_asymp > 0:
             info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
     draws = None

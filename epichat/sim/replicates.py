@@ -14,13 +14,12 @@ from epichat.params.schema_v2 import SimParamsV2
 from .builder import build_sim
 from .calibrate import calibrate_with_draws
 from .fit import fit_lever
-from .outputs import extract
+from .outputs import extract, reproduction_number
 
 BAND_KEYS = ("n_infected", "n_infectious", "cum_infections", "new_infections", "cum_deaths")   # the chart views that draw a band (round-1 spec 5)
 
 
 CURVES = 20                # the most replicates whose own curve goes with the run
-RT_BUDGET_SECONDS = 20.0   # the time the replicates' Rt series may take in all; the replicates past it carry none
 
 
 # The band of a compartmental run from its calibration (owner, 2026-12-09): the scenario run at draws of the fit's posterior.
@@ -106,14 +105,11 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     params, fitted = fit_lever(params, first)
     params, calibrated, draws = calibrate_with_draws(params)      # the schema takes a fit or a calibration, not both
     results, seeds = [], []
-    rt_seconds = 0.0
     for i in range(n):
         seed = int(first) + i
         sim = build_sim(params, seed=seed)
         sim.run()
-        began = time.time()
-        results.append(extract(sim, params, rt=rt_seconds < RT_BUDGET_SECONDS))     # Rt takes a second or two a replicate
-        rt_seconds += time.time() - began
+        results.append(extract(sim, params))
         seeds.append(seed)
         if sim.solver.name == "ode":
             break                       # deterministic: every replicate would be the same
@@ -125,6 +121,16 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     took_off = [i for i in range(len(results)) if not results[i]["stats"].get("died_out")] or list(range(len(results)))
     order = sorted(took_off, key=lambda i: results[i]["stats"]["total_infected"])
     rep = order[(len(order) - 1) // 2]
+    # Rt of the run shown, once (review, 2026-12-11). Each replicate had its own until 20 seconds were spent, and a model split
+    # into groups takes seconds each, so whether the shown one had an Rt depended on where it came in the order. The last
+    # replicate's sim is at hand; another is run again from its seed.
+    shown = sim
+    if seeds[rep] != seeds[-1]:
+        shown = build_sim(params, seed=seeds[rep])
+        shown.run()
+    rt = reproduction_number(shown, params)
+    if rt is not None:
+        results[rep]["series"]["rt"] = rt
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
     if fitted is not None:
         payload["stats"] = {**payload["stats"], "fit": fitted}
@@ -141,8 +147,9 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
             # the sampler had not settled, or had time for fewer draws: the calibration calls its interval approximate, and so is this
             if calibrated.get("interval_converged") is False or calibrated.get("interval_note"):
                 summary["approximate"] = True
-            if "start_day" in calibrated["fitted"]:
-                summary["held"] = ["start_day"]             # fitted, but by a search with no posterior: the runs all start on the day found
+            held = [name for name in ("start_day", "death_delay") if name in calibrated["fitted"]]
+            if held:
+                summary["held"] = held                      # fitted, but by a search with no posterior: every run has the value found
             payload["series"] = {**payload["series"], **banded[0]}
             payload["stats"] = {**payload["stats"], "posterior": summary}
     if len(results) > 1:

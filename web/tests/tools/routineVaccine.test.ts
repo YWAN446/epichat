@@ -20,7 +20,8 @@ describe("routine vaccination at an age", () => {
     expect(entry({ type: "vaccine", coverage: 0.5, efficacy: 0.9 })).toMatchObject({ kind: "campaign", start_day: 0, end_day: 0 });
     expect(entry({ type: "vaccine", coverage: 0.5 })).toMatchObject({ kind: "routine", at_age_months: null });      // folded into the immunity at the start
     expect(InterventionSchema.safeParse({ type: "vaccine", coverage: 0.8, at_age_months: 9, age_max: 5 }).success).toBe(false);
-    expect(InterventionSchema.safeParse({ type: "vaccine", coverage: 0.8, at_age_months: 0 }).success).toBe(false);   // at birth: Starsim issue 1647
+    expect(entry({ type: "vaccine", coverage: 0.8, at_age_months: 0 })).toMatchObject({ kind: "routine", at_age_months: 0 });   // at birth: runs since Starsim 4.0.0 (its issue 1647)
+    expect(InterventionSchema.safeParse({ type: "vaccine", coverage: 0.8, at_age_months: -1 }).success).toBe(false);
   });
 
   it("needs births and deaths, and an age the library's groups have", () => {
@@ -33,15 +34,18 @@ describe("routine vaccination at an age", () => {
       interventions: [{ ...routine, at_age_months: months }] });
     expect(library(60).ok).toBe(true);
     const off = library(9);
-    expect(!off.ok && off.error).toContain("must be at one of 60, 180, 420, 720, 960 months");
+    expect(!off.ok && off.error).toContain("must be at birth (0) or at one of 60, 180, 420, 720, 960 months");
+    expect(library(0).ok).toBe(true);
   });
 
   it("reads as a share of each birth cohort", () => {
     const p = validateParams({ schema_version: 2, demographics: { use_demographics: true }, interventions: [
-      { type: "vaccine", coverage: 0.8, start_day: 1, at_age_months: 9 }, { type: "vaccine", coverage: 0.9, start_day: 0, end_day: 300, at_age_months: 12, efficacy: 0.95 }] });
+      { type: "vaccine", coverage: 0.8, start_day: 1, at_age_months: 9 }, { type: "vaccine", coverage: 0.9, start_day: 0, end_day: 300, at_age_months: 12, efficacy: 0.95 },
+      { type: "vaccine", coverage: 0.7, start_day: 1, at_age_months: 0 }] });
     expect(p.ok && interventionLines(p.params)).toEqual([
       "Routine vaccination: 80% of each birth cohort at 9 months from day 1",
       "Routine vaccination: 90% of each birth cohort at 1 year, days 0–300, efficacy 95%",
+      "Routine vaccination: 70% of each birth cohort at birth from day 1",
     ]);
   });
 

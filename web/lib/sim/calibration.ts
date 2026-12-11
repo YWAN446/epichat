@@ -33,6 +33,7 @@ export type CalibrationResult = {
   /** The series fitted, in order; a run stored before deaths were added has none and was of cases. */
   series?: ("cases" | "deaths")[];
   dispersion?: number;
+  /** What was fitted: "r0", and "reporting_rate", "seed", "start_day", "death_delay" (the mean of the deaths' delay) when they were. */
   fitted: string[];
   converged: boolean;
   /** The model the fit was made on when it is not the run's own: well-mixed contact for a network only agents can run, or the same scenario as compartments. */
@@ -95,16 +96,16 @@ export function periodWord(days: number, plural: boolean): string {
 }
 
 /** A calibration as it is set, before or after a run: "20 weeks of reported cases from day 0 (4,512 in all), 30% of infections reported; also fitted: the seed". */
-export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; case_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
+export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; fit_death_delay?: boolean; case_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
   const sum = (counts: number[]) => Math.round(counts.reduce((a, b) => a + b, 0)).toLocaleString("en-US");
   const total = [c.cases ? `${sum(c.cases)}${c.deaths ? " cases" : ""}` : null, c.deaths ? `${sum(c.deaths)} deaths` : null].filter(Boolean).join(" and ");
   const points = (c.cases ?? c.deaths ?? []).length;
   const names = seriesWords([c.cases ? "cases" : null, c.deaths ? "deaths" : null].filter((n): n is string => n !== null));
   const deathsReported = c.deaths && c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, ${pct(c.death_reporting_rate)} of deaths reported` : "";
-  const also = [c.fit_reporting_rate ? "the reporting rate" : null, c.fit_seed ? "the seed" : null, c.fit_start ? "the day the counts start on" : null].filter(Boolean);
+  const also = [c.fit_reporting_rate ? "the reporting rate" : null, c.fit_seed ? "the seed" : null, c.fit_start ? "the day the counts start on" : null, c.fit_death_delay ? "the delay of the reported deaths" : null].filter(Boolean);
   const from = c.fit_start ? "" : ` from day ${c.start_day}`;
   const reported = c.fit_reporting_rate || !c.cases ? "" : `, ${pct(c.reporting_rate)} of infections reported`;
-  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${c.cases && c.case_delay_days ? `, cases ${num(c.case_delay_days, 1)} days after infection` : ""}${deathsReported}${c.deaths && c.death_delay_days ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
+  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${c.cases && c.case_delay_days ? `, cases ${num(c.case_delay_days, 1)} days after infection` : ""}${deathsReported}${c.deaths && c.death_delay_days && !c.fit_death_delay ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
 }
 
 /** "R₀ 1.81 (95% interval 1.78 to 1.83)". */
@@ -118,6 +119,7 @@ export function calibrationText(c: CalibrationResult): string {
   if (c.fitted.includes("reporting_rate")) also.push(`reporting rate ${pct(c.reporting_rate)}`);
   if (c.fitted.includes("seed") && c.seed !== undefined) also.push(`${pct(c.seed)} infected on day 0`);
   if (c.fitted.includes("start_day")) also.push(`counts starting on day ${c.start_day}`);
+  if (c.fitted.includes("death_delay") && c.death_delay_days !== undefined) also.push(`a death reported on average ${num(c.death_delay_days, 1)} days after the infectious period`);
   return `${fittedR0Text(c)} fitted to ${c.days.length} ${periodWord(c.period_days, true)} of ${seriesWords(fittedSeries(c).map((s) => s.name))}${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
 }
 
@@ -150,15 +152,23 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   if (deaths) {
     const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
     const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
-    const delay = c.death_delay_days !== undefined && c.death_delay_days > 0
+    const delay = c.fitted.includes("death_delay") && c.death_delay_days !== undefined
+      ? `and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: ${delayWords(c.death_delay_days, c.death_delay_sd_days)}, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval${c.r0_low !== undefined ? "; the R₀'s interval is made at that delay" : ""}.${c.fitted.includes("start_day") ? "" : " It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short."} The run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
+      : c.death_delay_days !== undefined && c.death_delay_days > 0
       ? `and a reported death was taken to come ${delayWords(c.death_delay_days, c.death_delay_sd_days)} after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
       : both
-      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days)"
+      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay)"
       : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it";
     notes.push(`The deaths are fitted with ${share} taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, ${delay}.`);
   }
-  if (c.at_bound.length > 0) {
-    const names = c.at_bound.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
+  if (c.at_bound.includes("death_delay")) {
+    notes.push(c.death_delay_days !== undefined && c.death_delay_days < 2
+      ? "The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end."
+      : "The fitted delay of the reported deaths is the longest the search allows: the reported deaths come later than the model can place them, so check that the cases and the deaths are of the same periods.");
+  }
+  const edges = c.at_bound.filter((name) => name !== "death_delay");
+  if (edges.length > 0) {
+    const names = edges.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
     notes.push(`The fitted ${names.join(" and ")} ${names.length > 1 ? "are" : "is"} at the edge of the range searched: the counts do not pin ${names.length > 1 ? "them" : "it"} down with the other settings as they are.`);
   }
   if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");

@@ -5,6 +5,7 @@ import { FitChart } from "@/components/FitChart";
 import type { PreviousRun } from "@/lib/db/runs";
 import { composeReport } from "@/lib/report/compose";
 import { calibrationNotes, calibrationSetting, calibrationText, calibrationTold, type CalibrationResult } from "@/lib/sim/calibration";
+import { posteriorNote } from "@/lib/sim/headline";
 import { approxR0, calibrationSkipped, validateParams, type SimParams } from "@/lib/sim/params";
 import { toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
 import { parameterGroups } from "@/lib/client/parameters";
@@ -28,7 +29,7 @@ const v2 = (run: Record<string, unknown>, rest: Record<string, unknown> = {}) =>
 describe("the calibration in the schema", () => {
   it("takes weekly counts with its defaults", () => {
     const r = validateParams(v2({ calibration: { cases: CASES } }));
-    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, death_delay_days: 0, death_delay_sd_days: null, case_delay_days: 0, case_delay_sd_days: null, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
+    expect(r.ok && r.params.run.calibration).toEqual({ cases: CASES, deaths: null, death_reporting_rate: 1, death_delay_days: 0, death_delay_sd_days: null, fit_death_delay: false, case_delay_days: 0, case_delay_sd_days: null, period_days: 7, start_day: 0, population: null, seed_people: null, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, interval: true });
     expect(validateParams({ schema_version: 2 })).toMatchObject({ ok: true, params: { run: { calibration: null } } });
   });
   it("refuses what the service would refuse, in its words", () => {
@@ -328,6 +329,79 @@ describe("a calibration to reported deaths", () => {
     await run(deps, { disease: "influenza", model: "sir", r0: 2, p_death: 0.01, sim_dur_years: 0.5, calibration: { deaths: DEATHS } });
     expect((await run(deps, { calibration: { death_delay_days: 10 } })).isError).toBeFalsy();
     expect(deps.scenario.params!.run.calibration).toMatchObject({ deaths: DEATHS, death_delay_days: 10 });
+  });
+
+  it("fits the delay of the reported deaths from cases and deaths together, and says what it found", async () => {
+    const both = { cases: CASES, deaths: DEATHS, fit_death_delay: true };
+    const ok = validateParams(v2({ calibration: both }, deadly));
+    expect(ok.ok && ok.params.run.calibration).toMatchObject({ fit_death_delay: true, death_delay_days: 0, death_delay_sd_days: null });
+    expect(error(v2({ calibration: { deaths: DEATHS, fit_death_delay: true } }, deadly))).toContain("fit_death_delay fits the delay of the reported deaths from the gap between the cases and the deaths, so it needs both");
+    expect(error(v2({ calibration: { cases: CASES, fit_death_delay: true } }, deadly))).toContain("so it needs both");
+    // not beside a fitted seed (review: counts that begin mid-outbreak pulled the delay to 8 days for a true 21); the start day is fine
+    expect(error(v2({ calibration: { ...both, fit_seed: true } }, deadly))).toContain("beside the start day, not beside the seed: for counts that begin mid-outbreak fit the start day (fit_start)");
+    expect(validateParams(v2({ calibration: { ...both, fit_start: true } }, deadly)).ok).toBe(true);
+    // no period of the deaths is left out for a delay that is fitted: the early deaths are what it is read from
+    const given = validateParams(v2({ calibration: { ...both, death_delay_days: 21, fit_death_delay: false } }, deadly));
+    const fitted = validateParams(v2({ calibration: { ...both, death_delay_days: 21 } }, deadly));
+    expect(given.ok && calibrationSkipped(given.params.run.calibration!, "deaths", 0)).toBe(3);
+    expect(fitted.ok && calibrationSkipped(fitted.params.run.calibration!, "deaths", 0)).toBe(0);
+    const result = withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 13.6, death_delay_sd_days: 6.8 });
+    expect(calibrationText(result)).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases and deaths, with a death reported on average 13.6 days after the infectious period fitted too");
+    const notes = calibrationNotes(result).join(" ");
+    expect(notes).toContain("the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: on average 13.6 days (sd 6.8), a spread that was set as a share of the mean and not fitted");
+    expect(notes).toContain("It is the best-fitting value and has no interval; the R₀'s interval is made at that delay.");
+    expect(notes).toContain("It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start)");
+    expect(notes).not.toContain("as set; the run's own curve of deaths");
+    expect(calibrationNotes(withDeaths({ fitted: ["r0", "death_delay", "start_day"], death_delay_days: 13.6, death_delay_sd_days: 6.8 })).join(" ")).not.toContain("It is read from the first deaths too");
+    // at an edge of its range it has a note of its own, and is not named with the others
+    const floor = calibrationNotes(withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 1, death_delay_sd_days: 0.5, at_bound: ["death_delay", "r0"] })).join(" ");
+    expect(floor).toContain("The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay.");
+    expect(floor).toContain("The fitted R₀ is at the edge of the range searched");
+    expect(calibrationNotes(withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 120, death_delay_sd_days: 60, at_bound: ["death_delay"] })).join(" "))
+      .toContain("The fitted delay of the reported deaths is the longest the search allows");
+    const posterior = { n: 200, level: 95, of: ["r0"], peak_infections: [1, 2], peak_day: [1, 2], total_infected: [1, 2], total_deaths: [0, 1] } as never as Parameters<typeof posteriorNote>[0];
+    expect(posteriorNote({ ...posterior, held: ["death_delay"] })).toContain("Every other value is held fixed, the fitted delay of the reported deaths too, so the real uncertainty is wider.");
+    expect(posteriorNote({ ...posterior, held: ["start_day", "death_delay"] })).toContain("held fixed, the fitted start day and delay of the reported deaths too");
+    expect(posteriorNote(posterior)).toContain("Every other value is held fixed, so the real uncertainty is wider.");
+    expect(calibrationNotes(withDeaths({ death_delay_days: 0 })).join(" ")).toContain("give the delay (death_delay_days) or have it fitted (fit_death_delay)");
+    expect(calibrationSetting({ cases: CASES, deaths: DEATHS, death_reporting_rate: 1, death_delay_days: 10, fit_death_delay: true, period_days: 7, start_day: 0, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
+      .toMatch(/of reported cases and deaths from day 0 .*; also fitted: the delay of the reported deaths$/);
+    expect(describeField("calibration", { fit_death_delay: true }).value).toBe("fitting the delay of the reported deaths");
+    const deps = makeDeps();
+    await run(deps, { disease: "influenza", model: "sir", r0: 2, p_death: 0.01, sim_dur_years: 0.5, calibration: { cases: CASES, deaths: DEATHS } });
+    expect((await run(deps, { calibration: { fit_death_delay: true } })).isError).toBeFalsy();
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ cases: CASES, deaths: DEATHS, fit_death_delay: true });
+    // a delay passed with the flag is where the search starts; passed alone later it is the delay, and ends the fitting
+    const start = JSON.parse((await run(deps, { calibration: { death_delay_days: 10, fit_death_delay: true } })).content);
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ death_delay_days: 10, fit_death_delay: true });
+    expect(start.applied.calibration).toEqual({ death_delay_days: 10, fit_death_delay: true });
+    const set = JSON.parse((await run(deps, { calibration: { death_delay_days: 21 } })).content);
+    expect(deps.scenario.params!.run.calibration).toMatchObject({ death_delay_days: 21, fit_death_delay: false });
+    expect(set.applied.calibration).toEqual({ death_delay_days: 21, fit_death_delay: false });
+    expect(describeField("calibration", set.applied.calibration).value).toBe("deaths 21 days after the infectious period, not fitting the delay of the reported deaths");
+    const alone = makeDeps();
+    await run(alone, { disease: "influenza", model: "sir", r0: 2, p_death: 0.01, sim_dur_years: 0.5, calibration: { deaths: DEATHS } });
+    expect((await run(alone, { calibration: { fit_death_delay: true } })).content).toContain("CONFIG ERROR: calibration: run.calibration.fit_death_delay fits the delay");
+  });
+
+  it("ends a calibration that fitted the delay when the interventions change, though the delay came back as the one found", async () => {
+    const first = makeDeps();
+    await run(first, { disease: "influenza", model: "sir", r0: 3, p_death: 0.01, sim_dur_years: 0.5, calibration: { cases: CASES, deaths: DEATHS, fit_death_delay: true } });
+    const configured = first.scenario.params!;
+    const effective: SimParams = { ...configured, disease: { ...configured.disease, beta: 31.25 }, run: { ...configured.run, calibration: { ...configured.run.calibration!, death_delay_days: 13.6, death_delay_sd_days: 6.8 } } };
+    const stats = { peak_infections: 1, peak_day: 1, total_infected: 1, total_deaths: 0, n_agents: 10000, sim_days: 182, calibration: withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 13.6, death_delay_sd_days: 6.8 }) };
+    const previous = { id: "run-1", effectiveParams: effective, stats, statsAgents: stats, popScale: 1, diagnostics: [] } as unknown as PreviousRun;
+    const deps = makeDeps({ scenario: first.scenario, previousRun: previous });
+    deps.scenario.hasRun = true;
+    const out = JSON.parse((await run(deps, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }] })).content);
+    expect(deps.scenario.params!.run.calibration).toBeNull();
+    expect(out.warnings.join(" ")).toContain("ended the calibration and kept what it found");
+    // a different spread over the mean since the run is a different calibration: it is not ended
+    const changed = makeDeps({ scenario: first.scenario, previousRun: previous });
+    changed.scenario.params = { ...configured, run: { ...configured.run, calibration: { ...configured.run.calibration!, death_delay_days: 10, death_delay_sd_days: 2 } } };
+    changed.scenario.hasRun = true;
+    await run(changed, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }] });
+    expect(changed.scenario.params!.run.calibration).not.toBeNull();
   });
 
   it("takes a delay from the infection to the reported case, and says what it did", async () => {

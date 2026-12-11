@@ -87,7 +87,7 @@ export const InterventionSchema = z.preprocess(
       efficacy: z.number().min(0).max(1).default(1),
       // routine: this share of each birth cohort, vaccinated on reaching at_age_months; campaign: this share of the eligible over a window
       kind: z.enum(["routine", "campaign"]).default("routine"),
-      at_age_months: nullable(z.number().int().min(1).max(1200)),
+      at_age_months: nullable(z.number().int().min(0).max(1200)),       // 0: at birth (Starsim 4.0.0)
       leaky: z.boolean().default(true),
       age_min: nullable(z.number().int().min(0).max(120)),
       age_max: nullable(z.number().int().min(0).max(120)),
@@ -177,6 +177,8 @@ export const CalibrationSchema = z
     /** The days from the end of the infectious period, where the model's deaths fall, to the death as reported; with a spread, a gamma. */
     death_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
     death_delay_sd_days: nullable(z.number().gt(0)),
+    /** Fit the mean of the deaths' delay with the R0, from the gap between the cases and the deaths (2026-12-11; schema_v2.py). */
+    fit_death_delay: z.boolean().default(false),
     /** The days from the infection, where the model counts a case, to the case as reported; with a spread, a gamma. */
     case_delay_days: z.number().min(0).max(CALIBRATION_DELAY_DAYS).default(0),
     case_delay_sd_days: nullable(z.number().gt(0)),
@@ -206,9 +208,17 @@ export const CalibrationSchema = z
     if (c.case_delay_sd_days !== null && !(c.case_delay_sd_days <= 2 * c.case_delay_days)) issue(ctx, "run.calibration.case_delay_sd_days is the spread of a delay above 0, at most twice case_delay_days");
     if ((c.death_delay_days > 0 || c.death_delay_sd_days !== null) && c.deaths === null) issue(ctx, "run.calibration.death_delay_days is the delay of the reported deaths, so it needs deaths");
     if (c.death_delay_sd_days !== null && !(c.death_delay_sd_days <= 2 * c.death_delay_days)) issue(ctx, "run.calibration.death_delay_sd_days is the spread of a delay above 0, at most twice death_delay_days");
+    if (c.fit_death_delay && (c.cases === null || c.deaths === null)) {
+      issue(ctx, "run.calibration.fit_death_delay fits the delay of the reported deaths from the gap between the cases and the deaths, so it needs both; with deaths alone give the delay (death_delay_days), or fit the seed or the start day, which absorb it");
+    }
+    if (c.fit_death_delay && c.fit_seed) {
+      issue(ctx, "run.calibration fits the delay of the reported deaths beside the start day, not beside the seed: for counts that begin mid-outbreak fit the start day (fit_start), which places the first deaths in the epidemic; or give the delay (death_delay_days)");
+    }
     if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");
   });
 export type Calibration = z.infer<typeof CalibrationSchema>;
+/** A fitted death delay's spread over its mean when none is given (schema_v2.py DELAY_FIT_CV). */
+export const DELAY_FIT_CV = 0.5;
 /** The periods a calibration's counts are of. */
 /** The fewest periods of a series a delay may leave to fit (schema_v2.py). */
 export const CALIBRATION_FITTED = 3;
@@ -218,7 +228,7 @@ export const CALIBRATION_FITTED = 3;
  */
 export function calibrationSkipped(c: Calibration, name: "cases" | "deaths", seedDay: number): number {
   const [delay, sd] = name === "cases" ? [c.case_delay_days, c.case_delay_sd_days] : [c.death_delay_days, c.death_delay_sd_days];
-  if (c.fit_start || delay <= 0) return 0;
+  if (c.fit_start || delay <= 0 || (name === "deaths" && c.fit_death_delay)) return 0;      // a fitted delay: the early deaths are what it is read from
   const clear = seedDay + delay + 2 * (sd ?? 0);
   return Math.min(calibrationPoints(c), Math.max(0, Math.floor((clear - c.start_day) / c.period_days)));
 }
@@ -508,8 +518,8 @@ export const SimParamsSchema = z
           if (limit !== null && limit !== undefined && !edges.includes(limit)) issue(ctx, `a library disease (disease.library) has fixed age groups: a vaccine's age limit must be one of ${edges.join(", ")}, not ${limit}`);
         }
         const months = edges.filter((e) => e > 0).map((e) => 12 * e);
-        if (isRoutineVaccine(i) && !months.includes(i.at_age_months as number)) {
-          issue(ctx, `a library disease (disease.library) has fixed age groups: routine vaccination (at_age_months) must be at one of ${months.join(", ")} months, not ${i.at_age_months}`);
+        if (isRoutineVaccine(i) && i.at_age_months !== 0 && !months.includes(i.at_age_months as number)) {
+          issue(ctx, `a library disease (disease.library) has fixed age groups: routine vaccination (at_age_months) must be at birth (0) or at one of ${months.join(", ")} months, not ${i.at_age_months}`);
         }
       }
     }
