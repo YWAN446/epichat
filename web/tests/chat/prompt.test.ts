@@ -181,6 +181,14 @@ describe("the round-1 rules (spec 2026-11-21)", () => {
 });
 
 describe("disease scope (2026-12-04)", () => {
+  it("asks about past immunity before the first run, except when told to run on defaults (test run, 2026-12-11)", () => {
+    // the same measles request ran at once in one conversation and waited for an answer in five others; influenza likewise
+    expect(SYSTEM_PROMPT).toContain("ask once, before the first run, what share of people 40 and over is already immune");
+    for (const phrase of ["when the user has told you to use the defaults and run without questions", "do not hold the run for this question", "Run with nobody immune from past infection, open the reply by saying so",
+      "Without such an instruction, always ask first.", "The exception above holds here too", "open the reply by saying that the people 40 and over start susceptible"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    expect(SYSTEM_PROMPT.indexOf("One exception, so that the same request")).toBeLessThan(SYSTEM_PROMPT.indexOf("The exception above holds here too"));
+  });
+
   it("declines a disease that is not infectious and states a model note", () => {
     expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
     expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");
