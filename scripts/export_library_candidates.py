@@ -120,9 +120,18 @@ def verdict(value: float | None, have: dict) -> str:
 
 
 def sources_paragraph(doc: str | None) -> str:
-    """The "Sources:" paragraph of a library class's description, where the full citations are."""
+    """The "Sources:" paragraph of a library class's description, where the full citations are. Since Starsim 4.0.0 the
+    heading stands alone and the citations follow as a list, which is taken with it."""
     paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", doc or "")]
-    return next((p for p in paragraphs if p.startswith("Sources:") or p.startswith("Source:")), "")
+    at = next((i for i, p in enumerate(paragraphs) if p.startswith("Sources:") or p.startswith("Source:")), None)
+    if at is None:
+        return ""
+    found = [paragraphs[at]]
+    for p in paragraphs[at + 1:]:
+        if not p.startswith("- "):
+            break
+        found.append(p)
+    return " ".join(found)
 
 
 def dois_in(text: str) -> set[str]:

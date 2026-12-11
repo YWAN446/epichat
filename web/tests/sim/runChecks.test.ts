@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calibrateBeta, immuneAtStart, rStart, validateParams, type SimParams } from "@/lib/sim/params";
 import { escapeRoot, recommendSolver } from "@/lib/sim/solver";
-import { fractionalFixedPeriod } from "@/lib/tools/configureSimulation";
 
 const at = (body: Record<string, unknown>, r0?: number): SimParams => {
   const r = validateParams({ schema_version: 2, ...body });
@@ -41,12 +40,5 @@ describe("the run-mode rule after the run audit (2026-12-07; tests/test_run_chec
     const p = at({ disease: { rel_sus_age: { children: 0.2, adults: 1, elderly: 2 }, past_infection_frac: 0.8, past_infection_min_age: 18 } }, 3);
     expect(3 * (1 - immuneAtStart(p))).toBeGreaterThan(1.2);
     expect(rStart(p)).toBeCloseTo(0.76, 1);                    // Starsim's Rt() on day 0
-  });
-  it("finds a fixed period of part days", () => {
-    expect(fractionalFixedPeriod(at({ disease: { model: "seir", dur_exp: { mean_days: 2.5, sd_days: null, dist: "constant" } } }))).toBeNull();        // the latent period does not change R0
-    expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 1.5, sd_days: null, dist: "constant" } } }))).toEqual({ path: "disease.dur_inf", days: 1.5, runsAs: 1 });
-    expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 2.5, sd_days: null, dist: "constant" } } }))).toMatchObject({ runsAs: 2 });
-    expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 2, sd_days: null, dist: "constant" } } }))).toBeNull();
-    expect(fractionalFixedPeriod(at({ disease: { dur_inf: { mean_days: 1.5, sd_days: 0.5, dist: "gamma" } } }))).toBeNull();
   });
 });

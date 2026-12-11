@@ -370,25 +370,6 @@ def _sub_person_rebound(run: _Run) -> Diagnostic | None:
                              "infection can end there, as it can in reality.", "rule", label="Rerun as agents")])
 
 
-R0_MODEL_TOLERANCE = 0.02
-
-
-def _r0_differs(run: _Run) -> Diagnostic | None:
-    """Starsim's own R0 for the model as built differs from the configured one: a fixed period that is not a whole number of
-    days runs as whole days in a compartmental model (starsim issue 1651)."""
-    model = run.stats.get("r0_model")
-    d = run.params.disease
-    fixed = any(dur is not None and dur.dist == "constant" and abs(dur.mean_days - round(dur.mean_days)) > 1e-9 for dur in (d.dur_inf, d.dur_exp, d.dur_immune))
-    # (only with such a period: Starsim's R0() also counts an SIS model's immunity at the start, which is not a difference)
-    if not fixed or run.stats.get("solver") != "ode" or not model or run.r0 <= 0 or abs(model - run.r0) <= R0_MODEL_TOLERANCE * run.r0:
-        return None
-    return Diagnostic("r0_differs", "warning", "The run's R0 is not the configured one",
-                      {"r0_configured": round(run.r0, 3), "r0_model": round(float(model), 3)},
-                      [Lever({"run.solver": "abm"}, {"run.solver": run.params.run.solver}, "change",
-                             "A compartmental model rounds a fixed period to whole days, which changes R0; agents keep the period's mean. "
-                             "A period with spread (gamma) also avoids it.", "rule", label="Rerun as agents")])
-
-
 def _final_size_gap(run: _Run, unfinished: bool) -> Diagnostic | None:
     if not run.simple or unfinished or not run.n or run.stats.get("fit"):       # a fitted run's size is the user's, not the R0's (7.7)
         return None
@@ -670,7 +651,7 @@ def diagnose(params: SimParamsV2, series: dict, stats: dict, replicates: dict | 
         return [c for c in (_unfinished(run), _high_variance(run)) if c is not None]
     fadeout = _early_fadeout(run)
     unfinished = _unfinished(run)
-    candidates = (fadeout, None if fadeout else _most_died_out(run), _instant_peak(run), unfinished, _sub_person_rebound(run), _r0_differs(run), _coarse_step(run),
+    candidates = (fadeout, None if fadeout else _most_died_out(run), _instant_peak(run), unfinished, _sub_person_rebound(run), _coarse_step(run),
                   None if fadeout else _final_size_gap(run, unfinished is not None),
                   _sharp_curve(run), _narrow_spread(run), _cfr_out_of_range(run), _fatality_on_all_infections(run),
                   _no_reinfection(run), _high_variance(run), _well_mixed(run), _what_if(run, fadeout is not None))

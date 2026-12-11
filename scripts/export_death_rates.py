@@ -1,5 +1,5 @@
 """Write epichat/data/un_wpp_mx.csv: each country's UN WPP 2024 death rates by age (mx, deaths per person per year, the mean of the
-two sexes) for 2020 and 2030, from Starsim's bundled data (`ss.data.rates(country, "deaths")`, which has one table a decade).
+two sexes) for 2020 and 2030, from Starsim's bundled data (`ss.internals.data.rates(country, "deaths")`, which has one table a decade).
 
 Run with the environment that has Starsim:  .venv/Scripts/python.exe scripts/export_death_rates.py
 
@@ -29,7 +29,7 @@ def main() -> None:
     rows, missing = [], []
     for iso in tables.countries():
         try:
-            d = ss.data.rates(iso, "deaths")
+            d = ss.internals.data.rates(iso, "deaths")
         except Exception:
             missing.append(iso)
             continue

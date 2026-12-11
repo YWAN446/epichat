@@ -2,7 +2,7 @@
 
     .venv/Scripts/python.exe scripts/fetch_contact_matrices.py [--sample GBR KEN]
 
-Reads each country's matrices from Starsim's own data (ss.data.contacts: Prem 2021 where it has the country, else Prem 2017, e.g. Japan
+Reads each country's matrices from Starsim's own data (ss.internals.data.contacts: Prem 2021 where it has the country, else Prem 2017, e.g. Japan
 and Australia; the 2017 file is downloaded by starsim_data on first use), for the four settings home, school, work and community.
 Each sixteen-band matrix is aggregated with epichat.params.tables.aggregate_contacts and the country's 2024 pyramid (so run
 scripts/fetch_un_wpp_tables.py first), and written to epichat/data/contact_matrices.csv - iso3, study, layer, source, target,
@@ -40,7 +40,7 @@ def main() -> int:
     for iso3 in tables.countries():
         pop = tables.age_histogram(iso3)
         try:
-            frames = {layer: ss.data.contacts(iso3, layer=layer) for layer in LAYERS + ("all",)}
+            frames = {layer: ss.internals.data.contacts(iso3, layer=layer) for layer in LAYERS + ("all",)}
         except Exception:
             skipped.append(iso3)
             continue

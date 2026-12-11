@@ -110,20 +110,18 @@ def test_the_final_size_check_leaves_susceptibility_by_age_alone():
     assert "final_size_gap" not in checks(p)[1]
 
 
-def test_a_fixed_period_of_part_days_is_flagged_on_a_compartmental_run():
-    """Starsim issue 1651: 1.5 days runs as 1 day, so the R0 of 2 runs as 1.33."""
+def test_a_fixed_period_of_part_days_runs_at_the_configured_r0_in_both_modes():
+    """Starsim 4.0.0 (its issue 1651): a compartmental model no longer rounds a fixed period to whole days (1.5 days ran as 1, so
+    an R0 of 2 ran as 1.33), and Starsim's own R0() is the configured one in both modes. EpiChat refused such a period on a
+    compartmental run and warned of it; both are gone."""
     p = r0.with_r0(v2(disease={"dur_inf": {"mean_days": 1.5, "sd_days": None, "dist": "constant"}}, run={"n_agents": 100_000, "solver": "ode"}), 2.0)
     out, found = checks(p)
-    assert found["r0_differs"]["evidence"] == {"r0_configured": 2.0, "r0_model": pytest.approx(1.333, abs=0.01)}
-    # as agents the same period keeps its mean (each person 2 or 3 days), so the run's R0 is the configured one and Starsim's
-    # R0(), which rounds it, is not quoted (live test, 2026-12-07: final size 58.6% at R0 1.5 where R0() said 1.2)
+    assert out["stats"]["r0_model"] == pytest.approx(2.0, abs=0.01) and "r0_differs" not in found
+    assert out["stats"]["total_infected"] / 100_000 == pytest.approx(0.797, abs=0.005)             # the final size of an R0 of 2
     agents = r0.with_r0(v2(disease={"dur_inf": {"mean_days": 2.5, "sd_days": None, "dist": "constant"}, "seed": {"mode": "count", "value": 500}}, run={"n_agents": 50_000, "solver": "abm", "sim_dur_years": 0.6}), 1.5)
     out_agents, found_agents = checks(agents)
-    assert out_agents["stats"]["r0_model"] is None and "r0_differs" not in found_agents
+    assert out_agents["stats"]["r0_model"] == pytest.approx(1.5, abs=0.01)
     assert out_agents["stats"]["total_infected"] / 50_000 == pytest.approx(0.583, abs=0.02)
-    whole = r0.with_r0(v2(disease={"dur_inf": {"mean_days": 2, "sd_days": None, "dist": "constant"}}, run={"n_agents": 100_000, "solver": "ode"}), 2.0)
-    assert "r0_differs" not in checks(whole)[1]
-    # review: Starsim's R0() counts an SIS model's immunity at the start, which is no difference
     sis = r0.with_r0(v2(disease={"model": "sis", "dur_inf": GAMMA(7), "initial_immune_frac": 0.3}, run={"n_agents": 100_000, "solver": "ode"}), 2.3)
     out, found = checks(sis)
-    assert "r0_differs" not in found and "unfinished" not in found
+    assert "unfinished" not in found

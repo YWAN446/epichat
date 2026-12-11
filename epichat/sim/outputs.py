@@ -54,11 +54,6 @@ def model_r0(params, solver: str | None = None) -> float | None:
     hybrid network), which is not theirs."""
     if r0_is_approximate(params):
         return None
-    dur = params.disease.dur_inf
-    if solver != "ode" and params.disease.library is None and dur.dist == "constant" and abs(dur.mean_days - round(dur.mean_days)) > 1e-9:
-        # Starsim's R0() takes a fixed period as whole steps (2.5 days as 2: starsim issue 1651), but its agents draw 2 or 3 days
-        # and keep the mean, so the run's R0 is the configured one (final size 58.6% at R0 1.5, where R0() says 1.2)
-        return None
     try:
         with coarse_age_groups():
             sim = build_sim(params.model_copy(update={"interventions": []})).init()

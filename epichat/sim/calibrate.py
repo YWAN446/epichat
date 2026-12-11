@@ -93,11 +93,12 @@ def _by_period(sim, c, start_day: int, name: str) -> np.ndarray:
 
 def _delay(days: float, sd: float | None):
     """The time from the model's event (an infection, a death) to the reported one, for Starsim's ss.outcome(delay=): none, a
-    fixed time, or a gamma."""
+    fixed time, or a gamma. The fixed time is said as a constant: since Starsim 4.0.0 a bare duration is the mean of an
+    exponential here, as any duration is, which spreads the counts over weeks instead of moving them."""
     if days <= 0:
         return None
     if sd is None:
-        return ss.days(days)
+        return ss.constant(ss.days(days))
     return ss.gamma(mean=ss.days(days), std=ss.days(sd))
 
 

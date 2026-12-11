@@ -1,5 +1,5 @@
 """Export the first-level administrative units of every country (states, counties, provinces) with their populations, and the
-age shares of the US states, for the web app. The data is Starsim's (`ss.data`, from the starsim_data package): the units and
+age shares of the US states, for the web app. The data is Starsim's (`ss.internals.data` since Starsim 4.0.0, from the starsim_data package): the units and
 their populations ship with it; the US states' ages are downloaded on first use. Run by hand when Starsim's data changes and
 commit the result; the web app only reads the files.
 
@@ -50,7 +50,7 @@ def admin_units_payload() -> dict:
         try:
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
-                g = ss.data.geography(location, level=1)
+                g = ss.internals.data.geography(location, level=1)
         except Exception:
             continue
         if any("has no population" in str(w.message) for w in caught):
@@ -68,12 +68,12 @@ def us_state_ages_payload() -> dict:
     """The age shares of each US state in EpiChat's three bands (under 18, 18 to 64, 65 and over), as percentages that sum to 100."""
     import starsim as ss
 
-    ssd = ss.data.starsim_data()
+    ssd = ss.internals.data.starsim_data()
     states = {}
     year = None
-    for name in ss.data.geography("United States", level=1)["names"]:
+    for name in ss.internals.data.geography("United States", level=1)["names"]:
         try:
-            df = ss.data.fetch(ssd, f"United States:{name}", "population_us")
+            df = ss.internals.data.fetch(ssd, f"United States:{name}", "population_us")
         except Exception:
             continue                                                 # a territory the Census table does not carry
         single = df.sort_values("AgeGrp").Value.values.astype(float)  # by single year of age; the last is 84 and over
