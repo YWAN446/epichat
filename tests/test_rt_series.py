@@ -40,6 +40,7 @@ SPLIT = [
     {"network": {"network_type": "age_structured"}},
     {"disease_extra": {"rel_sus_cv": 0.8}},
     {"demographics": KENYA},
+    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "disease_extra": {"p_death": 0.01}},         # nine age groups
     {"network": {"network_type": "age_structured"}, "n": 5000, "solver": "abm"},
 ]
 
@@ -56,8 +57,10 @@ def test_a_model_split_by_age_or_by_susceptibility_carries_rt(parts):
     series = run_replicates(p)["series"]
     rt = series["rt"]
     assert len(rt) == len(series["day"]) and rt[0] == pytest.approx(2.5, abs=0.06) and rt[-1] < 1
-    peak = int(np.argmax(series["n_infectious"]))
-    assert rt[peak] == pytest.approx(1.0, abs=0.3)
+    # everyone infected, the latent too, peaks about where Rt crosses 1: on that day with contacts by age (1.00), a few days
+    # later where the groups differ in susceptibility or people are born and age (0.89 to 0.94; Rt falls about 0.03 a day there)
+    peak = int(np.argmax(series["n_infected"]))
+    assert rt[peak] == pytest.approx(1.0, abs=0.12) and rt[max(0, peak - 12)] > 1.05
 
 
 def test_rt_of_a_model_with_age_mixing_drops_while_contacts_are_cut():
@@ -83,8 +86,9 @@ def test_a_model_split_by_age_carries_rt_with_a_vaccine_too(parts):
 
 @pytest.mark.parametrize("parts", [
     {"network": {"network_type": "hybrid"}, "n": 3000, "solver": "abm"},
-    {"demographics": KENYA, "run": {"sim_dur_years": 3}},                                                                       # 9 age groups over 1,096 days
-    {"demographics": KENYA, "run": {"sim_dur_years": 1}, "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]},   # 40 groups
+    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 3}},              # 9 age groups over 1,096 days
+    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 1},
+     "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]},                              # ten age groups, each in four by the vaccine
 ])
 def test_no_rt_where_starsim_gives_none_or_takes_long(parts):
     """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none."""
@@ -93,12 +97,37 @@ def test_no_rt_where_starsim_gives_none_or_takes_long(parts):
 
 def test_the_time_rt_is_expected_to_take_grows_with_the_days_and_the_groups():
     from epichat.sim.builder import build_sim
-    from epichat.sim.outputs import RT_SPLIT_SECONDS, group_count, rt_seconds
+    from epichat.sim.outputs import RT_SPLIT_SECONDS, compartments, group_count, rt_seconds
 
-    assert rt_seconds(366, 9) < RT_SPLIT_SECONDS < rt_seconds(366, 40) and rt_seconds(1096, 9) > RT_SPLIT_SECONDS
+    p = scenario()
+    assert rt_seconds(366, 9, p) < RT_SPLIT_SECONDS < rt_seconds(366, 40, p) and rt_seconds(1096, 9, p) > RT_SPLIT_SECONDS
     count = lambda **parts: group_count(build_sim(scenario(**parts)).run())
     assert count() == 1 and count(network={"network_type": "age_structured"}) == 3
     assert count(interventions=[{**CAMPAIGN, "age_min": 5, "age_max": 17}]) == 10          # five age groups, vaccinated or not
+    # the compartments are those of the model as an ODE, a period as its stages; more of them, and a library disease, take longer
+    assert compartments(p) == build_sim(p).init().diseases[0].engine.y.shape[0] == 24
+    narrow = with_disease(p, {"dur_inf": {"mean_days": 6, "sd_days": 0.6, "dist": "gamma"}, "dur_exp": {"mean_days": 3, "sd_days": 0.3, "dist": "gamma"}})
+    assert compartments(narrow) == build_sim(narrow).init().diseases[0].engine.y.shape[0] == 102
+    assert rt_seconds(366, 3, narrow) > 1.8 * rt_seconds(366, 3, p)
+    library = SimParamsV2.model_validate({"schema_version": 2, "disease": {"library": "covid", "r0_target": 2.5}})
+    assert compartments(library) == 7 and rt_seconds(366, 6, library) == pytest.approx(2.5 * 366 * (1.5 + 6 * (0.6 + 0.02 * 7)) / 1000)
+
+
+def test_rt_starts_at_r0_with_a_vaccine_whose_campaign_has_not_begun():
+    """Review, 2026-12-11: with the results kept without the vaccine's groups, Starsim's Rt() of a plain model with a campaign
+    began at 1.25 where R0 is 2.5 and nobody was vaccinated yet (0.68 with a waning vaccine). Kept by every group, it is right."""
+    for extra in ({}, {"protection_days": 60}):
+        rt = run_replicates(scenario(interventions=[{**CAMPAIGN, **extra}]))["series"]["rt"]
+        assert rt[0] == pytest.approx(2.5, abs=0.02) and rt[9] > 2.3 and rt[31] < rt[9] - 0.3
+
+
+def test_a_run_of_replicates_has_the_rt_of_the_one_shown_whichever_it_is():
+    """Review, 2026-12-11: each replicate had its own Rt until a time budget ran out, so a late representative had none."""
+    payload = run_replicates(scenario(n=4000, solver="abm", run={"n_replicates": 5}, network={"network_type": "age_structured"}))
+    rt, own = payload["series"]["rt"], payload["series"]["n_infected"]
+    assert len(rt) == len(own) and rt[0] == pytest.approx(2.5, abs=0.1)
+    peak = int(np.argmax(own))
+    assert rt[peak] == pytest.approx(1.0, abs=0.2)             # of this replicate's own curve
 
 
 def test_a_plain_model_keeps_rt_with_a_vaccine_and_on_a_long_run():

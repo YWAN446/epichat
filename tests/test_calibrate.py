@@ -369,6 +369,25 @@ def test_a_fitted_delay_keeps_the_interval_of_the_r0_which_is_made_at_that_delay
     assert "death_delay_low" not in info                                       # the sampler holds the delay: no interval of its own
 
 
+def test_a_delay_is_fitted_with_the_start_day_for_counts_that_begin_mid_outbreak():
+    """Review, 2026-12-11: with the seed fitted instead, the first deaths (of infections from before the run) pulled the delay
+    down to 8 days for a true 21, with nothing flagged, so that pair is refused; the start day places the counts."""
+    cases, deaths = spread_late(21, 10.5)
+    setting = {"cases": cases[6:], "deaths": deaths[6:], "reporting_rate": 0.3, "fit_death_delay": True, "fit_start": True, "interval": False}
+    out, info = calibrate(deadly(3.0, run={"calibration": setting}))
+    assert info["start_day"] == pytest.approx(42, abs=2) and info["death_delay_days"] == pytest.approx(21, rel=0.1) and info["r0"] == pytest.approx(1.8, abs=0.03)
+    assert info["fitted"] == ["r0", "death_delay", "start_day"] and info["deaths_error"] < 0.05
+
+
+def test_a_fitted_delay_is_held_in_the_band_of_the_fit():
+    cases, deaths = spread_late(14, 7)
+    rng = np.random.default_rng(4)
+    noisy = lambda counts: [float(v) for v in rng.negative_binomial(20, 20 / (20 + np.maximum(counts, 1e-9)))]
+    payload = run_replicates(deadly(3.0, run={"calibration": {"cases": noisy(cases), "deaths": noisy(deaths), "reporting_rate": 0.3, "fit_death_delay": True}}))
+    posterior = payload["stats"]["posterior"]
+    assert posterior["of"] == ["r0"] and posterior["held"] == ["death_delay"] and posterior["n"] >= 50
+
+
 def test_a_fitted_delay_at_the_edge_of_its_range_is_reported():
     """Deaths that come with the cases: the delay goes to its least (a day) and says so."""
     out, info = calibrate(deadly(3.0, run={"calibration": {"cases": CASES, "deaths": DEATHS, "reporting_rate": 0.3, "fit_death_delay": True, "interval": False}}))
@@ -379,6 +398,7 @@ def test_a_fitted_delay_at_the_edge_of_its_range_is_reported():
     ({"death_delay_days": 5}, "so it needs deaths"),
     ({"cases": None, "deaths": DEATHS, "fit_death_delay": True}, "so it needs both"),
     ({"fit_death_delay": True}, "so it needs both"),
+    ({"deaths": DEATHS, "fit_death_delay": True, "fit_seed": True}, "beside the start day, not beside the seed"),
     ({"deaths": DEATHS, "death_delay_days": 121}, "less than or equal to 120"),
     ({"deaths": DEATHS, "death_delay_sd_days": 3}, "the spread of a delay above 0"),
     ({"deaths": DEATHS, "death_delay_days": 5, "death_delay_sd_days": 11}, "at most twice"),

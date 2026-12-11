@@ -305,7 +305,10 @@ class Calibration(BaseModel):
     reported deaths with the R0. It needs both series: the cases place the epidemic in time, so the gap between the two curves
     is the delay; with deaths alone a longer delay and a later or smaller start give the same counts. The fitted delay is a
     gamma distribution of a set shape: the spread over the mean that death_delay_sd_days and death_delay_days give, or
-    DELAY_FIT_CV; death_delay_days above 0 is where the search starts."""
+    DELAY_FIT_CV; death_delay_days above 0 is where the search starts. Not beside fit_seed (review, 2026-12-11): counts that
+    begin mid-outbreak hold deaths of infections from before the run, and no period is left out for a fitted delay, so the
+    search shortened the delay to explain them (8 days for a true 21, with nothing flagged); a fitted start day places the
+    counts in the epidemic and found 21."""
     cases: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     deaths: Optional[list[float]] = Field(default=None, min_length=CALIBRATION_POINTS[0], max_length=CALIBRATION_POINTS[1])
     death_reporting_rate: float = Field(default=1.0, gt=0.0, le=1.0)
@@ -353,6 +356,9 @@ class Calibration(BaseModel):
         if self.fit_death_delay and (self.cases is None or self.deaths is None):
             raise ValueError("run.calibration.fit_death_delay fits the delay of the reported deaths from the gap between the cases and the deaths, so it needs both; "
                              "with deaths alone give the delay (death_delay_days), or fit the seed or the start day, which absorb it")
+        if self.fit_death_delay and self.fit_seed:
+            raise ValueError("run.calibration fits the delay of the reported deaths beside the start day, not beside the seed: for counts that begin "
+                             "mid-outbreak fit the start day (fit_start), which places the first deaths in the epidemic; or give the delay (death_delay_days)")
         if self.fit_seed and self.fit_start:
             raise ValueError("run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve")
         return self

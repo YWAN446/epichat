@@ -432,9 +432,11 @@ def calibration_cases() -> list[dict]:
         body({"deaths": deaths12}, disease={"p_death": 0.0, "p_death_age": {"elderly": 0.05}}),
         body({"cases": cases12, "deaths": deaths12, "fit_death_delay": True}),
         body({"cases": cases12, "deaths": deaths12, "death_delay_days": 70, "death_delay_sd_days": 20, "fit_death_delay": True}),      # where the search starts: no period left out
+        body({"cases": cases12, "deaths": deaths12, "fit_death_delay": True, "fit_start": True}, run={"sim_dur_years": 1.0}),
         # refused by a rule of the schema
         body({"deaths": deaths12, "fit_death_delay": True}),
         body({"cases": cases12, "fit_death_delay": True}),
+        body({"cases": cases12, "deaths": deaths12, "fit_death_delay": True, "fit_seed": True}),
         body({}),
         body({"cases": [5, -1, 16, 30]}),
         body({"cases": [0, 0, 0, 0, 3, 5]}),

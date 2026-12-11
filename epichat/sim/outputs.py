@@ -9,11 +9,11 @@ import numpy as np
 import starsim as ss
 
 from epichat.params.r0 import r0_is_approximate
-from epichat.params.registry import WANING_MODELS
+from epichat.params.registry import LATENT_MODELS, WANING_MODELS
 from epichat.params.solver import needs_agents
 
 from .builder import build_sim
-from .model import LIBRARY
+from .model import LIBRARY, MAX_STAGES
 
 BIRTHS_SHARE = 0.05        # births over the run above this share of the starting population make the total infections per person
 SERIES_KEYS = ("n_susceptible", "n_exposed", "n_infectious", "n_infected", "n_asymptomatic", "n_recovered",
@@ -72,15 +72,37 @@ def behavior_factors(infectious: np.ndarray, alive: np.ndarray, response) -> np.
     return np.where(inside, factors, 1.0)
 
 
-# What Starsim's Rt() takes a day, about, in milliseconds: a base and so much a group (measured 2026-12-11 on one efficiency
-# core: 1.6 for 1 group, 2 to 7 for 3, 9 to 15 for 9, 21 for 18, 41 for 40; a library disease takes more, 21 for 6).
-RT_DAY_MS = (2.0, 1.1)
+# What Starsim's Rt() takes a day, about, in milliseconds: a base, and for each group a part and so much a compartment (the
+# stages of the periods); a library disease takes RT_LIBRARY times that. Measured 2026-12-11 on one efficiency core, with 24
+# compartments: 1.6 for 1 group, 3.3 for 3, 9 for 9, 21 for 18, 41 for 40; with 102 compartments and 3 groups 7 to 13; the
+# COVID-19 library model (7 compartments, 6 groups) 11, and 23 with births.
+RT_DAY_MS = (1.5, 0.6, 0.02)
+RT_LIBRARY = 2.5
+LIBRARY_COMPARTMENTS = 7     # the COVID-19 library model's states
 RT_SPLIT_SECONDS = 6.0   # the most a model split into groups may be expected to take for its Rt: a year of 9 age groups takes 4
 
 
-def rt_seconds(days: int, groups: int) -> float:
-    """About what Starsim's Rt() takes for a run of so many days with so many groups."""
-    return days * (RT_DAY_MS[0] + RT_DAY_MS[1] * groups) / 1000.0
+def compartments(params) -> int:
+    """About how many compartments a group has in the model as an ODE: the states, with a period laid out as its stages."""
+    d = params.disease
+    if d.library is not None:
+        return LIBRARY_COMPARTMENTS
+
+    def stages(period) -> int:
+        if period is None:
+            return 0
+        if period.dist == "constant":
+            return int(min(MAX_STAGES, max(1, round(period.mean_days))))
+        return int(min(MAX_STAGES, max(1, round((period.mean_days / period.sd_days) ** 2)))) if period.sd_days else 1
+
+    infectious = stages(d.dur_inf) * (2 if d.model == "seiar" else 1)
+    return 2 + infectious + (stages(d.dur_exp) if d.model in LATENT_MODELS else 0) + (stages(d.dur_immune) if d.model in WANING_MODELS else 0)
+
+
+def rt_seconds(days: int, groups: int, params) -> float:
+    """About what Starsim's Rt() takes for a run of so many days of the scenario's model in so many groups."""
+    a_day = RT_DAY_MS[0] + groups * (RT_DAY_MS[1] + RT_DAY_MS[2] * compartments(params))
+    return days * a_day * (RT_LIBRARY if params.disease.library is not None else 1.0) / 1000.0
 
 
 def group_count(sim: ss.Sim) -> int:
@@ -106,7 +128,7 @@ def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
     if any(i.type in ("treatment", "testing") for i in params.interventions):
         return None
     groups = group_count(sim)
-    if groups > 1 and rt_seconds(len(sim.results[sim.diseases[0].name].S), groups) > RT_SPLIT_SECONDS:
+    if groups > 1 and rt_seconds(len(sim.results[sim.diseases[0].name].S), groups, params) > RT_SPLIT_SECONDS:
         return None
     try:
         values = np.asarray(sim.diseases[0].Rt().values, dtype=float)

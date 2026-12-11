@@ -53,12 +53,17 @@ export type Headline = { replicates: number | null; /** What the numbers of a ru
 
 /** What was fitted, in words: "R0", "R0 and the initial infections". */
 const fittedWords = (of: string[]): string => (of.includes("seed") ? "R0 and the initial infections" : "R0");
+/** The fitted values every run of the band has as found: "the fitted start day", "the fitted delay of the reported deaths". */
+const heldWords = (held: string[] | undefined): string => {
+  const names = [held?.includes("start_day") ? "start day" : null, held?.includes("death_delay") ? "delay of the reported deaths" : null].filter((n): n is string => n !== null);
+  return names.length > 0 ? `the fitted ${names.join(" and ")} too` : "";
+};
 /** Under the tiles of a compartmental run fitted to counts: what its ranges and its band are, and what they leave out. */
 export const posteriorNote = (p: Posterior): string =>
-  `The ranges and the chart's band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}. Every other value is held fixed${p.held?.includes("start_day") ? ", the fitted start day too" : ""}, so the real uncertainty is wider.`;
+  `The ranges and the chart's band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}. Every other value is held fixed${heldWords(p.held) ? `, ${heldWords(p.held)}` : ""}, so the real uncertainty is wider.`;
 /** The same for a report's note, which names the run: "the brackets and the shaded band hold 95% of 200 runs at values of R0 the fit to the counts allows…". */
 export const posteriorBrackets = (p: Posterior): string =>
-  `the brackets and the shaded band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit to the counts allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}, every other value held fixed${p.held?.includes("start_day") ? " (the fitted start day too)" : ""}, so the real uncertainty is wider`;
+  `the brackets and the shaded band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit to the counts allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}, every other value held fixed${heldWords(p.held) ? ` (${heldWords(p.held)})` : ""}, so the real uncertainty is wider`;
 
 const range = (s: Spread, text: (x: number) => string): string | null => (s.min === s.max ? null : `${text(s.min)} to ${text(s.max)}`);
 

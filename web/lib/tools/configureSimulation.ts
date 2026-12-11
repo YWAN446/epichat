@@ -2,7 +2,7 @@ import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { CalibrationSchema, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
@@ -128,6 +128,10 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
  * The scenario with its calibration ended and the values the calibrated run found kept (the transmission rate, and the seed when
  * it was fitted), or null when the last run was not a run of this calibration.
  */
+/** The spread of a fitted death delay over its mean: as given, or half (schema_v2.py Calibration.death_delay_cv). */
+const delayCv = (c: { death_delay_days?: number; death_delay_sd_days?: number | null }): number =>
+  (c.death_delay_sd_days !== null && c.death_delay_sd_days !== undefined && (c.death_delay_days ?? 0) > 0 ? c.death_delay_sd_days / (c.death_delay_days as number) : DELAY_FIT_CV);
+
 function keepCalibratedValues(params: SimParams, previous: PreviousRun): { params: SimParams; note: string } | null {
   const calibration = params.run.calibration;
   const ran = previous.effectiveParams.run?.calibration;
@@ -136,8 +140,8 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   // the same counts and settings as the run fitted; a value the run fitted itself (the rate, the start day) came back changed
   const same = JSON.stringify(ran.cases ?? null) === JSON.stringify(calibration.cases) && JSON.stringify(ran.deaths ?? null) === JSON.stringify(calibration.deaths)
     && near(ran.death_reporting_rate ?? 1, calibration.death_reporting_rate) && (ran.fit_death_delay ?? false) === calibration.fit_death_delay
-    // (a fitted delay came back as the one found, and its spread with it)
-    && (calibration.fit_death_delay || ((ran.death_delay_days ?? 0) === calibration.death_delay_days && (ran.death_delay_sd_days ?? null) === calibration.death_delay_sd_days))
+    // (a fitted delay came back as the one found, and its spread with it: the share of the mean the spread is stays what was set)
+    && (calibration.fit_death_delay ? Math.abs(delayCv(ran) - delayCv(calibration)) < 0.02 : ((ran.death_delay_days ?? 0) === calibration.death_delay_days && (ran.death_delay_sd_days ?? null) === calibration.death_delay_sd_days))
     && (ran.case_delay_days ?? 0) === calibration.case_delay_days
     && (ran.case_delay_sd_days ?? null) === calibration.case_delay_sd_days && ran.period_days === calibration.period_days
     && ran.fit_reporting_rate === calibration.fit_reporting_rate && ran.fit_seed === calibration.fit_seed && ran.fit_start === calibration.fit_start
@@ -601,12 +605,16 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
       for (const series of ["case", "death"]) {
         if (given[`${series}_delay_sd_days`] === 0 || (given[`${series}_delay_days`] === 0 && given[`${series}_delay_sd_days`] === undefined)) given[`${series}_delay_sd_days`] = null;
       }
+      // a delay given on its own is the delay: it ends the fitting of it (a call that passes fit_death_delay too starts the search there)
+      const stored = run.calibration as Obj | null | undefined;
+      const endsDelayFit = stored?.fit_death_delay === true && given.death_delay_days !== undefined && given.fit_death_delay === undefined;
+      if (endsDelayFit) given.fit_death_delay = false;
       const unknown = Object.keys(given).filter((key) => !CALIBRATION_INPUT.includes(key));
       if (unknown.length > 0) return errorOutcome(`CONFIG ERROR: calibration: unknown field ${unknown.join(", ")}; it takes ${CALIBRATION_INPUT.join(", ")}`);
       const parsed = CalibrationSchema.safeParse({ ...(run.calibration as Obj | null | undefined ?? {}), ...given, population: null, seed_people: null });
       if (!parsed.success) return errorOutcome(`CONFIG ERROR: calibration: ${parsed.error.issues.map((i) => `${i.path.join(".")}${i.path.length ? ": " : ""}${i.message.replace(/^Value error, /, "")}`).join("; ")}`);
       run.calibration = parsed.data;
-      applied.calibration = { ...input.calibration, ...(Array.isArray(input.calibration.cases) ? { cases: `${input.calibration.cases.length} counts` } : {}), ...(Array.isArray(input.calibration.deaths) ? { deaths: `${input.calibration.deaths.length} counts` } : {}) };
+      applied.calibration = { ...input.calibration, ...(endsDelayFit ? { fit_death_delay: false } : {}), ...(Array.isArray(input.calibration.cases) ? { cases: `${input.calibration.cases.length} counts` } : {}), ...(Array.isArray(input.calibration.deaths) ? { deaths: `${input.calibration.deaths.length} counts` } : {}) };
     }
   }
 

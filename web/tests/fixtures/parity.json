@@ -1382,6 +1382,112 @@
     "run": {
      "n_agents": 100000,
      "solver": "ode",
+     "sim_dur_years": 1.0,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "deaths": [
+       0,
+       0,
+       1,
+       2,
+       4,
+       8,
+       15,
+       27,
+       45,
+       70,
+       95,
+       110
+      ],
+      "fit_death_delay": true,
+      "fit_start": true
+     }
+    }
+   },
+   "ok": true,
+   "calibration": {
+    "cases": [
+     5.0,
+     9.0,
+     16.0,
+     30.0,
+     52.0,
+     90.0,
+     150.0,
+     240.0,
+     360.0,
+     500.0,
+     640.0,
+     720.0
+    ],
+    "deaths": [
+     0.0,
+     0.0,
+     1.0,
+     2.0,
+     4.0,
+     8.0,
+     15.0,
+     27.0,
+     45.0,
+     70.0,
+     95.0,
+     110.0
+    ],
+    "death_reporting_rate": 1.0,
+    "death_delay_days": 0.0,
+    "death_delay_sd_days": null,
+    "fit_death_delay": true,
+    "case_delay_days": 0.0,
+    "case_delay_sd_days": null,
+    "period_days": 7,
+    "start_day": 0,
+    "population": null,
+    "seed_people": null,
+    "reporting_rate": 1.0,
+    "fit_reporting_rate": false,
+    "fit_seed": false,
+    "fit_start": true,
+    "interval": true
+   },
+   "skipped": {
+    "cases": 0,
+    "deaths": 0
+   }
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
      "sim_dur_years": 0.5,
      "calibration": {
       "deaths": [
@@ -1447,6 +1553,64 @@
    },
    "ok": false,
    "message": "run.calibration.fit_death_delay fits the delay of the reported deaths from the gap between the cases and the deaths, so it needs both; with deaths alone give the delay (death_delay_days), or fit the seed or the start day, which absorb it"
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "dur_inf": {
+      "mean_days": 6,
+      "dist": "gamma",
+      "sd_days": 1.8
+     },
+     "dur_exp": {
+      "mean_days": 3,
+      "dist": "gamma",
+      "sd_days": 0.9
+     },
+     "p_death": 0.01
+    },
+    "run": {
+     "n_agents": 100000,
+     "solver": "ode",
+     "sim_dur_years": 0.5,
+     "calibration": {
+      "cases": [
+       5,
+       9,
+       16,
+       30,
+       52,
+       90,
+       150,
+       240,
+       360,
+       500,
+       640,
+       720
+      ],
+      "deaths": [
+       0,
+       0,
+       1,
+       2,
+       4,
+       8,
+       15,
+       27,
+       45,
+       70,
+       95,
+       110
+      ],
+      "fit_death_delay": true,
+      "fit_seed": true
+     }
+    }
+   },
+   "ok": false,
+   "message": "run.calibration fits the delay of the reported deaths beside the start day, not beside the seed: for counts that begin mid-outbreak fit the start day (fit_start), which places the first deaths in the epidemic; or give the delay (death_delay_days)"
   },
   {
    "input": {

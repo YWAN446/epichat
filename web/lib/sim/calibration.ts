@@ -153,7 +153,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
     const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
     const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
     const delay = c.fitted.includes("death_delay") && c.death_delay_days !== undefined
-      ? `and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: ${delayWords(c.death_delay_days, c.death_delay_sd_days)}, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval${c.r0_low !== undefined ? "; the R₀'s interval is made at that delay" : ""}. The run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
+      ? `and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: ${delayWords(c.death_delay_days, c.death_delay_sd_days)}, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval${c.r0_low !== undefined ? "; the R₀'s interval is made at that delay" : ""}.${c.fitted.includes("start_day") ? "" : " It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short."} The run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
       : c.death_delay_days !== undefined && c.death_delay_days > 0
       ? `and a reported death was taken to come ${delayWords(c.death_delay_days, c.death_delay_sd_days)} after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
       : both
@@ -161,8 +161,14 @@ export function calibrationNotes(c: CalibrationResult): string[] {
       : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it";
     notes.push(`The deaths are fitted with ${share} taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, ${delay}.`);
   }
-  if (c.at_bound.length > 0) {
-    const names = c.at_bound.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day", death_delay: "delay of the reported deaths" })[name] ?? name);
+  if (c.at_bound.includes("death_delay")) {
+    notes.push(c.death_delay_days !== undefined && c.death_delay_days < 2
+      ? "The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end."
+      : "The fitted delay of the reported deaths is the longest the search allows: the reported deaths come later than the model can place them, so check that the cases and the deaths are of the same periods.");
+  }
+  const edges = c.at_bound.filter((name) => name !== "death_delay");
+  if (edges.length > 0) {
+    const names = edges.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
     notes.push(`The fitted ${names.join(" and ")} ${names.length > 1 ? "are" : "is"} at the edge of the range searched: the counts do not pin ${names.length > 1 ? "them" : "it"} down with the other settings as they are.`);
   }
   if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");

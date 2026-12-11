@@ -211,9 +211,14 @@ export const CalibrationSchema = z
     if (c.fit_death_delay && (c.cases === null || c.deaths === null)) {
       issue(ctx, "run.calibration.fit_death_delay fits the delay of the reported deaths from the gap between the cases and the deaths, so it needs both; with deaths alone give the delay (death_delay_days), or fit the seed or the start day, which absorb it");
     }
+    if (c.fit_death_delay && c.fit_seed) {
+      issue(ctx, "run.calibration fits the delay of the reported deaths beside the start day, not beside the seed: for counts that begin mid-outbreak fit the start day (fit_start), which places the first deaths in the epidemic; or give the delay (death_delay_days)");
+    }
     if (c.fit_seed && c.fit_start) issue(ctx, "run.calibration fits the seed or the start day, not both: an earlier start and a larger seed give the same early curve");
   });
 export type Calibration = z.infer<typeof CalibrationSchema>;
+/** A fitted death delay's spread over its mean when none is given (schema_v2.py DELAY_FIT_CV). */
+export const DELAY_FIT_CV = 0.5;
 /** The periods a calibration's counts are of. */
 /** The fewest periods of a series a delay may leave to fit (schema_v2.py). */
 export const CALIBRATION_FITTED = 3;
