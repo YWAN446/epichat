@@ -114,6 +114,8 @@ export type RunCompare = {
   replicates_not_comparable?: true;
   /** Replicates that died out early, in each run. */
   died_out?: { from: string; to: string };
+  /** The two runs were made on different versions of Starsim, which alone moves a run as agents (4.0.0 against its release candidates: the peak two to five days earlier). */
+  starsim_changed?: { from: string; to: string };
   /** The population scale of each run; the delta is in today's scale, the previous run rescaled to it. */
   pop_scale: { from: number; to: number };
 };

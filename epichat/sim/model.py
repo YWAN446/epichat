@@ -30,9 +30,10 @@ def to_dist(d: Duration, compartmental: bool = False):
     as Erlang stages, k = round((mean/sd)²) from 1 to 50, and Starsim notes the approximation (so above a CV of about 0.82 it runs
     as an exponential there).
 
-    Starsim's limit of 50 stages does not hold for a gamma whose (mean/sd)² is a whole number, which it takes as exact: 7 days with
-    an sd of 0.5 ran as 196 stages, six times slower a run than 50 and a fit that lost its interval (live test, 2026-12-08). So a
-    compartmental run is given the spread of 50 stages when the one asked is narrower. For an infectious period the peak moves by
+    Before 4.0.0 Starsim's limit of 50 stages did not hold for a gamma whose (mean/sd)² is a whole number, which it took as exact:
+    7 days with an sd of 0.5 ran as 196 stages, six times slower a run than 50 and a fit that lost its interval (live test,
+    2026-12-08; Starsim issue 1654, fixed in 4.0.0, which now limits every spread itself). A compartmental run is still given the
+    spread of 50 stages here when the one asked is narrower, so the run's narrow_spread note and Starsim's limit are one number. For an infectious period the peak moves by
     about 1%; a much narrower latent period loses more (10 days with an sd of 0.5: a peak 14% lower, two days later) and so does
     an immunity period (later waves days early), which the run's narrow_spread note says (review, 2026-12-08)."""
     mean = ss.days(d.mean_days)

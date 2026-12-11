@@ -316,10 +316,12 @@ COARSE_STEP_SHARE = 0.3              # coarse_step fires when Starsim says at le
 
 
 def _coarse_step(run: _Run) -> Diagnostic | None:
-    """A run as agents moves in whole days, which is coarse for a latent or infectious period of under three days: with a latent
-    period of 1 day and 1.5 infectious, agents peaked at 1,715 on day 35 where the exact curve peaks at 1,968 on day 26; the
-    final size agreed (run audit, 2026-12-07). Starsim leaves a note of its own on such a run (sim.notes), but its wording names
-    whichever is fastest, transmission included, so the periods are read here. A fixed period is not a rate: it is rounded."""
+    """A run as agents moves in whole days, which is coarse for a latent or infectious period of under three days. On Starsim
+    4.0.0, against the exact curve at R0 1.5 (100,000 people, 2026-12-11): with a latent period of 1 day and 1.5 infectious the
+    agents peak a day late and 10% higher; without a latent state, 1.5 days infectious peaks 7 days late at the same height; the
+    final size agrees in both. (Before 4.0.0 the first case peaked 9 days late and 13% lower: an infection is now dated halfway
+    through its step.) Starsim leaves a note of its own on such a run (sim.notes), but its wording names whichever is fastest,
+    transmission included, so the periods are read here. A fixed period is not a rate, and is left to Starsim's note."""
     p = run.params
     if run.stats.get("solver") != "abm":
         return None

@@ -48,9 +48,9 @@ def seeds(sim: ss.Sim) -> tuple[float, float]:
     return day0, day0 + float(delayed_seeds(sim).sum())
 
 
-def model_r0(params, solver: str | None = None) -> float | None:
-    """Starsim's R0 for the scenario before any intervention (its R0() takes a sim's modifiers at the start, so a reduction from
-    day 0 would lower it). None on the hybrid network and with Poisson or lasting contacts: Starsim's R0() is the well-mixed one (it refuses the
+def model_r0(params) -> float | None:
+    """Starsim's R0 for the scenario before any intervention (the sim is built without them; since 4.0.0 Starsim's R0() leaves
+    them out itself). None on the hybrid network and with Poisson or lasting contacts: Starsim's R0() is the well-mixed one (it refuses the
     hybrid network), which is not theirs."""
     if r0_is_approximate(params):
         return None
@@ -204,7 +204,7 @@ def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
         "seeds_day0": int(round(day0)),
         "seeds": int(round(all_seeds)),
         "solver": sim.solver.name,
-        "r0_model": None if light else model_r0(params, sim.solver.name),
+        "r0_model": None if light else model_r0(params),
     }
     if light:
         return {"stats": stats, "series": series}

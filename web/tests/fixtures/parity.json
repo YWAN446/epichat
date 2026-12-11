@@ -10924,7 +10924,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -14716,7 +14716,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -16231,7 +16231,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -18336,7 +18336,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -23169,7 +23169,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -24457,7 +24457,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -25166,7 +25166,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -26931,7 +26931,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -27486,7 +27486,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -28831,7 +28831,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -29766,7 +29766,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -30471,7 +30471,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -36605,7 +36605,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -37160,7 +37160,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -37970,7 +37970,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -38525,7 +38525,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -40254,7 +40254,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -43329,7 +43329,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -47698,7 +47698,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -52283,7 +52283,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -56118,7 +56118,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -58036,7 +58036,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -58955,7 +58955,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -61705,7 +61705,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -63880,7 +63880,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -64435,7 +64435,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -65120,7 +65120,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -68429,7 +68429,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -69004,7 +69004,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -70389,7 +70389,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -70944,7 +70944,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -72779,7 +72779,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -73589,7 +73589,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -76038,7 +76038,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -80388,7 +80388,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -84238,7 +84238,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -94456,7 +94456,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -96830,7 +96830,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -98495,7 +98495,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -100819,7 +100819,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -101929,7 +101929,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -103319,7 +103319,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -106081,7 +106081,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -107361,7 +107361,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -108280,7 +108280,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -110905,7 +110905,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -111715,7 +111715,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -112805,7 +112805,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -116000,7 +116000,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -116705,7 +116705,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -118750,7 +118750,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -124529,7 +124529,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -129691,7 +129691,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -134359,7 +134359,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -135169,7 +135169,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -135834,7 +135834,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -137199,7 +137199,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -138154,7 +138154,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -141029,7 +141029,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -152332,7 +152332,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -154817,7 +154817,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -157392,7 +157392,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -161465,7 +161465,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -163980,7 +163980,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -164535,7 +164535,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -169506,7 +169506,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -170316,7 +170316,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -172381,7 +172381,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -182746,7 +182746,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -182886,7 +182886,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -183436,7 +183436,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -183778,7 +183778,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -183892,7 +183892,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -184028,7 +184028,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -184282,7 +184282,7 @@
      },
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }
@@ -184392,7 +184392,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -184612,7 +184612,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -184832,7 +184832,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -184946,7 +184946,7 @@
     "reasons": [
      {
       "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (agents peak a few days later at their one-day step): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
@@ -185082,7 +185082,7 @@
     "reasons": [
      {
       "code": "dated_measure",
-      "text": "A measure starts or ends on a set day. Agents run a few days behind a compartmental model at their one-day step, so the measure meets a different stage of the epidemic in each mode and the two can differ by several points: compare scenarios within one mode."
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
      }
     ]
    }

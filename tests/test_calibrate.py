@@ -306,6 +306,11 @@ def test_a_delay_without_a_spread_moves_the_counts_by_that_many_days():
     prompt, late8 = daily(None), daily(_delay(8, None))
     assert late8[:8].sum() == 0 and late8[8:100] == pytest.approx(prompt[:92], rel=1e-6)
     assert _delay(0, None) is None
+    # part days land on the two days beside them, in the shares that keep the mean (review: as a constant 2.5 ran as 2, 0.4 as none)
+    for days, early, late in ((2.5, 2, 3), (5.2, 5, 6), (0.4, 0, 1)):
+        share = days - early
+        mixed = (1 - share) * np.concatenate([np.zeros(early), prompt])[:100] + share * np.concatenate([np.zeros(late), prompt])[:100]
+        assert daily(_delay(days, None))[:100] == pytest.approx(mixed, rel=0.02, abs=0.5), days
     spread = daily(_delay(8, 3))                                                    # with a spread: a gamma, some arrive early
     assert 0 < spread[4] < prompt[4] and spread.sum() == pytest.approx(late8.sum(), rel=1e-3)
 

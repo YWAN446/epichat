@@ -142,6 +142,20 @@ describe("run_simulation: diagnostics and the comparison", () => {
     expect(out.payload).toMatchObject({ kind: "run", diagnostics, compare: { previous_run_id: "run-8" } });
   });
 
+  it("says when the previous run was made on another version of Starsim", async () => {
+    const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10, peak_infectious: 700 };
+    const earlier = (version?: string) => ({ id: "run-8", effectiveParams: params({ n_agents: 50000 }), stats: { ...agents, ...(version ? { starsim_version: version } : {}) }, statsAgents: agents, popScale: 4260 });
+    const compared = async (version?: string) => {
+      const deps = makeDeps({ simulate: success({ starsim_version: "4.0.0" }), previousRun: earlier(version) as never });
+      await configureSimulation({ n_agents: 50000 } as never, deps);
+      deps.scenario.hasRun = true;
+      return JSON.parse((await runSimulation({}, deps)).content).compare;
+    };
+    expect((await compared("4.0.0rc5")).starsim_changed).toEqual({ from: "4.0.0rc5", to: "4.0.0" });
+    expect(await compared("4.0.0")).not.toHaveProperty("starsim_changed");
+    expect(await compared()).not.toHaveProperty("starsim_changed");                 // a run stored without its version
+  });
+
   it("has no compare before the first run, reads the previous run only after one, and detects the disease from the text", async () => {
     const deps = makeDeps({ simulate: success(), previousRun: null, contextText: "whooping cough in Kenya" });
     await configureSimulation({ n_agents: 50000 } as never, deps);
