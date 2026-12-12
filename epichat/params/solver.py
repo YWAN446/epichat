@@ -141,7 +141,11 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
         out.append("temporary_measure")
     seeds = seed_count(p)
     chance = dieout_chance(p, r_start)
-    if r_start > 1 and chance >= EARLY_DIEOUT_CHANCE:
+    # not asked of a calibration that fits the start day (test on real counts, 2026-12-12): its counts are of an outbreak that did
+    # take off, its seed is the outbreak's first cases (one person unless the user gave them: configure_simulation), and the fitted
+    # day places the counts on the compartmental curve from that seed, which agents would leave at a different day in each replicate
+    fitted_start = p.run.calibration is not None and p.run.calibration.fit_start
+    if r_start > 1 and chance >= EARLY_DIEOUT_CHANCE and not fitted_start:
         out.append("early_dieout")
     if p.run.n_replicates > 1:
         out.append("replicates")

@@ -186,6 +186,9 @@ everything as agents.
       start above 1 and R × (1 − scale) below 1.
     - `early_dieout`: R at the start above 1, and a chance of at least 5% that every seed's chain dies out. That chance is s^n
       for a count of seeds and exp(−n(1 − s)) for a fraction, which agents draw per agent; s is the final-size root.
+      Not given for a calibration that fits the start day (2026-12-12): its counts are of an outbreak that took off, its seed
+      is the outbreak's first cases (one person unless the user gave them), and the fitted day places the counts on the
+      compartmental curve from that seed.
   - SIS is not under `waning`: it stays endemic, with no trough for a compartmental model to come back from.
 - The exact wording of the reason texts and of the prompt, within the rules above.
 - Where the pure function lives (for example `epichat/params/solver.py`, with `web/lib/sim/solver.ts`).

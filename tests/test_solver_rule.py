@@ -70,6 +70,20 @@ def test_early_dieout_counts_fraction_seeds_and_needs_r0_above_one():
     assert "early_dieout" not in codes(params(r0_target=0.9, disease__seed={"mode": "count", "value": 2}))
 
 
+def test_early_dieout_is_not_asked_of_a_calibration_that_fits_the_start_day():
+    """Test on real counts, 2026-12-12: a fitted start day goes with a seed of the outbreak's first cases (one person), and the
+    counts are of an outbreak that took off, so one person there does not make agents the recommendation."""
+    one = dict(r0_target=1.8, disease__seed={"mode": "count", "value": 1})
+    counts = [3, 8, 20, 45, 110, 240]
+    assert recommend_solver(params(**one))["recommended"] == "abm"
+    fixed = recommend_solver(params(**one, run__calibration={"cases": counts}))          # the counts start on a given day: as before
+    assert fixed["recommended"] == "abm" and "early_dieout" in [r["code"] for r in fixed["reasons"]]
+    fitted = recommend_solver(params(**one, run__calibration={"cases": counts, "fit_start": True}))
+    assert fitted["recommended"] == "ode" and [r["code"] for r in fitted["reasons"]] == ["same_answer"]
+    again = recommend_solver(params(**one, run__n_replicates=3, run__calibration={"cases": counts, "fit_start": True}))
+    assert again["recommended"] == "abm" and [r["code"] for r in again["reasons"]] == ["replicates"]      # the other reasons stand
+
+
 def test_replicates_recommend_agents():
     assert codes(params(run__n_replicates=3)) == ["replicates"]
 

@@ -5,6 +5,7 @@ import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib
 import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
+import { defaultOf } from "@/lib/sim/registry";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
 import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
@@ -131,6 +132,24 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
 /** The spread of a fitted death delay over its mean: as given, or half (schema_v2.py Calibration.death_delay_cv). */
 const delayCv = (c: { death_delay_days?: number; death_delay_sd_days?: number | null }): number =>
   (c.death_delay_sd_days !== null && c.death_delay_sd_days !== undefined && (c.death_delay_days ?? 0) > 0 ? c.death_delay_sd_days / (c.death_delay_days as number) : DELAY_FIT_CV);
+
+/**
+ * The warning for a fitted start day whose seed is more people than the infections behind the first count, or null. The run
+ * starts with its seed and the fit places the counts on a later day, so where the counts begin the model is never below its
+ * seed. On Liberia's counts of 2014 (first weeks 4, 1 and 18 cases; test of 2026-12-12) a seed of 5 people held the start at
+ * day 0, and one of 50 gave an R0 of 1.23 where one person gives 1.71, with nothing flagged. With deaths alone there is no
+ * count of infections to hold the seed against, so nothing is said.
+ */
+function seedAboveFirstCount(params: SimParams, people: number): string | null {
+  const c = params.run.calibration;
+  if (!c || !c.fit_start || c.cases === null) return null;
+  const seed = params.disease.seed;
+  const seeded = Math.round(seed.mode === "count" ? seed.value : seed.value * people);
+  const behind = c.cases[0] / (c.fit_reporting_rate ? 1 : c.reporting_rate);
+  if (seeded <= Math.max(1, Math.ceil(behind))) return null;
+  const first = `${fmtValue(c.cases[0])}${!c.fit_reporting_rate && c.reporting_rate < 1 ? ` (about ${commaInt(Math.round(behind))} infections at the reporting rate given)` : ""}`;
+  return `The start day is fitted, so the run starts with its seed (${commaInt(seeded)} people) and the fit places the counts on a later day; but the first count is ${first}, fewer than the seed, so the model starts above the counts. The fit may then hold the start at day 0 or give too low an R0. Set the seed to the outbreak's first cases with seed_count (1 unless the user knows them).`;
+}
 
 function keepCalibratedValues(params: SimParams, previous: PreviousRun): { params: SimParams; note: string } | null {
   const calibration = params.run.calibration;
@@ -695,6 +714,21 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     params = lowered.params;
     applied.n_agents_lowered_to_population = population;
   }
+  // Test on real counts, 2026-12-12: with a fitted start day the run starts with its seed and the fit places the counts later,
+  // so the seed is the outbreak's first cases. The default share (0.05% of the people: 2,050 of Liberia's 4.1 million, against
+  // first counts of 1 to 18) starts the model above the counts, and no day fits (an R0 of 0.86 where one person gives 1.71).
+  // So a call that turns the fitting of the start day on, while the seed is still that default, sets one person and says so;
+  // a seed that was given stays, and the warning below says when it is too large for the counts.
+  const seedGiven = given(input.seed_fraction) || given(input.seed_count)
+    || (given(input.advanced) && Object.keys(input.advanced).some((path) => path.startsWith("disease.seed") && path !== "disease.seed.day"));
+  if (params.run.calibration?.fit_start === true && before?.run.calibration?.fit_start !== true && !seedGiven
+    && params.disease.seed.mode === "fraction" && params.disease.seed.value === defaultOf<number>("disease.seed.value")) {
+    const seeded = validateParams({ ...params, disease: { ...params.disease, seed: { ...params.disease.seed, mode: "count", value: 1 } } });
+    if (!seeded.ok) return errorOutcome(`CONFIG ERROR: ${seeded.error}`);
+    params = seeded.params;
+    applied.seed_count = 1;
+    applied.seed_set_for_fitted_start_day = true;
+  }
   // a calibration's counts are of this population (or of the agents when there is none): they cannot hold more infections than people
   const counts = params.run.calibration;
   if (counts) {
@@ -822,6 +856,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);
+  const tooMany = seedAboveFirstCount(params, population ?? params.run.n_agents);
+  if (tooMany) warnings.push(tooMany);
   for (const i of params.interventions) {
     if (i.type === "treatment" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
       warnings.push(`The treatment starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);

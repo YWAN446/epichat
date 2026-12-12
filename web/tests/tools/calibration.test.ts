@@ -190,6 +190,84 @@ describe("configure_simulation with a calibration", () => {
   });
 });
 
+/** Test on real counts, 2026-12-12: the default seed (0.05% of the people) starts the model above the first counts, and no start day fits. */
+describe("the seed of a calibration that fits the start day", () => {
+  const run = async (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => JSON.parse((await configureSimulation(input as never, deps)).content);
+  const base = { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5 };
+  const liberia = () => { const deps = makeDeps(); deps.scenario.totalPopulation = 4_100_000; return deps; };
+  const ABOVE = /^The start day is fitted, so the run starts with its seed \(([\d,]+) people\)/;
+  const above = (out: { warnings: string[] }) => out.warnings.find((w) => ABOVE.test(w));
+
+  it("is one person when the start day is first fitted on the default seed, and the run stays compartmental", async () => {
+    const deps = liberia();
+    const out = await run(deps, { ...base, calibration: { cases: CASES, fit_start: true } });
+    expect(deps.scenario.params!.disease.seed).toEqual({ mode: "count", value: 1, day: 0 });
+    expect(out.applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+    expect(above(out)).toBeUndefined();
+    // one person would make agents the recommendation (about half of such outbreaks die out), and one agent is 410 people
+    expect(out.solver.recommended).toBe("ode");
+    expect(out.solver.reasons.map((r: { code: string }) => r.code)).not.toContain("early_dieout");
+    expect(out.small_seed).toBeUndefined();
+    // the fit and the run both start with that person: the service gets the count in people and the run's exact share
+    const sent = toAgentUnits({ ...deps.scenario.params!, run: { ...deps.scenario.params!.run, solver: "ode" } }, 410);
+    expect(sent.run.calibration).toMatchObject({ population: 4_100_000, seed_people: 1 });
+    expect(sent.disease.seed).toMatchObject({ mode: "fraction" });
+    expect(sent.disease.seed.value).toBeCloseTo(1 / 4_100_000, 12);
+  });
+
+  it("is set when a fitted seed gives way to a fitted start day, and not again on later calls", async () => {
+    const deps = liberia();
+    const first = await run(deps, { ...base, calibration: { cases: CASES, fit_seed: true } });
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(first.applied.seed_count).toBeUndefined();
+    const second = await run(deps, { calibration: { fit_seed: false, fit_start: true } });
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 1 });
+    expect(second.applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+    // the default share asked for by name afterwards is the user's: it stays, here and on the next call, with the warning
+    const asked = await run(deps, { seed_fraction: 0.0005 });
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(above(asked)).toMatch(/seed \(2,050 people\)[\s\S]*the first count is 3, fewer than the seed[\s\S]*seed_count \(1 unless the user knows them\)/);
+    const later = await run(deps, { sim_dur_years: 0.75 });
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(later.applied.seed_count).toBeUndefined();
+    expect(above(later)).toBeDefined();
+  });
+
+  it("keeps a seed that was given, and warns when it is more than the infections behind the first count", async () => {
+    const given = liberia();
+    const same = await run(given, { ...base, seed_count: 50, calibration: { cases: CASES, fit_start: true } });
+    expect(given.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 50 });
+    expect(same.applied.seed_set_for_fitted_start_day).toBeUndefined();
+    expect(above(same)).toMatch(/seed \(50 people\)/);
+    expect(above(await run(given, { seed_count: 3 }))).toBeUndefined();          // as many as the first count: nothing to say
+    expect(above(await run(given, { seed_count: 4 }))).toMatch(/seed \(4 people\)/);
+    // a share set before the counts came is not the default: it stays, with the warning
+    const share = liberia();
+    await run(share, { ...base, seed_fraction: 0.001 });
+    const out = await run(share, { calibration: { cases: CASES, fit_start: true } });
+    expect(share.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.001 });
+    expect(above(out)).toMatch(/seed \(4,100 people\)/);
+    // an advanced path is a seed given too
+    const path = liberia();
+    await run(path, { ...base, advanced: { "disease.seed.value": 0.0005 }, calibration: { cases: CASES, fit_start: true } });
+    expect(path.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+  });
+
+  it("holds the seed against the infections behind the first count at the reporting rate, and says nothing without a fitted start day", async () => {
+    const deps = liberia();
+    await run(deps, { ...base, seed_count: 10, calibration: { cases: CASES, reporting_rate: 0.3, fit_start: true } });      // 3 reported: 10 infections
+    expect(above(await run(deps, { seed_count: 10 }))).toBeUndefined();
+    expect(above(await run(deps, { seed_count: 11 }))).toMatch(/the first count is 3 \(about 10 infections at the reporting rate given\), fewer than the seed/);
+    // a fitted reporting rate: the count itself is the least it can stand for
+    expect(above(await run(deps, { seed_count: 4, calibration: { fit_reporting_rate: true } }))).toMatch(/the first count is 3, fewer than the seed/);
+    expect(above(await run(deps, { calibration: { fit_start: false } }))).toBeUndefined();
+    const fixed = liberia();
+    const out = await run(fixed, { ...base, calibration: { cases: CASES } });
+    expect(fixed.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(above(out)).toBeUndefined();
+  });
+});
+
 describe("a calibrated run", () => {
   it("tells the assistant what the fit found, and keeps the curves for the chart", async () => {
     const deps = makeDeps();
