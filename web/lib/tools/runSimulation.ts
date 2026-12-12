@@ -188,9 +188,9 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const meanAttack = summary ? middle(summary.attack_rate_pct) : attack_rate_pct;
   // where people can be infected again or are born into the run, the total over the starting population is not a share of people
   // a calibration's curves stay in the payload: the assistant reads its numbers and notes
-  // (nor does the model's diagram: the assistant chose the model, and the panel draws it)
-  const { calibration: found, diagram: _diagram, by_age: ages, posterior: spread, ...headline } = headlineStats(result.stats);
-  void _diagram;
+  // (nor does the model's diagram: the assistant chose the model, and the panel draws it; nor the seconds each stage took)
+  const { calibration: found, diagram: _diagram, by_age: ages, posterior: spread, timing: _timing, ...headline } = headlineStats(result.stats);
+  void _diagram; void _timing;
   const told = {
     stats: headline,
     // the age groups are of the one run shown: beside a run of several, whose numbers above are medians, say so
