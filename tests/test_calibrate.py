@@ -80,6 +80,35 @@ def test_the_start_day_is_found_when_the_counts_begin_after_the_run_does():
     assert out.run.calibration.start_day == info["start_day"] and info["days"][0] == info["start_day"] and "start_day" in info["fitted"]
 
 
+def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_stops_once_settled(monkeypatch):
+    """Test run of 2026-12-11: with a death delay fitted too, nine fits of the search took 74 seconds and the search was cut; the
+    sampler was 20 of a simple fit's 21 seconds."""
+    from epichat.sim import calibrate as module
+
+    real, made = module._fit, []
+
+    def recorded(q, c, start_day, start, method="nelder-mead", **kw):
+        made.append((method, start_day, kw, dict(start)))
+        return real(q, c, start_day, start, method=method, **kw)
+
+    monkeypatch.setattr(module, "_fit", recorded)
+    p = scenario(3.0, run={"calibration": {"cases": weekly_cases(skip=21, weeks=16), "reporting_rate": 0.3, "fit_start": True}})
+    _, info = calibrate(p)
+    assert info["start_day"] == 21 and info["r0"] == pytest.approx(1.8, abs=0.02) and "start_search_cut" not in info
+    search, full, sampler = made[:-2], made[-2], made[-1]
+    assert info["start_searches"] == len({day for _, day, _, _ in search})
+    grid = [kw for _, _, kw, _ in search if "scan" not in kw]
+    between = [(day, kw, start) for _, day, kw, start in search if "scan" in kw]
+    # a day of the grid: one search from the best point of the scan; a day between two: one search from where the neighbor ended
+    assert grid and all(kw == {"restarts": 1} for kw in grid)
+    assert between and all(kw == {"restarts": 1, "scan": 0} and start["scale"] != 1.0 for _, kw, start in between)
+    assert {21, 20, 22} <= {day for day, _, _ in between}                      # the days beside the best, fitted again from where it ended
+    # the best day is then fitted in full, from where the search's own fit of it ended
+    assert full[:3] == ("nelder-mead", 21, {}) and full[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
+    assert sampler[0] == "pmcmc" and sampler[2] == {"parallel": False, "draws": "auto", "max_draws": 1000, "warmup": 500, "chains": 4, "batch": 250, "rhat": 1.05, "ess": 200}
+    assert info["interval_converged"] and info["r0_low"] < info["r0"] < info["r0_high"]
+
+
 def test_a_scenario_as_agents_is_fitted_on_the_people_the_counts_are_of_and_runs_at_the_fitted_r0():
     p = scenario(3.0, n=4000, seed={"mode": "count", "value": 2, "day": 0}, run={"solver": "abm", "calibration": cal(population=200_000)})
     q = stand_in(p)

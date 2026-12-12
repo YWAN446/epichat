@@ -34,6 +34,7 @@ START_GRID = 12                     # the most start days tried first, evenly sp
 AT_BOUND = 0.01                     # a value within this share of a bound is reported as at the bound
 BUDGET_SECONDS = 60.0               # the time the start-day search may take, and the interval
 MCMC = dict(draws=1000, warmup=500, chains=4)
+MCMC_BATCH = 250                    # the draws a chain takes between checks of whether the chains have settled
 MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
 SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
 POSTERIOR_RUNS = 200                # the most draws of the posterior kept for the band of a compartmental run (the range of 200 holds about 94% of the posterior)
@@ -151,17 +152,50 @@ def _fit(q: SimParamsV2, c, start_day: int, start: dict, method: str = "nelder-m
     return fit, base
 
 
-def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool]:
-    """The day of the run the counts start on that fits best, the fits made, and whether the time budget cut the search short: an
-    even grid first (fewer days when a fit is slow), then the gaps beside the best day halved until they close."""
+def _found(c, fit, base: float, start: dict) -> dict:
+    """Where a fit ended, as the values the next one starts at."""
+    best = {row["par"]: float(row["best"]) for _, row in fit.table.iterrows()}
+    return dict(start, scale=best["beta"] / base, rate=best.get("reporting_rate", start["rate"]), dispersion=best.get("dispersion", start["dispersion"]),
+                deaths_dispersion=best.get("deaths_dispersion", start["deaths_dispersion"]), seed=best.get("seed", start["seed"]),
+                death_delay=best["death_delay"] / c.death_delay_cv() ** 2 if c.fit_death_delay else start["death_delay"])
+
+
+def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
+    """The day of the run the counts start on that fits best, the fits made, whether the time budget cut the search short, and
+    where the fit on that day ended: an even grid first (fewer days when a fit is slow), then the gaps beside the best day halved
+    until they close. The search only ranks the days, and the best one is fitted in full afterwards, so its fits are lighter
+    than that one (test run of 2026-12-11: with a death delay fitted too each took 8 seconds, and nine of them 74): a day of
+    the grid is one search from the best point of Starsim's scan, where the full fit makes three; a day between two fitted days
+    is one search from where the better of the two ended, without a scan, since the best values move little from day to day;
+    and at the end the days beside the best are fitted again from where it ended (beside)."""
     last = sim_days(q.run.sim_dur_years) - c.days()
     scores: dict[int, float] = {}
+    ends: dict[int, dict] = {}
     began = time.time()
 
-    def score(day: int) -> float:
+    def score(day: int, near: int | None = None) -> float:
         if day not in scores:
-            scores[day] = float(_fit(q, c, day, start)[0].objective)
+            fit, base = _fit(q, c, day, start, restarts=1) if near is None else _fit(q, c, day, ends[near], restarts=1, scan=0)
+            scores[day], ends[day] = float(fit.objective), _found(c, fit, base, start)
         return scores[day]
+
+    def beside(best: int) -> int:
+        """The best day once the gaps have closed and the days beside it were fitted again from where it ended: a single
+        search can stop short of a day's best fit, which then loses to its neighbor (day 41 for a true 42, with an R0 of 1.81
+        for 1.80), and from the neighbor's end it gets there."""
+        tried: set[tuple[int, int]] = set()
+        while time.time() - began <= BUDGET_SECONDS:
+            for day in (best - 1, best + 1):
+                if 0 <= day <= last and (day, best) not in tried:
+                    tried.add((day, best))
+                    fit, base = _fit(q, c, day, ends[best], restarts=1, scan=0)
+                    if float(fit.objective) < scores.get(day, float("inf")):
+                        scores[day], ends[day] = float(fit.objective), _found(c, fit, base, start)
+            now = min(sorted(scores), key=lambda d: scores[d])
+            if now == best:
+                break
+            best = now
+        return best
 
     score(last)                                     # the longest run of them: its time sets how many days the grid can hold
     each = max(time.time() - began, 1e-3)
@@ -174,11 +208,12 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool]:
         i = days.index(best)
         new = [(days[j] + days[j + 1]) // 2 for j in (i - 1, i) if 0 <= j < len(days) - 1 and days[j + 1] - days[j] > 1]
         if not new:
-            return best, len(scores), False
+            best = beside(best)
+            return best, len(scores), False, ends[best]
         if time.time() - began > BUDGET_SECONDS:
-            return best, len(scores), True
+            return best, len(scores), True, ends[best]
         for day in new:
-            score(day)
+            score(day, near=best)
 
 
 def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
@@ -220,7 +255,8 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     r0_before = approx_r0(q)
     start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], deaths_dispersion=DISPERSION[0], seed=float(q.disease.seed.value),
                  death_delay=max(c.death_delay_days, DELAY_FIT_DAYS[1]) if c.death_delay_days > 0 else DELAY_FIT_DAYS[0])
-    start_day, searches, cut = (c.start_day, 0, False) if not c.fit_start else _best_start(q, c, start)
+    # the full fit starts where the search's own fit of that day ended: Starsim's scan keeps the starting values among its points
+    start_day, searches, cut, start = (c.start_day, 0, False, start) if not c.fit_start else _best_start(q, c, start)
     began = time.time()
     fit, base = _fit(q, c, start_day, start)
     took = time.time() - began
@@ -236,7 +272,11 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best.get("dispersion", DISPERSION[0]),
                       deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]),
                       death_delay=death_delay, hold_delay=True)
-            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, **plan)
+            # Starsim's own stopping rule (draws="auto": the chains checked every MCMC_BATCH draws), at what is called settled
+            # here, and at most the plan's draws: an easy fit settles in half of them (test run of 2026-12-11: the sampler was
+            # 20 of a simple fit's 21 seconds), and one that does not settle takes them all, as before
+            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, draws="auto", max_draws=plan["draws"], warmup=plan["warmup"], chains=plan["chains"],
+                              batch=MCMC_BATCH, **SETTLED)
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
             band = sampled.diagnostics.band or {}
