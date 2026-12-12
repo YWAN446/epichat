@@ -202,6 +202,12 @@ describe("disease scope (2026-12-04)", () => {
       "so that the two runs differ by the change alone", "When a run's compare carries mode_changed", "never give stats_delta as the effect of the change"]) expect(SYSTEM_PROMPT).toContain(phrase);
   });
 
+  it("never picks a country for a place that has none (test run, 2026-12-11)", () => {
+    // a city of a million with no country got the United States' ages and contacts in one conversation, the defaults in two others
+    for (const phrase of ["A place with no country", "never pick a country for it", "with a country the user did not name, and pass no country_iso3",
+      "keeps EpiChat's default ages and contacts, which are no country's", "A place whose country is plain from its name"]) expect(SYSTEM_PROMPT).toContain(phrase);
+  });
+
   it("declines a disease that is not infectious and states a model note", () => {
     expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
     expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");
