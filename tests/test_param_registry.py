@@ -136,7 +136,7 @@ def test_phase_2c_adds_the_intervention_and_fit_leaves():
               "interventions[].age_max", "interventions[].protection_days", "interventions[].delay_days", "interventions[].rel_trans_treated",
               "interventions[].symptomatic_only", "interventions[].layer", "run.fit.target", "run.fit.value", "run.fit.lever"):
         assert p in paths, p
-    assert reg.spec_for("interventions[].type").choices == ("vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing")
+    assert reg.spec_for("interventions[].type").choices == ("vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing", "isolation")
     assert reg.spec_for("interventions[].layer").choices == ("all", "household", "school", "work", "community")
     assert reg.spec_for("interventions[].efficacy").bounds == (0.0, 1.0) and reg.spec_for("interventions[].efficacy").default == 1.0
     assert reg.spec_for("run.fit.target").choices == ("attack_rate", "peak_day", "peak_infections") and reg.spec_for("run.fit.lever").default == "disease.beta"

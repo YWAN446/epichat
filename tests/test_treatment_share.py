@@ -33,6 +33,7 @@ LOGNORMAL = dict(mean_days=8, dist="lognormal", sd_days=5)
 
 @pytest.mark.parametrize("model, dur_inf, delay, solver", [
     ("sir", None, 0, "abm"), ("sir", None, 2, "abm"), ("seir", None, 2, "abm"), ("sir", GAMMA, 2, "abm"), ("sir", LOGNORMAL, 3, "abm"),
+    ("seir", None, 0, "abm"), ("seir", GAMMA, 0, "abm"),         # review, 2026-12-11: 46% were treated here, the pace counting a day of offers too many
     ("sir", None, 0, "ode"), ("seir", GAMMA, 0, "ode"), ("sir", WIDE, 0, "ode"), ("sir", LOGNORMAL, 0, "ode"),
 ])
 def test_coverage_is_the_share_of_cases_treated(model, dur_inf, delay, solver):
@@ -40,7 +41,7 @@ def test_coverage_is_the_share_of_cases_treated(model, dur_inf, delay, solver):
     share, total = treated_per_infection(p)
     d = p.disease.dur_inf
     still = 1.0 if d.dist == "constant" else SURVIVAL[d.dist](d, delay)      # recovered before the delay: never offered
-    assert share == pytest.approx(0.5 * still, abs=0.04), (share, still)
+    assert share == pytest.approx(0.5 * still, abs=0.02 if (model, delay, solver) == ("seir", 0, "abm") else 0.04), (share, still)
     assert total > 2000                                                       # the epidemic still happens (a chance a day of 0.5 stopped it)
 
 
@@ -52,10 +53,19 @@ SURVIVAL = {
 
 
 def test_the_two_modes_agree_with_no_delay():
-    # sir: 0.668 and 0.664 of people infected. A model with a latent period differs by about 5 points (0.67 and 0.73), as before this
-    # change: as agents a person who becomes infectious is first offered treatment a step later than in the compartmental run.
+    # sir: 0.668 and 0.664 of people infected. A model with a latent period differs by 2 to 4 points (0.67 and 0.70; 0.73 before
+    # the count of offers was put right, builder.offers_extra_day): as agents a person who becomes infectious is first offered
+    # treatment a day later than in the compartmental run, which the advice on the run mode says (the case_measure reason).
     totals = [treated_per_infection(scenario(dict(coverage=0.5), dur_inf=GAMMA, solver=solver))[1] / 20_000 for solver in ("ode", "abm")]
     assert totals[0] == pytest.approx(totals[1], abs=0.03), totals
+
+
+def test_agents_count_the_days_of_offers_by_the_model_and_the_delay():
+    from epichat.sim.builder import offers_extra_day
+    latent, plain = scenario(dict(coverage=0.5), model="seir"), scenario(dict(coverage=0.5))
+    assert offers_extra_day(plain, 0, True) and offers_extra_day(plain, 2, True) and offers_extra_day(latent, 2, True)
+    assert not offers_extra_day(latent, 0, True)                 # turns infectious after the day's offers
+    assert not offers_extra_day(plain, 0, False) and not offers_extra_day(latent, 0, False)        # a compartmental run: continuous
 
 
 def test_the_people_infectious_at_the_start_are_treated_too():

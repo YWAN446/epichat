@@ -134,7 +134,7 @@ registry, schema v2, the exact R0, diagnostics and options) and
   `diagnostic_shown` and `option_chosen` say which fired and which were taken,
   so the thresholds (named constants at the top of the diagnostics module)
   can be tuned from the pilot.
-- **The model.** Every scenario is one declared Starsim 4 disease (`epichat/sim/model.py`): states S, E (latent models), I, A (SEIAR) and R, and transitions between them. The same disease runs as agents (with replicates and bands) or as an ODE, as the user chooses (`run.solver`): EpiChat recommends agents and says, from a rule in `epichat/params/solver.py` mirrored in `web/lib/sim/solver.ts`, how much the choice matters for the scenario (waning immunity, births, a temporary measure, a chance of early die-out, replicates). A scenario that needs individuals (the hybrid network, a random network with lasting contacts or Poisson contact counts, or a treatment with a delay) runs as agents whatever is chosen. Susceptibility by age (`rel_sus_age`), fatality by age (`p_death_age`) and variation in susceptibility (`rel_sus_cv`, as five equal-probability susceptibility classes) are stratifications of the disease, presymptomatic transmission (`rel_trans_exposed`) is a term of the force of infection, and the interventions are Starsim's own deliveries (`ss.vaccinate`, `ss.treat`) and modifiers (`ss.modify` for seasonality, reductions and the behaviour response). A run reports which solver ran (`stats.solver`) and Starsim's own R0 (`stats.r0_model`).
+- **The model.** Every scenario is one declared Starsim 4 disease (`epichat/sim/model.py`): states S, E (latent models), I, A (SEIAR) and R, and transitions between them. The same disease runs as agents (with replicates and bands) or as an ODE, as the user chooses (`run.solver`): EpiChat recommends agents and says, from a rule in `epichat/params/solver.py` mirrored in `web/lib/sim/solver.ts`, how much the choice matters for the scenario (waning immunity, births, a temporary measure, a chance of early die-out, replicates). A scenario that needs individuals (the hybrid network, a random network with lasting contacts or Poisson contact counts, or a treatment or an isolation with a delay) runs as agents whatever is chosen. Susceptibility by age (`rel_sus_age`), fatality by age (`p_death_age`) and variation in susceptibility (`rel_sus_cv`, as five equal-probability susceptibility classes) are stratifications of the disease, presymptomatic transmission (`rel_trans_exposed`) is a term of the force of infection, and the interventions are Starsim's own deliveries (`ss.vaccinate`, `ss.treat`) and modifiers (`ss.modify` for seasonality, reductions and the behaviour response). A run reports which solver ran (`stats.solver`) and Starsim's own R0 (`stats.r0_model`).
 - **Networks.** `network_type` is `random` (fresh contacts daily, constant or
   Poisson, optionally lasting `contact_duration_days`), `age_structured`
   (three age groups mixing by a 3×3 contact matrix: POLYMOD's European
@@ -160,12 +160,13 @@ registry, schema v2, the exact R0, diagnostics and options) and
   `params/resolve.py` still calls through `get_mean_contacts` for a country's
   mean number of contacts, reads a directory of per-source files that is not
   bundled; it finds nothing, and `n_contacts` keeps its value.
-- **Interventions.** Seven types: a vaccine (routine, a share of each birth
+- **Interventions.** Eight types: a vaccine (routine, a share of each birth
   cohort at one age, or a campaign over a window, with an efficacy, an age
   range and a protection duration), a treatment (a share of cases, with a
   delay, an efficacy and a transmissibility while waiting, optionally
   symptomatic cases only), testing (rounds of tests with treatment of the
-  positives), seasonality, a contact reduction on one
+  positives), isolation (a share of cases who pass on less or nothing until
+  they recover, and are not cured), seasonality, a contact reduction on one
   layer (a school closure is the school layer at scale 1), a transmission
   reduction (masks) and a behaviour response (below). `configure_simulation`
   takes them as structured entries
@@ -504,10 +505,10 @@ both have a window, and a contact reduction names its layer.
 
 ## Interventions
 
-Seven intervention types can be combined in a single simulation (`vaccine`,
-`treatment`, `testing`, `seasonality`, `contact_reduction`, `transmission_reduction`,
+Eight intervention types can be combined in a single simulation (`vaccine`,
+`treatment`, `testing`, `isolation`, `seasonality`, `contact_reduction`, `transmission_reduction`,
 `behavior_response`): the CLI and the Streamlit app know `vaccine`, `treatment` and
-`seasonality`; the web agent takes all seven, with the schema v2 fields marked below.
+`seasonality`; the web agent takes all eight, with the schema v2 fields marked below.
 
 ### Vaccine
 
@@ -564,6 +565,25 @@ compartmental model (the two can differ by several points of people infected).
 
 **Example in natural language:**
 - *"Test 20% of people every week and treat those who test positive"*
+
+### Isolation
+
+Schema v2. A share of cases is isolated until they recover: an isolated person passes
+on less, or nothing, and is not cured, so they recover or die as other cases do
+(Starsim's `ss.treat` with a treatment held while infectious, whose effect is on
+transmission). It can stand beside a treatment. It runs as agents or as a
+compartmental model; with a delay it runs as agents.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `coverage` | float (0–1) | Share of cases isolated before they recover, among those still infectious `delay_days` after becoming infectious |
+| `delay_days` | integer | Days from becoming infectious before isolation can start (default 0) |
+| `efficacy` | float (0–1) | How much isolation cuts what an isolated person passes on (default 1: nothing is passed on) |
+| `symptomatic_only` | bool | Leave asymptomatic cases out (SEIAR) |
+| `start_day`, `end_day` | integer | The window in which people are isolated |
+
+**Example in natural language:**
+- *"40% of cases are isolated two days after they become infectious"*
 
 ### Seasonality
 

@@ -24,7 +24,7 @@ export const WANING_MODELS: readonly DiseaseType[] = ["sirs", "seirs"];
 export const NETWORK_TYPES = ["random", "age_structured", "hybrid"] as const;
 export const CONTACTS_DISTS = ["constant", "poisson"] as const;
 export const AGE_SOURCES = ["default", "shares", "un_wpp"] as const;
-export const INTERVENTION_TYPES = ["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing"] as const;
+export const INTERVENTION_TYPES = ["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing", "isolation"] as const;
 export const LAYERS = ["all", "household", "school", "work", "community"] as const;
 export const FIT_TARGETS = ["attack_rate", "peak_day", "peak_infections"] as const;
 export const FIT_LEVERS = ["disease.beta", "network.network_beta", "disease.rel_sus_cv", "behavior_response.scale"] as const;
@@ -41,6 +41,10 @@ const TYPE_ALIASES: Record<string, string> = {
   test: "testing",
   mass_testing: "testing",
   test_and_treat: "testing",
+  isolate: "isolation",
+  case_isolation: "isolation",
+  self_isolation: "isolation",
+  "self-isolation": "isolation",
   seasonal: "seasonality",
   school_closure: "contact_reduction",
   distancing: "contact_reduction",
@@ -112,6 +116,7 @@ export const InterventionSchema = z.preprocess(
       if (i.age_min !== null && i.age_max !== null && i.age_min >= i.age_max) issue(ctx, "interventions[].age_min must be below age_max");
       if (i.type === "behavior_response" && i.layer !== "all") issue(ctx, "interventions[].layer must be all for a behavior_response");
       if (i.type === "testing" && i.coverage === null) issue(ctx, "testing needs coverage: the share of people tested in each round");
+      if (i.type === "isolation" && i.coverage === null) issue(ctx, "isolation needs coverage: the share of cases isolated");
       if (i.type === "vaccine" && i.at_age_months !== null && (i.age_min !== null || i.age_max !== null)) {
         issue(ctx, "routine vaccination is given at one age (interventions[].at_age_months); age_min and age_max are for a campaign");
       }
@@ -493,7 +498,7 @@ export const MAX_AGENTS = 1_000_000;
 /** The largest count of people the schema takes (the registry's MAX_PEOPLE): above it a compartmental run is scaled, as before. */
 export const MAX_PEOPLE = 2_000_000_000;
 const structureNeedsAgents = (p: { network: { network_type: string; contact_duration_days: number; contacts_dist: string }; interventions: Intervention[] }): boolean =>
-  p.network.network_type === "hybrid" || (p.network.network_type === "random" && (p.network.contact_duration_days > 0 || p.network.contacts_dist === "poisson")) || p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0);
+  p.network.network_type === "hybrid" || (p.network.network_type === "random" && (p.network.contact_duration_days > 0 || p.network.contacts_dist === "poisson")) || p.interventions.some((i) => (i.type === "treatment" || i.type === "isolation") && i.delay_days > 0);
 
 export const SimParamsSchema = z
   .object({
@@ -567,6 +572,9 @@ export const SimParamsSchema = z
       // the fit is of a compartmental model (epichat/sim/calibrate.py), which has no clock per person and no contact layers
       if (p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0)) {
         issue(ctx, "run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0");
+      }
+      if (p.interventions.some((i) => i.type === "isolation" && i.delay_days > 0)) {
+        issue(ctx, "run.calibration is fitted with a compartmental model, which cannot delay an isolation: set the isolation's delay_days to 0");
       }
       if (p.network.network_type === "hybrid" && p.interventions.some((i) => i.type === "contact_reduction" && i.layer !== "all")) {
         issue(ctx, "run.calibration is fitted with a compartmental model, which has no households, schools or workplaces: a contact_reduction takes layer 'all' here");

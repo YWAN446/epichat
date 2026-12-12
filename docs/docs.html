@@ -380,13 +380,19 @@
 </p>
 
 <h2 id="interventions">Interventions</h2>
-<p>Six types, combined freely, named in the configuration <code>vaccine</code>, <code>treatment</code>, <code>seasonality</code>, <code>contact_reduction</code>, <code>transmission_reduction</code> and <code>behavior_response</code>. Every effect size is an illustrative assumption unless the database carries it, and the app labels it so.</p>
+<p>Eight types, combined freely, named in the configuration <code>vaccine</code>, <code>treatment</code>, <code>testing</code>, <code>isolation</code>, <code>seasonality</code>, <code>contact_reduction</code>, <code>transmission_reduction</code> and <code>behavior_response</code>. Every effect size is an illustrative assumption unless the database carries it, and the app labels it so.</p>
 
 <h3>Vaccine</h3>
 <p>Routine (a yearly probability for each eligible person) or a campaign (the coverage reached evenly over a window), with an efficacy, leaky or all-or-nothing protection, an age range and a protection duration. Coverage fetched from WHO becomes immunity at the start, or a day-0 campaign when the database has the vaccine's efficacy.</p>
 
 <h3>Treatment</h3>
-<p>A share of infectious people treated each day, after a delay, with an efficacy and an optional daily capacity, which the health-system data sets from the country's hospital beds. In SEIAR it can treat symptomatic cases only.</p>
+<p>A share of cases treated, each once, from a delay after they become infectious until they recover, with an efficacy and an optional daily capacity, which the health-system data sets from the country's hospital beds. In SEIAR it can treat symptomatic cases only.</p>
+
+<h3>Testing</h3>
+<p>Rounds of tests: a share of everyone is tested every few days, with a sensitivity and a specificity, and the people who test positive are treated.</p>
+
+<h3>Isolation</h3>
+<p>A share of cases is isolated until they recover, from a number of days after they become infectious. An isolated person passes on less, or nothing, and is not cured, so isolation can stand beside a treatment.</p>
 
 <h3>Seasonality</h3>
 <p>A yearly cycle in transmission: <code>scale</code> is its size (0.2 moves transmission between 80% and 120% of β) and <code>shift</code> moves the peak through the year.</p>
@@ -529,7 +535,7 @@
 </table>
 <p>
   Beside the data roadmap: cited effect sizes for the interventions,
-  testing and isolation as interventions, a benchmark and validation study
+  contact tracing as an intervention, a benchmark and validation study
   against expert-coded models, and an open release with a preprint.
 </p>
 

@@ -34,8 +34,10 @@ START_GRID = 12                     # the most start days tried first, evenly sp
 AT_BOUND = 0.01                     # a value within this share of a bound is reported as at the bound
 BUDGET_SECONDS = 60.0               # the time the start-day search may take, and the interval
 MCMC = dict(draws=1000, warmup=500, chains=4)
+MCMC_MOST = 1500                    # the most draws a chain takes when the chains have not settled at MCMC's draws and the budget allows more
 MCMC_BATCH = 250                    # the draws a chain takes between checks of whether the chains have settled
 MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
+RANKING = dict(xatol=1e-2, fatol=1e-1)   # where a fit of the start-day search stops: a tenth of a unit of log-likelihood ranks the days (Starsim's own: 1e-4 and 1e-6)
 SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
 POSTERIOR_RUNS = 200                # the most draws of the posterior kept for the band of a compartmental run (the range of 200 holds about 94% of the posterior)
 
@@ -127,11 +129,13 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     r0_now = approx_r0(q)
     scale = lambda r: max(0.001, min(BETA_MAX, q.disease.beta * r / r0_now)) / q.disease.beta      # as a multiple of the stand-in's beta
     people = q.run.n_agents
+    # start["hold"] names the dispersions kept where they are, for the interval's sampler (_held)
+    spread = lambda name: ss.par(start[name], bounds=None if name in start.get("hold", ()) else list(DISPERSION[1]), name=name)
     observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate") if c.cases is not None else None,
-                   likelihood=ss.nbinom(n=ss.par(start["dispersion"], bounds=list(DISPERSION[1]), name="dispersion")) if c.cases is not None else None,
+                   likelihood=ss.nbinom(n=spread("dispersion")) if c.cases is not None else None,
                    delay=_delay(c.case_delay_days, c.case_delay_sd_days),
                    deaths=dict(rate=ss.par(c.death_reporting_rate, name="death_reporting_rate"), delay=_death_delay(c, start),
-                               likelihood=ss.nbinom(n=ss.par(start["deaths_dispersion"], bounds=list(DISPERSION[1]), name="deaths_dispersion"))) if c.deaths is not None else None,
+                               likelihood=ss.nbinom(n=spread("deaths_dispersion"))) if c.deaths is not None else None,
                    seed=ss.par(start["seed"], bounds=[min(1.0 / people, start["seed"]), max(SEED_MAX, start["seed"])], name="seed") if c.fit_seed else None)
     low, high = scale(R0_BOUNDS[0]), scale(R0_BOUNDS[1])
     at = _until(q, start_day + c.days()).model_copy(deep=True)
@@ -167,7 +171,9 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
     than that one (test run of 2026-12-11: with a death delay fitted too each took 8 seconds, and nine of them 74): a day of
     the grid is one search from the best point of Starsim's scan, where the full fit makes three; a day between two fitted days
     is one search from where the better of the two ended, without a scan, since the best values move little from day to day;
-    and at the end the days beside the best are fitted again from where it ended (beside)."""
+    and at the end the days beside the best are fitted again from where it ended (beside). Each stops at RANKING, looser than
+    the full fit's own stopping rule (retest of 2026-12-11: about 240 evaluations a fit for 440, and the same day and R0 on
+    exact and on noisy counts; twenty fits took 28 seconds for 49)."""
     last = sim_days(q.run.sim_dur_years) - c.days()
     scores: dict[int, float] = {}
     ends: dict[int, dict] = {}
@@ -175,7 +181,7 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
 
     def score(day: int, near: int | None = None) -> float:
         if day not in scores:
-            fit, base = _fit(q, c, day, start, restarts=1) if near is None else _fit(q, c, day, ends[near], restarts=1, scan=0)
+            fit, base = _fit(q, c, day, start, restarts=1, **RANKING) if near is None else _fit(q, c, day, ends[near], restarts=1, scan=0, **RANKING)
             scores[day], ends[day] = float(fit.objective), _found(c, fit, base, start)
         return scores[day]
 
@@ -191,7 +197,7 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
                     if time.time() - began > BUDGET_SECONDS:
                         return best, True
                     tried.add((day, best))
-                    fit, base = _fit(q, c, day, ends[best], restarts=1, scan=0)
+                    fit, base = _fit(q, c, day, ends[best], restarts=1, scan=0, **RANKING)
                     if float(fit.objective) < scores.get(day, float("inf")):
                         scores[day], ends[day] = float(fit.objective), _found(c, fit, base, start)
             now = min(sorted(scores), key=lambda d: scores[d])
@@ -218,16 +224,30 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
             score(day, near=best)
 
 
+def _held(best: dict) -> tuple[str, ...]:
+    """The dispersions the interval's sampler keeps at their fitted value: those that ended at the largest size the search tries,
+    which is the least scatter the fit allows (close to a Poisson's for counts in the tens, and 3% of the count beyond that), so
+    the counts ask for no more. Left free there, its chain creeps along the bound and keeps the chains from settling (retest of
+    2026-12-11, exact counts: 148 effective draws of it after 1,000 draws, and the interval called rough). The R0's interval is
+    then given the dispersion: the same to three decimals on those counts, and it could only be slightly narrower than with the
+    dispersion free, whose posterior sits against the bound."""
+    return tuple(name for name in ("dispersion", "deaths_dispersion") if name in best and best[name] >= DISPERSION[1][1] * (1 - AT_BOUND))
+
+
 def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
-    """The chains the budget allows, from what the search's evaluations took: the full plan, fewer draws, or none."""
+    """The chains the budget allows, from what the search's evaluations took: the full plan, fewer draws, or none. "most" is
+    how far the chains may go on when they have not settled at the plan's draws: half as many again where the budget holds
+    them (retest of 2026-12-11: a fit of cases and deaths ended its 1,000 draws at 187 effective draws of the R0 for the 200
+    that count as settled, and its interval was called rough), else the plan's draws."""
     each = max(seconds, 1e-3) / max(evaluations, 1)
     allowed = BUDGET_SECONDS / each / MCMC["chains"]            # evaluations per chain
     full = MCMC["draws"] + MCMC["warmup"]
     if allowed >= full:
-        return dict(MCMC)
+        return dict(MCMC, most=int(min(MCMC_MOST, allowed - MCMC["warmup"])))
     if allowed < MCMC_LEAST:
         return None
-    return dict(MCMC, warmup=int(allowed / 3), draws=int(allowed - int(allowed / 3)))
+    draws = int(allowed - int(allowed / 3))
+    return dict(MCMC, warmup=int(allowed / 3), draws=draws, most=draws)
 
 
 def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
@@ -273,12 +293,12 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         else:
             at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best.get("dispersion", DISPERSION[0]),
                       deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]),
-                      death_delay=death_delay, hold_delay=True)
+                      death_delay=death_delay, hold_delay=True, hold=_held(best))
             # Starsim's own stopping rule (draws="auto": the chains checked every MCMC_BATCH draws), at what is called settled
-            # here, and at most the plan's draws: an easy fit settles in half of them (test run of 2026-12-11: the sampler was
-            # 20 of a simple fit's 21 seconds), and one that does not settle takes them all, as before
-            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, draws="auto", max_draws=plan["draws"], warmup=plan["warmup"], chains=plan["chains"],
-                              batch=min(MCMC_BATCH, plan["draws"]), **SETTLED)
+            # here: an easy fit settles in half of the plan's draws (test run of 2026-12-11: the sampler was 20 of a simple
+            # fit's 21 seconds), and one that has not settled at them goes on to the plan's most, while the budget's time lasts
+            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, draws="auto", max_draws=plan["most"], warmup=plan["warmup"], chains=plan["chains"],
+                              batch=min(MCMC_BATCH, plan["draws"]), max_time=BUDGET_SECONDS, **SETTLED)
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
             band = sampled.diagnostics.band or {}

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class Intervention(BaseModel):
-    type: Literal["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing"]
+    type: Literal["vaccine", "treatment", "seasonality", "contact_reduction", "transmission_reduction", "behavior_response", "testing", "isolation"]
     # vaccine / treatment
     coverage: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     start_day: int = Field(default=0, ge=0)
@@ -31,6 +31,10 @@ class Intervention(BaseModel):
     every_days: int = Field(default=7, ge=1, le=365)
     sensitivity: float = Field(default=1.0, ge=0.0, le=1.0)
     specificity: float = Field(default=1.0, ge=0.0, le=1.0)
+    # isolation (owner, 2026-12-11: "fix those open items", after the test run's treatment beside isolation): coverage is the share
+    # of cases isolated, each once, from delay_days after becoming infectious, as a treatment's is the share treated; efficacy is
+    # how much isolation cuts what an isolated person passes on (1: nothing), until they recover. Nobody is cured: the isolated
+    # recover or die as the others do. Starsim's ss.treat with a treatment held while infectious, whose effect is on transmission.
     # seasonality and the reductions
     scale: float = Field(default=0.2, ge=0.0, le=1.0)
     shift: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -60,6 +64,8 @@ class Intervention(BaseModel):
             raise ValueError("interventions[].layer must be all for a behavior_response")
         if self.type == "testing" and self.coverage is None:
             raise ValueError("testing needs coverage: the share of people tested in each round")
+        if self.type == "isolation" and self.coverage is None:
+            raise ValueError("isolation needs coverage: the share of cases isolated")
         if self.type == "vaccine":
             self._settle_kind()
         return self
@@ -99,6 +105,7 @@ class Intervention(BaseModel):
         _aliases = {"vaccination": "vaccine", "vaccinate": "vaccine",
                     "treat": "treatment", "treatment_intervention": "treatment",
                     "screening": "testing", "test": "testing", "mass_testing": "testing", "test_and_treat": "testing",
+                    "isolate": "isolation", "case_isolation": "isolation", "self_isolation": "isolation", "self-isolation": "isolation",
                     "seasonal": "seasonality",
                     "school_closure": "contact_reduction", "distancing": "contact_reduction", "contact-reduction": "contact_reduction",
                     "masks": "transmission_reduction", "transmission-reduction": "transmission_reduction",

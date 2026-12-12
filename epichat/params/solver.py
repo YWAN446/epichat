@@ -7,10 +7,10 @@ from __future__ import annotations
 import math
 
 from . import r0
-from .registry import WANING_MODELS
+from .registry import LATENT_MODELS, WANING_MODELS
 from .schema_v2 import SimParamsV2, sim_days
 
-REQUIRED_CODES = ("hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay")
+REQUIRED_CODES = ("hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay", "isolation_delay")
 AGENT_CODES = ("waning", "births", "temporary_measure", "early_dieout", "replicates")
 # Of those, the reasons that make agents the recommendation (the owner's decision, 2026-12-05): with few initial infections the
 # outbreak may never start, which a compartmental model cannot show, and only agents vary between replicates. For the others
@@ -27,6 +27,7 @@ TEXTS = {
     "lasting_contacts": "Contacts last for days, so who meets whom has to be followed person by person.",
     "poisson_contacts": "The number of contacts varies from person to person, which only agents can represent.",
     "treatment_delay": "The treatment starts some days after each person becomes infectious, which needs each person's own clock.",
+    "isolation_delay": "The isolation starts some days after each person becomes infectious, which needs each person's own clock.",
     "waning": "Immunity wanes within the run, so infections fall low between waves: agents can die out there, while a compartmental "
               "model always comes back.",
     "births": "Births bring back enough susceptible people within the run for infections to return: agents can die out first, while "
@@ -37,6 +38,9 @@ TEXTS = {
     "dated_measure": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days "
                      "without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each "
                      "mode and the two can differ, by several points without a latent period: compare scenarios within one mode.",
+    "case_measure": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step "
+                    "are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people "
+                    "infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode.",
     "same_answer": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact "
                    "average curve, agents as individual people.",
 }
@@ -55,12 +59,13 @@ def required_codes(p: SimParamsV2) -> list[str]:
         "lasting_contacts": n.network_type == "random" and n.contact_duration_days > 0,
         "poisson_contacts": n.network_type == "random" and n.contacts_dist == "poisson",
         "treatment_delay": any(i.type == "treatment" and i.delay_days > 0 for i in p.interventions),
+        "isolation_delay": any(i.type == "isolation" and i.delay_days > 0 for i in p.interventions),
     }
     return [code for code in REQUIRED_CODES if fired[code]]
 
 
 def needs_agents(params: SimParamsV2) -> bool:
-    """The scenarios that only agents can run: the hybrid network, a random network that is not well-mixed, a delayed treatment."""
+    """The scenarios that only agents can run: the hybrid network, a random network that is not well-mixed, a delayed treatment or isolation."""
     return bool(required_codes(params))
 
 
@@ -93,7 +98,7 @@ def varying_period(p: SimParamsV2):
     return None if p.disease.library is not None or dur.dist == "constant" or not dur.sd_days else dur
 
 
-DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "behavior_response")
+DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "isolation", "behavior_response")
 
 
 def dated(i, run_days: int) -> bool:
@@ -102,6 +107,13 @@ def dated(i, run_days: int) -> bool:
         return False
     start, end = i.start_day or 0, i.end_day
     return start > 0 or (end is not None and start < end < run_days)
+
+
+def reaches_cases_late(p: SimParamsV2) -> bool:
+    """A treatment or an isolation in a model with a latent period (not a library disease, whose states are its own): as agents
+    a case is first offered it a day later than in the compartmental run (2 to 4 points of people infected at R0 2.5 and a
+    coverage of 50%, review of 2026-12-11). Without a latent period the two agree within a point, as they do for testing rounds."""
+    return p.disease.library is None and p.disease.model in LATENT_MODELS and any(i.type in ("treatment", "isolation") for i in p.interventions)
 
 
 def dieout_chance(p: SimParamsV2, r_start: float) -> float:
@@ -147,8 +159,11 @@ def recommend_solver(p: SimParamsV2) -> dict:
     if required:
         return {"recommended": "abm", "required": True, "reasons": [{"code": c, "text": TEXTS[c]} for c in required]}
     reasons = agent_reasons(p)
-    # not a reason for either mode: with a dated measure the two differ, so "the same final size" would be untrue
+    # not reasons for either mode: with a dated measure, or one that reaches cases in a model with a latent period, the two
+    # differ, so "the same final size" would be untrue
     note = [{"code": "dated_measure", "text": TEXTS["dated_measure"]}] if any(dated(i, sim_days(p.run.sim_dur_years)) for i in p.interventions) else []
+    if reaches_cases_late(p):
+        note.append({"code": "case_measure", "text": TEXTS["case_measure"]})
     if not reasons:
         return {"recommended": "ode", "required": False, "reasons": note or [{"code": "same_answer", "text": TEXTS["same_answer"]}]}
     agents = any(r["code"] in RECOMMEND_AGENTS_CODES for r in reasons)

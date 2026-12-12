@@ -64,7 +64,9 @@ def test_export_parity_fixtures_is_deterministic_and_fresh(tmp_path):
     assert all(len(case["calibrate"]) == 4 for case in parity["params"])
     assert any(case["warnings"] for case in parity["warnings"])
     assert parity["adapters"]["un_wpp"] and parity["adapters"]["who_gho"] and parity["adapters"]["wb_data360"]
-    assert parity["version"] == 8
+    assert parity["version"] == 9
+    # isolation entries come from a generator of their own, started again at every call (2026-12-11)
+    assert sum(any(i["type"] == "isolation" for i in case["input"]["interventions"]) for case in parity["params"]) >= 20
     assert all("solver" in case for case in parity["params"]) and len(parity["solver"]) >= 10
     assert all("weighted_cfr" in case for case in parity["params"])
     assert all("schema_version" in case["input"] and "max_r0" in case for case in parity["params"])

@@ -165,11 +165,13 @@ def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
     susceptibility, by a vaccine beside either) has one while Rt() is quick enough: since Starsim 4.0.0 it takes milliseconds a
     day there (half a minute a year before; starsim issue 1641), more with more groups. Where every day would take long it is
     worked out every few days (rt_step, rt_days) and joined by straight lines; a long run of many groups, where even that
-    takes long, has none. None too with treatment or testing: they cut infections by shortening the infectious period, which Rt() does
-    not count, so its line would stay at R0 times the susceptible share while the epidemic falls (review, 2026-12-08)."""
+    takes long, has none. None too with treatment, testing or isolation: they cut infections by shortening the infectious period, or
+    by what the isolated pass on while they hold the isolation, which Rt() does not count, so its line would stay at R0 times the
+    susceptible share while the epidemic falls (review, 2026-12-08; isolation measured 2026-12-11: 1.35 at the peak, and 1.8 all
+    along with 99% isolated)."""
     if needs_agents(params):
         return None
-    if any(i.type in ("treatment", "testing") for i in params.interventions):
+    if any(i.type in ("treatment", "testing", "isolation") for i in params.interventions):
         return None
     n = len(sim.results[sim.diseases[0].name].S)
     step = rt_step(n, group_count(sim), params)
@@ -320,11 +322,11 @@ def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
                      peak_icu=round(float(icu.max()), 3), peak_icu_day=int(icu.argmax()),
                      total_hospital=round(float(sum(series["new_hospital"])), 3), total_icu=round(float(sum(series["new_icu"])), 3),
                      library=params.disease.library)
-    # round-1 spec 4: doses and treatments given, from each delivery's own result (named as builder.py names them)
+    # round-1 spec 4: doses and treatments given and people isolated, from each delivery's own result (named as builder.py names them)
     delivered = {}
     for k, i in enumerate(params.interventions):
         name = f"{i.type}_{k}"
-        if i.type in ("vaccine", "treatment") and name in sim.results and "delivered" in sim.results[name]:
+        if i.type in ("vaccine", "treatment", "isolation") and name in sim.results and "delivered" in sim.results[name]:
             delivered[name] = int(round(float(_values(sim.results[name].delivered).sum())))
         if i.type == "testing" and name in sim.results:          # tests given, positive results, and the infectious people cured
             delivered[name] = int(round(float(_values(sim.results[name].delivered).sum())))

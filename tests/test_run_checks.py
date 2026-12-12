@@ -73,6 +73,22 @@ def test_a_dated_measure_is_not_called_the_same_in_both_modes():
     assert "dated_measure" not in solver.AGENT_CODES                 # adding a measure does not reopen the choice of mode
 
 
+def test_a_treatment_or_an_isolation_with_a_latent_period_is_not_called_the_same_in_both_modes():
+    """Review of 2026-12-11: as agents a case in a model with a latent period is first offered it a day later than in the
+    compartmental run (2 to 4 points of people infected at a coverage of 50%), and the advice said "the same final size"."""
+    codes = lambda p: [r["code"] for r in solver.recommend_solver(p)["reasons"]]
+    isolation, treatment = {"type": "isolation", "coverage": 0.5}, {"type": "treatment", "coverage": 0.5}
+    latent, plain = {"model": "seir", "dur_exp": {"mean_days": 3}}, {"model": "sir"}
+    assert codes(v2(disease=latent, interventions=[isolation])) == ["case_measure"] == codes(v2(disease=latent, interventions=[treatment]))
+    assert codes(v2(disease=plain, interventions=[isolation])) == ["same_answer"] == codes(v2(disease=plain, interventions=[treatment]))
+    assert codes(v2(disease=latent, interventions=[{"type": "testing", "coverage": 0.2}])) == ["same_answer"]        # rounds: within a point
+    assert codes(v2(disease=latent, interventions=[dict(isolation, start_day=30)])) == ["dated_measure", "case_measure"]
+    few = codes(v2(disease=dict(latent, seed={"mode": "count", "value": 1}), interventions=[isolation]))
+    assert few[0] == "early_dieout" and few[-1] == "case_measure" and "case_measure" not in solver.AGENT_CODES
+    advice = solver.recommend_solver(v2(disease=latent, interventions=[isolation]))
+    assert advice["recommended"] == "ode" and advice["required"] is False and "a day later" in advice["reasons"][0]["text"]
+
+
 def test_a_compartmental_run_that_comes_back_from_under_one_person_says_so():
     """SIRS, R0 2.5, immunity for 180 days, three years, a million people: the infected fall to a fraction of one person after
     the first wave, and every later wave grows from that fraction."""

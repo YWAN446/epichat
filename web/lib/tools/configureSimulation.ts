@@ -826,6 +826,9 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     if (i.type === "treatment" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
       warnings.push(`The treatment starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
     }
+    if (i.type === "isolation" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
+      warnings.push(`The isolation starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
+    }
   }
   const approx_r0 = pyRound(approxR0(params), 2);
   const webOnly = webValues.length > 0 && webR0 === undefined && !given(input.r0);

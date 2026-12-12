@@ -1,7 +1,7 @@
 """build_sim: a validated SimParamsV2 -> a Starsim 4 Sim.
 
 Time runs in days from day 0. The disease is declared (model.py), so Starsim runs it as an ODE unless something needs agents: the
-hybrid network, a random network with lasting contacts or Poisson contact counts, or a treatment with a delay. Every intervention is
+hybrid network, a random network with lasting contacts or Poisson contact counts, or a treatment or an isolation with a delay. Every intervention is
 a Starsim delivery or modifier, so it works under either solver."""
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import starsim.library as ssl
 from epichat.params import tables
 from epichat.params.migrate import coerce_params
 from epichat.params.r0 import AGE_BANDS, age_shares
+from epichat.params.registry import LATENT_MODELS
 from epichat.sim.model import LIBRARY, make_library_disease
 from epichat.params.schema_v2 import LIBRARY_AGE_EDGES, SimParamsV2, sim_days
 from epichat.params.solver import needs_agents, runs_as_agents, well_mixed
@@ -152,7 +153,8 @@ def treatment_rate(share: float, dur, delay_days: int, agents: bool = False) -> 
     of cases treated over their illness; before, it was the chance on each day, so 50% treated nearly every case within days).
     With time T left at the delay the share is 1 - E[exp(-rate × T)]: exact for a constant period, solved over the period's
     distribution otherwise (a compartmental run's stages follow the same gamma closely). Agents are offered it once a day, the day
-    of recovery included, so one day more than the time left."""
+    of recovery included, so one day more than the time left (`agents`); not so with a latent period and no delay, where a person
+    turns infectious after the day's offers and has as many as the days left (offers_extra_day)."""
     share = min(max(share, 0.0), 0.999999)
     if dur.dist == "constant":
         left = np.array([max(dur.mean_days - delay_days, 1.0)])
@@ -174,6 +176,16 @@ def treatment_rate(share: float, dur, delay_days: int, agents: bool = False) -> 
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if 1 - np.exp(-mid * left).mean() < share else (lo, mid)
     return ss.perday(hi)
+
+
+def offers_extra_day(params: SimParamsV2, delay_days: int, agents: bool) -> bool:
+    """As agents, whether a case is offered a treatment or an isolation on one day more than its days left at the delay. True
+    without a latent period, and with a delay. With a latent period and no delay a person turns infectious after that day's
+    offers, so the offers are as many as the days left: counting one more made the pace too slow, and 46% were reached for a
+    coverage of 50% (review of 2026-12-11; with the count right 50.5%, and the gap in people infected between the two modes
+    falls from 4.3 points to 2.3 at R0 2.5). A library disease keeps the extra day: its states are its own and were not measured."""
+    latent = params.disease.library is None and params.disease.model in LATENT_MODELS
+    return agents and not (latent and delay_days == 0)
 
 
 def cure_of(disease, states, efficacy: float, split: bool = False):
@@ -248,10 +260,21 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
             if i.delay_days > 0:           # from delay_days after becoming infectious (time_in: Starsim runs this as agents)
                 states = [s & (s.time_in >= ss.days(i.delay_days)) for s in states]
             eligible = functools.reduce(operator.or_, states)   # offered each day from the delay to recovery, at the rate that treats this share of them
-            out.append(ss.treat(ss.Treatment(cure=cure_of(disease, [I] if A is None else [I, A], i.efficacy, split), name=f"{name}_product"), who=eligible, rate=treatment_rate(share, d.dur_inf, i.delay_days, agents), capacity=capacity,
+            out.append(ss.treat(ss.Treatment(cure=cure_of(disease, [I] if A is None else [I, A], i.efficacy, split), name=f"{name}_product"), who=eligible, rate=treatment_rate(share, d.dur_inf, i.delay_days, offers_extra_day(params, i.delay_days, agents)), capacity=capacity,
                                 name=name, **window(i, run_days)))
             if i.rel_trans_treated < 1:    # as if isolated from when treatment is offered (after any delay) until treated or recovered
                 out.append(ss.modify(disease.rel_trans, multiply=i.rel_trans_treated, who=eligible, name=f"{name}_isolation", **window(i, run_days)))
+        elif i.type == "isolation":
+            # this share of cases, each once, from delay_days after becoming infectious to recovery, at the pace a treatment has
+            # (treatment_rate). The isolated hold a product that cuts what they pass on by efficacy for as long as they are
+            # infectious, and are not cured: they recover or die as the others do, and can be treated by a treatment entry too.
+            # Held is a property of each agent, and a stratification of a compartmental model (twice its groups).
+            states = [I] if (i.symptomatic_only or A is None) else [I, A]
+            infectious = functools.reduce(operator.or_, states)
+            if i.delay_days > 0:           # time_in: Starsim runs this as agents
+                states = [s & (s.time_in >= ss.days(i.delay_days)) for s in states]
+            product = ss.Treatment(efficacy=dict(transmission=i.efficacy), during=infectious, name=f"{name}_product")
+            out.append(ss.treat(product, who=functools.reduce(operator.or_, states), rate=treatment_rate(i.coverage, d.dur_inf, i.delay_days, offers_extra_day(params, i.delay_days, agents)), name=name, **window(i, run_days)))
         elif i.type == "seasonality":
             out.append(ss.modify(disease.pars.beta, multiply=ss.seasonal(amplitude=i.scale, peak=i.shift), name=name))
         elif i.type == "testing":

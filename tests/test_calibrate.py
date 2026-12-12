@@ -100,17 +100,41 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_s
     grid = [kw for _, _, kw, _ in search if "scan" not in kw]
     between = [(day, kw, start) for _, day, kw, start in search if "scan" in kw]
     # a day of the grid: one search from the best point of the scan; a day between two: one search from where the neighbor ended
-    assert grid and all(kw == {"restarts": 1} for kw in grid)
-    assert between and all(kw == {"restarts": 1, "scan": 0} and start["scale"] != 1.0 for _, kw, start in between)
+    # (each stops at RANKING, looser than the full fit: it only has to rank the days)
+    assert module.RANKING == {"xatol": 1e-2, "fatol": 1e-1}
+    assert grid and all(kw == {"restarts": 1, **module.RANKING} for kw in grid)
+    assert between and all(kw == {"restarts": 1, "scan": 0, **module.RANKING} and start["scale"] != 1.0 for _, kw, start in between)
     assert {21, 20, 22} <= {day for day, _, _ in between}                      # the days beside the best, fitted again from where it ended
     # the best day is then fitted in full, from where the search's own fit of it ended
     assert full[:3] == ("nelder-mead", 21, {}) and full[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
     # the sampler stops by Starsim's own rule at what is called settled here; the most draws are the plan's (fewer on a slow machine)
     plan = sampler[2]
     assert sampler[0] == "pmcmc" and plan["draws"] == "auto" and (plan["rhat"], plan["ess"]) == (1.05, 200) and plan["chains"] == 4 and not plan["parallel"]
-    assert 0 < plan["max_draws"] <= 1000 and plan["batch"] == min(250, plan["max_draws"])
+    assert 0 < plan["max_draws"] <= 1500 and plan["batch"] == min(250, plan["max_draws"]) and plan["max_time"] == module.BUDGET_SECONDS
     assert info["r0_low"] < info["r0"] < info["r0_high"]
     assert info.get("interval_note") is None or not info["interval_converged"]          # fewer draws are noted only when they were not enough
+
+
+def test_a_dispersion_that_ended_at_its_largest_is_held_for_the_interval(monkeypatch):
+    """Retest of 2026-12-11: on exact counts the dispersion ends at the largest size tried, where its chain creeps along the bound
+    and kept the chains from settling (the interval was called rough); the R0's interval does not depend on it there."""
+    from epichat.sim import calibrate as module
+
+    assert module._held({"beta": 1.0, "dispersion": 998.6, "deaths_dispersion": 62.5}) == ("dispersion",)
+    assert module._held({"beta": 1.0, "dispersion": 40.0}) == () and module._held({"beta": 1.0, "deaths_dispersion": 1000.0}) == ("deaths_dispersion",)
+    real, sampled = module._fit, []
+
+    def recorded(q, c, start_day, start, method="nelder-mead", **kw):
+        fit, base = real(q, c, start_day, start, method=method, **kw)
+        if method == "pmcmc":
+            sampled.append((dict(start), list(fit.table["par"])))
+        return fit, base
+
+    monkeypatch.setattr(module, "_fit", recorded)
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(), "reporting_rate": 0.3}}))
+    (start, pars), = sampled
+    assert info["dispersion"] > 990 and start["hold"] == ("dispersion",) and pars == ["beta"]         # the sampler moved the R0 alone
+    assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0"] == pytest.approx(1.8, abs=0.02)      # settled or not depends on the machine's time
 
 
 def test_a_search_that_ran_out_of_time_before_the_days_beside_the_best_were_fitted_again_is_reported_as_cut(monkeypatch):
@@ -231,9 +255,10 @@ def test_the_stand_in_runs_only_to_the_end_of_the_counts():
 
 def test_the_interval_takes_fewer_draws_or_is_left_out_when_the_model_is_slow():
     from epichat.sim.calibrate import MCMC, _mcmc_plan
-    assert _mcmc_plan(1.0, 400) == MCMC
+    assert _mcmc_plan(1.0, 400) == dict(MCMC, most=1500)                # chains that have not settled at 1,000 draws may go on to 1,500
+    assert _mcmc_plan(3.2, 400) == dict(MCMC, most=1375)                # 8 ms a run: 1,875 evaluations a chain in the budget, 500 of them the warm-up
     fewer = _mcmc_plan(12.0, 400)                                   # 30 ms a run: 500 evaluations a chain in the budget
-    assert fewer["chains"] == 4 and fewer["draws"] + fewer["warmup"] == 500 and fewer["draws"] > fewer["warmup"]
+    assert fewer["chains"] == 4 and fewer["draws"] + fewer["warmup"] == 500 and fewer["draws"] > fewer["warmup"] and fewer["most"] == fewer["draws"]
     assert _mcmc_plan(32.0, 400) is None
 
 
