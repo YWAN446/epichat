@@ -169,10 +169,19 @@ export function calibrationNotes(c: CalibrationResult): string[] {
       ? "The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end."
       : "The fitted delay of the reported deaths is the longest the search allows: the reported deaths come later than the model can place them, so check that the cases and the deaths are of the same periods.");
   }
-  const edges = c.at_bound.filter((name) => name !== "death_delay");
+  const edges = c.at_bound.filter((name) => name !== "death_delay" && name !== "start_day");
   if (edges.length > 0) {
     const names = edges.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
     notes.push(`The fitted ${names.join(" and ")} ${names.length > 1 ? "are" : "is"} at the edge of the range searched: the counts do not pin ${names.length > 1 ? "them" : "it"} down with the other settings as they are.`);
+  }
+  if (c.at_bound.includes("start_day")) {
+    // test on real counts, 2026-12-12: each edge of the start day has its own cause, and the remedy is the seed or the run's length
+    // (one person and Liberia's counts from their 8th week: a 91-day run ended on day 28, its last, with an R0 of 2.63; half a year gave day 114 and 1.54)
+    notes.push(c.start_day === 0
+      ? "The fitted start day is day 0, the earliest there is: the model starts where the counts begin. Either the counts begin with the outbreak itself, or the seed is more than the outbreak had by then: a smaller seed (the outbreak's first cases) lets the fit place the counts later."
+      : c.r0 < 1
+        ? "The fitted start day is the latest the run's length allows, and the fitted R₀ is below 1: the model can only fall from its seed towards the counts, so the seed is more than the outbreak had when the counts began. Set the seed to the outbreak's first cases and fit again."
+        : "The fitted start day is the latest the run's length allows: by then the model has not grown from its seed to the first counts, so the fitted R₀ is pushed up. A longer run gives the fit the days it needs.");
   }
   if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");
   if (c.start_search_cut) notes.push(`The search for the start day was stopped for time after ${c.start_searches ?? "some"} tries, so day ${c.start_day} may be a few days off.`);
