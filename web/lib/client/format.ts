@@ -242,6 +242,16 @@ export function interventionLines(p: SimParams): string[] {
       const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
       return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
     }
+    if (i.type === "isolation") {
+      const parts = [
+        `Isolation: ${formatQuantity(i.coverage ?? 0, "fraction")} of cases`,
+        i.delay_days > 0 ? `from ${formatQuantity(i.delay_days, "days")} after becoming infectious` : "from when they become infectious",
+        i.efficacy < 1 ? `cuts what they pass on by ${formatQuantity(i.efficacy, "fraction")}` : "they pass on nothing while isolated",
+        ...(i.symptomatic_only ? ["symptomatic only"] : []),
+      ];
+      const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
+      return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
+    }
     if (i.type === "contact_reduction") return `${LAYER_WORDS[i.layer] ?? words(i.layer)} contacts reduced by ${formatQuantity(i.scale, "fraction")} ${spanText(i.start_day, i.end_day)}`;
     if (i.type === "transmission_reduction") return `Transmission reduced by ${formatQuantity(i.scale, "fraction")} ${spanText(i.start_day, i.end_day)}`;
     if (i.type === "behavior_response") {

@@ -2,10 +2,10 @@
 import type { Span } from "@/lib/client/chart";
 import { isDay0Immunity, type SimParams } from "@/lib/sim/params";
 
-const NAMES: Record<string, string> = { behavior_response: "behaviour response", vaccine: "vaccination", treatment: "treatment", testing: "testing", contact_reduction: "contact reduction", transmission_reduction: "transmission reduction" };
+const NAMES: Record<string, string> = { behavior_response: "behaviour response", vaccine: "vaccination", treatment: "treatment", testing: "testing", isolation: "isolation", contact_reduction: "contact reduction", transmission_reduction: "transmission reduction" };
 
 /**
- * One span per measure that starts or ends on a set day within the run: a vaccination campaign, a treatment, testing, a contact
+ * One span per measure that starts or ends on a set day within the run: a vaccination campaign, a treatment, testing, isolation, a contact
  * or transmission reduction; a behaviour response or routine vaccination only when it was given a start or an end (otherwise it
  * acts all along). Not seasonality or immunity given on day 0. A measure that never ends runs to the last day.
  */

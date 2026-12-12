@@ -5,7 +5,7 @@
 import { approxR0, neverInfected, r0Reduced, rStart as rAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
 import { pyRound } from "./pyformat";
 
-export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay"] as const;
+export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay", "isolation_delay"] as const;
 export const AGENT_CODES = ["waning", "births", "temporary_measure", "early_dieout", "replicates"] as const;
 /** The reasons that make agents the recommendation (2026-12-05); for the others a compartmental model stays recommended and agents are offered. */
 export const RECOMMEND_AGENTS_CODES: readonly string[] = ["early_dieout", "replicates"];
@@ -21,6 +21,7 @@ const TEXTS: Record<string, string> = {
   lasting_contacts: "Contacts last for days, so who meets whom has to be followed person by person.",
   poisson_contacts: "The number of contacts varies from person to person, which only agents can represent.",
   treatment_delay: "The treatment starts some days after each person becomes infectious, which needs each person's own clock.",
+  isolation_delay: "The isolation starts some days after each person becomes infectious, which needs each person's own clock.",
   waning: "Immunity wanes within the run, so infections fall low between waves: agents can die out there, while a compartmental model always comes back.",
   births: "Births bring back enough susceptible people within the run for infections to return: agents can die out first, while a compartmental model always comes back.",
   temporary_measure: "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model always rebounds when the measure ends.",
@@ -36,6 +37,7 @@ function requiredCodes(p: SimParams): string[] {
     lasting_contacts: n.network_type === "random" && n.contact_duration_days > 0,
     poisson_contacts: n.network_type === "random" && n.contacts_dist === "poisson",
     treatment_delay: p.interventions.some((i) => i.type === "treatment" && i.delay_days > 0),
+    isolation_delay: p.interventions.some((i) => i.type === "isolation" && i.delay_days > 0),
   };
   return REQUIRED_CODES.filter((code) => fired[code]);
 }
@@ -63,7 +65,7 @@ function varyingPeriod(p: SimParams): SimParams["disease"]["dur_inf"] | null {
   return p.disease.library !== null || dur.dist === "constant" || !dur.sd_days ? null : dur;
 }
 
-const DATED_TYPES = ["contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "behavior_response"];
+const DATED_TYPES = ["contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "isolation", "behavior_response"];
 /** A measure that starts after day 0 or ends on a day within the run (not protection given on day 0 alone). */
 function dated(i: SimParams["interventions"][number], runDays: number): boolean {
   if (!DATED_TYPES.includes(i.type)) return false;

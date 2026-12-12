@@ -232,9 +232,9 @@ def test_the_deferred_documentation_minors_are_settled():
     assert "they have a window and a layer" not in flat
     v2 = " ".join(README.split("Schema v2 also adds")[1].split("\n\n")[0].split())
     assert "for the random network" in v2 and "for the age-structured network" in v2
-    # seven intervention types since testing (six since the behaviour response)
+    # eight intervention types since isolation (seven since testing, six since the behaviour response)
     types = source("epichat", "schema.py").split("type: Literal[")[1].split("]")[0].split(",")
-    assert len(types) == 7 and "Seven types" in flat and "Six types" not in flat
+    assert len(types) == 8 and "Eight types" in flat and "Seven types" not in flat
     # describe_parameters names a chosen reference among the sources, and lists by network
     described = flat.split("`describe_parameters` lists")[1][:260]
     assert "model and network" in described and "a chosen reference" in described

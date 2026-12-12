@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from template_cases import cases as template_cases  # noqa: E402
 
 SEED = 20261008
+ISOLATION_RNG = random.Random(SEED + 1)
 TYPES = ["sir", "seir", "sis", "sirs", "seirs", "seiar"]
 
 UN_HEADER = ("LocationId|Location|Iso3|Iso2|LocationTypeId|IndicatorId|Indicator|IndicatorDisplayName|SourceId|Source|"
@@ -187,6 +188,9 @@ def random_params(rng: random.Random) -> SimParamsV2 | None:
             else:
                 interventions.append({"type": "transmission_reduction", "scale": round(rng.uniform(0, 0.8), 2), "start_day": rng.choice([0, 14]),
                                       "end_day": rng.choice([None, 90])})
+    if ISOLATION_RNG.random() < 0.12:          # its own generator, so that the scenarios made before isolation existed stay as they were
+        interventions.append({"type": ISOLATION_RNG.choice(["isolation", "case_isolation"]), "coverage": round(ISOLATION_RNG.uniform(0.1, 0.9), 2),
+                              "delay_days": ISOLATION_RNG.choice([0, 0, 2]), "efficacy": ISOLATION_RNG.choice([1.0, 0.6])})
     if run.get("fit", {}).get("lever") == "behavior_response.scale" and not any(i["type"] == "behavior_response" for i in interventions):
         interventions.append({"type": "behavior_response", "scale": 0.5})        # the lever needs its entry
     try:
@@ -266,6 +270,8 @@ def solver_cases() -> list[dict]:
         _solver_input(network__contact_duration_days=7.0),
         _solver_input(network__contacts_dist="poisson"),
         _solver_input(interventions=[{"type": "treatment", "coverage": 0.3, "delay_days": 2}]),
+        _solver_input(interventions=[{"type": "isolation", "coverage": 0.4, "delay_days": 2}]),
+        _solver_input(interventions=[{"type": "treatment", "coverage": 0.5}, {"type": "isolation", "coverage": 0.4}]),
         _solver_input(**sirs),
         _solver_input(r0_target=15.0, run__sim_dur_years=10.0, **births),
         _solver_input(r0_target=15.0, run__sim_dur_years=5.0, **births),
@@ -496,11 +502,12 @@ def calibration_cases() -> list[dict]:
 
 def main(web_dir: Path = ROOT / "web") -> None:
     rng = random.Random(SEED)
+    ISOLATION_RNG.seed(SEED + 1)               # from its start at every call, so that two calls write the same file
     fixtures = web_dir / "tests" / "fixtures"
     (fixtures / "adapters").mkdir(parents=True, exist_ok=True)
     for name, text in ADAPTER_FILES.items():
         (fixtures / "adapters" / name).write_text(text, encoding="utf-8", newline="")
-    payload = {"version": 8, "calibration": calibration_cases(), "params": params_cases(rng), "migration": migration_cases(), "warnings": warning_cases(rng), "adapters": adapter_cases(),
+    payload = {"version": 9, "calibration": calibration_cases(), "params": params_cases(rng), "migration": migration_cases(), "warnings": warning_cases(rng), "adapters": adapter_cases(),
                "solver": solver_cases()}
     (fixtures / "parity.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     (fixtures / "what_if_levers.json").write_text(json.dumps({"cases": what_if_cases()}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")

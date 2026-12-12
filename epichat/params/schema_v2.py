@@ -403,7 +403,7 @@ def structure_needs_agents(p: "SimParamsV2") -> bool:
     """The four cases that run as agents whatever is chosen (params/solver.py states them with their reasons)."""
     n = p.network
     return (n.network_type == "hybrid" or (n.network_type == "random" and (n.contact_duration_days > 0 or n.contacts_dist == "poisson"))
-            or any(i.type == "treatment" and i.delay_days > 0 for i in p.interventions))
+            or any(i.type in ("treatment", "isolation") and i.delay_days > 0 for i in p.interventions))
 
 
 class SimParamsV2(BaseModel):
@@ -484,6 +484,8 @@ class SimParamsV2(BaseModel):
             # the fit is of a compartmental model (sim/calibrate.py), which has no clock per person and no contact layers
             if any(i.type == "treatment" and i.delay_days > 0 for i in self.interventions):
                 raise ValueError("run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0")
+            if any(i.type == "isolation" and i.delay_days > 0 for i in self.interventions):
+                raise ValueError("run.calibration is fitted with a compartmental model, which cannot delay an isolation: set the isolation's delay_days to 0")
             if self.network.network_type == "hybrid" and any(i.type == "contact_reduction" and i.layer != "all" for i in self.interventions):
                 raise ValueError("run.calibration is fitted with a compartmental model, which has no households, schools or workplaces: "
                                  "a contact_reduction takes layer 'all' here")

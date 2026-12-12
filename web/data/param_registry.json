@@ -1799,7 +1799,7 @@
    "path": "interventions[].type",
    "module": "interventions",
    "label": "Intervention type",
-   "description": "vaccine (routine or campaign, with efficacy, age range and waning), treatment (capacity-limited, with a delay and an efficacy), seasonality (a yearly cycle in transmission), contact_reduction (a layer's contacts scaled over a window: school closure, distancing), transmission_reduction (every contact's transmissibility scaled over a window: masks), behavior_response (transmission falls as the share infectious rises and recovers as it falls: people being careful, not a measure), testing (a share of everyone tested in rounds, the positives treated).",
+   "description": "vaccine (routine or campaign, with efficacy, age range and waning), treatment (capacity-limited, with a delay and an efficacy), seasonality (a yearly cycle in transmission), contact_reduction (a layer's contacts scaled over a window: school closure, distancing), transmission_reduction (every contact's transmissibility scaled over a window: masks), behavior_response (transmission falls as the share infectious rises and recovers as it falls: people being careful, not a measure), testing (a share of everyone tested in rounds, the positives treated), isolation (a share of cases isolated until they recover: they pass on less or nothing, and are not cured).",
    "kind": "enum",
    "unit": null,
    "default": null,
@@ -1811,7 +1811,8 @@
     "contact_reduction",
     "transmission_reduction",
     "behavior_response",
-    "testing"
+    "testing",
+    "isolation"
    ],
    "models": [],
    "tier": "core",
@@ -1829,7 +1830,7 @@
    "path": "interventions[].coverage",
    "module": "interventions",
    "label": "Coverage",
-   "description": "Vaccine, routine: the share of each birth cohort vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached. Testing: the share of everyone tested in each round.",
+   "description": "Vaccine, routine: the share of each birth cohort vaccinated on reaching the age (at_age_months); vaccine, campaign: the share of everyone in the eligible ages reached over the campaign, including people already immune. Treatment: the share of cases treated before they recover, among those still infectious delay_days after becoming infectious (unset means all of them, as soon as the delay has passed). A capacity or a short window lowers the share reached. Testing: the share of everyone tested in each round. Isolation: the share of cases isolated before they recover, among those still infectious delay_days after becoming infectious.",
    "kind": "number",
    "unit": "fraction",
    "default": null,
@@ -1841,7 +1842,7 @@
    "models": [],
    "tier": "core",
    "db_field": null,
-   "starsim_target": "ss.vaccinate(coverage=...) or ss.treat(rate=the daily rate that treats this share)",
+   "starsim_target": "ss.vaccinate(coverage=...) or ss.treat(rate=the daily rate that treats or isolates this share)",
    "affects": [
     "peak",
     "final_size"
@@ -2018,7 +2019,7 @@
    "path": "interventions[].efficacy",
    "module": "interventions",
    "label": "Efficacy",
-   "description": "Vaccine: protection against infection, 1 means full; treatment and testing: the share of treated cases cured. Illustrative unless the database carries it.",
+   "description": "Vaccine: protection against infection, 1 means full; treatment and testing: the share of treated cases cured; isolation: how much it cuts what an isolated person passes on (1: nothing is passed on). Illustrative unless the database carries it.",
    "kind": "number",
    "unit": "fraction",
    "default": 1.0,
@@ -2030,7 +2031,7 @@
    "models": [],
    "tier": "advanced",
    "db_field": null,
-   "starsim_target": "ss.Vaccine(efficacy=...) or ss.Treatment(cure=...)",
+   "starsim_target": "ss.Vaccine(efficacy=...), ss.Treatment(cure=...) or ss.Treatment(efficacy=dict(transmission=...))",
    "affects": [
     "final_size",
     "peak"
@@ -2131,7 +2132,7 @@
    "path": "interventions[].delay_days",
    "module": "interventions",
    "label": "Treatment delay",
-   "description": "Days after becoming infectious before treatment can start; above 0 the run is agents. The assistant assumes 2 (fewer for a short infectious period) when none is given.",
+   "description": "Days after becoming infectious before treatment or isolation can start; above 0 the run is agents. For a treatment the assistant assumes 2 (fewer for a short infectious period) when none is given; for an isolation, 0.",
    "kind": "integer",
    "unit": "days",
    "default": 0,
@@ -2179,7 +2180,7 @@
    "path": "interventions[].symptomatic_only",
    "module": "interventions",
    "label": "Treat symptomatic only",
-   "description": "seiar: leave asymptomatic people untreated.",
+   "description": "seiar: leave asymptomatic people untreated (a treatment) or not isolated (an isolation).",
    "kind": "bool",
    "unit": null,
    "default": false,

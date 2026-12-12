@@ -10,7 +10,7 @@ from . import r0
 from .registry import WANING_MODELS
 from .schema_v2 import SimParamsV2, sim_days
 
-REQUIRED_CODES = ("hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay")
+REQUIRED_CODES = ("hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay", "isolation_delay")
 AGENT_CODES = ("waning", "births", "temporary_measure", "early_dieout", "replicates")
 # Of those, the reasons that make agents the recommendation (the owner's decision, 2026-12-05): with few initial infections the
 # outbreak may never start, which a compartmental model cannot show, and only agents vary between replicates. For the others
@@ -27,6 +27,7 @@ TEXTS = {
     "lasting_contacts": "Contacts last for days, so who meets whom has to be followed person by person.",
     "poisson_contacts": "The number of contacts varies from person to person, which only agents can represent.",
     "treatment_delay": "The treatment starts some days after each person becomes infectious, which needs each person's own clock.",
+    "isolation_delay": "The isolation starts some days after each person becomes infectious, which needs each person's own clock.",
     "waning": "Immunity wanes within the run, so infections fall low between waves: agents can die out there, while a compartmental "
               "model always comes back.",
     "births": "Births bring back enough susceptible people within the run for infections to return: agents can die out first, while "
@@ -55,12 +56,13 @@ def required_codes(p: SimParamsV2) -> list[str]:
         "lasting_contacts": n.network_type == "random" and n.contact_duration_days > 0,
         "poisson_contacts": n.network_type == "random" and n.contacts_dist == "poisson",
         "treatment_delay": any(i.type == "treatment" and i.delay_days > 0 for i in p.interventions),
+        "isolation_delay": any(i.type == "isolation" and i.delay_days > 0 for i in p.interventions),
     }
     return [code for code in REQUIRED_CODES if fired[code]]
 
 
 def needs_agents(params: SimParamsV2) -> bool:
-    """The scenarios that only agents can run: the hybrid network, a random network that is not well-mixed, a delayed treatment."""
+    """The scenarios that only agents can run: the hybrid network, a random network that is not well-mixed, a delayed treatment or isolation."""
     return bool(required_codes(params))
 
 
@@ -93,7 +95,7 @@ def varying_period(p: SimParamsV2):
     return None if p.disease.library is not None or dur.dist == "constant" or not dur.sd_days else dur
 
 
-DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "behavior_response")
+DATED_TYPES = ("contact_reduction", "transmission_reduction", "vaccine", "testing", "treatment", "isolation", "behavior_response")
 
 
 def dated(i, run_days: int) -> bool:

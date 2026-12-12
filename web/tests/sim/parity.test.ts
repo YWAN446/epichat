@@ -22,7 +22,7 @@ function calibrateOrNull(p: ReturnType<typeof must>, target: number): number | n
 
 describe("parity with the Python package", () => {
   it("has enough cases", () => {
-    expect(parity.version).toBe(8);
+    expect(parity.version).toBe(9);
     expect(parity.calibration.length).toBeGreaterThanOrEqual(35);
     expect(parity.params.length).toBeGreaterThanOrEqual(200);
     expect(parity.migration.length).toBeGreaterThanOrEqual(12);
@@ -74,7 +74,7 @@ describe("parity with the Python package", () => {
   it("recommend_solver agrees, codes and texts", () => {
     for (const c of parity.params) expect(recommendSolver(must(c.input)), JSON.stringify(c.input)).toEqual((c as { solver: unknown }).solver);
     for (const c of parity.solver) expect(recommendSolver(must(c.input)), JSON.stringify(c.input)).toEqual(c.advice);
-    expect(new Set(parity.solver.flatMap((c) => c.advice.reasons.map((r) => r.code))).size).toBe(11);
+    expect(new Set(parity.solver.flatMap((c) => c.advice.reasons.map((r) => r.code))).size).toBe(12);          // isolation_delay since 2026-12-11
   });
 
   it("reads a saved scenario without run.solver as not chosen", () => {

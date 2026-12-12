@@ -189,13 +189,33 @@ describe("disease scope (2026-12-04)", () => {
     expect(SYSTEM_PROMPT.indexOf("One exception, so that the same request")).toBeLessThan(SYSTEM_PROMPT.indexOf("The exception above holds here too"));
   });
 
-  it("translates isolation of cases one way, as a treatment (test run, 2026-12-11)", () => {
-    // the same request became a treatment in one conversation and weekly tests of 40% of everyone in another
-    for (const phrase of ["Isolation of cases has no entry of its own, so translate it the same way every time", "is a treatment entry with coverage 0.4 and efficacy 1",
-      "none of them dies of the disease", "pass delay_days 0 yourself", "the share is reached over the illness and not on one day", "to susceptible again in a model without lasting immunity",
+  it("translates isolation of cases one way, as an isolation entry (test run and its retest, 2026-12-11)", () => {
+    // the same request became a treatment in one conversation and weekly tests of 40% of everyone in another; beside a treatment it still did
+    for (const phrase of ['Isolation of cases is an isolation entry: "isolate 40% of the infectious" (or "of cases") is {type: isolation, coverage: 0.4}',
+      "left out it is 0", "Nobody is cured by it: the isolated recover or die as other cases do", "the share is reached over the illness and not on one day",
+      "Quote the people isolated from stats.delivered (isolation_N)", "is one treatment entry and one isolation entry in the same call", "never ask the user to choose between them",
       "Never turn a share of the infectious into a testing entry", "Use a testing entry only when the user describes rounds of tests of the population",
-      "the scenario holds one treatment entry", "Contact tracing and quarantine of contacts are not modelled."]) expect(SYSTEM_PROMPT).toContain(phrase);
-    expect(SYSTEM_PROMPT).not.toContain("isolation of positives are not modelled");
+      '"Tested and isolated" said of a share of the infectious or of cases is the isolation entry', "Contact tracing and quarantine of contacts are not modelled."]) expect(SYSTEM_PROMPT).toContain(phrase);
+    for (const gone of ["Isolation of cases has no entry of its own", "the scenario holds one treatment entry", "isolation of positives are not modelled", "the people isolated count as cured"]) expect(SYSTEM_PROMPT).not.toContain(gone);
+    expect(SYSTEM_PROMPT).toContain("(vaccine, treatment, testing, isolation, seasonality, contact_reduction, transmission_reduction, behavior_response)");
+  });
+
+  it("reads a treatment that shortens the infectious period one way (retest, 2026-12-11)", () => {
+    // "halves the infectious period" was a 50% chance of cure in one conversation and a sure cure in another
+    for (const phrase of ["A treatment said to shorten the infectious period: the entry has no setting for how much", 'is efficacy 1 with coverage the share treated, every time',
+      "never efficacy 0.5 for it", "efficacy is twice the share cut, at most 1", "a cut of more than half cannot be set"]) expect(SYSTEM_PROMPT).toContain(phrase);
+  });
+
+  it("writes nothing before a tool call but a full sentence to the participant (retest, 2026-12-11)", () => {
+    // two replies opened with a planning fragment ("Campaign alongside, so fetch the coverage too."), shown as a paragraph of its own
+    for (const phrase of ["Anything you write before a tool call is shown to the participant", "it is part of the reply, not a note to yourself", "never a fragment of your own planning"]) expect(SYSTEM_PROMPT).toContain(phrase);
+  });
+
+  it("does not leave a comparison at a run that died out by chance (retest, 2026-12-11)", () => {
+    // 25 initial cases were 5 agents, and the run with isolation died out at 45 infections
+    for (const phrase of ["also pass n_agents 100,000, which the tool lowers to the population where that is smaller", "the initial cases are then dozens of agents and not a handful",
+      "A run as agents made to show what a measure does that died out early by chance (the early_fadeout diagnostic) shows nothing about the measure", "In the same turn, once",
+      "otherwise set run.n_replicates to 10 and run it again", "If the outbreak dies out again, that is the result"]) expect(SYSTEM_PROMPT).toContain(phrase);
   });
 
   it("reruns the baseline as agents when a change needs agents after a compartmental run (test run, 2026-12-11)", () => {

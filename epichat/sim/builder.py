@@ -252,6 +252,17 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
                                 name=name, **window(i, run_days)))
             if i.rel_trans_treated < 1:    # as if isolated from when treatment is offered (after any delay) until treated or recovered
                 out.append(ss.modify(disease.rel_trans, multiply=i.rel_trans_treated, who=eligible, name=f"{name}_isolation", **window(i, run_days)))
+        elif i.type == "isolation":
+            # this share of cases, each once, from delay_days after becoming infectious to recovery, at the pace a treatment has
+            # (treatment_rate). The isolated hold a product that cuts what they pass on by efficacy for as long as they are
+            # infectious, and are not cured: they recover or die as the others do, and can be treated by a treatment entry too.
+            # Held is a property of each agent, and a stratification of a compartmental model (twice its groups).
+            states = [I] if (i.symptomatic_only or A is None) else [I, A]
+            infectious = functools.reduce(operator.or_, states)
+            if i.delay_days > 0:           # time_in: Starsim runs this as agents
+                states = [s & (s.time_in >= ss.days(i.delay_days)) for s in states]
+            product = ss.Treatment(efficacy=dict(transmission=i.efficacy), during=infectious, name=f"{name}_product")
+            out.append(ss.treat(product, who=functools.reduce(operator.or_, states), rate=treatment_rate(i.coverage, d.dur_inf, i.delay_days, agents), name=name, **window(i, run_days)))
         elif i.type == "seasonality":
             out.append(ss.modify(disease.pars.beta, multiply=ss.seasonal(amplitude=i.scale, peak=i.shift), name=name))
         elif i.type == "testing":

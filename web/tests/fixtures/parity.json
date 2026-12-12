@@ -1,5 +1,5 @@
 {
- "version": 8,
+ "version": 9,
  "calibration": [
   {
    "input": {
@@ -7173,6 +7173,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.76,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -7189,7 +7214,7 @@
    "max_r0": 32.687558662,
    "weighted_cfr": 0.001,
    "approximate": true,
-   "n_interventions": 2,
+   "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -7352,6 +7377,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.76,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -7501,6 +7551,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.25,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.76,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -7662,6 +7737,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.76,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -7811,6 +7911,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.25,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.76,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -15319,6 +15444,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.42,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -15335,7 +15485,7 @@
    "max_r0": 57.233939925,
    "weighted_cfr": 0.1,
    "approximate": true,
-   "n_interventions": 1,
+   "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -15477,6 +15627,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -15605,6 +15780,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.53,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -15745,6 +15945,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -15873,6 +16098,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.53,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -22519,7 +22769,33 @@
      "demographics_source": null,
      "age_source": "un_wpp"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.82,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 50000,
      "sim_dur_years": 1.0,
@@ -22534,7 +22810,7 @@
    "max_r0": 51.846355889,
    "weighted_cfr": 0.1,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -22647,7 +22923,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -22749,7 +23051,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -22855,7 +23183,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -22957,7 +23311,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -22978,6 +23358,10 @@
      {
       "code": "hybrid_network",
       "text": "The hybrid network puts people in households, schools and workplaces, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -26502,6 +26886,31 @@
       "memory_days": 7
      },
      {
+      "type": "isolation",
+      "coverage": 0.41,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     },
+     {
       "type": "behavior_response",
       "coverage": null,
       "start_day": 0,
@@ -26545,7 +26954,7 @@
    "max_r0": 3269.760405479,
    "weighted_cfr": 0.01,
    "approximate": false,
-   "n_interventions": 4,
+   "n_interventions": 5,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -26723,6 +27132,31 @@
         "protection_days": null,
         "capacity": null,
         "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
         "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 7,
@@ -26930,6 +27364,31 @@
         "protection_days": null,
         "capacity": null,
         "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
         "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 7,
@@ -27153,6 +27612,31 @@
         "memory_days": 7
        },
        {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
         "type": "behavior_response",
         "coverage": null,
         "start_day": 0,
@@ -27360,6 +27844,31 @@
         "memory_days": 7
        },
        {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
         "type": "behavior_response",
         "coverage": null,
         "start_day": 0,
@@ -27403,12 +27912,12 @@
     }
    ],
    "solver": {
-    "recommended": "ode",
-    "required": false,
+    "recommended": "abm",
+    "required": true,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -27505,7 +28014,33 @@
      "demographics_source": null,
      "age_source": "shares"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.62,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 50000,
      "sim_dur_years": 1.0,
@@ -27520,7 +28055,7 @@
    "max_r0": 2227.07770731,
    "weighted_cfr": 0.07665,
    "approximate": false,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -27633,7 +28168,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.62,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -27735,7 +28296,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.62,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -27841,7 +28428,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.62,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -27943,7 +28556,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.62,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -27958,12 +28597,12 @@
     }
    ],
    "solver": {
-    "recommended": "ode",
-    "required": false,
+    "recommended": "abm",
+    "required": true,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -28106,6 +28745,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.35,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -28122,7 +28786,7 @@
    "max_r0": 163.146520548,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 2,
+   "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -28281,6 +28945,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.35,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -28426,6 +29115,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.24,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.35,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -28583,6 +29297,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.35,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -28728,6 +29467,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.24,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.35,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -34125,6 +34889,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.75,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -34145,7 +34934,7 @@
    "max_r0": 453.193381457,
    "weighted_cfr": 0.1,
    "approximate": false,
-   "n_interventions": 2,
+   "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -34304,6 +35093,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.75,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -34452,6 +35266,31 @@
         "every_days": 1,
         "sensitivity": 1.0,
         "specificity": 0.98,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.75,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
         "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
@@ -34614,6 +35453,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.75,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -34762,6 +35626,31 @@
         "every_days": 1,
         "sensitivity": 1.0,
         "specificity": 0.98,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.75,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
         "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
@@ -35550,7 +36439,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.83,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 1000,
      "sim_dur_years": 1.0,
@@ -35565,7 +36480,7 @@
    "max_r0": 98.983185566,
    "weighted_cfr": 0.001,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -35674,7 +36589,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.83,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -35772,7 +36713,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.83,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -35874,7 +36841,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.83,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -35972,7 +36965,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.83,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -35988,11 +37007,11 @@
    ],
    "solver": {
     "recommended": "abm",
-    "required": false,
+    "required": true,
     "reasons": [
      {
-      "code": "early_dieout",
-      "text": "With 0 initial infections, about 61 in 100 outbreaks die out early by chance, which only agents show."
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -41998,7 +43017,33 @@
      "demographics_source": null,
      "age_source": "shares"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.56,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 5000,
      "sim_dur_years": 1.0,
@@ -42013,7 +43058,7 @@
    "max_r0": 233.70082028,
    "weighted_cfr": 0.034919,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -42126,7 +43171,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.56,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -42228,7 +43299,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.56,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -42334,7 +43431,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.56,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -42436,7 +43559,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.56,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -43907,7 +45056,33 @@
      "demographics_source": null,
      "age_source": "un_wpp"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.39,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 5000,
      "sim_dur_years": 1.0,
@@ -43922,7 +45097,7 @@
    "max_r0": 29.581420804,
    "weighted_cfr": 0.01,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -44039,7 +45214,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.39,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -44145,7 +45346,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.39,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -44255,7 +45482,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.39,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -44361,7 +45614,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.39,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -46766,6 +48045,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.82,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -46782,7 +48086,7 @@
    "max_r0": 292.293526564,
    "weighted_cfr": 0.001,
    "approximate": true,
-   "n_interventions": 1,
+   "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -46924,6 +48228,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -47052,6 +48381,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.24,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -47192,6 +48546,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -47324,6 +48703,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.82,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -47346,6 +48750,10 @@
      {
       "code": "poisson_contacts",
       "text": "The number of contacts varies from person to person, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -50607,6 +52015,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.81,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -50623,7 +52056,7 @@
    "max_r0": 34.87025578,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -50811,6 +52244,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -50985,6 +52443,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.47,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -51171,6 +52654,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -51349,6 +52857,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -51371,6 +52904,10 @@
      {
       "code": "hybrid_network",
       "text": "The hybrid network puts people in households, schools and workplaces, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -52181,6 +53718,31 @@
       "layer": "all",
       "half_prevalence": 0.05,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.63,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -52197,7 +53759,7 @@
    "max_r0": 2338.028541883,
    "weighted_cfr": 0.01,
    "approximate": false,
-   "n_interventions": 1,
+   "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -52339,6 +53901,31 @@
         "layer": "all",
         "half_prevalence": 0.05,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.63,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -52470,6 +54057,31 @@
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.05,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.63,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
         "memory_days": 7
        }
       ],
@@ -52607,6 +54219,31 @@
         "layer": "all",
         "half_prevalence": 0.05,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.63,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -52738,6 +54375,31 @@
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.05,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.63,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
         "memory_days": 7
        }
       ],
@@ -63119,6 +64781,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.89,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -63139,7 +64826,7 @@
    "max_r0": 14.407504658,
    "weighted_cfr": 0.1,
    "approximate": false,
-   "n_interventions": 2,
+   "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -63302,6 +64989,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -63450,6 +65162,31 @@
         "capacity": 20,
         "delay_days": 2,
         "rel_trans_treated": 0.5,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 7,
         "sensitivity": 1.0,
@@ -63620,6 +65357,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -63768,6 +65530,31 @@
         "capacity": 20,
         "delay_days": 2,
         "rel_trans_treated": 0.5,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 7,
         "sensitivity": 1.0,
@@ -70959,7 +72746,33 @@
      "demographics_source": null,
      "age_source": "un_wpp"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.77,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 10000,
      "sim_dur_years": 1.0,
@@ -70978,7 +72791,7 @@
    "max_r0": 1174.356164384,
    "weighted_cfr": 0.01,
    "approximate": false,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -71087,7 +72900,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.77,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 10000,
        "sim_dur_years": 1.0,
@@ -71189,7 +73028,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.77,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 10000,
        "sim_dur_years": 1.0,
@@ -71295,7 +73160,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.77,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 10000,
        "sim_dur_years": 1.0,
@@ -71397,7 +73288,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.77,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 10000,
        "sim_dur_years": 1.0,
@@ -74238,6 +76155,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.32,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -74254,7 +76196,7 @@
    "max_r0": 52.564173784,
    "weighted_cfr": 0.01,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -74442,6 +76384,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.32,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -74602,6 +76569,31 @@
         "start_day": 0,
         "end_day": null,
         "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.32,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
         "kind": "routine",
         "at_age_months": null,
         "leaky": true,
@@ -74802,6 +76794,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.32,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -74980,6 +76997,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.32,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -75102,7 +77144,33 @@
      "demographics_source": null,
      "age_source": "shares"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.5,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 1000,
      "sim_dur_years": 1.0,
@@ -75117,7 +77185,7 @@
    "max_r0": 439.389410908,
    "weighted_cfr": 0.036329,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -75230,7 +77298,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -75332,7 +77426,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -75438,7 +77558,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -75540,7 +77686,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -87047,7 +89219,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.42,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 5000,
      "sim_dur_years": 1.0,
@@ -87062,7 +89260,7 @@
    "max_r0": 1024.410970174,
    "weighted_cfr": 0.1,
    "approximate": false,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -87171,7 +89369,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -87269,7 +89493,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -87371,7 +89621,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -87469,7 +89745,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.42,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -91450,7 +93752,33 @@
      "demographics_source": null,
      "age_source": "shares"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.58,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 50000,
      "sim_dur_years": 1.0,
@@ -91465,7 +93793,7 @@
    "max_r0": 38.2079669,
    "weighted_cfr": 0.044638,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -91578,7 +93906,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.58,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -91680,7 +94034,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.58,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -91786,7 +94166,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.58,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -91888,7 +94294,33 @@
        "demographics_source": null,
        "age_source": "shares"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.58,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -91909,6 +94341,10 @@
      {
       "code": "hybrid_network",
       "text": "The hybrid network puts people in households, schools and workplaces, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -94455,7 +96891,33 @@
      "demographics_source": null,
      "age_source": "un_wpp"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.81,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 50000,
      "sim_dur_years": 1.0,
@@ -94474,7 +96936,7 @@
    "max_r0": 547.9423689,
    "weighted_cfr": 0.1,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -94587,7 +97049,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -94693,7 +97181,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -94803,7 +97317,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -94909,7 +97449,33 @@
        "demographics_source": null,
        "age_source": "un_wpp"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.81,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -95606,6 +98172,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.5,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -95622,7 +98213,7 @@
    "max_r0": 31.862831172,
    "weighted_cfr": 0.0642,
    "approximate": true,
-   "n_interventions": 1,
+   "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -95756,6 +98347,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -95870,6 +98486,31 @@
         "protection_days": null,
         "capacity": 200,
         "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
         "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 7,
@@ -96008,6 +98649,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -96122,6 +98788,31 @@
         "protection_days": null,
         "capacity": 200,
         "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.5,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
         "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 7,
@@ -99978,6 +102669,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.8,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -99994,7 +102710,7 @@
    "max_r0": 678.64109589,
    "weighted_cfr": 0.1,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -100182,6 +102898,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.8,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -100353,6 +103094,31 @@
         "rel_trans_treated": 1.0,
         "symptomatic_only": false,
         "every_days": 14,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.8,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.2,
@@ -100542,6 +103308,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.8,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -100720,6 +103511,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.8,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -100742,6 +103558,10 @@
      {
       "code": "lasting_contacts",
       "text": "Contacts last for days, so who meets whom has to be followed person by person."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -105306,7 +108126,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.34,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 50000,
      "sim_dur_years": 1.0,
@@ -105321,7 +108167,7 @@
    "max_r0": 66.761917808,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -105430,7 +108276,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.34,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -105528,7 +108400,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.34,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -105630,7 +108528,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.34,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -105728,7 +108652,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.34,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -105749,6 +108699,10 @@
      {
       "code": "lasting_contacts",
       "text": "Contacts last for days, so who meets whom has to be followed person by person."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -110185,6 +113139,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.57,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -110205,7 +113184,7 @@
    "max_r0": 28.01957419,
    "weighted_cfr": 0.0146,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -110389,6 +113368,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.57,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -110567,6 +113571,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.57,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -110593,6 +113622,10 @@
      {
       "code": "hybrid_network",
       "text": "The hybrid network puts people in households, schools and workplaces, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -112285,7 +115318,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.45,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 50000,
      "sim_dur_years": 1.0,
@@ -112300,7 +115359,7 @@
    "max_r0": 13.503341567,
    "weighted_cfr": 0.1,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -112409,7 +115468,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.45,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -112507,7 +115592,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.45,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -112609,7 +115720,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.45,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -112707,7 +115844,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.45,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 50000,
        "sim_dur_years": 1.0,
@@ -112728,6 +115891,10 @@
      {
       "code": "poisson_contacts",
       "text": "The number of contacts varies from person to person, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -116603,6 +119770,31 @@
       "layer": "all",
       "half_prevalence": 0.005,
       "memory_days": 14
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.89,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -116619,7 +119811,7 @@
    "max_r0": 280.722695507,
    "weighted_cfr": 0.01,
    "approximate": true,
-   "n_interventions": 1,
+   "n_interventions": 2,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -116761,6 +119953,31 @@
         "layer": "all",
         "half_prevalence": 0.005,
         "memory_days": 14
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -116893,6 +120110,31 @@
         "layer": "all",
         "half_prevalence": 0.005,
         "memory_days": 14
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -117029,6 +120271,31 @@
         "layer": "all",
         "half_prevalence": 0.005,
         "memory_days": 14
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -117161,6 +120428,31 @@
         "layer": "all",
         "half_prevalence": 0.005,
         "memory_days": 14
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.89,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -117177,12 +120469,12 @@
     }
    ],
    "solver": {
-    "recommended": "ode",
-    "required": false,
+    "recommended": "abm",
+    "required": true,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -126886,6 +130178,31 @@
       "layer": "all",
       "half_prevalence": 0.005,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.44,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -126906,7 +130223,7 @@
    "max_r0": 408.491634799,
    "weighted_cfr": 0.001,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -127090,6 +130407,31 @@
         "layer": "all",
         "half_prevalence": 0.005,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -127267,6 +130609,31 @@
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.005,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
         "memory_days": 7
        }
       ],
@@ -127450,6 +130817,31 @@
         "layer": "all",
         "half_prevalence": 0.005,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -127627,6 +131019,31 @@
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.005,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
         "memory_days": 7
        }
       ],
@@ -130344,6 +133761,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.33,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -130364,7 +133806,7 @@
    "max_r0": 215.094586665,
    "weighted_cfr": 0.000623,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -130556,6 +133998,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.33,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -130737,6 +134204,31 @@
         "every_days": 7,
         "sensitivity": 0.85,
         "specificity": 0.98,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.33,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
         "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
@@ -130932,6 +134424,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.33,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -131118,6 +134635,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.33,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -131144,6 +134686,10 @@
      {
       "code": "poisson_contacts",
       "text": "The number of contacts varies from person to person, which only agents can represent."
+     },
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -138728,7 +142274,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.18,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 5000,
      "sim_dur_years": 1.0,
@@ -138743,7 +142315,7 @@
    "max_r0": 416.239686193,
    "weighted_cfr": 0.001,
    "approximate": false,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -138856,7 +142428,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.18,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -138958,7 +142556,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.18,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -139064,7 +142688,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.18,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -139166,7 +142816,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.18,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 2,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -139182,11 +142858,11 @@
    ],
    "solver": {
     "recommended": "abm",
-    "required": false,
+    "required": true,
     "reasons": [
      {
-      "code": "early_dieout",
-      "text": "With 2 initial infections, about 8 in 100 outbreaks die out early by chance, which only agents show."
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
      }
     ]
    }
@@ -140202,7 +143878,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.71,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 1000,
      "sim_dur_years": 1.0,
@@ -140217,7 +143919,7 @@
    "max_r0": 186.759589041,
    "weighted_cfr": 0.01,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -140334,7 +144036,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.71,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -140440,7 +144168,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.71,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -140550,7 +144304,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.71,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -140656,7 +144436,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.71,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -143594,6 +147400,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.2,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -143610,7 +147441,7 @@
    "max_r0": 100.401796863,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -143794,6 +147625,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.2,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -143964,6 +147820,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.36,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.2,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -144146,6 +148027,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.2,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -144316,6 +148222,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.36,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.2,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -146035,6 +149966,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.57,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -146055,7 +150011,7 @@
    "max_r0": 82.49993509,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 2,
+   "n_interventions": 3,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -146218,6 +150174,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.57,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -146371,6 +150352,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.61,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.57,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -146536,6 +150542,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.57,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -146689,6 +150720,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.61,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.57,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -157106,6 +161162,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.78,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -157122,7 +161203,7 @@
    "max_r0": 100.085213125,
    "weighted_cfr": 0.001,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -157310,6 +161391,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.78,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -157484,6 +161590,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.4,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.78,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -157670,6 +161801,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.78,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -157844,6 +162000,31 @@
         "sensitivity": 1.0,
         "specificity": 1.0,
         "scale": 0.4,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.78,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
         "shift": 0.0,
         "layer": "all",
         "half_prevalence": 0.01,
@@ -158945,7 +163126,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.67,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 1000,
      "sim_dur_years": 1.0,
@@ -158960,7 +163167,7 @@
    "max_r0": 366.109589041,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -159077,7 +163284,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.67,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -159183,7 +163416,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.67,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -159293,7 +163552,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.67,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -159399,7 +163684,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.67,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 1000,
        "sim_dur_years": 1.0,
@@ -162869,7 +167180,33 @@
      "demographics_source": null,
      "age_source": "default"
     },
-    "interventions": [],
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.44,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 0.6,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
     "run": {
      "n_agents": 5000,
      "sim_dur_years": 1.0,
@@ -162884,7 +167221,7 @@
    "max_r0": 482.520547945,
    "weighted_cfr": 0.02639,
    "approximate": true,
-   "n_interventions": 0,
+   "n_interventions": 1,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -162997,7 +167334,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -163099,7 +167462,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -163205,7 +167594,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -163307,7 +167722,33 @@
        "demographics_source": null,
        "age_source": "default"
       },
-      "interventions": [],
+      "interventions": [
+       {
+        "type": "isolation",
+        "coverage": 0.44,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 0.6,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       }
+      ],
       "run": {
        "n_agents": 5000,
        "sim_dur_years": 1.0,
@@ -171524,6 +175965,31 @@
       "layer": "all",
       "half_prevalence": 0.01,
       "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.41,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
      }
     ],
     "run": {
@@ -171540,7 +176006,7 @@
    "max_r0": 943.150684932,
    "weighted_cfr": 0.0,
    "approximate": true,
-   "n_interventions": 3,
+   "n_interventions": 4,
    "calibrate": [
     {
      "target_r0": 1.5,
@@ -171732,6 +176198,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -171897,6 +176388,31 @@
         "end_day": null,
         "efficacy": 1.0,
         "kind": "campaign",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
         "at_age_months": null,
         "leaky": true,
         "age_min": null,
@@ -172100,6 +176616,31 @@
         "layer": "all",
         "half_prevalence": 0.01,
         "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
        }
       ],
       "run": {
@@ -172265,6 +176806,31 @@
         "end_day": null,
         "efficacy": 1.0,
         "kind": "campaign",
+        "at_age_months": null,
+        "leaky": true,
+        "age_min": null,
+        "age_max": null,
+        "protection_days": null,
+        "capacity": null,
+        "delay_days": 0,
+        "rel_trans_treated": 1.0,
+        "symptomatic_only": false,
+        "every_days": 7,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "scale": 0.2,
+        "shift": 0.0,
+        "layer": "all",
+        "half_prevalence": 0.01,
+        "memory_days": 7
+       },
+       {
+        "type": "isolation",
+        "coverage": 0.41,
+        "start_day": 0,
+        "end_day": null,
+        "efficacy": 1.0,
+        "kind": "routine",
         "at_age_months": null,
         "leaky": true,
         "age_min": null,
@@ -182890,6 +187456,303 @@
      {
       "code": "treatment_delay",
       "text": "The treatment starts some days after each person becomes infectious, which needs each person's own clock."
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "sir",
+     "library": null,
+     "r0_target": null,
+     "beta": 22.8125,
+     "dur_exp": null,
+     "dur_inf": {
+      "mean_days": 10.0,
+      "dist": "constant",
+      "sd_days": null
+     },
+     "dur_immune": null,
+     "p_death": 0.0,
+     "p_asymp": 0.3,
+     "rel_trans_asymp": 0.5,
+     "rel_sus_age": {
+      "children": 1.0,
+      "adults": 1.0,
+      "elderly": 1.0
+     },
+     "rel_sus_cv": 0.0,
+     "p_death_age": {
+      "children": null,
+      "adults": null,
+      "elderly": null
+     },
+     "rel_trans_exposed": 0.0,
+     "sis_waning": 0.0,
+     "sis_imm_boost": 0.0,
+     "seed": {
+      "mode": "fraction",
+      "value": 0.0005,
+      "day": 0
+     },
+     "initial_immune_frac": 0.0,
+     "past_infection_frac": 0.0,
+     "vaccinated_under_age": null,
+     "past_infection_min_age": null
+    },
+    "network": {
+     "network_type": "random",
+     "n_contacts": 4,
+     "network_beta": 1.0,
+     "contacts_dist": "constant",
+     "contact_duration_days": 0.0,
+     "contacts": {
+      "children_children": 7.0,
+      "children_adults": 2.5,
+      "children_elderly": 0.5,
+      "adults_children": 2.5,
+      "adults_adults": 9.0,
+      "adults_elderly": 1.5,
+      "elderly_children": 0.5,
+      "elderly_adults": 1.5,
+      "elderly_elderly": 3.5
+     },
+     "contacts_source": "polymod_default",
+     "household_size": 2.0,
+     "school_contacts": 20,
+     "work_contacts": 16,
+     "community_contacts": 20,
+     "layer_beta": {
+      "household": 3.0,
+      "school": 0.6,
+      "work": 0.6,
+      "community": 0.3
+     },
+     "school_age_min": 6,
+     "school_age_max": 22,
+     "work_age_min": 22,
+     "work_age_max": 65
+    },
+    "demographics": {
+     "use_demographics": false,
+     "birth_rate": 20.0,
+     "death_rate": 10.0,
+     "age_pct_under18": null,
+     "age_pct_18_64": null,
+     "age_pct_over65": null,
+     "country": null,
+     "auto_demographics": true,
+     "demographics_year": 2022,
+     "demographics_source": null,
+     "age_source": "default"
+    },
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.4,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 2,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
+    "run": {
+     "n_agents": 10000,
+     "sim_dur_years": 1.0,
+     "rand_seed": null,
+     "n_replicates": 1,
+     "fit": null,
+     "calibration": null,
+     "solver": null
+    }
+   },
+   "advice": {
+    "recommended": "abm",
+    "required": true,
+    "reasons": [
+     {
+      "code": "isolation_delay",
+      "text": "The isolation starts some days after each person becomes infectious, which needs each person's own clock."
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "sir",
+     "library": null,
+     "r0_target": null,
+     "beta": 22.8125,
+     "dur_exp": null,
+     "dur_inf": {
+      "mean_days": 10.0,
+      "dist": "constant",
+      "sd_days": null
+     },
+     "dur_immune": null,
+     "p_death": 0.0,
+     "p_asymp": 0.3,
+     "rel_trans_asymp": 0.5,
+     "rel_sus_age": {
+      "children": 1.0,
+      "adults": 1.0,
+      "elderly": 1.0
+     },
+     "rel_sus_cv": 0.0,
+     "p_death_age": {
+      "children": null,
+      "adults": null,
+      "elderly": null
+     },
+     "rel_trans_exposed": 0.0,
+     "sis_waning": 0.0,
+     "sis_imm_boost": 0.0,
+     "seed": {
+      "mode": "fraction",
+      "value": 0.0005,
+      "day": 0
+     },
+     "initial_immune_frac": 0.0,
+     "past_infection_frac": 0.0,
+     "vaccinated_under_age": null,
+     "past_infection_min_age": null
+    },
+    "network": {
+     "network_type": "random",
+     "n_contacts": 4,
+     "network_beta": 1.0,
+     "contacts_dist": "constant",
+     "contact_duration_days": 0.0,
+     "contacts": {
+      "children_children": 7.0,
+      "children_adults": 2.5,
+      "children_elderly": 0.5,
+      "adults_children": 2.5,
+      "adults_adults": 9.0,
+      "adults_elderly": 1.5,
+      "elderly_children": 0.5,
+      "elderly_adults": 1.5,
+      "elderly_elderly": 3.5
+     },
+     "contacts_source": "polymod_default",
+     "household_size": 2.0,
+     "school_contacts": 20,
+     "work_contacts": 16,
+     "community_contacts": 20,
+     "layer_beta": {
+      "household": 3.0,
+      "school": 0.6,
+      "work": 0.6,
+      "community": 0.3
+     },
+     "school_age_min": 6,
+     "school_age_max": 22,
+     "work_age_min": 22,
+     "work_age_max": 65
+    },
+    "demographics": {
+     "use_demographics": false,
+     "birth_rate": 20.0,
+     "death_rate": 10.0,
+     "age_pct_under18": null,
+     "age_pct_18_64": null,
+     "age_pct_over65": null,
+     "country": null,
+     "auto_demographics": true,
+     "demographics_year": 2022,
+     "demographics_source": null,
+     "age_source": "default"
+    },
+    "interventions": [
+     {
+      "type": "treatment",
+      "coverage": 0.5,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     },
+     {
+      "type": "isolation",
+      "coverage": 0.4,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
+    "run": {
+     "n_agents": 10000,
+     "sim_dur_years": 1.0,
+     "rand_seed": null,
+     "n_replicates": 1,
+     "fit": null,
+     "calibration": null,
+     "solver": null
+    }
+   },
+   "advice": {
+    "recommended": "ode",
+    "required": false,
+    "reasons": [
+     {
+      "code": "same_answer",
+      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
      }
     ]
    }
