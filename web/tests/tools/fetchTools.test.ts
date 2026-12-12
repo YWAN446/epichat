@@ -398,7 +398,7 @@ describe("fetch_vaccination_coverage with a database efficacy (Part 2, 7.4)", ()
   });
 
   it("beside a campaign of the run the coverage is plain immunity at the start, and the result says the efficacy was left out", async () => {
-    const lookup = { measles: { vaccine_efficacy: { status: "ok", typical: 0.93, n_estimates: 2 } } };
+    const lookup = { measles: { vaccine_efficacy: { status: "ok" as const, typical: 0.93, n_estimates: 2 } } };
     const deps = await configured(makeDeps({ unicef: [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")], lookup }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.6, age_min: 0, age_max: 5, start_day: 30, end_day: 60 }] });
     const out = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
     expect(out.applied).toEqual({ mcv1_coverage: 88, vaccine_efficacy_not_applied: 0.93, applied_vaccine_coverage: 0.88, applied_to_ages_under: 40 });
