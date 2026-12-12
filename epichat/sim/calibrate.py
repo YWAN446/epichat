@@ -278,10 +278,12 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     start = dict(scale=1.0, rate=c.reporting_rate, dispersion=DISPERSION[0], deaths_dispersion=DISPERSION[0], seed=float(q.disease.seed.value),
                  death_delay=max(c.death_delay_days, DELAY_FIT_DAYS[1]) if c.death_delay_days > 0 else DELAY_FIT_DAYS[0])
     # the full fit starts where the search's own fit of that day ended: Starsim's scan keeps the starting values among its points
+    began = time.time()
     start_day, searches, cut, start = (c.start_day, 0, False, start) if not c.fit_start else _best_start(q, c, start)
+    seconds = {"search": time.time() - began}       # what each stage took (retest of 2026-12-11: 88 s on production for 60 on a laptop, and nothing said where)
     began = time.time()
     fit, base = _fit(q, c, start_day, start)
-    took = time.time() - began
+    took = seconds["fit"] = time.time() - began
     rows = {row["par"]: row for _, row in fit.table.iterrows()}
     best = {name: float(row["best"]) for name, row in rows.items()}
     death_delay = best["death_delay"] / c.death_delay_cv() ** 2 if c.fit_death_delay else None      # the mean: the scale times the shape
@@ -297,14 +299,18 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             # Starsim's own stopping rule (draws="auto": the chains checked every MCMC_BATCH draws), at what is called settled
             # here: an easy fit settles in half of the plan's draws (test run of 2026-12-11: the sampler was 20 of a simple
             # fit's 21 seconds), and one that has not settled at them goes on to the plan's most, while the budget's time lasts
+            began = time.time()
             sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, draws="auto", max_draws=plan["most"], warmup=plan["warmup"], chains=plan["chains"],
                               batch=min(MCMC_BATCH, plan["draws"]), max_time=BUDGET_SECONDS, **SETTLED)
+            seconds["interval"] = time.time() - began
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
             band = sampled.diagnostics.band or {}
             samples = sampled.samples
             if plan["draws"] < MCMC["draws"] and not interval_settled:      # a slow model's fewer draws, and not enough of them
                 interval_note = "fewer_draws"
+    if not c.fit_start:
+        del seconds["search"]
 
     scale = best["beta"] / base
     fitted_q = q.model_copy(deep=True)
@@ -322,6 +328,9 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
                   "population": q.run.n_agents, "reporting_rate": round(best.get("reporting_rate", c.reporting_rate), 4),
                   "fitted": ["r0"], "converged": bool(fit.converged), "series": [name for name in SERIES if getattr(c, name) is not None],
                   "stand_in": "well_mixed" if needs_agents(p) else ("compartmental" if runs_as_agents(p) else None)}
+    info["seconds"] = {stage: round(took, 1) for stage, took in seconds.items()}
+    if samples is not None:
+        info["interval_draws"] = int(len(samples))          # over all chains: how far the sampler went before it settled or stopped
     if p.network.network_type == "random" and p.network.contact_duration_days > 0:
         info["lasting_contacts"] = True         # the run delivers less than its R0 there (params/r0.py)
     if "beta" in interval:

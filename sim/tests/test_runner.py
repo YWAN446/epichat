@@ -90,7 +90,8 @@ def test_runs_fork_from_a_server_that_has_imported_starsim(monkeypatch):
     assert forked.ok and time.perf_counter() - started < 0.5, forked.duration_ms
     monkeypatch.setattr(runner, "FORKS", False)
     spawned = run_params(_params(), _out(), timeout=120)
-    assert spawned.ok and spawned.series == forked.series and spawned.stats == forked.stats
+    run = lambda result: {k: v for k, v in result.stats.items() if k != "timing"}        # the seconds each stage took differ
+    assert spawned.ok and spawned.series == forked.series and run(spawned) == run(forked)
 
 
 def test_sim_runner_subprocess_forces_a_subprocess_anywhere():

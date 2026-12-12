@@ -148,7 +148,10 @@ def simulate_route(body: SimulateRequest, settings: Settings = Depends(require_b
         replicates["stats"] = [scale_stats(s, body.pop_scale) for s in replicates.get("stats", [])]
         replicates["bands"] = scaled_bands(replicates.get("bands", {}), outcome.series["day"], body.pop_scale, settings.series_max_points)
     # Spec 10: on the child's full series, in agent units, with the disease the web app named.
+    began = time.perf_counter()
     diagnostics = as_dicts(diagnose(outcome.effective_params, outcome.series, outcome.stats, outcome.replicates, body.disease))
+    if "timing" in outcome.stats:   # the seconds of each stage (replicates.py); the checks run here, after duration_ms was taken
+        stats["timing"] = outcome.stats["timing"] = {**outcome.stats["timing"], "diagnostics": round(time.perf_counter() - began, 1)}
     return {
         "ok": True,
         "effective_params": outcome.effective_params.model_dump(mode="json"),

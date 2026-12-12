@@ -105,6 +105,12 @@ describe("the words for a calibration", () => {
     expect(told).not.toHaveProperty("observed");
     expect(told).not.toHaveProperty("expected_low");
   });
+  it("keeps what each stage of the fit took out of what the assistant is told", () => {
+    const told = calibrationTold(found({ seconds: { search: 28.8, fit: 7.1, interval: 24.2 }, interval_draws: 4000 }));
+    expect(told).not.toHaveProperty("seconds");
+    expect(told).not.toHaveProperty("interval_draws");
+    expect(told).toMatchObject({ r0: 1.812, periods: 12 });
+  });
 });
 
 describe("configure_simulation with a calibration", () => {

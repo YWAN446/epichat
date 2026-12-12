@@ -50,6 +50,11 @@ def test_a_scenario_without_a_calibration_is_left_alone():
     assert calibrate(p) == (p, None)
 
 
+def test_a_fit_without_a_search_or_an_interval_times_the_fit_alone():
+    _, info = calibrate(scenario(3.0, run={"calibration": cal()}))
+    assert list(info["seconds"]) == ["fit"] and info["seconds"]["fit"] > 0 and "interval_draws" not in info
+
+
 def test_the_interval_holds_the_true_r0_of_noisy_counts():
     p = scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}})
     _, info = calibrate(p)
@@ -95,6 +100,9 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_s
     p = scenario(3.0, run={"calibration": {"cases": weekly_cases(skip=21, weeks=16), "reporting_rate": 0.3, "fit_start": True}})
     _, info = calibrate(p)
     assert info["start_day"] == 21 and info["r0"] == pytest.approx(1.8, abs=0.02) and "start_search_cut" not in info
+    # what each stage took, for whoever looks into a slow fit (retest of 2026-12-11), and how far the sampler went
+    assert list(info["seconds"]) == ["search", "fit", "interval"] and all(took >= 0 for took in info["seconds"].values())
+    assert info["seconds"]["search"] > info["seconds"]["fit"] > 0 and 0 < info["interval_draws"] <= 4 * module.MCMC_MOST
     search, full, sampler = made[:-2], made[-2], made[-1]
     assert info["start_searches"] == len({day for _, day, _, _ in search})
     grid = [kw for _, _, kw, _ in search if "scan" not in kw]
@@ -599,6 +607,10 @@ def test_a_compartmental_run_fitted_with_an_interval_has_the_band_of_its_fit():
     post, info = stats["posterior"], stats["calibration"]
     # (how many runs the time allowed depends on the machine: 200 here, never fewer than the fewest a range is drawn from)
     assert POSTERIOR_LEAST <= post["n"] <= 200 and post["level"] == 95 and post["of"] == ["r0"] and "held" not in post and "replicates" not in payload
+    # the seconds of each stage of the run, the fit's own stages beside its record
+    timing = stats["timing"]
+    assert list(timing) == ["fit", "runs", "rt", "band", "total"] and timing["total"] == pytest.approx(sum(timing[k] for k in ("fit", "runs", "rt", "band")), abs=0.5)
+    assert timing["fit"] >= info["seconds"]["fit"] + info["seconds"]["interval"] - 0.2 and timing["band"] > 0
     assert post.get("approximate", False) == (info["interval_converged"] is False)
     assert {key for key in series if key.endswith("95")} == {f"{key}_{edge}95" for key in BANDED for edge in ("low", "high")}
     for key in BANDED:

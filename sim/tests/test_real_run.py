@@ -42,6 +42,10 @@ def test_real_run_returns_consistent_stats_and_series(client, params, expected_e
     assert body["stats"]["sim_days"] == 31
     assert body["stats_agents"]["total_infected"] == round(series["cum_infections"][-1])
     assert body["stats"] == body["stats_agents"]
+    # the seconds each stage took: the run and its Rt in the child, the checks after it here
+    timing = body["stats"]["timing"]
+    assert list(timing) == ["runs", "rt", "total", "diagnostics"] and all(took >= 0 for took in timing.values())
+    assert timing["total"] * 1000 <= body["duration_ms"] + 100
     assert body["repairs"] == [] and body["attempts"] == 1
     assert body["effective_params"]["run"]["rand_seed"] == 1 and body["effective_params"]["schema_version"] == 2
     assert body["duration_ms"] > 0
@@ -60,7 +64,8 @@ def test_pop_scale_scales_stats_but_not_agent_counts(client):
 def test_same_seed_is_deterministic(client):
     a = client.post("/simulate", json={"params": _params()}, headers=AUTH).json()
     b = client.post("/simulate", json={"params": _params()}, headers=AUTH).json()
-    assert a["stats_agents"] == b["stats_agents"]
+    same = lambda body: {k: v for k, v in body["stats_agents"].items() if k != "timing"}          # the seconds each stage took are not the run
+    assert same(a) == same(b)
 
 
 def test_demographics_add_the_all_causes_deaths_and_keep_disease_deaths_apart(client):

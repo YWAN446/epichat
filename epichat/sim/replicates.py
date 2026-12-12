@@ -102,8 +102,20 @@ def died_out(params: SimParamsV2, result: dict) -> bool:
 def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     n = int(n or params.run.n_replicates)
     first = params.run.rand_seed if params.run.rand_seed is not None else 1
+    # stats.timing: the seconds each stage took, for whoever looks into a slow run (not told to the assistant, not shown)
+    timing: dict[str, float] = {}
+    began = clock = time.perf_counter()
+
+    def lap(stage: str) -> None:
+        nonlocal clock
+        now = time.perf_counter()
+        timing[stage] = round(timing.get(stage, 0.0) + now - clock, 1)
+        clock = now
+
     params, fitted = fit_lever(params, first)
     params, calibrated, draws = calibrate_with_draws(params)      # the schema takes a fit or a calibration, not both
+    if fitted is not None or calibrated is not None:
+        lap("fit")
     results, seeds = [], []
     for i in range(n):
         seed = int(first) + i
@@ -113,6 +125,7 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
         seeds.append(seed)
         if sim.solver.name == "ode":
             break                       # deterministic: every replicate would be the same
+    lap("runs")
     # Run audit, 2026-12-07: an outbreak that died out early and one that took off are different outcomes, so the shown run, the
     # bands and (in the web) the headline numbers are of the replicates that took off, with the die-outs counted beside them.
     for r in results:
@@ -131,6 +144,7 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     rt = reproduction_number(shown, params)
     if rt is not None:
         results[rep]["series"]["rt"] = rt
+    lap("rt")
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
     if fitted is not None:
         payload["stats"] = {**payload["stats"], "fit": fitted}
@@ -152,6 +166,7 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
                 summary["held"] = held                      # fitted, but by a search with no posterior: every run has the value found
             payload["series"] = {**payload["series"], **banded[0]}
             payload["stats"] = {**payload["stats"], "posterior": summary}
+        lap("band")
     if len(results) > 1:
         bands = {}
         banded = took_off if len(took_off) > 1 else []          # one run has no spread: no band
@@ -169,4 +184,6 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
         payload["replicates"] = {"n": len(results), "seeds": seeds, "representative": seeds[rep],
                                  "stats": [{k: v for k, v in r["stats"].items() if k not in ("diagram", "by_age")} for r in results],        # the shown run's own stats carry those
                                  "bands": bands, "curves": [seeds[i] for i in shown]}
+    timing["total"] = round(time.perf_counter() - began, 1)
+    payload["stats"] = {**payload["stats"], "timing": timing}
     return payload

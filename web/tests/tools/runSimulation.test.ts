@@ -485,10 +485,13 @@ describe("run_simulation: the ranges of a fitted compartmental run (2026-12-09)"
     const base = success();
     const posterior = { n: 100, level: 95, of: ["r0"], peak_day: [38, 43], peak_infections: [3_000_000, 4_500_000], total_infected: [23_000_000, 28_000_000], total_deaths: [40_000, 60_000] };
     const series = { ...base.series, n_infected_low95: [400, 500], n_infected_high95: [600, 700] };
-    const deps = makeDeps({ simulate: success({ series, stats: { ...base.stats, posterior } as never }) });
+    const timing = { fit: 61.2, runs: 0.4, rt: 0.2, band: 14.9, total: 76.7 };
+    const deps = makeDeps({ simulate: success({ series, stats: { ...base.stats, posterior, timing } as never }) });
     await configureSimulation({ n_agents: 50000 } as never, deps);
     const body = JSON.parse((await runSimulation({}, deps)).content);
     expect(body.band_shown).toBe(true);
+    expect(body.stats.timing).toBeUndefined();                                             // the seconds of each stage: kept with the run, not told
+    expect(deps.runs[0].result.ok && deps.runs[0].result.stats.timing).toEqual(timing);
     expect(body.posterior).toMatchObject({ n: 100, level: 95, of: ["r0"], peak_day: [38, 43], peak_infections: [3_000_000, 4_500_000], total_deaths: [40_000, 60_000] });
     // the attack rate at each end, over the run's people (213 million)
     expect(body.posterior.attack_rate_pct).toEqual([10.8, 13.1]);

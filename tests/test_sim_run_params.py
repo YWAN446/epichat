@@ -41,6 +41,12 @@ def test_invalid_v2_params_fail_with_the_path_on_stderr(tmp_path):
     assert completed.returncode != 0 and "disease.seed.value" in completed.stderr and not out_path.exists()
 
 
+def untimed(payload: dict) -> dict:
+    """The run without the seconds each stage took (stats.timing), which differ from one run to the next."""
+    assert payload["stats"]["timing"]["total"] >= 0
+    return {**payload, "stats": {k: v for k, v in payload["stats"].items() if k != "timing"}}
+
+
 def test_null_seed_runs_and_is_reproducible(tmp_path):
     params = {**SMALL, "rand_seed": None, "network_type": "age_structured",
               "age_pct_under18": 30.0, "age_pct_18_64": 60.0, "age_pct_over65": 10.0,
@@ -52,7 +58,7 @@ def test_null_seed_runs_and_is_reproducible(tmp_path):
     assert second.returncode == 0, second.stderr
     p1, p2 = json.loads(out1.read_text(encoding="utf-8")), json.loads(out2.read_text(encoding="utf-8"))
     assert p1["stats"]["sim_days"] == 11
-    assert p1 == p2
+    assert untimed(p1) == untimed(p2)
 
 
 def test_invalid_params_fail_with_the_field_on_stderr(tmp_path):
@@ -72,4 +78,4 @@ def test_run_in_process_matches_the_child(tmp_path):
     payload = run(SMALL)
     completed, out_path = run_child(SMALL, tmp_path)
     assert completed.returncode == 0, completed.stderr
-    assert json.loads(out_path.read_text(encoding="utf-8")) == payload
+    assert untimed(json.loads(out_path.read_text(encoding="utf-8"))) == untimed(payload)

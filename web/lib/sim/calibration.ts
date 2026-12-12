@@ -27,6 +27,9 @@ export type CalibrationResult = {
   seed_raised_to?: number;
   start_day: number;
   start_searches?: number;
+  /** What each stage of the fit took, in seconds (search for the start day, the fit, the interval's sampler), and the draws the sampler made over all chains: for whoever looks into a slow fit; not told to the assistant. */
+  seconds?: Record<string, number>;
+  interval_draws?: number;
   period_days: number;
   /** The people the counts are of. */
   population: number;
@@ -196,7 +199,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
 
 /** What the assistant reads after a run: the numbers without the curves, and the notes. */
 export function calibrationTold(c: CalibrationResult) {
-  const { days, observed: _o, expected: _e, expected_low: _l, expected_high: _h, deaths_observed: _do, deaths_expected: _de, deaths_expected_low: _dl, deaths_expected_high: _dh, ...rest } = c;
-  void _o; void _e; void _l; void _h; void _do; void _de; void _dl; void _dh;
+  const { days, observed: _o, expected: _e, expected_low: _l, expected_high: _h, deaths_observed: _do, deaths_expected: _de, deaths_expected_low: _dl, deaths_expected_high: _dh, seconds: _s, interval_draws: _n, ...rest } = c;
+  void _o; void _e; void _l; void _h; void _do; void _de; void _dl; void _dh; void _s; void _n;
   return { ...rest, periods: days.length, summary: calibrationText(c), notes: calibrationNotes(c) };
 }
