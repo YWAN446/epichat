@@ -226,9 +226,11 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
 
 def _held(best: dict) -> tuple[str, ...]:
     """The dispersions the interval's sampler keeps at their fitted value: those that ended at the largest size the search tries,
-    where the counts scatter no more than a Poisson's and the likelihood no longer changes with the size. Left free there, its
-    chain creeps along the bound and keeps the chains from settling (retest of 2026-12-11, exact counts: 148 effective draws
-    of it after 1,000 draws, and the interval called rough), while the R0's interval does not depend on it."""
+    which is the least scatter the fit allows (close to a Poisson's for counts in the tens, and 3% of the count beyond that), so
+    the counts ask for no more. Left free there, its chain creeps along the bound and keeps the chains from settling (retest of
+    2026-12-11, exact counts: 148 effective draws of it after 1,000 draws, and the interval called rough). The R0's interval is
+    then given the dispersion: the same to three decimals on those counts, and it could only be slightly narrower than with the
+    dispersion free, whose posterior sits against the bound."""
     return tuple(name for name in ("dispersion", "deaths_dispersion") if name in best and best[name] >= DISPERSION[1][1] * (1 - AT_BOUND))
 
 

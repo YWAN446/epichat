@@ -272,6 +272,8 @@ def solver_cases() -> list[dict]:
         _solver_input(interventions=[{"type": "treatment", "coverage": 0.3, "delay_days": 2}]),
         _solver_input(interventions=[{"type": "isolation", "coverage": 0.4, "delay_days": 2}]),
         _solver_input(interventions=[{"type": "treatment", "coverage": 0.5}, {"type": "isolation", "coverage": 0.4}]),
+        _solver_input(disease__model="seir", disease__dur_exp={"mean_days": 3.0}, interventions=[{"type": "isolation", "coverage": 0.4}]),      # case_measure
+        _solver_input(disease__model="seir", disease__dur_exp={"mean_days": 3.0}, interventions=[{"type": "treatment", "coverage": 0.5, "start_day": 20}]),
         _solver_input(**sirs),
         _solver_input(r0_target=15.0, run__sim_dur_years=10.0, **births),
         _solver_input(r0_target=15.0, run__sim_dur_years=5.0, **births),

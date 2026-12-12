@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 
 from . import r0
-from .registry import WANING_MODELS
+from .registry import LATENT_MODELS, WANING_MODELS
 from .schema_v2 import SimParamsV2, sim_days
 
 REQUIRED_CODES = ("hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay", "isolation_delay")
@@ -38,6 +38,9 @@ TEXTS = {
     "dated_measure": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days "
                      "without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each "
                      "mode and the two can differ, by several points without a latent period: compare scenarios within one mode.",
+    "case_measure": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step "
+                    "are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people "
+                    "infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode.",
     "same_answer": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact "
                    "average curve, agents as individual people.",
 }
@@ -106,6 +109,13 @@ def dated(i, run_days: int) -> bool:
     return start > 0 or (end is not None and start < end < run_days)
 
 
+def reaches_cases_late(p: SimParamsV2) -> bool:
+    """A treatment or an isolation in a model with a latent period (not a library disease, whose states are its own): as agents
+    a case is first offered it a day later than in the compartmental run (2 to 4 points of people infected at R0 2.5 and a
+    coverage of 50%, review of 2026-12-11). Without a latent period the two agree within a point, as they do for testing rounds."""
+    return p.disease.library is None and p.disease.model in LATENT_MODELS and any(i.type in ("treatment", "isolation") for i in p.interventions)
+
+
 def dieout_chance(p: SimParamsV2, r_start: float) -> float:
     """The chance that every seed's chain of infection dies out: s ** n for a count of seeds, and exp(-n (1 - s)) for a fraction,
     which a run as agents draws per agent (a Poisson number of seeds with mean n)."""
@@ -149,8 +159,11 @@ def recommend_solver(p: SimParamsV2) -> dict:
     if required:
         return {"recommended": "abm", "required": True, "reasons": [{"code": c, "text": TEXTS[c]} for c in required]}
     reasons = agent_reasons(p)
-    # not a reason for either mode: with a dated measure the two differ, so "the same final size" would be untrue
+    # not reasons for either mode: with a dated measure, or one that reaches cases in a model with a latent period, the two
+    # differ, so "the same final size" would be untrue
     note = [{"code": "dated_measure", "text": TEXTS["dated_measure"]}] if any(dated(i, sim_days(p.run.sim_dur_years)) for i in p.interventions) else []
+    if reaches_cases_late(p):
+        note.append({"code": "case_measure", "text": TEXTS["case_measure"]})
     if not reasons:
         return {"recommended": "ode", "required": False, "reasons": note or [{"code": "same_answer", "text": TEXTS["same_answer"]}]}
     agents = any(r["code"] in RECOMMEND_AGENTS_CODES for r in reasons)

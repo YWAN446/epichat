@@ -93,7 +93,8 @@ def test_a_delay_runs_as_agents_and_nobody_is_isolated_before_it():
     p = p.model_copy(update=dict(disease=p.disease.model_copy(update=dict(beta=1e-6, seed=p.disease.seed.model_copy(update=dict(value=0.01))))))
     sim, _ = ran(p)
     given = np.asarray(sim.results["isolation_0"]["delivered"].values, dtype=float)
-    assert given[:2].sum() == 0 and given.sum() == pytest.approx(200, abs=3)                        # everyone, from the delay on
+    seeds = float(np.asarray(sim.results["sir"].I.values, dtype=float)[0])                             # a draw per agent: about 200
+    assert given[:2].sum() == 0 and given.sum() == pytest.approx(seeds, abs=3) and 150 < seeds < 250   # everyone, from the delay on
     with_delay = stats(scenario(dict(ISO, delay_days=2), solver="abm"))
     assert stats(scenario(ISO, solver="abm"))["total_infected"] < with_delay["total_infected"] < stats(scenario(solver="abm"))["total_infected"]
 
@@ -120,7 +121,8 @@ def test_the_other_models():
 
 
 def test_the_two_modes_agree_without_a_latent_period():
-    # with a latent period they differ as a treatment's do (an agent is first offered it a step later): 0.42 and 0.53 here at R0 1.8
+    # with a latent period they differ by a few points, as a treatment's do (an agent is first offered it a day later), which the
+    # advice on the run mode says (the case_measure reason): 0.73 and 0.76 of people infected at R0 2.5
     totals = [stats(scenario(ISO, solver=solver, model="sir", r0=2.5))["total_infected"] / 20_000 for solver in ("ode", "abm")]
     assert totals[0] == pytest.approx(totals[1], abs=0.03), totals
 

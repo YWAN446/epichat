@@ -2,7 +2,7 @@
  * How a scenario runs: as agents or as a compartmental model (docs/superpowers/specs/2026-11-20-run-mode-choice-design.md).
  * The exact mirror of epichat/params/solver.py, texts included: the parity fixture compares the two on every case.
  */
-import { approxR0, neverInfected, r0Reduced, rStart as rAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
+import { approxR0, LATENT_MODELS, neverInfected, r0Reduced, rStart as rAtStart, simDays, WANING_MODELS, type SimParams } from "./params";
 import { pyRound } from "./pyformat";
 
 export const REQUIRED_CODES = ["hybrid_network", "lasting_contacts", "poisson_contacts", "treatment_delay", "isolation_delay"] as const;
@@ -27,6 +27,7 @@ const TEXTS: Record<string, string> = {
   temporary_measure: "A temporary measure holds R below 1 for a while: agents can end the outbreak, while a compartmental model always rebounds when the measure ends.",
   replicates: "Several replicates are asked for, and only agents vary from run to run.",
   dated_measure: "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode.",
+  case_measure: "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode.",
   same_answer: "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people.",
 };
 
@@ -74,6 +75,11 @@ function dated(i: SimParams["interventions"][number], runDays: number): boolean 
   return start > 0 || (end !== null && start < end && end < runDays);
 }
 
+/** solver.py reaches_cases_late: a treatment or an isolation in a model with a latent period, where agents are first offered it a day later than the compartmental run. */
+function reachesCasesLate(p: SimParams): boolean {
+  return p.disease.library === null && LATENT_MODELS.includes(p.disease.model) && p.interventions.some((i) => i.type === "treatment" || i.type === "isolation");
+}
+
 /** The chance that every seed's chain dies out: s ** n for a count, exp(-n (1 - s)) for a fraction drawn per agent. */
 function dieoutChance(p: SimParams, rStart: number, seeds: number): number {
   const s = escapeRoot(rStart, varyingPeriod(p));
@@ -108,8 +114,9 @@ export function recommendSolver(p: SimParams): SolverAdvice {
   const required = requiredCodes(p);
   if (required.length > 0) return { recommended: "abm", required: true, reasons: required.map((code) => ({ code, text: TEXTS[code] })) };
   const reasons = agentReasons(p);
-  // not a reason for either mode: with a dated measure the two differ, so "the same final size" would be untrue
+  // not reasons for either mode: with a dated measure, or one that reaches cases in a model with a latent period, the two differ, so "the same final size" would be untrue
   const note = p.interventions.some((i) => dated(i, simDays(p.run.sim_dur_years))) ? [{ code: "dated_measure", text: TEXTS.dated_measure }] : [];
+  if (reachesCasesLate(p)) note.push({ code: "case_measure", text: TEXTS.case_measure });
   if (reasons.length === 0) return { recommended: "ode", required: false, reasons: note.length > 0 ? note : [{ code: "same_answer", text: TEXTS.same_answer }] };
   return { recommended: reasons.some((r) => RECOMMEND_AGENTS_CODES.includes(r.code)) ? "abm" : "ode", required: false, reasons: [...reasons, ...note] };
 }

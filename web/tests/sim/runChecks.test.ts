@@ -36,6 +36,17 @@ describe("the run-mode rule after the run audit (2026-12-07; tests/test_run_chec
     expect(codes(at({ interventions: [{ type: "contact_reduction", scale: 0.3, start_day: 0, end_day: 365 }] }))).toEqual(["same_answer"]);
     expect(codes(at({ interventions: [{ type: "behavior_response", scale: 0.5, start_day: 30, end_day: 90 }] }))).toEqual(["dated_measure"]);
   });
+  it("does not call the two modes the same for a treatment or an isolation with a latent period (review, 2026-12-11)", () => {
+    const isolation = { type: "isolation", coverage: 0.5 };
+    const treatment = { type: "treatment", coverage: 0.5 };
+    const latent = { model: "seir", dur_exp: { mean_days: 3 } };
+    expect(codes(at({ disease: latent, interventions: [isolation] }))).toEqual(["case_measure"]);
+    expect(codes(at({ disease: latent, interventions: [treatment] }))).toEqual(["case_measure"]);
+    expect(codes(at({ disease: { model: "sir" }, interventions: [isolation] }))).toEqual(["same_answer"]);
+    expect(codes(at({ disease: latent, interventions: [{ type: "testing", coverage: 0.2 }] }))).toEqual(["same_answer"]);
+    expect(codes(at({ disease: latent, interventions: [{ ...isolation, start_day: 30 }] }))).toEqual(["dated_measure", "case_measure"]);
+    expect(recommendSolver(at({ disease: latent, interventions: [isolation] })).recommended).toBe("ode");
+  });
   it("weighs each age group by its susceptibility on a well-mixed network (review)", () => {
     const p = at({ disease: { rel_sus_age: { children: 0.2, adults: 1, elderly: 2 }, past_infection_frac: 0.8, past_infection_min_age: 18 } }, 3);
     expect(3 * (1 - immuneAtStart(p))).toBeGreaterThan(1.2);

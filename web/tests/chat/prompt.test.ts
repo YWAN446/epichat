@@ -195,15 +195,18 @@ describe("disease scope (2026-12-04)", () => {
       "left out it is 0", "Nobody is cured by it: the isolated recover or die as other cases do", "the share is reached over the illness and not on one day",
       "Quote the people isolated from stats.delivered (isolation_N)", "is one treatment entry and one isolation entry in the same call", "never ask the user to choose between them",
       "Never turn a share of the infectious into a testing entry", "Use a testing entry only when the user describes rounds of tests of the population",
+      "unlike the people of an isolation entry they count as cured, so none of them dies", "solver.reasons then carries case_measure",
       '"Tested and isolated" said of a share of the infectious or of cases is the isolation entry', "Contact tracing and quarantine of contacts are not modelled."]) expect(SYSTEM_PROMPT).toContain(phrase);
-    for (const gone of ["Isolation of cases has no entry of its own", "the scenario holds one treatment entry", "isolation of positives are not modelled", "the people isolated count as cured"]) expect(SYSTEM_PROMPT).not.toContain(gone);
+    for (const gone of ["Isolation of cases has no entry of its own", "the scenario holds one treatment entry", "isolation of positives are not modelled", "its treated positives are then the people isolated"]) expect(SYSTEM_PROMPT).not.toContain(gone);
     expect(SYSTEM_PROMPT).toContain("(vaccine, treatment, testing, isolation, seasonality, contact_reduction, transmission_reduction, behavior_response)");
   });
 
   it("reads a treatment that shortens the infectious period one way (retest, 2026-12-11)", () => {
     // "halves the infectious period" was a 50% chance of cure in one conversation and a sure cure in another
-    for (const phrase of ["A treatment said to shorten the infectious period: the entry has no setting for how much", 'is efficacy 1 with coverage the share treated, every time',
-      "never efficacy 0.5 for it", "efficacy is twice the share cut, at most 1", "a cut of more than half cannot be set"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    for (const phrase of ["A treatment said to shorten the infectious period: the entry has no setting for how much", 'is efficacy 1 with coverage the share treated: never efficacy 0.5 for it',
+      "efficacy is twice the share cut, at most 1", "a cut of more than half cannot be set",
+      // review: at a coverage near 1 the pace treats people almost at once, and an assumed delay would make it agents
+      "Pass delay_days 0 with it unless the user gives a delay", "Above a coverage of 0.8 this no longer holds", "say that the run overstates such a treatment"]) expect(SYSTEM_PROMPT).toContain(phrase);
   });
 
   it("writes nothing before a tool call but a full sentence to the participant (retest, 2026-12-11)", () => {
@@ -214,14 +217,26 @@ describe("disease scope (2026-12-04)", () => {
   it("does not leave a comparison at a run that died out by chance (retest, 2026-12-11)", () => {
     // 25 initial cases were 5 agents, and the run with isolation died out at 45 infections
     for (const phrase of ["also pass n_agents 100,000, which the tool lowers to the population where that is smaller", "the initial cases are then dozens of agents and not a handful",
-      "A run as agents made to show what a measure does that died out early by chance (the early_fadeout diagnostic) shows nothing about the measure", "In the same turn, once",
-      "otherwise set run.n_replicates to 10 and run it again", "If the outbreak dies out again, that is the result"]) expect(SYSTEM_PROMPT).toContain(phrase);
+      "A comparison run that may have died out by chance", "One such run cannot tell chance from the measure", "In the same turn, once",
+      // review: raising the agents again does nothing once they are at the population or at 100,000, and both runs need the same agents
+      "when a population is set and the agents are below both the population and 100,000, do as in the rule above with n_agents 100,000", "so that both runs have the same agents",
+      "Otherwise set run.n_replicates to 10 and run the measure again",
+      // review: with a measure from the first days no replicate is counted as died out (diagnostics._r0_reference), so "0 of 10 died out" would be untrue
+      "With a measure in place from the first days none is counted and the median is over all ten: never say then that none died out",
+      "If the outbreak stays small again, that is what the measure does",
+      // review: the rule for warning diagnostics said to offer options first
+      "offer no options first (this comes before the rule for warning diagnostics)", "The one exception is the early_fadeout of a comparison run, which is run again first"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    const bullets = SYSTEM_PROMPT.split("\n");
+    const change = bullets.find((line) => line.startsWith("- A change that needs agents after a compartmental run")) ?? "";
+    expect(change).toContain("When a run's compare carries mode_changed");          // with the rule it belongs to, not at the end of the next one
+    expect(change).toContain("are below both the population and 100,000, also pass n_agents 100,000");
   });
 
   it("reruns the baseline as agents when a change needs agents after a compartmental run (test run, 2026-12-11)", () => {
     for (const phrase of ["when a configure_simulation result carries solver.baseline_was_compartmental", "the scenario's last run was compartmental and the scenario now needs agents",
       "which is the baseline as agents; then put the change back and run_simulation again", "so that the two runs differ by the change alone", "When a run's compare carries mode_changed",
-      "If nothing else changed (the baseline run again as agents), the difference is what the mode does", "never give stats_delta as the effect of the change"]) expect(SYSTEM_PROMPT).toContain(phrase);
+      "If nothing else changed (the baseline run again as agents), the difference is what the mode does", "never give stats_delta as the effect of the change",
+      "or a treatment or an isolation with a delay)", "When the reasons include dated_measure or case_measure, do not say the two modes give the same result"]) expect(SYSTEM_PROMPT).toContain(phrase);
   });
 
   it("never picks a country for a place that has none (test run, 2026-12-11)", () => {

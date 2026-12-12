@@ -400,7 +400,7 @@ MAX_AGENTS = 1_000_000      # the most simulated people in a run as agents
 
 
 def structure_needs_agents(p: "SimParamsV2") -> bool:
-    """The four cases that run as agents whatever is chosen (params/solver.py states them with their reasons)."""
+    """The five cases that run as agents whatever is chosen (params/solver.py states them with their reasons)."""
     n = p.network
     return (n.network_type == "hybrid" or (n.network_type == "random" and (n.contact_duration_days > 0 or n.contacts_dist == "poisson"))
             or any(i.type in ("treatment", "isolation") and i.delay_days > 0 for i in p.interventions))

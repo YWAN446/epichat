@@ -15317,8 +15317,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -16959,6 +16959,10 @@
      {
       "code": "dated_measure",
       "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
+     },
+     {
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -44954,8 +44958,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -54421,8 +54425,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -75982,8 +75986,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -97498,8 +97502,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -106615,8 +106619,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -115224,8 +115228,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -142176,8 +142180,8 @@
     "required": false,
     "reasons": [
      {
-      "code": "same_answer",
-      "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -162051,6 +162055,10 @@
      {
       "code": "dated_measure",
       "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
+     },
+     {
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
@@ -187753,6 +187761,290 @@
      {
       "code": "same_answer",
       "text": "Nothing here depends on chance, so both give the same final size (at their one-day step agents peak several days later without a latent period, about a day later with one): a compartmental model gives the epidemic as its exact average curve, agents as individual people."
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "library": null,
+     "r0_target": null,
+     "beta": 22.8125,
+     "dur_exp": {
+      "mean_days": 3.0,
+      "dist": "constant",
+      "sd_days": null
+     },
+     "dur_inf": {
+      "mean_days": 10.0,
+      "dist": "constant",
+      "sd_days": null
+     },
+     "dur_immune": null,
+     "p_death": 0.0,
+     "p_asymp": 0.3,
+     "rel_trans_asymp": 0.5,
+     "rel_sus_age": {
+      "children": 1.0,
+      "adults": 1.0,
+      "elderly": 1.0
+     },
+     "rel_sus_cv": 0.0,
+     "p_death_age": {
+      "children": null,
+      "adults": null,
+      "elderly": null
+     },
+     "rel_trans_exposed": 0.0,
+     "sis_waning": 0.0,
+     "sis_imm_boost": 0.0,
+     "seed": {
+      "mode": "fraction",
+      "value": 0.0005,
+      "day": 0
+     },
+     "initial_immune_frac": 0.0,
+     "past_infection_frac": 0.0,
+     "vaccinated_under_age": null,
+     "past_infection_min_age": null
+    },
+    "network": {
+     "network_type": "random",
+     "n_contacts": 4,
+     "network_beta": 1.0,
+     "contacts_dist": "constant",
+     "contact_duration_days": 0.0,
+     "contacts": {
+      "children_children": 7.0,
+      "children_adults": 2.5,
+      "children_elderly": 0.5,
+      "adults_children": 2.5,
+      "adults_adults": 9.0,
+      "adults_elderly": 1.5,
+      "elderly_children": 0.5,
+      "elderly_adults": 1.5,
+      "elderly_elderly": 3.5
+     },
+     "contacts_source": "polymod_default",
+     "household_size": 2.0,
+     "school_contacts": 20,
+     "work_contacts": 16,
+     "community_contacts": 20,
+     "layer_beta": {
+      "household": 3.0,
+      "school": 0.6,
+      "work": 0.6,
+      "community": 0.3
+     },
+     "school_age_min": 6,
+     "school_age_max": 22,
+     "work_age_min": 22,
+     "work_age_max": 65
+    },
+    "demographics": {
+     "use_demographics": false,
+     "birth_rate": 20.0,
+     "death_rate": 10.0,
+     "age_pct_under18": null,
+     "age_pct_18_64": null,
+     "age_pct_over65": null,
+     "country": null,
+     "auto_demographics": true,
+     "demographics_year": 2022,
+     "demographics_source": null,
+     "age_source": "default"
+    },
+    "interventions": [
+     {
+      "type": "isolation",
+      "coverage": 0.4,
+      "start_day": 0,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
+    "run": {
+     "n_agents": 10000,
+     "sim_dur_years": 1.0,
+     "rand_seed": null,
+     "n_replicates": 1,
+     "fit": null,
+     "calibration": null,
+     "solver": null
+    }
+   },
+   "advice": {
+    "recommended": "ode",
+    "required": false,
+    "reasons": [
+     {
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "schema_version": 2,
+    "disease": {
+     "model": "seir",
+     "library": null,
+     "r0_target": null,
+     "beta": 22.8125,
+     "dur_exp": {
+      "mean_days": 3.0,
+      "dist": "constant",
+      "sd_days": null
+     },
+     "dur_inf": {
+      "mean_days": 10.0,
+      "dist": "constant",
+      "sd_days": null
+     },
+     "dur_immune": null,
+     "p_death": 0.0,
+     "p_asymp": 0.3,
+     "rel_trans_asymp": 0.5,
+     "rel_sus_age": {
+      "children": 1.0,
+      "adults": 1.0,
+      "elderly": 1.0
+     },
+     "rel_sus_cv": 0.0,
+     "p_death_age": {
+      "children": null,
+      "adults": null,
+      "elderly": null
+     },
+     "rel_trans_exposed": 0.0,
+     "sis_waning": 0.0,
+     "sis_imm_boost": 0.0,
+     "seed": {
+      "mode": "fraction",
+      "value": 0.0005,
+      "day": 0
+     },
+     "initial_immune_frac": 0.0,
+     "past_infection_frac": 0.0,
+     "vaccinated_under_age": null,
+     "past_infection_min_age": null
+    },
+    "network": {
+     "network_type": "random",
+     "n_contacts": 4,
+     "network_beta": 1.0,
+     "contacts_dist": "constant",
+     "contact_duration_days": 0.0,
+     "contacts": {
+      "children_children": 7.0,
+      "children_adults": 2.5,
+      "children_elderly": 0.5,
+      "adults_children": 2.5,
+      "adults_adults": 9.0,
+      "adults_elderly": 1.5,
+      "elderly_children": 0.5,
+      "elderly_adults": 1.5,
+      "elderly_elderly": 3.5
+     },
+     "contacts_source": "polymod_default",
+     "household_size": 2.0,
+     "school_contacts": 20,
+     "work_contacts": 16,
+     "community_contacts": 20,
+     "layer_beta": {
+      "household": 3.0,
+      "school": 0.6,
+      "work": 0.6,
+      "community": 0.3
+     },
+     "school_age_min": 6,
+     "school_age_max": 22,
+     "work_age_min": 22,
+     "work_age_max": 65
+    },
+    "demographics": {
+     "use_demographics": false,
+     "birth_rate": 20.0,
+     "death_rate": 10.0,
+     "age_pct_under18": null,
+     "age_pct_18_64": null,
+     "age_pct_over65": null,
+     "country": null,
+     "auto_demographics": true,
+     "demographics_year": 2022,
+     "demographics_source": null,
+     "age_source": "default"
+    },
+    "interventions": [
+     {
+      "type": "treatment",
+      "coverage": 0.5,
+      "start_day": 20,
+      "end_day": null,
+      "efficacy": 1.0,
+      "kind": "routine",
+      "at_age_months": null,
+      "leaky": true,
+      "age_min": null,
+      "age_max": null,
+      "protection_days": null,
+      "capacity": null,
+      "delay_days": 0,
+      "rel_trans_treated": 1.0,
+      "symptomatic_only": false,
+      "every_days": 7,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "scale": 0.2,
+      "shift": 0.0,
+      "layer": "all",
+      "half_prevalence": 0.01,
+      "memory_days": 7
+     }
+    ],
+    "run": {
+     "n_agents": 10000,
+     "sim_dur_years": 1.0,
+     "rand_seed": null,
+     "n_replicates": 1,
+     "fit": null,
+     "calibration": null,
+     "solver": null
+    }
+   },
+   "advice": {
+    "recommended": "ode",
+    "required": false,
+    "reasons": [
+     {
+      "code": "dated_measure",
+      "text": "A measure starts or ends on a set day. At their one-day step agents run behind a compartmental model (several days without a latent period, about a day with one), so the measure meets a different stage of the epidemic in each mode and the two can differ, by several points without a latent period: compare scenarios within one mode."
+     },
+     {
+      "code": "case_measure",
+      "text": "A treatment or an isolation reaches people while they are infectious. With a latent period, agents at their one-day step are first offered it a day later than in a compartmental model, so the two modes can differ by a few points of people infected, more when the measure brings the spread close to the point where it stops: compare scenarios within one mode."
      }
     ]
    }
