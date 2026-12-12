@@ -189,6 +189,14 @@ describe("disease scope (2026-12-04)", () => {
     expect(SYSTEM_PROMPT.indexOf("One exception, so that the same request")).toBeLessThan(SYSTEM_PROMPT.indexOf("The exception above holds here too"));
   });
 
+  it("translates isolation of cases one way, as a treatment (test run, 2026-12-11)", () => {
+    // the same request became a treatment in one conversation and weekly tests of 40% of everyone in another
+    for (const phrase of ["Isolation of cases has no entry of its own, so translate it the same way every time", "is a treatment entry with coverage 0.4 and efficacy 1",
+      "none of them dies of the disease", "Never turn a share of the infectious into a testing entry", "Use a testing entry only when the user describes rounds of tests of the population",
+      "the scenario holds one treatment entry", "Contact tracing and quarantine of contacts are not modelled."]) expect(SYSTEM_PROMPT).toContain(phrase);
+    expect(SYSTEM_PROMPT).not.toContain("isolation of positives are not modelled");
+  });
+
   it("declines a disease that is not infectious and states a model note", () => {
     expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
     expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");
