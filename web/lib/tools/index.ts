@@ -156,7 +156,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "fetch_vaccination_coverage",
     description:
-      "Fetch reported vaccination coverage (the WHO/UNICEF estimates; polio's Pol3 from the World Bank) for a disease/country. When the scenario's area is a US state, the state's own coverage from CDC's National Immunization Survey-Child is used instead (measles, rubella, pertussis, polio): say that it is the state's figure and name the source.\n\nIf no vaccine intervention is configured yet, one is added\ndeterministically at the reported coverage. Only some diseases have\nroutine-immunization indicators; the result says when none exists.",
+      "Fetch reported vaccination coverage (the WHO/UNICEF estimates; polio's Pol3 from the World Bank) for a disease/country. When the scenario's area is a US state, the state's own coverage from CDC's National Immunization Survey-Child is used instead (measles, rubella, pertussis, polio): say that it is the state's figure and name the source.\n\nThe coverage is applied as the immunity people have at the start (the result's applied.applied_vaccine_coverage), unless the scenario already has its own figure for the start (a vaccine_coverage, or a vaccine on day 0). Routine vaccination and a campaign over a window or from a later day are measures of the run and do not stand in for it: fetch the coverage beside them. Only some diseases have\nroutine-immunization indicators; the result says when none exists.",
     eager_input_streaming: true,
     input_schema: {
       type: "object",

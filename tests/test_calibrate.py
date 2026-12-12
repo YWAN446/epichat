@@ -80,6 +80,63 @@ def test_the_start_day_is_found_when_the_counts_begin_after_the_run_does():
     assert out.run.calibration.start_day == info["start_day"] and info["days"][0] == info["start_day"] and "start_day" in info["fitted"]
 
 
+def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_stops_once_settled(monkeypatch):
+    """Test run of 2026-12-11: with a death delay fitted too, nine fits of the search took 74 seconds and the search was cut; the
+    sampler was 20 of a simple fit's 21 seconds."""
+    from epichat.sim import calibrate as module
+
+    real, made = module._fit, []
+
+    def recorded(q, c, start_day, start, method="nelder-mead", **kw):
+        made.append((method, start_day, kw, dict(start)))
+        return real(q, c, start_day, start, method=method, **kw)
+
+    monkeypatch.setattr(module, "_fit", recorded)
+    p = scenario(3.0, run={"calibration": {"cases": weekly_cases(skip=21, weeks=16), "reporting_rate": 0.3, "fit_start": True}})
+    _, info = calibrate(p)
+    assert info["start_day"] == 21 and info["r0"] == pytest.approx(1.8, abs=0.02) and "start_search_cut" not in info
+    search, full, sampler = made[:-2], made[-2], made[-1]
+    assert info["start_searches"] == len({day for _, day, _, _ in search})
+    grid = [kw for _, _, kw, _ in search if "scan" not in kw]
+    between = [(day, kw, start) for _, day, kw, start in search if "scan" in kw]
+    # a day of the grid: one search from the best point of the scan; a day between two: one search from where the neighbor ended
+    assert grid and all(kw == {"restarts": 1} for kw in grid)
+    assert between and all(kw == {"restarts": 1, "scan": 0} and start["scale"] != 1.0 for _, kw, start in between)
+    assert {21, 20, 22} <= {day for day, _, _ in between}                      # the days beside the best, fitted again from where it ended
+    # the best day is then fitted in full, from where the search's own fit of it ended
+    assert full[:3] == ("nelder-mead", 21, {}) and full[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
+    # the sampler stops by Starsim's own rule at what is called settled here; the most draws are the plan's (fewer on a slow machine)
+    plan = sampler[2]
+    assert sampler[0] == "pmcmc" and plan["draws"] == "auto" and (plan["rhat"], plan["ess"]) == (1.05, 200) and plan["chains"] == 4 and not plan["parallel"]
+    assert 0 < plan["max_draws"] <= 1000 and plan["batch"] == min(250, plan["max_draws"])
+    assert info["r0_low"] < info["r0"] < info["r0_high"]
+    assert info.get("interval_note") is None or not info["interval_converged"]          # fewer draws are noted only when they were not enough
+
+
+def test_a_search_that_ran_out_of_time_before_the_days_beside_the_best_were_fitted_again_is_reported_as_cut(monkeypatch):
+    """Review: the days beside the best are fitted again from where it ended; stopped short of that, the search is not complete."""
+    from epichat.sim import calibrate as module
+
+    sim = build_sim(scenario(1.8), observe=dict(rate=ss.par(0.3, name="reporting_rate"), likelihood=ss.poisson(), seed=None))
+    sim.run()
+    last = 2
+    n = module.sim_days(0.5) - last                                    # the counts can start on day 0, 1 or 2: the grid holds every day
+    daily = [float(v) for v in np.asarray(sim.results.seir.cases.values)[:n]]
+    setting = {"cases": daily, "period_days": 1, "reporting_rate": 0.3, "interval": False, "fit_start": True}
+    real, made = module._fit, []
+
+    def counted(*args, **kw):
+        made.append(kw)
+        if len(made) == last + 1:                                      # the last fit of the grid: the time runs out as the gaps close
+            monkeypatch.setattr(module, "BUDGET_SECONDS", -1.0)
+        return real(*args, **kw)
+
+    monkeypatch.setattr(module, "_fit", counted)
+    _, info = calibrate(scenario(3.0, run={"calibration": setting}))
+    assert info["start_search_cut"] is True and info["start_searches"] == last + 1
+    assert len(made) == last + 2 and made[-1] == {}                    # no day was fitted again; the best day was still fitted in full
+
+
 def test_a_scenario_as_agents_is_fitted_on_the_people_the_counts_are_of_and_runs_at_the_fitted_r0():
     p = scenario(3.0, n=4000, seed={"mode": "count", "value": 2, "day": 0}, run={"solver": "abm", "calibration": cal(population=200_000)})
     q = stand_in(p)

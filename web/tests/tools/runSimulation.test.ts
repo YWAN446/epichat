@@ -142,6 +142,20 @@ describe("run_simulation: diagnostics and the comparison", () => {
     expect(out.payload).toMatchObject({ kind: "run", diagnostics, compare: { previous_run_id: "run-8" } });
   });
 
+  it("says when the previous run was made in the other mode (test run, 2026-12-11)", async () => {
+    const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10, peak_infectious: 700 };
+    const earlier = (solver?: string) => ({ id: "run-8", effectiveParams: params({ n_agents: 50000 }), stats: { ...agents, ...(solver ? { solver } : {}) }, statsAgents: agents, popScale: 4260 });
+    const compared = async (solver?: string) => {
+      const deps = makeDeps({ simulate: success({ stats: { ...agents, solver: "abm" } }), previousRun: earlier(solver) as never });
+      await configureSimulation({ n_agents: 50000 } as never, deps);
+      deps.scenario.hasRun = true;
+      return JSON.parse((await runSimulation({}, deps)).content).compare;
+    };
+    expect((await compared("ode")).mode_changed).toEqual({ from: "ode", to: "abm" });
+    expect(await compared("abm")).not.toHaveProperty("mode_changed");
+    expect(await compared()).not.toHaveProperty("mode_changed");                    // a run stored without its mode
+  });
+
   it("says when the previous run was made on another version of Starsim", async () => {
     const agents = { ...STATS, peak_infections: 800, peak_day: 35, total_infected: 5000, total_deaths: 10, peak_infectious: 700 };
     const earlier = (version?: string) => ({ id: "run-8", effectiveParams: params({ n_agents: 50000 }), stats: { ...agents, ...(version ? { starsim_version: version } : {}) }, statsAgents: agents, popScale: 4260 });

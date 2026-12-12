@@ -181,6 +181,35 @@ describe("the round-1 rules (spec 2026-11-21)", () => {
 });
 
 describe("disease scope (2026-12-04)", () => {
+  it("asks about past immunity before the first run, except when told to run on defaults (test run, 2026-12-11)", () => {
+    // the same measles request ran at once in one conversation and waited for an answer in five others; influenza likewise
+    expect(SYSTEM_PROMPT).toContain("ask once, before the first run, what share of people 40 and over is already immune");
+    for (const phrase of ["when the user has told you to use the defaults and run without questions", "do not hold the run for this question", "Run with nobody immune from past infection, open the reply by saying so",
+      "Without such an instruction the rules above stand: ask first whenever they say to ask.", "The exception above holds here too", "open the reply by saying that the people 40 and over start susceptible"]) expect(SYSTEM_PROMPT).toContain(phrase);
+    expect(SYSTEM_PROMPT.indexOf("One exception, so that the same request")).toBeLessThan(SYSTEM_PROMPT.indexOf("The exception above holds here too"));
+  });
+
+  it("translates isolation of cases one way, as a treatment (test run, 2026-12-11)", () => {
+    // the same request became a treatment in one conversation and weekly tests of 40% of everyone in another
+    for (const phrase of ["Isolation of cases has no entry of its own, so translate it the same way every time", "is a treatment entry with coverage 0.4 and efficacy 1",
+      "none of them dies of the disease", "pass delay_days 0 yourself", "the share is reached over the illness and not on one day", "to susceptible again in a model without lasting immunity",
+      "Never turn a share of the infectious into a testing entry", "Use a testing entry only when the user describes rounds of tests of the population",
+      "the scenario holds one treatment entry", "Contact tracing and quarantine of contacts are not modelled."]) expect(SYSTEM_PROMPT).toContain(phrase);
+    expect(SYSTEM_PROMPT).not.toContain("isolation of positives are not modelled");
+  });
+
+  it("reruns the baseline as agents when a change needs agents after a compartmental run (test run, 2026-12-11)", () => {
+    for (const phrase of ["when a configure_simulation result carries solver.baseline_was_compartmental", "the scenario's last run was compartmental and the scenario now needs agents",
+      "which is the baseline as agents; then put the change back and run_simulation again", "so that the two runs differ by the change alone", "When a run's compare carries mode_changed",
+      "If nothing else changed (the baseline run again as agents), the difference is what the mode does", "never give stats_delta as the effect of the change"]) expect(SYSTEM_PROMPT).toContain(phrase);
+  });
+
+  it("never picks a country for a place that has none (test run, 2026-12-11)", () => {
+    // a city of a million with no country got the United States' ages and contacts in one conversation, the defaults in two others
+    for (const phrase of ["A place with no country", "never pick a country for it", "with a country the user did not name, and pass no country_iso3",
+      "keeps EpiChat's default ages and contacts, which are no country's", "A place whose country is plain from its name"]) expect(SYSTEM_PROMPT).toContain(phrase);
+  });
+
   it("declines a disease that is not infectious and states a model note", () => {
     expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
     expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");

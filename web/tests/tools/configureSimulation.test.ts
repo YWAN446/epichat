@@ -64,6 +64,35 @@ describe("configure_simulation", () => {
     expect(codes(JSON.parse((await run(share, { n_agents: 10000, r0: 1.5 })).content))).toEqual(["same_answer"]);
   });
 
+  it("says when a change makes agents required after a compartmental run, so the baseline is run again as agents (test run, 2026-12-11)", async () => {
+    const delayed = { interventions: [{ type: "treatment", coverage: 0.6, delay_days: 2 }] };
+    const counts = { peak_infections: 1, peak_day: 1, total_infected: 1, total_deaths: 0, n_agents: 10000, sim_days: 366 };
+    const ran = (solver: string) => ({ id: "run-1", effectiveParams: params({}), stats: { ...counts, solver }, statsAgents: counts, popScale: 1, diagnostics: [] }) as unknown as PreviousRun;
+    const deps = makeDeps({ previousRun: ran("ode") });
+    await run(deps, { n_agents: 10000, solver: "ode" });
+    deps.scenario.hasRun = true;
+    const out = JSON.parse((await run(deps, delayed)).content);
+    expect(out.solver).toMatchObject({ chosen: "ode", required: true, baseline_was_compartmental: true });
+    // it stays while the scenario needs agents and that run has not been made, so a question in between does not lose it
+    expect(JSON.parse((await run(deps, { sim_dur_years: 2 })).content).solver.baseline_was_compartmental).toBe(true);
+    // the recipe's first step, the change taken out with agents chosen, carries none
+    expect(JSON.parse((await run(deps, { remove_interventions: ["treatment"], solver: "abm" })).content).solver).not.toHaveProperty("baseline_was_compartmental");
+    // not before any run
+    const fresh = makeDeps({ previousRun: ran("ode") });
+    await run(fresh, { n_agents: 10000, solver: "ode" });
+    expect(JSON.parse((await run(fresh, delayed)).content).solver).not.toHaveProperty("baseline_was_compartmental");
+    // not when the last run was made as agents, whatever mode is chosen now (a repair, or a mode changed without a run: review)
+    const asAgents = makeDeps({ previousRun: ran("abm") });
+    await run(asAgents, { n_agents: 10000, solver: "ode" });
+    asAgents.scenario.hasRun = true;
+    expect(JSON.parse((await run(asAgents, delayed)).content).solver).not.toHaveProperty("baseline_was_compartmental");
+    // and not for a change that leaves the mode free
+    const free = makeDeps({ previousRun: ran("ode") });
+    await run(free, { n_agents: 10000, solver: "ode" });
+    free.scenario.hasRun = true;
+    expect(JSON.parse((await run(free, { interventions: [{ type: "treatment", coverage: 0.6, delay_days: 0 }] })).content).solver).not.toHaveProperty("baseline_was_compartmental");
+  });
+
   it("reports the run mode advice and sets the chosen mode", async () => {
     const deps = makeDeps();
     const codes = (out: { solver: { reasons: { code: string }[] } }) => out.solver.reasons.map((r) => r.code);

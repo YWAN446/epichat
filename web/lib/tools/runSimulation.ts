@@ -72,6 +72,10 @@ export function compareRuns(previous: PreviousRun, result: SimSuccess, popScale:
     ...(then && then.peak_day.median === undefined && result.stats.replicate_summary ? { replicates_not_comparable: true as const } : {}),
     ...(previous.stats?.starsim_version && result.starsim_version && previous.stats.starsim_version !== result.starsim_version
       ? { starsim_changed: { from: previous.stats.starsim_version, to: result.starsim_version } } : {}),
+    // test run of 2026-12-11: a treatment with a delay ran as agents against a compartmental baseline, so the difference mixed
+    // the measure with the mode
+    ...(previous.stats?.solver && result.stats.solver && previous.stats.solver !== result.stats.solver
+      ? { mode_changed: { from: previous.stats.solver, to: result.stats.solver } } : {}),
     ...(then?.died_out !== undefined && result.stats.replicate_summary?.died_out !== undefined
       ? { died_out: { from: `${then.died_out} of ${then.n}`, to: `${result.stats.replicate_summary.died_out} of ${result.stats.replicate_summary.n}` } } : {}),
   };

@@ -3,6 +3,7 @@ infection (Starsim's `infected`), n_infectious those who transmit; deaths are th
 the start of each day (day 0 is the initial state) and each flow over the day."""
 from __future__ import annotations
 
+import math
 import re
 
 import numpy as np
@@ -80,6 +81,8 @@ RT_DAY_MS = (1.5, 0.6, 0.02)
 RT_LIBRARY = 2.5
 LIBRARY_COMPARTMENTS = 7     # the COVID-19 library model's states
 RT_SPLIT_SECONDS = 6.0   # the most a model split into groups may be expected to take for its Rt: a year of 9 age groups takes 4
+RT_MAX_STEP = 4          # the most days between the days Rt is worked out on, the rest joined by straight lines
+RT_EDGE_DAYS = (-1, 0, 1, 2)   # around the day a measure starts or ends Rt is worked out on each day, so its jump stays a jump
 
 
 def compartments(params) -> int:
@@ -105,6 +108,46 @@ def rt_seconds(days: int, groups: int, params) -> float:
     return days * a_day * (RT_LIBRARY if params.disease.library is not None else 1.0) / 1000.0
 
 
+def rt_step(days: int, groups: int, params) -> int | None:
+    """Every how many days Rt is worked out so that it takes about RT_SPLIT_SECONDS at most: 1 (each day) for a model with no
+    groups or one that is quick enough, up to RT_MAX_STEP; None where even that takes longer (test run of 2026-12-11: a
+    campaign for the under-fives on nine age groups is 18 groups, 8 seconds a year, and had no Rt view)."""
+    if groups <= 1 or days <= 0:
+        return 1
+    step = math.ceil(rt_seconds(days, groups, params) / RT_SPLIT_SECONDS)
+    return max(1, step) if step <= RT_MAX_STEP else None
+
+
+def rt_days(days: int, step: int, params) -> np.ndarray:
+    """The days Rt is worked out on: every step-th and the last, and each day around the start and the end of a measure and
+    around the days a vaccine's protection ends."""
+    keep = set(range(0, days, step)) | {days - 1}
+    for i in params.interventions:
+        lasts = getattr(i, "protection_days", None)           # a vaccine's protection ends at once (builder: ss.boxcar)
+        for edge in (i.start_day, i.end_day):
+            if edge is not None:
+                keep.update(edge + k for k in RT_EDGE_DAYS)
+                if lasts:
+                    keep.update(edge + int(lasts) + k for k in RT_EDGE_DAYS)
+    return np.array(sorted(d for d in keep if 0 <= d < days), dtype=int)
+
+
+def _rt_on(sim: ss.Sim, days: np.ndarray) -> np.ndarray:
+    """Starsim's Rt() on those days alone. Rt() works at the time points the results by group are kept at (Starsim keeps them
+    every few steps when they would be large), so for the call each result by group is given as kept on those days."""
+    held = []
+    try:
+        for result in sim.results[sim.diseases[0].name].values():
+            strata = getattr(result, "strata", None)
+            if strata is not None and np.ndim(strata) == 2 and getattr(result, "group_ti", None) is None and len(strata) > int(days[-1]):
+                held.append((result, strata))
+                result.strata, result.group_ti = strata[days], days
+        return np.asarray(sim.diseases[0].Rt().values, dtype=float)
+    finally:
+        for result, strata in held:
+            result.strata, result.group_ti = strata, None
+
+
 def group_count(sim: ss.Sim) -> int:
     """The groups the model is split into (ages, levels of susceptibility, vaccinated or not, crossed), read off the disease's
     results, which are kept by every group (builder.CROSS_DELIVERIES); 1 for a model with none."""
@@ -120,21 +163,31 @@ def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
     transmission as the measures leave it, times the share still susceptible), or None where Starsim gives none or takes long:
     the hybrid network and other contacts only agents can run (no compartmental form). A model split into groups (by age, by
     susceptibility, by a vaccine beside either) has one while Rt() is quick enough: since Starsim 4.0.0 it takes milliseconds a
-    day there (half a minute a year before; starsim issue 1641), more with more groups, so a long run of many groups has none
-    (rt_seconds). None too with treatment or testing: they cut infections by shortening the infectious period, which Rt() does
+    day there (half a minute a year before; starsim issue 1641), more with more groups. Where every day would take long it is
+    worked out every few days (rt_step, rt_days) and joined by straight lines; a long run of many groups, where even that
+    takes long, has none. None too with treatment or testing: they cut infections by shortening the infectious period, which Rt() does
     not count, so its line would stay at R0 times the susceptible share while the epidemic falls (review, 2026-12-08)."""
     if needs_agents(params):
         return None
     if any(i.type in ("treatment", "testing") for i in params.interventions):
         return None
-    groups = group_count(sim)
-    if groups > 1 and rt_seconds(len(sim.results[sim.diseases[0].name].S), groups, params) > RT_SPLIT_SECONDS:
+    n = len(sim.results[sim.diseases[0].name].S)
+    step = rt_step(n, group_count(sim), params)
+    if step is None:
         return None
     try:
-        values = np.asarray(sim.diseases[0].Rt().values, dtype=float)
+        if step == 1:
+            values = np.asarray(sim.diseases[0].Rt().values, dtype=float)
+        else:
+            days = rt_days(n, step, params)
+            on = _rt_on(sim, days)
+            if len(on) != len(days):
+                return None
+            known = np.isfinite(on)                   # a day Starsim gives no value on takes its neighbors' line, not 0
+            values = np.interp(np.arange(n), days[known], on[known]) if known.any() else np.full(n, np.nan)
     except Exception:
         return None
-    if len(values) != len(sim.results[sim.diseases[0].name].S) or not np.isfinite(values).any():
+    if len(values) != n or not np.isfinite(values).any():
         return None
     return [round(float(v), 4) if np.isfinite(v) else 0.0 for v in values]
 

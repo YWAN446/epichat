@@ -116,6 +116,8 @@ export type RunCompare = {
   died_out?: { from: string; to: string };
   /** The two runs were made on different versions of Starsim, which alone moves a run as agents (4.0.0 against its release candidates: the peak two to five days earlier). */
   starsim_changed?: { from: string; to: string };
+  /** The two runs were made in different modes ("ode": a compartmental model, "abm": agents), which alone moves the numbers by some points. */
+  mode_changed?: { from: string; to: string };
   /** The population scale of each run; the delta is in today's scale, the previous run rescaled to it. */
   pop_scale: { from: number; to: number };
 };

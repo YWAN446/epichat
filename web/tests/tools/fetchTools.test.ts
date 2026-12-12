@@ -211,6 +211,35 @@ describe("fetch_vaccination_coverage", () => {
     expect(deps.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "routine", at_age_months: 9, coverage: 0.8 })]);
   });
 
+  it("applies the coverage at the start beside a campaign of the run; a vaccine on day 0 is the scenario's own figure (test run, 2026-12-11)", async () => {
+    const unicef = [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")];
+    // a campaign for the under-fives from day 30 to 60: a measure of the run, so the country's coverage still holds at the start
+    const later = { type: "vaccine", kind: "campaign", coverage: 0.6, age_min: 0, age_max: 5, start_day: 30, end_day: 60 };
+    const deps = await configured(makeDeps({ unicef }), { disease: "measles", interventions: [later] });
+    const out = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
+    expect(out.applied).toEqual({ mcv1_coverage: 88, applied_vaccine_coverage: 0.88, applied_to_ages_under: 40 });
+    expect(deps.scenario.params!.disease).toMatchObject({ initial_immune_frac: 0.88, vaccinated_under_age: 40 });
+    expect(deps.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "campaign", coverage: 0.6, age_max: 5, start_day: 30, end_day: 60 })]);
+    // so does a campaign over a window that opens on day 0
+    const window = await configured(makeDeps({ unicef }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.3, start_day: 0, end_day: 30 }] });
+    await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, window);
+    expect(window.scenario.params!.disease.initial_immune_frac).toBe(0.88);
+    expect(window.scenario.params!.interventions).toEqual([expect.objectContaining({ coverage: 0.3, start_day: 0, end_day: 30 })]);
+    // and one from day 0 with no end day, which is spread to the end of the run (review)
+    const open = await configured(makeDeps({ unicef }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.6, age_max: 5 }] });
+    expect(open.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "campaign", start_day: 0, end_day: null })]);
+    await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, open);
+    expect(open.scenario.params!.disease.initial_immune_frac).toBe(0.88);
+    expect(open.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "campaign", coverage: 0.6, age_max: 5, end_day: null })]);
+    // a vaccine given on day 0 alone is the user's figure for the start: the fetch records the source and leaves it
+    const own = await configured(makeDeps({ unicef }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.6, efficacy: 0.9, start_day: 0, end_day: 0 }] });
+    const kept = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, own)).content);
+    expect(kept.applied).toEqual({ mcv1_coverage: 88 });
+    expect(own.scenario.params!.disease.initial_immune_frac).toBe(0);
+    expect(own.scenario.params!.interventions).toEqual([expect.objectContaining({ coverage: 0.6, efficacy: 0.9, start_day: 0, end_day: 0 })]);
+    expect(own.scenario.dataSources.some((f) => f.field === "mcv1_coverage")).toBe(true);
+  });
+
   it("adds a vaccine intervention once", async () => {
     const deps = await configured(makeDeps({ unicef: [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")] }), { disease: "measles" });
     const first = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
@@ -372,6 +401,19 @@ describe("fetch_vaccination_coverage with a database efficacy (Part 2, 7.4)", ()
     const again = await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps);
     expect(deps.scenario.params!.interventions.filter((i) => i.type === "vaccine")).toHaveLength(1);
     expect(again.isError).toBeFalsy();
+  });
+
+  it("beside a campaign of the run the coverage is plain immunity at the start, and the result says the efficacy was left out", async () => {
+    const lookup = { measles: { vaccine_efficacy: { status: "ok" as const, typical: 0.93, n_estimates: 2 } } };
+    const deps = await configured(makeDeps({ unicef: [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")], lookup }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.6, age_min: 0, age_max: 5, start_day: 30, end_day: 60 }] });
+    const out = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
+    expect(out.applied).toEqual({ mcv1_coverage: 88, vaccine_efficacy_not_applied: 0.93, applied_vaccine_coverage: 0.88, applied_to_ages_under: 40 });
+    expect(deps.scenario.params!.disease.initial_immune_frac).toBe(0.88);
+    expect(deps.scenario.params!.interventions.filter((i) => i.type === "vaccine")).toEqual([expect.objectContaining({ coverage: 0.6, start_day: 30, end_day: 60 })]);   // the user's campaign is not replaced
+    // a refetch stands on the earlier figure and leaves the campaign again
+    const again = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, deps)).content);
+    expect(again.applied.applied_vaccine_coverage).toBe(0.88);
+    expect(deps.scenario.params!.interventions.filter((i) => i.type === "vaccine")).toHaveLength(1);
   });
 });
 
