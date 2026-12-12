@@ -86,13 +86,55 @@ def test_a_model_split_by_age_carries_rt_with_a_vaccine_too(parts):
 
 @pytest.mark.parametrize("parts", [
     {"network": {"network_type": "hybrid"}, "n": 3000, "solver": "abm"},
-    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 3}},              # 9 age groups over 1,096 days
-    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 1},
+    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 10}},             # 9 age groups over ten years
+    {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 3},
      "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]},                              # ten age groups, each in four by the vaccine
 ])
 def test_no_rt_where_starsim_gives_none_or_takes_long(parts):
-    """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none."""
+    """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none,
+    even worked out every few days."""
     assert "rt" not in run_replicates(scenario(**parts))["series"]
+
+
+ROUTINE = {"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}
+
+
+def test_a_model_of_many_groups_has_rt_worked_out_every_few_days():
+    """Test run of 2026-12-11: a campaign for the under-fives on a country's nine age groups had no Rt view (18 groups, 8
+    seconds a year). Rt is now worked out every few days there, and on each day around a measure's start and end."""
+    from epichat.sim.builder import build_sim
+    from epichat.sim.outputs import RT_MAX_STEP, group_count, reproduction_number, rt_days, rt_step
+
+    cut = {"type": "contact_reduction", "scale": 0.5, "start_day": 20, "end_day": 50}
+    p = scenario(demographics={**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, network={"network_type": "age_structured"}, run={"sim_dur_years": 1},
+                 interventions=[ROUTINE, cut])
+    sim = build_sim(p).run()
+    results = sim.results[sim.diseases[0].name]
+    n, groups = len(results.S), group_count(sim)
+    step = rt_step(n, groups, p)
+    assert groups == 40 and 1 < step <= RT_MAX_STEP
+    days = rt_days(n, step, p)
+    assert len(days) < n / step + 12 and {0, 19, 20, 21, 22, 49, 50, 51, 52, n - 1} <= set(days.tolist())
+    shapes = {name: np.shape(result.strata) for name, result in results.items() if getattr(result, "strata", None) is not None}
+    rt = np.array(reproduction_number(sim, p))
+    # the results by group are as they were: every day, for the By age view and for Starsim's own Rt()
+    assert shapes and all(np.shape(results[name].strata) == shape and results[name].group_ti is None for name, shape in shapes.items())
+    every_day = np.asarray(sim.diseases[0].Rt().values, dtype=float)
+    assert len(rt) == n == len(every_day) and np.abs(rt - every_day).max() < 0.05
+    assert rt[0] == pytest.approx(2.5, abs=0.06) and rt[-1] < 1
+    assert rt[21] < 0.6 * rt[19] and rt[52] > 1.5 * rt[50]             # the measure's jump stays a jump
+
+
+def test_rt_is_worked_out_each_day_where_that_is_quick():
+    from epichat.sim.outputs import rt_days, rt_step
+
+    p = scenario()
+    assert rt_step(366, 1, p) == 1 and rt_step(3660, 1, p) == 1 and rt_step(366, 9, p) == 1          # no groups, or quick enough
+    assert rt_step(366, 18, p) == 2 and rt_step(1096, 9, p) == 3 and rt_step(366, 40, p) == 3
+    assert rt_step(3651, 9, p) is None and rt_step(1096, 40, p) is None                              # ten years; three with routine vaccination
+    assert rt_days(10, 4, p).tolist() == [0, 4, 8, 9]
+    late = scenario(interventions=[{"type": "transmission_reduction", "scale": 0.5, "start_day": 145, "end_day": None}])
+    assert rt_days(147, 50, late).tolist() == [0, 50, 100, 144, 145, 146]                            # no day past the run
 
 
 def test_the_time_rt_is_expected_to_take_grows_with_the_days_and_the_groups():
