@@ -197,6 +197,11 @@ describe("disease scope (2026-12-04)", () => {
     expect(SYSTEM_PROMPT).not.toContain("isolation of positives are not modelled");
   });
 
+  it("reruns the baseline as agents when a change needs agents after a compartmental run (test run, 2026-12-11)", () => {
+    for (const phrase of ["when a configure_simulation result carries solver.baseline_was_compartmental", "which is the baseline as agents; then put the change back and run_simulation again",
+      "so that the two runs differ by the change alone", "When a run's compare carries mode_changed", "never give stats_delta as the effect of the change"]) expect(SYSTEM_PROMPT).toContain(phrase);
+  });
+
   it("declines a disease that is not infectious and states a model note", () => {
     expect(SYSTEM_PROMPT).toContain("Decline to set up or run a disease that is not infectious");
     expect(SYSTEM_PROMPT).toContain("When lookup_disease returns model_note");

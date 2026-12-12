@@ -878,7 +878,10 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const advice = recommendSolver(inAgents(params));
   const agentCodes = (a: typeof advice) => a.reasons.map((r) => r.code).filter((c) => (AGENT_CODES as readonly string[]).includes(c));
   const earlier = before ? agentCodes(recommendSolver(inAgents(before))) : null;
-  const solver = { chosen: params.run.solver, ...advice, new_reasons: earlier ? agentCodes(advice).filter((c) => !earlier.includes(c)) : [] };
+  // test run of 2026-12-11: a change that makes agents required after a compartmental run (a treatment with a delay) would be
+  // compared with that run across the modes, so the result says the baseline has to be run again as agents
+  const acrossModes = scenario.hasRun && advice.required && before !== null && before !== undefined && before.run.solver === "ode" && !recommendSolver(inAgents(before)).required;
+  const solver = { chosen: params.run.solver, ...advice, new_reasons: earlier ? agentCodes(advice).filter((c) => !earlier.includes(c)) : [], ...(acrossModes ? { baseline_was_compartmental: true } : {}) };
   // owner's test 2026-12-04: initial cases below one agent, and the ways to run them, for EpiChat to ask before running
   const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);
   const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
