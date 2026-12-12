@@ -179,23 +179,25 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
             scores[day], ends[day] = float(fit.objective), _found(c, fit, base, start)
         return scores[day]
 
-    def beside(best: int) -> int:
-        """The best day once the gaps have closed and the days beside it were fitted again from where it ended: a single
-        search can stop short of a day's best fit, which then loses to its neighbor (day 41 for a true 42, with an R0 of 1.81
-        for 1.80), and from the neighbor's end it gets there."""
+    def beside(best: int) -> tuple[int, bool]:
+        """The best day once the gaps have closed and the days beside it were fitted again from where it ended, and whether
+        the time budget stopped that short (the best day then has a neighbor not fitted from its end, so the search is
+        reported as cut): a single search can stop short of a day's best fit, which then loses to its neighbor (day 41 for a
+        true 42, with an R0 of 1.81 for 1.80), and from the neighbor's end it gets there."""
         tried: set[tuple[int, int]] = set()
-        while time.time() - began <= BUDGET_SECONDS:
+        while True:
             for day in (best - 1, best + 1):
                 if 0 <= day <= last and (day, best) not in tried:
+                    if time.time() - began > BUDGET_SECONDS:
+                        return best, True
                     tried.add((day, best))
                     fit, base = _fit(q, c, day, ends[best], restarts=1, scan=0)
                     if float(fit.objective) < scores.get(day, float("inf")):
                         scores[day], ends[day] = float(fit.objective), _found(c, fit, base, start)
             now = min(sorted(scores), key=lambda d: scores[d])
             if now == best:
-                break
+                return best, False
             best = now
-        return best
 
     score(last)                                     # the longest run of them: its time sets how many days the grid can hold
     each = max(time.time() - began, 1e-3)
@@ -208,8 +210,8 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
         i = days.index(best)
         new = [(days[j] + days[j + 1]) // 2 for j in (i - 1, i) if 0 <= j < len(days) - 1 and days[j + 1] - days[j] > 1]
         if not new:
-            best = beside(best)
-            return best, len(scores), False, ends[best]
+            best, short = beside(best)
+            return best, len(scores), short, ends[best]
         if time.time() - began > BUDGET_SECONDS:
             return best, len(scores), True, ends[best]
         for day in new:
@@ -276,12 +278,12 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             # here, and at most the plan's draws: an easy fit settles in half of them (test run of 2026-12-11: the sampler was
             # 20 of a simple fit's 21 seconds), and one that does not settle takes them all, as before
             sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, draws="auto", max_draws=plan["draws"], warmup=plan["warmup"], chains=plan["chains"],
-                              batch=MCMC_BATCH, **SETTLED)
+                              batch=min(MCMC_BATCH, plan["draws"]), **SETTLED)
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
             band = sampled.diagnostics.band or {}
             samples = sampled.samples
-            if plan["draws"] < MCMC["draws"]:
+            if plan["draws"] < MCMC["draws"] and not interval_settled:      # a slow model's fewer draws, and not enough of them
                 interval_note = "fewer_draws"
 
     scale = best["beta"] / base

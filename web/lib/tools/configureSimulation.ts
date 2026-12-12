@@ -878,9 +878,12 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const advice = recommendSolver(inAgents(params));
   const agentCodes = (a: typeof advice) => a.reasons.map((r) => r.code).filter((c) => (AGENT_CODES as readonly string[]).includes(c));
   const earlier = before ? agentCodes(recommendSolver(inAgents(before))) : null;
-  // test run of 2026-12-11: a change that makes agents required after a compartmental run (a treatment with a delay) would be
-  // compared with that run across the modes, so the result says the baseline has to be run again as agents
-  const acrossModes = scenario.hasRun && advice.required && before !== null && before !== undefined && before.run.solver === "ode" && !recommendSolver(inAgents(before)).required;
+  // test run of 2026-12-11: a scenario that needs agents (a treatment with a delay) after a compartmental run would be compared
+  // with that run across the modes, so the result says the baseline has to be run again as agents. The mode is the one the last
+  // run was made in, not the one chosen (review: a repair can run as agents, and the mode can be changed without a run), and the
+  // flag stays until that run is made, so a question asked in between does not lose it.
+  if (scenario.hasRun && advice.required && previous === undefined) previous = await deps.previousRun();
+  const acrossModes = scenario.hasRun && advice.required && previous?.stats?.solver === "ode";
   const solver = { chosen: params.run.solver, ...advice, new_reasons: earlier ? agentCodes(advice).filter((c) => !earlier.includes(c)) : [], ...(acrossModes ? { baseline_was_compartmental: true } : {}) };
   // owner's test 2026-12-04: initial cases below one agent, and the ways to run them, for EpiChat to ask before running
   const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);

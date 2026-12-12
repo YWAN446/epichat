@@ -225,6 +225,12 @@ describe("fetch_vaccination_coverage", () => {
     await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, window);
     expect(window.scenario.params!.disease.initial_immune_frac).toBe(0.88);
     expect(window.scenario.params!.interventions).toEqual([expect.objectContaining({ coverage: 0.3, start_day: 0, end_day: 30 })]);
+    // and one from day 0 with no end day, which is spread to the end of the run (review)
+    const open = await configured(makeDeps({ unicef }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.6, age_max: 5 }] });
+    expect(open.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "campaign", start_day: 0, end_day: null })]);
+    await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, open);
+    expect(open.scenario.params!.disease.initial_immune_frac).toBe(0.88);
+    expect(open.scenario.params!.interventions).toEqual([expect.objectContaining({ kind: "campaign", coverage: 0.6, age_max: 5, end_day: null })]);
     // a vaccine given on day 0 alone is the user's figure for the start: the fetch records the source and leaves it
     const own = await configured(makeDeps({ unicef }), { disease: "measles", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.6, efficacy: 0.9, start_day: 0, end_day: 0 }] });
     const kept = JSON.parse((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "measles" }, own)).content);

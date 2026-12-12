@@ -57,8 +57,9 @@ async function fetchCoverage(codes: string[], iso3: string, deps: ToolDeps): Pro
  */
 export { VACCINATED_UNDER_AGE };
 
-/** A vaccine given on day 0 alone: the coverage people have at the start, not a campaign over a window or from a later day. */
-const isAtStart = (i: { start_day: number; end_day: number | null }): boolean => i.start_day === 0 && (i.end_day ?? 0) === 0;
+/** A vaccine given on day 0 alone: the coverage people have at the start, not a campaign over a window or from a later day. A
+ *  campaign from day 0 with no end day is spread to the end of the run (sim/builder.py), so it is a measure of the run (review). */
+const isAtStart = (i: { start_day: number; end_day: number | null }): boolean => i.start_day === 0 && i.end_day === 0;
 
 export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;

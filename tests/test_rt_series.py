@@ -125,6 +125,27 @@ def test_a_model_of_many_groups_has_rt_worked_out_every_few_days():
     assert rt[21] < 0.6 * rt[19] and rt[52] > 1.5 * rt[50]             # the measure's jump stays a jump
 
 
+def test_the_results_by_group_are_put_back_when_starsim_gives_no_rt(monkeypatch):
+    from epichat.sim.builder import build_sim
+    from epichat.sim.outputs import reproduction_number, rt_step
+
+    p = scenario(demographics={**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, network={"network_type": "age_structured"}, run={"sim_dur_years": 1}, interventions=[ROUTINE])
+    sim = build_sim(p).run()
+    results = sim.results[sim.diseases[0].name]
+    assert rt_step(len(results.S), 40, p) > 1
+    shapes = {name: np.shape(result.strata) for name, result in results.items() if getattr(result, "strata", None) is not None}
+    seen = {}
+
+    def fails():
+        seen.update({name: np.shape(results[name].strata) for name in shapes})          # as Rt() finds them: kept on some days
+        raise RuntimeError("no Rt")
+
+    monkeypatch.setattr(sim.diseases[0], "Rt", fails)
+    assert reproduction_number(sim, p) is None
+    assert any(seen[name][0] < shapes[name][0] for name in shapes)
+    assert all(np.shape(results[name].strata) == shape and results[name].group_ti is None for name, shape in shapes.items())
+
+
 def test_rt_is_worked_out_each_day_where_that_is_quick():
     from epichat.sim.outputs import rt_days, rt_step
 
@@ -135,6 +156,9 @@ def test_rt_is_worked_out_each_day_where_that_is_quick():
     assert rt_days(10, 4, p).tolist() == [0, 4, 8, 9]
     late = scenario(interventions=[{"type": "transmission_reduction", "scale": 0.5, "start_day": 145, "end_day": None}])
     assert rt_days(147, 50, late).tolist() == [0, 50, 100, 144, 145, 146]                            # no day past the run
+    # a vaccine's protection ends at once, so many days after the campaign's days: those days are worked out too
+    waning = scenario(interventions=[{**CAMPAIGN, "protection_days": 60}])
+    assert rt_days(147, 200, waning).tolist() == [0, 9, 10, 11, 12, 29, 30, 31, 32, 69, 70, 71, 72, 89, 90, 91, 92, 146]
 
 
 def test_the_time_rt_is_expected_to_take_grows_with_the_days_and_the_groups():

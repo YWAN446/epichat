@@ -119,12 +119,16 @@ def rt_step(days: int, groups: int, params) -> int | None:
 
 
 def rt_days(days: int, step: int, params) -> np.ndarray:
-    """The days Rt is worked out on: every step-th and the last, and each day around the start and the end of a measure."""
+    """The days Rt is worked out on: every step-th and the last, and each day around the start and the end of a measure and
+    around the days a vaccine's protection ends."""
     keep = set(range(0, days, step)) | {days - 1}
     for i in params.interventions:
+        lasts = getattr(i, "protection_days", None)           # a vaccine's protection ends at once (builder: ss.boxcar)
         for edge in (i.start_day, i.end_day):
             if edge is not None:
                 keep.update(edge + k for k in RT_EDGE_DAYS)
+                if lasts:
+                    keep.update(edge + int(lasts) + k for k in RT_EDGE_DAYS)
     return np.array(sorted(d for d in keep if 0 <= d < days), dtype=int)
 
 
@@ -179,7 +183,8 @@ def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
             on = _rt_on(sim, days)
             if len(on) != len(days):
                 return None
-            values = np.interp(np.arange(n), days, np.where(np.isfinite(on), on, 0.0)) if np.isfinite(on).any() else on
+            known = np.isfinite(on)                   # a day Starsim gives no value on takes its neighbors' line, not 0
+            values = np.interp(np.arange(n), days[known], on[known]) if known.any() else np.full(n, np.nan)
     except Exception:
         return None
     if len(values) != n or not np.isfinite(values).any():
