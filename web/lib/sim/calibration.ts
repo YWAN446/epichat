@@ -10,7 +10,7 @@ export type CalibrationResult = {
   r0_low?: number;
   r0_high?: number;
   interval_converged?: boolean;
-  /** The interval was asked for and the model was slow: made with fewer draws, or left out ("skipped"); or left out because the curve does not follow the counts ("no_fit": a dispersion at the most scatter the search allows). */
+  /** The interval was asked for and the model was slow: made with fewer draws, or left out ("skipped"); or left out because the curve does not follow the counts ("no_fit": see no_fit below). */
   interval_note?: "fewer_draws" | "skipped" | "no_fit";
   /** The interval was made with the scatter of the counts (the dispersion) held at its fitted value. */
   interval_at_dispersion?: boolean;
@@ -45,6 +45,8 @@ export type CalibrationResult = {
   stand_in: "well_mixed" | "compartmental" | null;
   /** The fitted values at an edge of the range searched; "dispersion" and "deaths_dispersion" when the counts were given the most scatter the search allows (the curve does not follow them). */
   at_bound: string[];
+  /** The series whose counts the fitted curve does not follow, so the R0 is not fitted to them: a dispersion at the most scatter the search allows (also in at_bound), or a curve on average further from the counts than their mean. Records from before 2026-12-13 have only at_bound. */
+  no_fit?: ("cases" | "deaths")[];
   /** The mean days from one infection to the next in the fitted model, which turns the counts' growth into an R0. */
   generation_days?: number;
   /** With people immune at the start: the R there (the fitted R0 times the share susceptible), and its interval. */
@@ -146,6 +148,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   const series = fittedSeries(c);
   const deaths = series.some((s) => s.name === "deaths");
   const both = series.length > 1;
+  const intervalOfNoFit = c.interval_note === "no_fit" ? " No interval was made for it." : c.r0_low !== undefined ? " Its interval says nothing, however narrow." : "";
   for (const s of series) {
     if (s.error === null || s.error <= POOR_FIT) continue;
     const options = [
@@ -154,15 +157,21 @@ export function calibrationNotes(c: CalibrationResult): string[] {
       s.name === "cases" && !c.fitted.includes("reporting_rate") ? "checking the reporting rate" : null,
       s.name === "deaths" ? "checking the share of infections that die and the share of deaths reported" : null,
     ].filter(Boolean);
-    notes.push(`The fitted curve is far from the ${both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts"} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
+    const counts = both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts";
+    // not fitted by its distance alone (retest on production, 2026-12-12: a curve 21 times the mean count away with the
+    // dispersion just above its smallest); with the dispersion at its smallest the note below says so
+    const lost = (c.no_fit ?? []).includes(s.name) && !c.at_bound.includes(s.name === "cases" ? "dispersion" : "deaths_dispersion");
+    notes.push(lost
+      ? `The fitted curve is on average ${pct(s.error)} of the mean count away from the ${counts}: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted.${intervalOfNoFit}${options.length > 0 ? ` Consider ${options.join(", or ")}.` : ""}`
+      : `The fitted curve is far from the ${counts} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
   }
   // test on real counts, 2026-12-12: two failed fits ended with the dispersion at its smallest and nothing said so
   for (const [name, flag] of [["cases", "dispersion"], ["deaths", "deaths_dispersion"]] as const) {
     if (!c.at_bound.includes(flag) || !series.some((s) => s.name === name)) continue;
-    notes.push(`The fit gave the ${both ? `${name === "cases" ? "case" : "death"} counts` : "counts"} the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted.${c.interval_note === "no_fit" ? " No interval was made for it." : c.r0_low !== undefined ? " Its interval says nothing, however narrow." : ""}`);
+    notes.push(`The fit gave the ${both ? `${name === "cases" ? "case" : "death"} counts` : "counts"} the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted.${intervalOfNoFit}`);
   }
   // a fit that says its own values are not to be read: the notes that explain what the R0 means are left out beside it
-  const unread = c.at_bound.includes("dispersion") || c.at_bound.includes("deaths_dispersion");
+  const unread = c.at_bound.includes("dispersion") || c.at_bound.includes("deaths_dispersion") || (c.no_fit ?? []).length > 0;
   for (const [name, skipped] of [["cases", c.skipped], ["deaths", c.deaths_skipped]] as const) {
     if (!skipped) continue;
     notes.push(`The first ${skipped === 1 ? periodWord(c.period_days, false) : `${skipped} ${periodWord(c.period_days, true)}`} of the ${name} ${skipped === 1 ? "was" : "were"} left out of the fit: with the delay, a ${name === "cases" ? "case" : "death"} reported then comes from an infection before the run starts, which the model does not have. To use ${skipped === 1 ? "it" : "them"}, fit the start day.`);

@@ -40,6 +40,7 @@ MCMC_BATCH = 250                    # the draws a chain takes between checks of 
 MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
 RANKING = dict(xatol=1e-2, fatol=1e-1)   # where a fit of the start-day search stops: a tenth of a unit of log-likelihood ranks the days (Starsim's own: 1e-4 and 1e-6)
 SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
+NO_FIT = dict(error=1.0, level=10.0)  # a curve further than this from a series' counts (the error) is taken as not following them, for counts of at least this level (_lost)
 HOLD_FROM = 15                      # the fewest fitted counts of a series whose dispersion the interval's sampler holds at its fitted value (_held)
 POSTERIOR_RUNS = 200                # the most draws of the posterior kept for the band of a compartmental run (the range of 200 holds about 94% of the posterior)
 
@@ -252,6 +253,48 @@ def _scattered(best: dict) -> list[str]:
     return [name for name in ("dispersion", "deaths_dispersion") if name in best and best[name] <= DISPERSION[1][0] * (1 + AT_BOUND)]
 
 
+def _error(observed, expected) -> float | None:
+    """How far the fitted curve is from the counts: the mean distance between them, as a share of the mean count."""
+    mean = float(np.mean(observed))
+    return float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean) if mean > 0 else None
+
+
+def _lost(best: dict, compared, c) -> list[str]:
+    """The series ("cases", "deaths") whose counts the fitted curve does not follow, so that the R0 is not fitted to them and no
+    interval is made for it. Two signs. The dispersion at the most scatter the search allows (_scattered). And the curve on
+    average further from the counts than their own mean, whatever the dispersion: the negative binomial can take counts far
+    under its curve as likely without its size going to the bound, and the search can stop on such a curve (retest on production,
+    2026-12-12, Niamey's measles of 2003-4 with the defaults: a curve 21 times the mean count away with a size of 0.57, where
+    the bound is 0.5; a plain model of the same counts follows the rise and overshoots the fall: 1.2 times away, size 1.0,
+    the search converged).
+
+    The sign is of a curve above the counts only: one of nothing at all is exactly the mean count away, and one far under the
+    counts is left to the dispersion, which such a curve drives to its bound. Between the two signs a failed fit can still
+    pass (a peak two periods late is 0.7 away), with only the note on a poor fit beside it.
+
+    What the cut-off costs (review, 2026-12-13, by simulation): around a curve that is right, counts of a size of 0.5 are 0.97
+    of their mean away on average, of 1 0.74, of 2 0.54, and chance takes a series past 1. Fitted to counts the model made,
+    with either sign counted (before: the dispersion's alone), a wave of 16 counts is marked in 5 to 7% of series at a size of
+    1 (before: 1%) and under 0.5% at 2; a rise of 8 counts in 16% at 1 (3%) and 2% at 2; 4 counts in 19% at 1 (10%) and 3% at
+    2. So very scattered counts on a short series lose their interval about 1 time in 6, and counts of a size of 2 or more
+    hardly ever. The real fits so far lie well apart: 0.21 to 0.76 for those that follow the counts, 1.2 to 20.6 for those
+    that do not.
+
+    Not for sparse counts, which chance alone takes that far from a right curve (1 a period: almost half of the series at a
+    size of 1). The level is the count an average case is counted among (the sum of the squares over the sum), not the mean,
+    which the quiet periods around a wave pull down: Consett's 53 weeks of 1948 have a mean of 9.8 and a level of 43."""
+    scattered, out = _scattered(best), []
+    for name, size in (("cases", "dispersion"), ("deaths", "deaths_dispersion")):
+        if getattr(c, name) is None:
+            continue
+        observed, expected = compared[OUTCOME[name]]
+        error = _error(observed, expected)
+        level = float(np.sum(np.square(observed)) / np.sum(observed)) if error is not None else 0.0
+        if size in scattered or (error is not None and error > NO_FIT["error"] and level >= NO_FIT["level"]):
+            out.append(name)
+    return out
+
+
 def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
     """The chains the budget allows, from what the search's evaluations took: the full plan, fewer draws, or none. "most" is
     how far the chains may go on when they have not settled at the plan's draws: half as many again where the budget holds
@@ -306,7 +349,9 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     best = {name: float(row["best"]) for name, row in rows.items()}
     death_delay = best["death_delay"] / c.death_delay_cv() ** 2 if c.fit_death_delay else None      # the mean: the scale times the shape
     interval, band, interval_settled, interval_note, samples, held_scatter = {}, None, None, None, None, False
-    if c.interval and _scattered(best):
+    compared = ss.results.compare(fit.sim)
+    lost = _lost(best, compared, c)
+    if c.interval and lost:
         # a curve that does not follow the counts has no interval worth making: with the scatter held at the most there is,
         # the sampler gave a failed fit a narrow interval called settled, and the run a band (review, 2026-12-12: Consett's
         # measles with nobody immune, R0 0.92 (0.91 to 1.00)); it also saves a failed fit the sampler's time
@@ -409,6 +454,8 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     if c.fit_start and last > 0 and start_day in (0, last):
         info["at_bound"].append("start_day")
     info["at_bound"] += _scattered(best)
+    if lost:
+        info["no_fit"] = lost       # the series whose counts the curve does not follow: the R0 is not fitted to them
     # what the R0 is read with (test on real counts, 2026-12-12): the time from one infection to the next in the model fitted,
     # which turns the counts' growth into an R0, and with people immune at the start the R there, which is what the counts fix
     # (the immune share as the scenario has it at the start: a vaccine given as an intervention on day 0 is not in it)
@@ -419,7 +466,6 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         if "r0_low" in info:
             info["r_start_low"], info["r_start_high"] = round(info["r0_low"] * share, 4), round(info["r0_high"] * share, 4)
     info["days"] = [int(start_day + i * c.period_days) for i in range(c.points())]
-    compared = ss.results.compare(fit.sim)
     # the cases under the names they have had since the first design; the deaths with "deaths_" before each
     for name, pre in (("cases", ""), ("deaths", "deaths_")):
         if getattr(c, name) is None:
@@ -436,8 +482,8 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         own = (band or {}).get(OUTCOME[name])
         if own is not None and np.shape(own) == (2, c.points() - skip):
             info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in list(whole[:skip]) + list(row)] for row in own)
-        mean = float(np.mean(observed))
-        info[f"{pre}error"] = round(float(np.mean(np.abs(np.asarray(expected) - np.asarray(observed))) / mean), 4) if mean > 0 else None
+        error = _error(observed, expected)
+        info[f"{pre}error"] = round(error, 4) if error is not None else None
     if c.cases is not None:
         info["case_delay_days"] = c.case_delay_days
         if c.case_delay_sd_days is not None:
