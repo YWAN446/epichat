@@ -102,6 +102,17 @@ def r_start(p: SimParamsV2) -> float:
     return R0 * rho(r * np.array(susceptible_by_group(p))) / whole if whole > 0 else 0.0
 
 
+def generation_days(d: DiseaseParams) -> float:
+    """The mean time from an infection to the infections it causes, while few are immune and without measures: the latent
+    period, then how far into the infectious period a case is passed on. People infect at a constant rate while infectious, so
+    that is the mean age of an infectious period met at a random moment, (m² + s²) / 2m for a period of mean m and sd s: half
+    the period when everyone's lasts the same, the whole mean when it is exponential. A fitted R0 follows from it: the counts
+    give a growth rate, and the longer this time, the higher the R0 that grows that fast."""
+    m = float(d.dur_inf.mean_days)
+    s = 0.0 if d.dur_inf.dist == "constant" else float(d.dur_inf.sd_days)
+    return exposed_days(d) + (m * m + s * s) / (2 * m)
+
+
 def exposed_days(d: DiseaseParams) -> float:
     """The mean latent period (0 outside the latent models)."""
     if d.model not in LATENT_MODELS or d.dur_exp is None:

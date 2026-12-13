@@ -41,8 +41,14 @@ export type CalibrationResult = {
   converged: boolean;
   /** The model the fit was made on when it is not the run's own: well-mixed contact for a network only agents can run, or the same scenario as compartments. */
   stand_in: "well_mixed" | "compartmental" | null;
-  /** The fitted values at an edge of the range searched. */
+  /** The fitted values at an edge of the range searched; "dispersion" and "deaths_dispersion" when the counts were given the most scatter the search allows (the curve does not follow them). */
   at_bound: string[];
+  /** The mean days from one infection to the next in the fitted model, which turns the counts' growth into an R0. */
+  generation_days?: number;
+  /** With people immune at the start: the R there (the fitted R0 times the share susceptible), and its interval. */
+  r_start?: number;
+  r_start_low?: number;
+  r_start_high?: number;
   /** The first day of each period, the counts, the model's counts, and their 95% band when there is an interval. */
   days: number[];
   observed?: number[];
@@ -89,6 +95,9 @@ const seriesWords = (names: string[]): string => `reported ${names.join(" and ")
 
 /** Above this mean gap (as a share of the mean count) the fitted curve is said to be far from the counts. */
 export const POOR_FIT = 0.5;
+
+/** The lowest reporting rate the fit searches (epichat/sim/calibrate.py RATE_BOUNDS). */
+const RATE_FLOOR = 0.001;
 
 const num = (v: number, digits = 2) => fmtValue(Number(v.toFixed(digits)));
 const pct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
@@ -145,6 +154,11 @@ export function calibrationNotes(c: CalibrationResult): string[] {
     ].filter(Boolean);
     notes.push(`The fitted curve is far from the ${both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts"} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
   }
+  // test on real counts, 2026-12-12: two failed fits ended with the dispersion at its smallest and nothing said so
+  for (const [name, flag] of [["cases", "dispersion"], ["deaths", "deaths_dispersion"]] as const) {
+    if (!c.at_bound.includes(flag) || !series.some((s) => s.name === name)) continue;
+    notes.push(`The fit gave the ${both ? `${name === "cases" ? "case" : "death"} counts` : "counts"} the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted, and its interval as saying nothing, however narrow.`);
+  }
   for (const [name, skipped] of [["cases", c.skipped], ["deaths", c.deaths_skipped]] as const) {
     if (!skipped) continue;
     notes.push(`The first ${skipped === 1 ? periodWord(c.period_days, false) : `${skipped} ${periodWord(c.period_days, true)}`} of the ${name} ${skipped === 1 ? "was" : "were"} left out of the fit: with the delay, a ${name === "cases" ? "case" : "death"} reported then comes from an infection before the run starts, which the model does not have. To use ${skipped === 1 ? "it" : "them"}, fit the start day.`);
@@ -169,7 +183,14 @@ export function calibrationNotes(c: CalibrationResult): string[] {
       ? "The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end."
       : "The fitted delay of the reported deaths is the longest the search allows: the reported deaths come later than the model can place them, so check that the cases and the deaths are of the same periods.");
   }
-  const edges = c.at_bound.filter((name) => name !== "death_delay" && name !== "start_day");
+  // each of these edges has its own cause and remedy (test on real counts, 2026-12-12): a reporting rate at its floor, where
+  // the fit made the outbreak as large as it can (Liberia's Ebola weeks of 2014: 0.1%, with 88% of the country infected), and
+  // the R0 at the top of the search beside an immune share (Consett's measles of 1948 with 95% immune: 30)
+  const rateAtFloor = c.at_bound.includes("reporting_rate") && c.reporting_rate <= RATE_FLOOR * 2;
+  const r0AtTop = c.at_bound.includes("r0") && c.r0 > 1 && c.r_start !== undefined;
+  if (rateAtFloor) notes.push(`The fitted reporting rate is the lowest the search allows (${pct(c.reporting_rate)}): the fit made the outbreak as large as it can. That is this model's only way to bend a curve that levels off, by susceptible people running short, so do not read the reporting rate, the size of the outbreak or the R₀ from this fit. Give a reporting rate, or leave out the periods where the counts level off.`);
+  if (r0AtTop) notes.push(`The fitted R₀ is the highest the search allows (${num(c.r0)}). With the share immune at the start as set, that is an R at the start of ${num(c.r_start!)}, and the counts ask for at least that much, so with this immune share the R₀ would be higher still. Check the share immune at the start: a lower share gives the same R at the start with a lower R₀.`);
+  const edges = c.at_bound.filter((name) => !["death_delay", "start_day", "dispersion", "deaths_dispersion"].includes(name) && !(name === "reporting_rate" && rateAtFloor) && !(name === "r0" && r0AtTop));
   if (edges.length > 0) {
     const names = edges.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
     notes.push(`The fitted ${names.join(" and ")} ${names.length > 1 ? "are" : "is"} at the edge of the range searched: the counts do not pin ${names.length > 1 ? "them" : "it"} down with the other settings as they are.`);
@@ -192,6 +213,10 @@ export function calibrationNotes(c: CalibrationResult): string[] {
       ? `The reporting rate was fitted with the R₀${range}. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.`
       : `The reporting rate was fitted with the R₀${range}. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.`);
   }
+  if (c.r_start !== undefined && !r0AtTop) {
+    const range = c.r_start_low !== undefined && c.r_start_high !== undefined ? ` (95% interval ${num(c.r_start_low)} to ${num(c.r_start_high)})` : "";
+    notes.push(`With the share immune at the start as set, the fitted R₀ of ${num(c.r0)} is an R at the start of ${num(c.r_start)}${range}: the R₀ times the share still susceptible. The counts fix that R far more firmly than the R₀ itself, since the same counts with another immune share give another R₀, so the R₀ is only as good as the immune share.`);
+  }
   if (c.seed_raised_to !== undefined && c.seed !== undefined) {
     notes.push(`The fitted share infected on day 0 (${pct(c.seed)}) is less than one agent, so the run started with one agent (${pct(c.seed_raised_to)}): more agents, or a compartmental run, would start with the fitted share.`);
   }
@@ -199,6 +224,9 @@ export function calibrationNotes(c: CalibrationResult): string[] {
     notes.push(`The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one.${c.lasting_contacts ? " With contacts that last for days a run spreads less than its R₀ says, so expect the run below the counts." : ""}`);
   }
   else if (c.stand_in === "compartmental") notes.push("The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.");
+  if (c.generation_days !== undefined) {
+    notes.push(`The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about ${num(c.generation_days, 1)} days (the latent period, then part of the infectious period). Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.`);
+  }
   if (c.r0_low !== undefined) {
     const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because each run of this scenario's model is slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
     notes.push(`The interval covers the scatter of the counts around this model${rough}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? "" : ", the reporting rate"}${deaths ? ", the share of infections that die" : ""} or the other settings.`);

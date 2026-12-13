@@ -119,17 +119,22 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_s
     plan = sampler[2]
     assert sampler[0] == "pmcmc" and plan["draws"] == "auto" and (plan["rhat"], plan["ess"]) == (1.05, 200) and plan["chains"] == 4 and not plan["parallel"]
     assert 0 < plan["max_draws"] <= 1500 and plan["batch"] == min(250, plan["max_draws"]) and plan["max_time"] == module.BUDGET_SECONDS
+    # every chain starts at the fitted values: the search before it has already started from points apart (test on real counts, 2026-12-12)
+    assert plan["scan"] == 0 and sampler[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
     assert info["r0_low"] < info["r0"] < info["r0_high"]
     assert info.get("interval_note") is None or not info["interval_converged"]          # fewer draws are noted only when they were not enough
 
 
-def test_a_dispersion_that_ended_at_its_largest_is_held_for_the_interval(monkeypatch):
+def test_the_dispersions_are_held_at_their_fitted_values_for_the_interval(monkeypatch):
     """Retest of 2026-12-11: on exact counts the dispersion ends at the largest size tried, where its chain creeps along the bound
-    and kept the chains from settling (the interval was called rough); the R0's interval does not depend on it there."""
+    and kept the chains from settling (the interval was called rough). Test on real counts, 2026-12-12: left free anywhere, it
+    took most of the sampler's draws (129 effective draws of the R0 for 467 with it held, and the same interval), so every
+    fitted dispersion is held: the R0's interval is given the scatter as fitted."""
     from epichat.sim import calibrate as module
 
-    assert module._held({"beta": 1.0, "dispersion": 998.6, "deaths_dispersion": 62.5}) == ("dispersion",)
-    assert module._held({"beta": 1.0, "dispersion": 40.0}) == () and module._held({"beta": 1.0, "deaths_dispersion": 1000.0}) == ("deaths_dispersion",)
+    assert module._held({"beta": 1.0, "dispersion": 998.6, "deaths_dispersion": 62.5}) == ("dispersion", "deaths_dispersion")
+    assert module._held({"beta": 1.0, "dispersion": 4.1}) == ("dispersion",) and module._held({"beta": 1.0, "deaths_dispersion": 1000.0}) == ("deaths_dispersion",)
+    assert module._held({"beta": 1.0, "seed": 0.001}) == ()
     real, sampled = module._fit, []
 
     def recorded(q, c, start_day, start, method="nelder-mead", **kw):
@@ -143,6 +148,45 @@ def test_a_dispersion_that_ended_at_its_largest_is_held_for_the_interval(monkeyp
     (start, pars), = sampled
     assert info["dispersion"] > 990 and start["hold"] == ("dispersion",) and pars == ["beta"]         # the sampler moved the R0 alone
     assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0"] == pytest.approx(1.8, abs=0.02)      # settled or not depends on the machine's time
+    # a dispersion in the middle of its range is held too, and the seed fitted with the R0 is still sampled
+    sampled.clear()
+    noisy = scenario(3.0, seed={"mode": "fraction", "value": 0.005, "day": 0}, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3, "fit_seed": True}})
+    _, info = calibrate(noisy)
+    (start, pars), = sampled
+    assert 3 < info["dispersion"] < 40 and start["hold"] == ("dispersion",) and sorted(pars) == ["beta", "seed"]
+    assert start["dispersion"] == pytest.approx(info["dispersion"], abs=1e-3)
+    assert info["r0_low"] - 0.05 < 1.8 < info["r0_high"] + 0.05 and info["seed_low"] < 0.0005 < info["seed_high"]
+
+
+def test_a_fit_whose_curve_does_not_follow_the_counts_is_flagged_by_its_dispersion():
+    """Test on real counts, 2026-12-12: measles in Consett (England, 38,000 people) in 1948, fitted with nobody immune and every
+    infection reported, ended with the dispersion at the smallest size the search tries and nothing flagged. A wave that turns
+    with half a percent infected is not one this model has, and the fit says so by allowing the counts any scatter."""
+    consett = [0, 0, 2, 0, 3, 0, 1, 0, 2, 4, 2, 4, 7, 34, 35, 22, 18, 75, 43, 47, 44, 63, 49, 17, 19, 16, 1, 2, 0, 1, 1, 1, 1, 1, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    p = scenario(3.0, n=38_000, run={"sim_dur_years": 1.1, "calibration": {"cases": consett, "fit_seed": True, "interval": False}})
+    _, info = calibrate(p)
+    assert info["dispersion"] == pytest.approx(0.5, abs=0.005) and "dispersion" in info["at_bound"] and info["error"] > 1
+    # a curve the counts lie on ends at the largest size, which is no such sign
+    _, exact = calibrate(scenario(3.0, run={"calibration": cal()}))
+    assert exact["dispersion"] > 990 and exact["at_bound"] == []
+
+
+def test_the_record_says_what_the_r0_was_read_with():
+    """Test on real counts, 2026-12-12: the fitted R0 follows from the time between one infection and the next, and with people
+    immune at the start the counts fix the R there (the R0 times the share susceptible), not the R0."""
+    _, info = calibrate(scenario(3.0, run={"calibration": cal()}))
+    # 3 days latent, then into an infectious period of mean 6 and sd 1.8: (36 + 3.24) / 12 = 3.27 days
+    assert info["generation_days"] == 6.3 and "r_start" not in info
+    assert r0.generation_days(SimParamsV2.model_validate({"schema_version": 2, "disease": {"model": "sir", "dur_inf": {"mean_days": 8, "dist": "constant"}}}).disease) == 4.0
+    assert r0.generation_days(SimParamsV2.model_validate({"schema_version": 2, "disease": {"model": "sir", "dur_inf": {"mean_days": 8, "sd_days": 8, "dist": "gamma"}}}).disease) == 8.0
+    # the counts of the first ten weeks (while few are immune) with half the people immune at the start: the same R at the
+    # start, from twice the R0
+    immune = scenario(3.0, run={"calibration": {"cases": EXACT[:10], "reporting_rate": 0.3}})
+    immune = r0.with_r0(immune.model_copy(update={"disease": immune.disease.model_copy(update={"past_infection_frac": 0.5})}), 3.0)
+    _, half = calibrate(immune)
+    assert half["r_start"] == pytest.approx(half["r0"] * 0.5, abs=1e-3) and half["r_start_low"] == pytest.approx(half["r0_low"] * 0.5, abs=1e-3)
+    assert half["r_start_low"] <= half["r_start"] <= half["r_start_high"]
+    assert half["r_start"] == pytest.approx(1.8, abs=0.1) and half["r0"] == pytest.approx(3.6, abs=0.2)
 
 
 def test_a_search_that_ran_out_of_time_before_the_days_beside_the_best_were_fitted_again_is_reported_as_cut(monkeypatch):

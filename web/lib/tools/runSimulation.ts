@@ -13,7 +13,7 @@ import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
-import { errorOutcome, paramWarnings, runNotes, seedAboveFirstCount } from "./shared";
+import { calibrationWarnings, errorOutcome, paramWarnings, runNotes } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
 import type { RunCompare, RunPayload, ToolDeps, ToolOutcome } from "./types";
 
@@ -157,9 +157,8 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const previous = scenario.hasRun ? await deps.previousRun() : null;
   const result = inPeople(await deps.sim.simulate(toAgentUnits(params, scale), scale, deps.contextText, disease), scale, params);
   const warnings = [...paramWarnings(scenario, params, deps.contextText), ...runNotes(params)];
-  // a seed too large for a fitted start day, said with the run too: the population can be fetched after the last configure call
-  const tooMany = seedAboveFirstCount(scenario.params, population ?? scenario.params.run.n_agents);
-  if (tooMany) warnings.push(tooMany);
+  // what the counts and the calibration's settings call for, said with the run too: the population can be fetched after the last configure call
+  warnings.push(...calibrationWarnings(scenario.params, population ?? scenario.params.run.n_agents));
   const dataSources = [...scenario.dataSources];
   const runId = await deps.onRun({ params, popScale: scale, result, warnings, dataSources });
 

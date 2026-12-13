@@ -18,7 +18,7 @@ import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference }
 import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
-import { errorOutcome, firstInfections, given, paramWarnings, seedAboveFirstCount, upsertIntervention } from "./shared";
+import { calibrationWarnings, errorOutcome, firstInfections, given, paramWarnings, upsertIntervention } from "./shared";
 import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
@@ -845,8 +845,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);
-  const tooMany = seedAboveFirstCount(params, population ?? params.run.n_agents);
-  if (tooMany) warnings.push(tooMany);
+  warnings.push(...calibrationWarnings(params, population ?? params.run.n_agents));
   for (const i of params.interventions) {
     if (i.type === "treatment" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
       warnings.push(`The treatment starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
