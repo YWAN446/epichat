@@ -110,8 +110,12 @@ describe("the words for a calibration", () => {
     // test on real counts, 2026-12-12: a failed fit ends with the most scatter the search allows
     const scattered = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"] })).join("\n");
     expect(scattered).toContain("The fit gave the counts the most scatter around its curve that the search allows");
-    expect(scattered).toContain("take the R₀ as not fitted, and its interval as saying nothing, however narrow");
+    expect(scattered).toContain("take the R₀ as not fitted. Its interval says nothing, however narrow.");
     expect(scattered).not.toContain("at the edge of the range searched");
+    // the engine makes no interval for such a fit, and the notes on what the R0 means are left out beside it
+    const none = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 0.4, generation_days: 16.4 })).join("\n");
+    expect(none).toContain("take the R₀ as not fitted. No interval was made for it.");
+    expect(none).not.toMatch(/No interval: each run|The counts fix that R|The R₀ is read from how fast/);
     const deaths = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, at_bound: ["deaths_dispersion"] })).join("\n");
     expect(deaths).toContain("The fit gave the death counts the most scatter");
     // a reporting rate at its floor: the outbreak made as large as it can be (Liberia: 0.1%, 88% of the country infected)
@@ -119,6 +123,11 @@ describe("the words for a calibration", () => {
     expect(floor).toContain("The fitted reporting rate is the lowest the search allows (0.1%): the fit made the outbreak as large as it can");
     expect(floor).toContain("do not read the reporting rate, the size of the outbreak or the R₀ from this fit");
     expect(floor).not.toContain("at the edge of the range searched");
+    expect(calibrationNotes(found({ fitted: ["r0", "reporting_rate"], reporting_rate: 0.001, at_bound: ["reporting_rate"], r_start: 1.2, generation_days: 11.9 })).join("\n")).not.toMatch(/The counts fix that R|The R₀ is read from how fast/);
+    // beside deaths the outbreak's size is theirs, so the cause is another
+    const beside = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, fitted: ["r0", "reporting_rate"], reporting_rate: 0.001, at_bound: ["reporting_rate"] })).join("\n");
+    expect(beside).toContain("check the share of infections that die (set too low, it makes the outbreak too large)");
+    expect(beside).not.toContain("bend a curve that levels off");
     // the top of the reporting rate keeps the general words
     expect(calibrationNotes(found({ fitted: ["r0", "reporting_rate"], reporting_rate: 1, at_bound: ["reporting_rate"] })).join("\n")).toContain("The fitted reporting rate is at the edge of the range searched");
     // the R0 at the top beside an immune share (Consett with 95% immune: 30, an R at the start of 1.5)
@@ -135,10 +144,12 @@ describe("the words for a calibration", () => {
     const immune = calibrationNotes(found({ r0: 21.5, r0_low: 13.3, r0_high: 22.8, r_start: 2.15, r_start_low: 1.33, r_start_high: 2.28, generation_days: 16.4 }));
     expect(immune.join("\n")).toContain("the fitted R₀ of 21.5 is an R at the start of 2.15 (95% interval 1.33 to 2.28): the R₀ times the share still susceptible");
     expect(immune.join("\n")).toContain("so the R₀ is only as good as the immune share");
-    expect(immune.join("\n")).toContain("which in this model averages about 16.4 days (the latent period, then part of the infectious period)");
+    expect(immune.join("\n")).toContain("which in this model averages about 16.4 days. Where the disease's serial interval is known to differ");
     expect(immune.join("\n")).toContain("for counts that grow, a shorter time means a lower R₀");
     // the note on the time between infections comes just before the interval's, which stays last
-    expect(immune[immune.length - 1]).toContain("The interval covers the scatter of the counts");
+    expect(immune[immune.length - 1]).toContain("The interval covers the scatter of the counts around this model. It does not cover");
+    expect(calibrationNotes(found({ interval_at_dispersion: true })).join("\n")).toContain("The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover");
+    expect(calibrationNotes(found({ interval_at_dispersion: true, interval_converged: false })).join("\n")).toContain("taken as fitted, and is approximate (its sampler had not fully settled). It does not cover");
     expect(immune[immune.length - 2]).toContain("The R₀ is read from how fast the counts change");
     expect(calibrationTold(found({ r_start: 2.15, generation_days: 16.4 }))).toMatchObject({ r_start: 2.15, generation_days: 16.4 });
   });
@@ -401,18 +412,42 @@ describe("counts the fit cannot follow as set up", () => {
   const LIBERIA = [3.517, 1.043, 18, 16.34, 13.742, 10.155, 24.856, 53.294, 70.146, 139.269, 65.66, 240.645, 274.826, 215.56, 388.553, 410.299, 300.989, 240.237];
   const town = () => { const deps = makeDeps(); deps.scenario.totalPopulation = 38_000; return deps; };
   const country = () => { const deps = makeDeps(); deps.scenario.totalPopulation = 4_100_000; return deps; };
-  const measles = { disease: "measles", dur_exp_days: 12, r0: 15, sim_dur_years: 1.1 };
+  const measles = { disease: "measles", dur_exp_days: 12, dur_inf_days: 8, r0: 15, sim_dur_years: 1.1 };
   const ebola = { disease: "ebola", dur_exp_days: 9, r0: 1.95, sim_dur_years: 1 };
   const turn = (out: { warnings: string[] }) => out.warnings.find((w) => w.startsWith("The counts rise to a peak and come down again"));
-  const rate = (out: { warnings: string[] }) => out.warnings.find((w) => w.startsWith("The reporting rate is fitted, but the counts have not come down"));
+  const rate = (out: { warnings: string[] }) => out.warnings.find((w) => w.startsWith("The reporting rate is fitted, but the counts do not end well below their peak"));
 
   it("says when the counts rise and come down with too few infected for the model to turn", async () => {
     const out = await run(town(), { ...measles, calibration: { cases: CONSETT, fit_seed: true } });
     // 209 cases up to the peak of 75: 0.55% of the town, and an outbreak that turns there has an R of 1 / (1 - 0.0055)
     expect(turn(out)).toContain("up to the peak they add up to 209 infections with every infection taken as reported: 0.55% of the 38,000 people, who all start susceptible");
-    expect(turn(out)).toContain("has an R at the start of about 1.01, which grows very slowly");
+    // such an outbreak doubles in ln 2 × (12 days latent + half of 8 infectious) / 0.0055 days at the fastest; the counts went up fourfold in a week
+    expect(turn(out)).toContain("has an R at the start of about 1.01, which takes 2,005 days or more to double. The counts went from 18 to 75 a week in 7 days, so the fit can follow the rise or the fall but not both");
     expect(turn(out)).toContain("people immune at the start (past_infection, vaccine_coverage), a reporting rate below 1 (calibration.reporting_rate), or the measure that turned the outbreak down");
     expect(rate(out)).toBeUndefined();
+  });
+
+  it("says nothing of a wave slow enough for the model to make, or of counts that only fall", async () => {
+    // review, 2026-12-12: an R0 of 1.1 turns with 9% infected, and the model fits its own slow wave to within 0.1%
+    const people = () => { const deps = makeDeps(); deps.scenario.totalPopulation = 100_000; return deps; };
+    const slow = [...Array.from({ length: 30 }, (_, i) => 20 * (i + 1)), 500, 400, 300, 250, 200];          // 9,300 by the peak of 600, up fourfold in 23 weeks
+    expect(turn(await run(people(), { ...measles, calibration: { cases: slow, fit_seed: true } }))).toBeUndefined();
+    const fast = [100, 300, 900, 2500, 5000, 2000, 800, 300, 100];                                           // 8,800 by the peak, up fourfold in 2 weeks
+    expect(turn(await run(people(), { ...measles, calibration: { cases: fast, fit_seed: true } }))).toContain("The counts went from 900 to 5,000 a week in 14 days");
+    expect(turn(await run(people(), { ...measles, calibration: { cases: [120, 95, 70, 52, 40, 30, 22, 15], fit_seed: true } }))).toBeUndefined();
+  });
+
+  it("reads daily counts by the week, so days without reports are not a fall", async () => {
+    const daily = [3, 5, 8, 9, 11, 0, 0, 14, 18, 22, 27, 33, 0, 0, 41, 50, 62, 75, 90, 0, 0, 110, 130, 150, 170, 190, 0, 0];
+    const out = await run(country(), { ...ebola, calibration: { cases: daily, period_days: 1, fit_seed: true, fit_reporting_rate: true } });
+    expect(turn(out)).toBeUndefined();
+    // weeks of 36, 114, 318 and 750: still rising, so the rate cannot be told
+    expect(rate(out)).toContain("(the last two weeks average 71% of it)");
+    expect(rate(await run(country(), { ...ebola, calibration: { cases: daily.slice(0, 10), period_days: 1, fit_seed: true, fit_reporting_rate: true } }))).toContain("(they cover less than two weeks)");
+    // a wave in daily counts is still seen: weeks of 70, 350, 1,400, 700, 280, 140
+    const wave = [10, 50, 200, 100, 40, 20].flatMap((v) => Array.from({ length: 7 }, () => v));
+    const town10 = makeDeps(); town10.scenario.totalPopulation = 1_000_000;
+    expect(turn(await run(town10, { ...ebola, calibration: { cases: wave, period_days: 1, fit_seed: true } }))).toContain("The counts went from 350 to 1,400 a week in 7 days");
   });
 
   it("holds the counts against the people who start susceptible, at the reporting rate", async () => {
@@ -423,6 +458,7 @@ describe("counts the fit cannot follow as set up", () => {
     // a quarter reported: 836 infections, 2.2% of the town; one in twenty: 4,180, 11%
     const quarter = await run(town(), { ...measles, calibration: { cases: CONSETT, fit_seed: true, reporting_rate: 0.25 } });
     expect(turn(quarter)).toContain("836 infections at the reporting rate given: 2.2% of the 38,000 people");
+    expect(turn(quarter)).toContain("a lower reporting rate than the one given (calibration.reporting_rate)");
     expect(turn(await run(town(), { ...measles, calibration: { cases: CONSETT, fit_seed: true, reporting_rate: 0.05 } }))).toBeUndefined();
   });
 
@@ -430,11 +466,16 @@ describe("counts the fit cannot follow as set up", () => {
     // a fitted reporting rate can make the outbreak large enough; an intervention can turn it
     expect(turn(await run(town(), { ...measles, calibration: { cases: CONSETT, fit_seed: true, fit_reporting_rate: true } }))).toBeUndefined();
     expect(turn(await run(town(), { ...measles, calibration: { cases: CONSETT, fit_seed: true }, interventions: [{ type: "transmission_reduction", scale: 0.5, start_day: 150 }] }))).toBeUndefined();
+    // a measure that starts after the 371 days of counts cannot have turned them; with the start day fitted, where they end is not known
+    expect(turn(await run(town(), { ...measles, calibration: { cases: CONSETT, fit_seed: true }, interventions: [{ type: "transmission_reduction", scale: 0.5, start_day: 390 }] }))).toBeDefined();
+    expect(turn(await run(town(), { ...measles, seed_count: 1, calibration: { cases: CONSETT.slice(0, 40), fit_start: true }, interventions: [{ type: "transmission_reduction", scale: 0.5, start_day: 390 }] }))).toBeUndefined();
     // Liberia's last two weeks are 66% of the peak: not down; and a peak in the last two periods is no turn
     expect(turn(await run(country(), { ...ebola, calibration: { cases: LIBERIA, fit_seed: true } }))).toBeUndefined();
     expect(turn(await run(country(), { ...ebola, calibration: { cases: [2, 5, 9, 20, 44, 90, 30], fit_seed: true } }))).toBeUndefined();
-    // counts in single figures say too little
+    // counts in single figures say too little for this warning, and they have come down, so the other has nothing to say either
+    const few = await run(country(), { ...ebola, calibration: { cases: [1, 3, 9, 4, 2, 1, 0], fit_seed: true, fit_reporting_rate: true } });
     expect(turn(await run(country(), { ...ebola, calibration: { cases: [1, 3, 9, 4, 2, 1, 0], fit_seed: true } }))).toBeUndefined();
+    expect(rate(few)).toBeUndefined();
   });
 
   it("says when a reporting rate is fitted on counts that have not come down from their peak", async () => {
@@ -458,6 +499,10 @@ describe("counts the fit cannot follow as set up", () => {
     deps.sim.simulate = async (p) => { deps.sent.push(p); return { ok: true as const, effective_params: p, population: 38_000, stats, stats_agents: stats, series: { day: [0, 1], n_infected: [1, 2] }, pop_scale: 1, repairs: [], attempts: 1, duration_ms: 1, cold_start: false, starsim_version: "4.0.0" } as never; };
     const ran = JSON.parse((await runSimulation({}, deps)).content);
     expect(turn(ran)).toContain("0.55% of the 38,000 people");
+    const other = country();
+    await run(other, { ...ebola, calibration: { cases: LIBERIA, fit_seed: true, fit_reporting_rate: true } });
+    other.sim.simulate = deps.sim.simulate;
+    expect(rate(JSON.parse((await runSimulation({}, other)).content))).toContain("(the last two average 66% of it)");
   });
 });
 

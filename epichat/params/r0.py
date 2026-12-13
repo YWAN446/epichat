@@ -102,15 +102,33 @@ def r_start(p: SimParamsV2) -> float:
     return R0 * rho(r * np.array(susceptible_by_group(p))) / whole if whole > 0 else 0.0
 
 
-def generation_days(d: DiseaseParams) -> float:
-    """The mean time from an infection to the infections it causes, while few are immune and without measures: the latent
-    period, then how far into the infectious period a case is passed on. People infect at a constant rate while infectious, so
-    that is the mean age of an infectious period met at a random moment, (m² + s²) / 2m for a period of mean m and sd s: half
-    the period when everyone's lasts the same, the whole mean when it is exponential. A fitted R0 follows from it: the counts
-    give a growth rate, and the longer this time, the higher the R0 that grows that fast."""
-    m = float(d.dur_inf.mean_days)
-    s = 0.0 if d.dur_inf.dist == "constant" else float(d.dur_inf.sd_days)
-    return exposed_days(d) + (m * m + s * s) / (2 * m)
+def generation_days(d: DiseaseParams, stages: int | None = None) -> float:
+    """The mean time from an infection to the infections it causes, while few are immune and without measures. People infect
+    at a constant rate while infectious, so within the infectious period that is the mean age of a period met at a random
+    moment, (m² + s²) / 2m for a period of mean m and sd s: half the period when everyone's lasts the same, the whole mean
+    when it is exponential. With a latent period L before it that does not transmit, the time is L's mean plus that; where
+    the latent period transmits at rel_trans_exposed (rho) of the infectious rate, the two are weighed by what each passes on:
+    (rho E[L²]/2 + E[I] E[L] + E[I²]/2) / (rho E[L] + E[I]). A fitted R0 follows from it: the counts give a growth rate, and
+    the longer this time, the higher the R0 that grows that fast.
+
+    stages is the most Erlang stages a compartmental run lays a period out as (sim/model.py MAX_STAGES), for the time of that
+    model: its periods have the spread of k = round((m/s)²) stages from 1 to that many, so a spread above about 0.82 of the
+    mean runs as an exponential and a period that is the same for everyone as the most stages (review, 2026-12-12: a period of
+    mean 5 and sd 9 was said to give 10.6 days where the fitted model has 5.0)."""
+    def moments(dur) -> tuple[float, float]:
+        m = float(dur.mean_days)
+        cv2 = 0.0 if dur.dist == "constant" else (float(dur.sd_days) / m) ** 2
+        if stages is not None:
+            cv2 = 1.0 / (min(max(round(1.0 / cv2), 1), stages) if cv2 > 0 else stages)
+        return m, m * m * (1 + cv2)
+
+    m, m2 = moments(d.dur_inf)
+    weight = asymp_factor(d)        # what the infectious period passes on, beside the latent period's rel_trans_exposed
+    if d.model not in LATENT_MODELS or d.dur_exp is None:
+        return m2 / (2 * m)
+    l, l2 = moments(d.dur_exp)
+    rho = float(d.rel_trans_exposed)
+    return (rho * l2 / 2 + weight * (m * l + m2 / 2)) / (rho * l + weight * m)
 
 
 def exposed_days(d: DiseaseParams) -> float:

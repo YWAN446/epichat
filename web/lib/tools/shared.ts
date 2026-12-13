@@ -1,7 +1,7 @@
 import type { ResolvedField } from "@/lib/data/types";
 import { checkParams } from "@/lib/disease/checkParams";
 import { detectDisease } from "@/lib/disease/db";
-import { approxR0, rStart, weightedCfr, type SimParams } from "@/lib/sim/params";
+import { approxR0, exposedDays, immuneAtStart, weightedCfr, type SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import type { Scenario, ToolOutcome } from "./types";
 
@@ -68,64 +68,107 @@ export function seedAboveFirstCount(params: SimParams, people: number): string |
 }
 
 const sharePct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
+const total = (counts: number[]) => counts.reduce((a, b) => a + b, 0);
+const spanWord = (days: number) => (days === 1 ? "day" : days === 7 ? "week" : `${days} days`);
 
-/** Below this peak the counts are too few to say they have come down from it. */
+/** Below this peak (a week's counts, or a longer period's) the counts are too few to say they have come down from it. */
 const WAVE_PEAK_MIN = 10;
 
+export type Wave = {
+  /** The days of one step the wave is read in: the period, or for shorter periods the periods of a week added up. */
+  stepDays: number;
+  peak: number;
+  /** The counts up to and with the peak's step. */
+  toPeak: number;
+  /** The last two steps as a share of the peak; null when the counts cover fewer than two steps. */
+  late: number | null;
+  /** The last two steps average half the peak or less, and the peak is before them. */
+  down: boolean;
+  /** The climb to the peak from the last step before it that was a quarter of it or less (two doublings): that step's count and the days from it to the peak; null when the counts hold no such climb. */
+  rise: { from: number; days: number } | null;
+};
+
 /**
- * Where a series of counts stands in its wave: the peak, the counts up to and with the peak's period, the last two counts as a
- * share of the peak, and whether they have come down from it (those two average half the peak or less, and the peak is before
- * them). Liberia's weeks of 2014 end at 301 and 240 after a peak of 410 (66%): not down; Consett's measles of 1948 and Niamey's of
- * 2003-04 end at 0 and at 110 after 75 and 1,996: down.
+ * Where a series of counts stands in its wave. Periods shorter than a week are added up to weeks first, counted back from the
+ * last one, so that daily counts with none reported at the weekend are not read as a fall (review, 2026-12-12); with fewer
+ * than four steps nothing is said of the shape. Liberia's weeks of 2014 end at 301 and 240 after a peak of 410 (66%): not down;
+ * Consett's measles of 1948 and Niamey's of 2003-04 end at 0 and at 110 after 75 and 1,996: down.
  */
-export function waveOf(counts: number[]): { peak: number; toPeak: number; late: number; fallen: boolean } {
-  const peak = Math.max(...counts);
-  const at = counts.indexOf(peak);
-  const late = peak > 0 ? (counts[counts.length - 1] + counts[counts.length - 2]) / 2 / peak : 1;
-  return { peak, toPeak: counts.slice(0, at + 1).reduce((a, b) => a + b, 0), late, fallen: peak >= WAVE_PEAK_MIN && at < counts.length - 2 && late <= 0.5 };
+export function waveOf(counts: number[], periodDays: number): Wave {
+  const per = Math.max(1, Math.ceil(7 / periodDays));
+  const lead = counts.length % per;
+  const steps: number[] = [];
+  for (let i = lead; i < counts.length; i += per) steps.push(total(counts.slice(i, i + per)));
+  const peak = Math.max(0, ...steps);
+  const at = steps.indexOf(peak);
+  const shaped = steps.length >= 4 && peak > 0;
+  const late = steps.length >= 2 && peak > 0 ? (steps[steps.length - 1] + steps[steps.length - 2]) / 2 / peak : null;
+  let low = -1;
+  for (let i = at - 1; i >= 0 && low < 0; i -= 1) if (steps[i] <= peak / 4) low = i;
+  return {
+    stepDays: per * periodDays, peak, toPeak: total(counts.slice(0, lead)) + total(steps.slice(0, at + 1)), late,
+    down: shaped && late !== null && at < steps.length - 2 && late <= 0.5,
+    rise: shaped && low >= 0 ? { from: steps[low], days: (at - low) * per * periodDays } : null,
+  };
 }
 
-/** Counts that turn with less than this share of the susceptible people infected are warned about: the R at the start that turns there is about 1.1. */
+/** Counts that turn with less than this share of the susceptible people infected can be warned about: the R at the start that turns there is about 1.1 (above it, the share at the peak says less exactly what that R is). */
 export const TURN_SHARE = 0.1;
 
 /**
  * The warning for case counts that rise and come down with nothing in the scenario that could turn them, or null. The model
  * changes nothing during a run without an intervention, so its outbreak turns only when susceptible people run short: at its
- * peak about 1 - 1/R of them have been infected, R being the R at the start. Counts that turn with a small share infected then
- * ask for an R barely above 1, which rises far more slowly than they did, and the fit fails. Test on real counts (2026-12-12):
- * measles in Consett (209 cases by the peak in a town of 38,000, 0.55%) and in Niamey (5,175 of 750,000, 0.69%), with nobody
- * immune and every infection reported, each took two minutes to return a fit 320% and 123% of the mean count away. Not said
- * when the reporting rate is fitted (the fit can then make the outbreak large enough to turn), nor with an intervention.
+ * peak about 1 - 1/R of them have been infected, R being the R at the start. Counts that turn with a small share infected
+ * then ask for an R barely above 1, and such an outbreak grows slowly: its doubling time is at least ln 2 times the time
+ * between infections over R - 1 (the growth rate is at most (R - 1) over that time; the time is taken at its shortest, half
+ * the infectious period after the latent one, or after none where the latent period transmits). The warning is given only
+ * when the counts themselves went up fourfold in less than that one doubling, so a slow wave the model makes itself gets none
+ * (review, 2026-12-12: an R0 of 1.1 with 9.3% infected by the peak is fitted to within 0.1%), nor do counts that only fall.
+ * Test on real counts (2026-12-12): measles in Consett (209 cases by the peak in a town of 38,000, 0.55%) and in Niamey (5,175
+ * of 750,000, 0.69%), with nobody immune and every infection reported, each took two minutes to return a fit 320% and 123% of
+ * the mean count away. Not said when the reporting rate is fitted (the fit can then make the outbreak large enough to turn),
+ * with an intervention that acts within the counts, or for deaths alone.
  */
 export function turnWithoutCause(params: SimParams, people: number): string | null {
   const c = params.run.calibration;
-  if (!c || c.cases === null || c.fit_reporting_rate || params.interventions.length > 0) return null;
-  const wave = waveOf(c.cases);
-  if (!wave.fallen) return null;
-  const r0 = approxR0(params);
-  const open = r0 > 0 ? Math.min(1, rStart(params) / r0) : 1;      // the share susceptible at the start, as the R at the start counts it
+  if (!c || c.cases === null || c.fit_reporting_rate) return null;
+  // a measure that starts after the counts end cannot have turned them; with the start day fitted, where they end is not known
+  const end = c.start_day + c.cases.length * c.period_days;
+  if (params.interventions.some((i) => c.fit_start || ((i as { start_day?: number | null }).start_day ?? 0) <= end)) return null;
+  const wave = waveOf(c.cases, c.period_days);
+  if (!wave.down || wave.peak < WAVE_PEAK_MIN || wave.rise === null) return null;
+  const open = Math.max(0, 1 - immuneAtStart(params));      // the people who start susceptible, as a headcount
   const infected = wave.toPeak / c.reporting_rate;
   const share = infected / (people * open);
   if (!(share < TURN_SHARE)) return null;
+  const d = params.disease;
+  const between = (d.rel_trans_exposed > 0 ? 0 : exposedDays(d)) + d.dur_inf.mean_days / 2;       // the shortest the time between infections can be
+  const r = 1 / (1 - share);
+  const doubling = (Math.LN2 * between) / (r - 1);
+  if (!(wave.rise.days < doubling)) return null;
   const of = open < 0.999 ? `the ${commaInt(Math.round(people * open))} people who start susceptible` : `the ${commaInt(Math.round(people))} people, who all start susceptible`;
-  return `The counts rise to a peak and come down again, and up to the peak they add up to ${commaInt(Math.round(infected))} infections${c.reporting_rate < 1 ? " at the reporting rate given" : " with every infection taken as reported"}: ${sharePct(share)} of ${of}. Nothing in this scenario changes during the run, so the model's outbreak turns down only when susceptible people run short, and one that turns with ${sharePct(share)} of them infected has an R at the start of about ${(1 / (1 - share)).toFixed(2)}, which grows very slowly. Where the counts rose faster than that, the fit can follow the rise or the fall but not both, and it will be poor. What can be missing: people immune at the start (past_infection, vaccine_coverage), a reporting rate below 1 (calibration.reporting_rate), or the measure that turned the outbreak down (an intervention with its start day). For the R0 of the rise alone, pass only the counts up to the peak.`;
+  const step = spanWord(wave.stepDays);
+  const rate = c.reporting_rate < 1 ? "a lower reporting rate than the one given (calibration.reporting_rate)" : "a reporting rate below 1 (calibration.reporting_rate)";
+  return `The counts rise to a peak and come down again, and up to the peak they add up to ${commaInt(Math.round(infected))} infections${c.reporting_rate < 1 ? " at the reporting rate given" : " with every infection taken as reported"}: ${sharePct(share)} of ${of}. Nothing in this scenario changes while the counts run, so the model's outbreak turns down only when susceptible people run short, and one that turns with ${sharePct(share)} of them infected has an R at the start of about ${r.toFixed(2)}, which takes ${commaInt(Math.round(doubling))} days or more to double. The counts went from ${fmtValue(wave.rise.from)} to ${fmtValue(wave.peak)} a ${step} in ${wave.rise.days} days, so the fit can follow the rise or the fall but not both, and it will be poor. What can be missing: people immune at the start (past_infection, vaccine_coverage), ${rate}, or the measure that turned the outbreak down (an intervention with its start day). For the R0 of the rise alone, pass only the counts up to the peak.`;
 }
 
 /**
- * The warning for a fitted reporting rate that the counts cannot tell, or null: counts that have not come down from their
+ * The warning for a fitted reporting rate that the counts cannot tell, or null: counts that do not end well below their
  * peak, fitted with the seed or the start day too. While an outbreak still grows, a large one reported at a low rate and a
  * small one reported at a high rate give the same counts once the seed or the start day is free to match, so the rate is
  * read only from where the curve bends. Test on real counts (2026-12-12): Liberia's Ebola weeks of 2014, still near their
  * peak, gave a fitted rate of 0.1%, the lowest searched, with 88% of the country infected. Not said beside deaths, which
- * set the size of the outbreak through the share of infections that die.
+ * set the size of the outbreak through the share of infections that die, nor with the seed and the start day both given,
+ * where the height of the counts tells the rate.
  */
 export function rateNotInCounts(params: SimParams): string | null {
   const c = params.run.calibration;
   if (!c || c.cases === null || !c.fit_reporting_rate || c.deaths !== null || !(c.fit_seed || c.fit_start)) return null;
-  const wave = waveOf(c.cases);
-  if (wave.fallen) return null;
+  const wave = waveOf(c.cases, c.period_days);
+  if (wave.down) return null;
   const free = c.fit_seed ? "the seed" : "the start day";
-  return `The reporting rate is fitted, but the counts have not come down from their peak (the last two average ${sharePct(wave.late)} of it). Counts tell the share reported only where the outbreak turns for lack of susceptible people: before that, a large outbreak reported at a low rate and a small one reported at a high rate give the same counts, with ${free} fitted to match. The fitted rate can then end anywhere, also at the lowest value the search allows with most of the population infected. Give a reporting rate (calibration.reporting_rate; 1 takes every infection as reported) with fit_reporting_rate false, and fit the rate only on counts that cover the fall.`;
+  const last = wave.late === null ? "they cover less than two weeks" : `${wave.stepDays === c.period_days ? "the last two" : "the last two weeks"} average ${sharePct(wave.late)} of it`;
+  return `The reporting rate is fitted, but the counts do not end well below their peak (${last}). Counts tell the share reported only where the outbreak turns for lack of susceptible people: before that, a large outbreak reported at a low rate and a small one reported at a high rate give the same counts, with ${free} fitted to match. The fitted rate can then end anywhere, also at the lowest value the search allows with most of the population infected. Give a reporting rate (calibration.reporting_rate; 1 takes every infection as reported) with fit_reporting_rate false, and fit the rate only on counts that cover the fall.`;
 }
 
 /** The warnings a calibration's counts and settings call for before its fit, for configure_simulation and again with the run (the population can be fetched after the last configure call). */
