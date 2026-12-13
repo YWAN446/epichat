@@ -94,7 +94,14 @@ describe("the words for a calibration", () => {
     const slow = calibrationNotes(found({ interval_note: "fewer_draws", start_search_cut: true, start_searches: 7, start_day: 12, at_bound: ["start_day"], stand_in: "well_mixed", lasting_contacts: true })).join(" ");
     expect(slow).toContain("approximate (made with fewer draws");
     expect(slow).toContain("stopped for time after 7 tries, so day 12 may be a few days off");
-    expect(slow).toContain("The fitted start day is at the edge");
+    // each edge of the start day has its own cause (test on real counts, 2026-12-12)
+    expect(slow).toContain("The fitted start day is the latest the run's length allows: by then the model has not grown from its seed to the first counts, so the fitted R₀ is pushed up. A longer run gives the fit the days it needs.");
+    expect(slow).not.toContain("at the edge of the range searched");
+    const late = calibrationNotes(found({ r0: 0.86, start_day: 70, fitted: ["r0", "start_day"], at_bound: ["start_day"] })).join(" ");
+    expect(late).toContain("the fitted R₀ is below 1: the model can only fall from its seed towards the counts, so the seed is more than the outbreak had when the counts began");
+    const early = calibrationNotes(found({ start_day: 0, fitted: ["r0", "start_day"], at_bound: ["r0", "start_day"] })).join(" ");
+    expect(early).toContain("The fitted R₀ is at the edge of the range searched");
+    expect(early).toContain("The fitted start day is day 0, the earliest there is: the model starts where the counts begin. Either the counts begin with the outbreak itself, or the seed is more than the outbreak had by then");
     expect(slow).toContain("expect the run below the counts");
     expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "skipped" }))).toEqual([expect.stringContaining("No interval")]);
     expect(calibrationNotes(found({ seed: 0.00002, seed_raised_to: 0.0002, fitted: ["r0", "seed"], stand_in: "compartmental" })).join("\n")).toMatch(/less than one agent[\s\S]*as a compartmental model/);
@@ -187,6 +194,166 @@ describe("configure_simulation with a calibration", () => {
     again.scenario.hasRun = true;
     await run(again, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }], calibration: { fit_seed: true } });
     expect(again.scenario.params!.run.calibration).not.toBeNull();
+  });
+});
+
+/** Test on real counts, 2026-12-12: the default seed (0.05% of the people) starts the model above the first counts, and no start day fits. */
+describe("the seed of a calibration that fits the start day", () => {
+  const run = async (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => JSON.parse((await configureSimulation(input as never, deps)).content);
+  const FIVE_DAYS = { "disease.dur_inf.mean_days": 5 };
+  const base = { disease: "influenza", model: "sir", r0: 2, sim_dur_years: 0.5, advanced: FIVE_DAYS };
+  const liberia = () => { const deps = makeDeps(); deps.scenario.totalPopulation = 4_100_000; return deps; };
+  const ABOVE = /^The start day is fitted, so the run starts with its seed \(([\d,]+) people\)/;
+  const above = (out: { warnings: string[] }) => out.warnings.find((w) => ABOVE.test(w));
+  const codes = (out: { solver: { reasons: { code: string }[] } }) => out.solver.reasons.map((r) => r.code);
+
+  it("is one person when the default share is more than the first count, and the fit and the run both start with that person", async () => {
+    const deps = liberia();
+    const out = await run(deps, { ...base, calibration: { cases: CASES, fit_start: true } });
+    expect(deps.scenario.params!.disease.seed).toEqual({ mode: "count", value: 1, day: 0 });
+    expect(out.applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+    expect(above(out)).toBeUndefined();
+    // one person would make agents the recommendation (about half of such outbreaks die out), and one agent is 410 people
+    expect(out.solver.recommended).toBe("ode");
+    expect(codes(out)).not.toContain("early_dieout");
+    expect(out.small_seed).toBeUndefined();
+    const configured = deps.scenario.params!;
+    const stats = { peak_infections: 900, peak_day: 60, total_infected: 6000, total_deaths: 0, n_agents: 4_100_000, sim_days: 182, solver: "ode" as const, calibration: found({ fitted: ["r0", "start_day"], start_day: 33 }) };
+    deps.sim.simulate = async (p) => { deps.sent.push(p); return { ok: true as const, effective_params: p, population: 4_100_000, stats, stats_agents: stats, series: { day: [0, 1], n_infected: [1, 2] }, pop_scale: 1, repairs: [], attempts: 1, duration_ms: 1, cold_start: false, starsim_version: "4.0.0" } as never; };
+    const ran = await runSimulation({}, deps);
+    expect(ran.isError).toBeFalsy();
+    expect(JSON.parse(ran.content).not_run).toBeUndefined();
+    expect(deps.scenario.params!.run.solver).toBe("ode");
+    // the whole population is the compartmental run's size, so the count of one is one person there, as it is for the fit
+    expect(deps.sent[0].run).toMatchObject({ n_agents: 4_100_000, solver: "ode", calibration: { population: 4_100_000, seed_people: 1, fit_start: true } });
+    expect(deps.sent[0].disease.seed).toEqual({ mode: "count", value: 1, day: 0 });
+    expect(above(JSON.parse(ran.content))).toBeUndefined();
+    expect(configured.disease.seed.value).toBe(1);
+  });
+
+  it("is set when a fitted seed gives way to a fitted start day, and when the people or the counts make the default too many", async () => {
+    const deps = liberia();
+    const first = await run(deps, { ...base, calibration: { cases: CASES, fit_seed: true } });
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(first.applied.seed_count).toBeUndefined();
+    const second = await run(deps, { calibration: { fit_seed: false, fit_start: true } });
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 1 });
+    expect(second.applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+    // counts that begin mid-outbreak among 10,000 people: the default is 5 people for a first count of 40, so it stays
+    const small = makeDeps();
+    const high = CASES.map((v) => v + 37);
+    const kept = await run(small, { ...base, calibration: { cases: high, fit_start: true } });
+    expect(small.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(kept.applied.seed_count).toBeUndefined();
+    expect(above(kept)).toBeUndefined();
+    // the same scenario once its counts begin at 3: on that call, though the start day was fitted already
+    const lower = await run(small, { calibration: { cases: CASES } });
+    expect(small.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 1 });
+    expect(lower.applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+  });
+
+  it("keeps a seed that was given, and warns when it starts the model above the first count", async () => {
+    const given = liberia();
+    const same = await run(given, { ...base, seed_count: 50, calibration: { cases: CASES, fit_start: true } });
+    expect(given.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 50 });
+    expect(same.applied.seed_set_for_fitted_start_day).toBeUndefined();
+    expect(above(same)).toBe("The start day is fitted, so the run starts with its seed (50 people) and the fit places the counts on a later day. That seed makes about 50 infections in its first week even before the outbreak grows, and the first count is 3, so the model starts above the counts: the fit may then hold the start at day 0, or give too low an R0. Set the seed to the outbreak's first cases with seed_count (1 unless the user knows them).");
+    expect(above(await run(given, { seed_count: 3 }))).toBeUndefined();          // as many as the first count: nothing to say
+    expect(above(await run(given, { seed_count: 4 }))).toMatch(/seed \(4 people\)/);
+    // a share set before the counts came is not the default: it stays, with the warning
+    const share = liberia();
+    await run(share, { ...base, seed_fraction: 0.001 });
+    const out = await run(share, { calibration: { cases: CASES, fit_start: true } });
+    expect(share.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.001 });
+    expect(above(out)).toMatch(/seed \(4,100 people\)/);
+    // the default share passed in the call stays in that call, by name or by path, with the warning
+    const named = liberia();
+    const asked = await run(named, { ...base, seed_fraction: 0.0005, calibration: { cases: CASES, fit_start: true } });
+    expect(named.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(above(asked)).toMatch(/seed \(2,050 people\)/);
+    const path = liberia();
+    await run(path, { ...base, advanced: { ...FIVE_DAYS, "disease.seed.value": 0.0005 }, calibration: { cases: CASES, fit_start: true } });
+    expect(path.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    // (afterwards it cannot be told from the default: the next call without a seed sets the one person, and says so)
+    expect((await run(named, { sim_dur_years: 0.75 })).applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+  });
+
+  it("leaves the seed of a scenario that runs as agents, where one agent is more than one person, and warns", async () => {
+    for (const agents of [{ solver: "abm" }, { network_type: "hybrid" }, { advanced: { ...FIVE_DAYS, "run.n_replicates": 3 } }]) {
+      const deps = liberia();
+      const out = await run(deps, { ...base, ...agents, calibration: { cases: CASES, fit_start: true } });
+      expect(out.applied, JSON.stringify(agents)).toBeDefined();
+      expect(deps.scenario.params!.disease.seed, JSON.stringify(agents)).toMatchObject({ mode: "fraction", value: 0.0005 });
+      expect(out.applied.seed_count).toBeUndefined();
+      expect(out.small_seed).toBeUndefined();          // no question about a seed nobody gave
+      expect(above(out)).toMatch(/seed \(2,050 people\)/);
+    }
+  });
+
+  it("holds the seed against the count by the infections it makes in one period, at the reporting rate", async () => {
+    const deps = liberia();
+    await run(deps, { ...base, seed_count: 10, calibration: { cases: CASES, reporting_rate: 0.3, fit_start: true } });      // 3 reported: 10 infections
+    expect(above(await run(deps, { seed_count: 10 }))).toBeUndefined();
+    expect(above(await run(deps, { seed_count: 11 }))).toMatch(/the first count is 3, about 10 infections at the reporting rate given, so the model starts above/);
+    // a fitted reporting rate: the count itself is the least it can stand for, and the rate can give way too
+    expect(above(await run(deps, { seed_count: 4, calibration: { fit_reporting_rate: true } }))).toMatch(/the first count is 3, so the model starts above the counts: the fit may then hold the start at day 0, or give too low an R0 or too low a reporting rate\./);
+    expect(above(await run(deps, { calibration: { fit_start: false } }))).toBeUndefined();
+    // daily counts (review): five people infectious for five days make one infection a day, which a first count of 1 allows
+    const daily = liberia();
+    const days = [1, 0, 2, 3, 5, 8, 13, 21, 34, 55];
+    expect(above(await run(daily, { ...base, seed_count: 5, calibration: { cases: days, period_days: 1, fit_start: true } }))).toBeUndefined();
+    expect(above(await run(daily, { seed_count: 20 }))).toMatch(/seed \(20 people\)[\s\S]*makes about 4 infections in its first day/);
+    // counts that begin with zeros are held by the first count above zero
+    const zeros = liberia();
+    expect(above(await run(zeros, { ...base, seed_count: 4, calibration: { cases: [0, 0, 4, 9, 20, 45], fit_start: true } }))).toBeUndefined();
+    expect(above(await run(zeros, { seed_count: 6 }))).toMatch(/the first count above zero is 4, so the model starts above/);
+    // without a fitted start day the default stays and nothing is said
+    const fixed = liberia();
+    const out = await run(fixed, { ...base, calibration: { cases: CASES } });
+    expect(fixed.scenario.params!.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(above(out)).toBeUndefined();
+  });
+
+  it("is one person for deaths alone too, by the infections behind the first deaths", async () => {
+    const deps = liberia();
+    const deaths = [0, 1, 2, 5, 11, 24, 50, 90];
+    const out = await run(deps, { ...base, p_death: 0.5, calibration: { deaths, fit_start: true } });      // one death: two infections
+    expect(out.applied).toMatchObject({ seed_count: 1, seed_set_for_fitted_start_day: true });
+    expect(above(await run(deps, { seed_count: 500 }))).toBeUndefined();          // a given seed stays, and without cases nothing is held against it
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 500 });
+  });
+
+  it("says so with the run too, when the people came after the last configure call", async () => {
+    const deps = makeDeps();
+    const high = CASES.map((v) => v + 37);
+    await run(deps, { ...base, calibration: { cases: high, fit_start: true } });          // 5 people for a first count of 40
+    deps.scenario.totalPopulation = 4_100_000;                                               // fetched afterwards: 2,050 people
+    const configured = deps.scenario.params!;
+    const stats = { peak_infections: 900, peak_day: 60, total_infected: 6000, total_deaths: 0, n_agents: 4_100_000, sim_days: 182, solver: "ode" as const, calibration: found({ fitted: ["r0", "start_day"], population: 4_100_000 }) };
+    deps.sim.simulate = async (p) => { deps.sent.push(p); return { ok: true as const, effective_params: p, population: 4_100_000, stats, stats_agents: stats, series: { day: [0, 1], n_infected: [1, 2] }, pop_scale: 1, repairs: [], attempts: 1, duration_ms: 1, cold_start: false, starsim_version: "4.0.0" } as never; };
+    const ran = JSON.parse((await runSimulation({}, deps)).content);
+    expect(configured.disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    expect(above(ran)).toMatch(/seed \(2,050 people\)[\s\S]*the first count is 40/);
+  });
+
+  it("does not call the chance of dying out a new reason for agents when its calibration ends", async () => {
+    const first = liberia();
+    await run(first, { ...base, calibration: { cases: CASES, fit_start: true } });
+    const configured: SimParams = { ...first.scenario.params!, run: { ...first.scenario.params!.run, solver: "ode" } };
+    const effective: SimParams = { ...configured, run: { ...configured.run, calibration: { ...configured.run.calibration!, start_day: 33 } } };
+    const stats = { peak_infections: 1, peak_day: 1, total_infected: 1, total_deaths: 0, n_agents: 4_100_000, sim_days: 182, solver: "ode", calibration: found({ fitted: ["r0", "start_day"], start_day: 33 }) };
+    const previous = { id: "run-1", effectiveParams: effective, stats, statsAgents: stats, popScale: 1, diagnostics: [] } as unknown as PreviousRun;
+    const deps = makeDeps({ scenario: { ...first.scenario, params: configured }, previousRun: previous });
+    deps.scenario.hasRun = true;
+    const out = await run(deps, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }] });
+    expect(deps.scenario.params!.run.calibration).toBeNull();
+    expect(deps.scenario.params!.disease.seed).toMatchObject({ mode: "count", value: 1 });          // the fitted curve's own start
+    expect(out.solver.chosen).toBe("ode");
+    expect(out.solver.new_reasons).not.toContain("early_dieout");
+    // a seed lowered by hand on a scenario without a calibration is still a new reason
+    const plain = liberia();
+    await run(plain, { ...base, seed_count: 500 });
+    expect((await run(plain, { seed_count: 1 })).solver.new_reasons).toContain("early_dieout");
   });
 });
 

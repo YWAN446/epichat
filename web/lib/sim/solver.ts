@@ -100,7 +100,9 @@ function agentReasons(p: SimParams): SolverReason[] {
     && i.end_day - i.start_day >= d.dur_inf.mean_days && rStart > 1 && (r0Reduced(p, i.scale) * rStart) / R0 < 1)) out.push("temporary_measure");
   const seeds = d.seed.mode === "count" ? d.seed.value : d.seed.value * p.run.n_agents;
   const chance = dieoutChance(p, rStart, seeds);
-  if (rStart > 1 && chance >= EARLY_DIEOUT_CHANCE) out.push("early_dieout");
+  // not asked of a calibration that fits the start day (solver.py agent_reasons): the counts are of an outbreak that took off,
+  // and the fitted day places them on the compartmental curve from the seed
+  if (rStart > 1 && chance >= EARLY_DIEOUT_CHANCE && p.run.calibration?.fit_start !== true) out.push("early_dieout");
   if (p.run.n_replicates > 1) out.push("replicates");
   const texts: Record<string, string> = { ...TEXTS, early_dieout: `With ${pyRound(seeds)} initial infections, about ${pyRound(100 * chance)} in 100 outbreaks die out early by chance, which only agents show.` };
   return out.map((code) => ({ code, text: texts[code] }));

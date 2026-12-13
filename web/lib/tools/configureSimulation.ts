@@ -5,8 +5,9 @@ import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib
 import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
+import { defaultOf } from "@/lib/sim/registry";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed } from "@/lib/sim/units";
+import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed, willRunAsAgents } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
@@ -17,7 +18,7 @@ import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference }
 import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
-import { errorOutcome, given, paramWarnings, upsertIntervention } from "./shared";
+import { errorOutcome, firstInfections, given, paramWarnings, seedAboveFirstCount, upsertIntervention } from "./shared";
 import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
@@ -695,6 +696,28 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     params = lowered.params;
     applied.n_agents_lowered_to_population = population;
   }
+  // Test on real counts, 2026-12-12: with a fitted start day the run starts with its seed and the fit places the counts later,
+  // so the seed is the outbreak's first cases. The default share (0.05% of the people: 2,050 of Liberia's 4.1 million, against
+  // first counts of 1 to 18) starts the model above the counts, and no day fits (an R0 of 0.86 where one person gives 1.71).
+  // So while the start day is fitted and the seed is still that default, and it is more people than the infections behind the
+  // first count, the seed becomes one person, and the result says so. It stays as it is:
+  // - when this call gives a seed (a share equal to the default, given in an earlier call, cannot be told from the default);
+  // - when the default is no more than those infections, as for counts that begin mid-outbreak in a small population: the fit
+  //   can place them, and from one person the run would need the time to grow to them;
+  // - when the scenario runs as agents (review): one agent stands for more than one person, so the run would start from more
+  //   people than the fit did and be held back for a question about a seed the user never gave. The warning says what to do.
+  const seedGiven = given(input.seed_fraction) || given(input.seed_count)
+    || (given(input.advanced) && Object.keys(input.advanced).some((path) => path.startsWith("disease.seed") && path !== "disease.seed.day"));
+  if (params.run.calibration?.fit_start === true && !seedGiven && params.disease.seed.mode === "fraction" && params.disease.seed.value === defaultOf<number>("disease.seed.value")) {
+    const people = population ?? params.run.n_agents;
+    const behind = firstInfections(params);
+    const one = validateParams({ ...params, disease: { ...params.disease, seed: { ...params.disease.seed, mode: "count", value: 1 } } });
+    if (behind !== null && Math.round(params.disease.seed.value * people) > Math.max(1, Math.ceil(behind)) && one.ok && !willRunAsAgents(one.params, popScaleFor(population, one.params.run.n_agents))) {
+      params = one.params;
+      applied.seed_count = 1;
+      applied.seed_set_for_fitted_start_day = true;
+    }
+  }
   // a calibration's counts are of this population (or of the agents when there is none): they cannot hold more infections than people
   const counts = params.run.calibration;
   if (counts) {
@@ -822,6 +845,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
   const warnings = paramWarnings(scenario, params, deps.contextText);
   if (fitEnded) warnings.push(fitEnded);
+  const tooMany = seedAboveFirstCount(params, population ?? params.run.n_agents);
+  if (tooMany) warnings.push(tooMany);
   for (const i of params.interventions) {
     if (i.type === "treatment" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
       warnings.push(`The treatment starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
@@ -880,7 +905,10 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const inAgents = (p: SimParams) => ruleView(p, popScaleFor(scalingPopulation(scenario), p.run.n_agents));
   const advice = recommendSolver(inAgents(params));
   const agentCodes = (a: typeof advice) => a.reasons.map((r) => r.code).filter((c) => (AGENT_CODES as readonly string[]).includes(c));
-  const earlier = before ? agentCodes(recommendSolver(inAgents(before))) : null;
+  // (review, 2026-12-12: the rule gives no early_dieout while the start day is fitted; when that calibration ends, on a lever
+  // or a change of interventions, the seed is still the outbreak's first cases and the run it is compared with was
+  // compartmental, so the reason is not one this change added: it is read from the scenario before without its calibration too)
+  const earlier = before ? [...agentCodes(recommendSolver(inAgents(before))), ...(before.run.calibration?.fit_start ? agentCodes(recommendSolver(inAgents({ ...before, run: { ...before.run, calibration: null } }))) : [])] : null;
   // test run of 2026-12-11: a scenario that needs agents (a treatment with a delay) after a compartmental run would be compared
   // with that run across the modes, so the result says the baseline has to be run again as agents. The mode is the one the last
   // run was made in, not the one chosen (review: a repair can run as agents, and the mode can be changed without a run), and the
