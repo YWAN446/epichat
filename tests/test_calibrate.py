@@ -210,10 +210,50 @@ def test_a_fit_whose_curve_does_not_follow_the_counts_is_flagged_by_its_dispersi
     # no interval is made for a curve that does not follow the counts, and so no band for the run (review: with the scatter
     # held at the most there is, the sampler gave this fit 0.91 to 1.00, called settled)
     assert info["interval_note"] == "no_fit" and "r0_low" not in info and "interval_converged" not in info and draws is None
-    assert list(info["seconds"]) == ["fit"] and "expected_low" not in info
+    assert list(info["seconds"]) == ["fit"] and "expected_low" not in info and info["no_fit"] == ["cases"]
     # a curve the counts lie on ends at the largest size, which is no such sign
     _, exact = calibrate(scenario(3.0, run={"calibration": cal()}))
-    assert exact["dispersion"] > 990 and exact["at_bound"] == []
+    assert exact["dispersion"] > 990 and exact["at_bound"] == [] and "no_fit" not in exact
+
+
+def test_a_curve_further_from_the_counts_than_their_mean_is_not_fitted_whatever_its_dispersion():
+    """Retest on production, 2026-12-12: measles in Niamey (Niger, 750,000 people) in 2003-4, fitted with the defaults, ended on
+    a curve 21 times the mean count away with the dispersion at 0.57, just above the smallest size, so nothing marked the R0 as
+    not fitted. A plain model of the same counts follows their rise and overshoots their fall (1.2 times away, a dispersion of
+    1.0, the search converged): the dispersion alone does not say that a curve does not follow the counts."""
+    from types import SimpleNamespace
+
+    from epichat.sim import calibrate as module
+    from epichat.sim.calibrate import calibrate_with_draws
+
+    niamey = [23, 29, 71, 90, 136, 214, 301, 961, 1354, 1996, 1768, 1769, 1540, 457, 170, 50]
+    p = r0.with_r0(SimParamsV2.model_validate({
+        "schema_version": 2,
+        "disease": {"model": "seir", "dur_inf": {"mean_days": 8, "sd_days": 2.4, "dist": "gamma"}, "dur_exp": {"mean_days": 12, "sd_days": 3.5, "dist": "gamma"},
+                    "seed": {"mode": "fraction", "value": 0.0005, "day": 0}},
+        "run": {"n_agents": 750_000, "solver": "ode", "sim_dur_years": 1.0, "calibration": {"cases": niamey, "period_days": 14, "fit_seed": True}}}), 15)
+    _, info, draws = calibrate_with_draws(p)
+    assert info["error"] > 1 and "dispersion" not in info["at_bound"]
+    assert info["no_fit"] == ["cases"] and info["interval_note"] == "no_fit" and "r0_low" not in info and draws is None and list(info["seconds"]) == ["fit"]
+
+    # the rule itself: each series by its own counts, and sparse counts left alone (chance takes them that far from a right curve)
+    assert module.NO_FIT == dict(error=1.0, level=10.0)
+    both = SimpleNamespace(cases=[1], deaths=[1])
+    lost = lambda cases, deaths, best=None: module._lost(best or {}, {"cases": cases, "reported_deaths": deaths}, both)
+    near, far = ([40, 80, 160, 80], [50, 90, 140, 70]), ([40, 80, 160, 80], [130, 170, 250, 190])    # 0.14 and 1.06 of the mean count away
+    assert module._error(*near) == pytest.approx(0.139, abs=0.001) and module._error(*far) == pytest.approx(1.056, abs=0.001)
+    assert lost(near, near) == [] and lost(far, near) == ["cases"] and lost(near, far) == ["deaths"] and lost(far, far) == ["cases", "deaths"]
+    sparse = ([0, 2, 9, 1], [8, 9, 12, 9])                                                              # 2.2 away at a level of 7: not judged
+    assert module._error(*sparse) > 2 and lost(near, sparse) == []
+    # quiet periods around a wave do not make it sparse (review: Consett's 53 weeks have a mean of 9.8): a mean of 8 here
+    padded = ([0] * 20 + far[0] + [0] * 20, [10] * 20 + far[1] + [10] * 20)
+    assert np.mean(padded[0]) < 10 and module._error(*padded) == pytest.approx(2.167, abs=0.001) and lost(padded, near) == ["cases"]
+    # the edges: exactly the mean count away is not past it (a curve of twice the counts, or of nothing), and a level of 10 is judged
+    assert module._error([20, 20], [40, 40]) == 1.0 and lost(([20, 20], [40, 40]), near) == [] and lost(([20, 20], [0, 0]), near) == []
+    assert lost(([10, 10], [25, 25]), near) == ["cases"] and lost(([9, 9], [25, 25]), near) == []
+    assert lost(near, near, {"deaths_dispersion": 0.5}) == ["deaths"] and lost(near, sparse, {"dispersion": 0.502, "deaths_dispersion": 3.0}) == ["cases"]
+    assert module._lost({"deaths_dispersion": 0.5}, {"cases": far}, SimpleNamespace(cases=[1], deaths=None)) == ["cases"]
+    assert module._error([0, 0], [1, 2]) is None
 
 
 def test_the_record_says_what_the_r0_was_read_with():

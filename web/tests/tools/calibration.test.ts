@@ -116,6 +116,22 @@ describe("the words for a calibration", () => {
     const none = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 0.4, generation_days: 16.4 })).join("\n");
     expect(none).toContain("take the R₀ as not fitted. No interval was made for it.");
     expect(none).not.toMatch(/No interval: each run|The counts fix that R|The R₀ is read from how fast/);
+    // a curve far from the counts with the dispersion not at its smallest is not fitted either (Niamey on production: 0.57, 21 times away)
+    const far = calibrationNotes(found({ error: 20.6, dispersion: 0.571, at_bound: [], no_fit: ["cases"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 3.6, generation_days: 16.4 })).join("\n");
+    expect(far).toContain("The fitted curve is on average 2,100% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it. Consider fitting the seed or the start day, or checking the reporting rate.");
+    expect(far).not.toMatch(/The fitted curve is far from|the most scatter around its curve|No interval: each run|The counts fix that R|The R₀ is read from how fast/);
+    // asked for without an interval, nothing is said of one
+    expect(calibrationNotes(found({ error: 1.2, at_bound: [], no_fit: ["cases"], fitted: ["r0", "seed"], r0_low: undefined, r0_high: undefined })).join("\n")).toContain("120% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider checking the reporting rate.");
+    // a series with both signs, as the engine now records it: the note on a poor fit and the note on the scatter, once each
+    const bothSigns = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], no_fit: ["cases"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit" })).join("\n");
+    expect(bothSigns.match(/as not fitted/g)).toHaveLength(1);
+    expect(bothSigns).toContain("The fitted curve is far from the counts (on average 320% of the mean count away)");
+    expect(bothSigns).toContain("the most scatter around its curve that the search allows");
+    // the deaths named beside the cases
+    const lostDeaths = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES.map((v) => v * 4), deaths_error: 3, at_bound: [], no_fit: ["deaths"], interval_note: "no_fit", r0_low: undefined, r0_high: undefined })).join("\n");
+    expect(lostDeaths).toContain("300% of the mean count away from the death counts: further than their own mean");
+    expect(lostDeaths).toContain("Consider checking the share of infections that die and the share of deaths reported.");
+    expect(lostDeaths).not.toContain("away from the case counts");
     const deaths = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, at_bound: ["deaths_dispersion"] })).join("\n");
     expect(deaths).toContain("The fit gave the death counts the most scatter");
     // a reporting rate at its floor: the outbreak made as large as it can be (Liberia: 0.1%, 88% of the country infected)
@@ -434,6 +450,10 @@ describe("counts the fit cannot follow as set up", () => {
     expect(turn(await run(people(), { ...measles, calibration: { cases: slow, fit_seed: true } }))).toBeUndefined();
     const fast = [100, 300, 900, 2500, 5000, 2000, 800, 300, 100];                                           // 8,800 by the peak, up fourfold in 2 weeks
     expect(turn(await run(people(), { ...measles, calibration: { cases: fast, fit_seed: true } }))).toContain("The counts went from 900 to 5,000 a week in 14 days");
+    // counts of two weeks each (retest on production, 2026-12-12, Niamey: "from 301 to 1,996 a 14 days in 42 days")
+    const niamey = () => { const deps = makeDeps(); deps.scenario.totalPopulation = 750_000; return deps; };
+    const fortnights = [23, 29, 71, 90, 136, 214, 301, 961, 1354, 1996, 1768, 1769, 1540, 457, 170, 50];
+    expect(turn(await run(niamey(), { ...measles, sim_dur_years: 1, calibration: { cases: fortnights, period_days: 14, fit_seed: true } }))).toContain("The counts went from 301 to 1,996 per 14 days in 42 days, so the fit");
     expect(turn(await run(people(), { ...measles, calibration: { cases: [120, 95, 70, 52, 40, 30, 22, 15], fit_seed: true } }))).toBeUndefined();
   });
 
@@ -446,6 +466,13 @@ describe("counts the fit cannot follow as set up", () => {
     expect(rate(await run(country(), { ...ebola, calibration: { cases: daily.slice(0, 10), period_days: 1, fit_seed: true, fit_reporting_rate: true } }))).toContain("(they cover less than two weeks)");
     // a wave in daily counts is still seen: weeks of 70, 350, 1,400, 700, 280, 140
     const wave = [10, 50, 200, 100, 40, 20].flatMap((v) => Array.from({ length: 7 }, () => v));
+    // periods of 2 to 6 days are added up to spans of a week or a little more, and the words say so (review, 2026-12-13)
+    const threes = [2, 3, 5, 8, 12, 18, 27, 40, 60, 90, 135, 200];                                          // spans of 9 days: 10, 38, 127, 425
+    expect(rate(await run(country(), { ...ebola, calibration: { cases: threes, period_days: 3, fit_seed: true, fit_reporting_rate: true } }))).toContain("(the last two spans of 9 days average 65% of it)");
+    expect(rate(await run(country(), { ...ebola, calibration: { cases: threes.slice(0, 5), period_days: 3, fit_seed: true, fit_reporting_rate: true } }))).toContain("(they cover less than two spans of 9 days)");
+    const million = makeDeps(); million.scenario.totalPopulation = 1_000_000;
+    const wave3 = [20, 100, 500, 200, 80, 40].flatMap((v) => Array.from({ length: 3 }, () => v));          // spans of 60, 300, 1,500, 600, 240, 120
+    expect(turn(await run(million, { ...ebola, calibration: { cases: wave3, period_days: 3, fit_seed: true } }))).toContain("The counts went from 300 to 1,500 per 9 days (3 counts added up) in 9 days");
     const town10 = makeDeps(); town10.scenario.totalPopulation = 1_000_000;
     expect(turn(await run(town10, { ...ebola, calibration: { cases: wave, period_days: 1, fit_seed: true } }))).toContain("The counts went from 350 to 1,400 a week in 7 days");
   });

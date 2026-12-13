@@ -69,7 +69,10 @@ export function seedAboveFirstCount(params: SimParams, people: number): string |
 
 const sharePct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
 const total = (counts: number[]) => counts.reduce((a, b) => a + b, 0);
-const spanWord = (days: number) => (days === 1 ? "day" : days === 7 ? "week" : `${days} days`);
+/** "a week", "per 14 days", "per 9 days (3 counts added up)": the step a wave is read in, after a count of it. */
+const perStep = (days: number, periodDays: number) => (days === 7 ? "a week" : `per ${days} days${days === periodDays ? "" : ` (${days / periodDays} counts added up)`}`);
+/** "weeks", "spans of 9 days": two or more of the steps that shorter periods are added up to. */
+const stepsWord = (days: number) => (days === 7 ? "weeks" : `spans of ${days} days`);
 
 /** Below this peak (a week's counts, or a longer period's) the counts are too few to say they have come down from it. */
 const WAVE_PEAK_MIN = 10;
@@ -147,9 +150,9 @@ export function turnWithoutCause(params: SimParams, people: number): string | nu
   const doubling = (Math.LN2 * between) / (r - 1);
   if (!(wave.rise.days < doubling)) return null;
   const of = open < 0.999 ? `the ${commaInt(Math.round(people * open))} people who start susceptible` : `the ${commaInt(Math.round(people))} people, who all start susceptible`;
-  const step = spanWord(wave.stepDays);
+  const step = perStep(wave.stepDays, c.period_days);
   const rate = c.reporting_rate < 1 ? "a lower reporting rate than the one given (calibration.reporting_rate)" : "a reporting rate below 1 (calibration.reporting_rate)";
-  return `The counts rise to a peak and come down again, and up to the peak they add up to ${commaInt(Math.round(infected))} infections${c.reporting_rate < 1 ? " at the reporting rate given" : " with every infection taken as reported"}: ${sharePct(share)} of ${of}. Nothing in this scenario changes while the counts run, so the model's outbreak turns down only when susceptible people run short, and one that turns with ${sharePct(share)} of them infected has an R at the start of about ${r.toFixed(2)}, which takes ${commaInt(Math.round(doubling))} days or more to double. The counts went from ${fmtValue(wave.rise.from)} to ${fmtValue(wave.peak)} a ${step} in ${wave.rise.days} days, so the fit can follow the rise or the fall but not both, and it will be poor. What can be missing: people immune at the start (past_infection, vaccine_coverage), ${rate}, or the measure that turned the outbreak down (an intervention with its start day). For the R0 of the rise alone, pass only the counts up to the peak.`;
+  return `The counts rise to a peak and come down again, and up to the peak they add up to ${commaInt(Math.round(infected))} infections${c.reporting_rate < 1 ? " at the reporting rate given" : " with every infection taken as reported"}: ${sharePct(share)} of ${of}. Nothing in this scenario changes while the counts run, so the model's outbreak turns down only when susceptible people run short, and one that turns with ${sharePct(share)} of them infected has an R at the start of about ${r.toFixed(2)}, which takes ${commaInt(Math.round(doubling))} days or more to double. The counts went from ${fmtValue(wave.rise.from)} to ${fmtValue(wave.peak)} ${step} in ${wave.rise.days} days, so the fit can follow the rise or the fall but not both, and it will be poor. What can be missing: people immune at the start (past_infection, vaccine_coverage), ${rate}, or the measure that turned the outbreak down (an intervention with its start day). For the R0 of the rise alone, pass only the counts up to the peak.`;
 }
 
 /**
@@ -167,7 +170,8 @@ export function rateNotInCounts(params: SimParams): string | null {
   const wave = waveOf(c.cases, c.period_days);
   if (wave.down) return null;
   const free = c.fit_seed ? "the seed" : "the start day";
-  const last = wave.late === null ? "they cover less than two weeks" : `${wave.stepDays === c.period_days ? "the last two" : "the last two weeks"} average ${sharePct(wave.late)} of it`;
+  const summed = wave.stepDays !== c.period_days;
+  const last = wave.late === null ? (summed ? `they cover less than two ${stepsWord(wave.stepDays)}` : "there are fewer than two") : `${summed ? `the last two ${stepsWord(wave.stepDays)}` : "the last two"} average ${sharePct(wave.late)} of it`;
   return `The reporting rate is fitted, but the counts do not end well below their peak (${last}). Counts tell the share reported only where the outbreak turns for lack of susceptible people: before that, a large outbreak reported at a low rate and a small one reported at a high rate give the same counts, with ${free} fitted to match. The fitted rate can then end anywhere, also at the lowest value the search allows with most of the population infected. Give a reporting rate (calibration.reporting_rate; 1 takes every infection as reported) with fit_reporting_rate false, and fit the rate only on counts that cover the fall.`;
 }
 
