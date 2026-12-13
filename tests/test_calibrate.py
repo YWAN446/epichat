@@ -119,17 +119,54 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_s
     plan = sampler[2]
     assert sampler[0] == "pmcmc" and plan["draws"] == "auto" and (plan["rhat"], plan["ess"]) == (1.05, 200) and plan["chains"] == 4 and not plan["parallel"]
     assert 0 < plan["max_draws"] <= 1500 and plan["batch"] == min(250, plan["max_draws"]) and plan["max_time"] == module.BUDGET_SECONDS
+    # every chain starts at the fitted values: the search before it has already started from points apart (test on real counts, 2026-12-12)
+    assert info["converged"] and plan["scan"] == 0 and sampler[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
+
+
+def test_the_chains_start_apart_when_the_search_before_them_did_not_converge(monkeypatch):
+    """Review, 2026-12-12: chains that all start at the fitted values cannot disagree about where the fit is, so where the
+    search's own starts ended at different values the sampler keeps Starsim's starts, which are apart."""
+    from epichat.sim import calibrate as module
+
+    class Unsettled:
+        converged = False
+
+        def __init__(self, fit):
+            self._fit = fit
+
+        def __getattr__(self, name):
+            return getattr(self._fit, name)
+
+    real, sampler = module._fit, []
+
+    def recorded(q, c, start_day, start, method="nelder-mead", **kw):
+        fit, base = real(q, c, start_day, start, method=method, **kw)
+        if method == "pmcmc":
+            sampler.append(kw)
+            return fit, base
+        return Unsettled(fit), base
+
+    monkeypatch.setattr(module, "_fit", recorded)
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
+    assert not info["converged"] and "scan" not in sampler[0] and info["r0_low"] < info["r0"] < info["r0_high"]
     assert info["r0_low"] < info["r0"] < info["r0_high"]
     assert info.get("interval_note") is None or not info["interval_converged"]          # fewer draws are noted only when they were not enough
 
 
-def test_a_dispersion_that_ended_at_its_largest_is_held_for_the_interval(monkeypatch):
+def test_the_dispersion_of_a_series_long_enough_is_held_at_its_fitted_value_for_the_interval(monkeypatch):
     """Retest of 2026-12-11: on exact counts the dispersion ends at the largest size tried, where its chain creeps along the bound
-    and kept the chains from settling (the interval was called rough); the R0's interval does not depend on it there."""
+    and kept the chains from settling (the interval was called rough). Test on real counts, 2026-12-12: left free anywhere, it
+    took most of the sampler's draws (129 effective draws of the R0 for 467 with it held, and nearly the same interval on 18
+    counts). Review: on a short series the held interval is too narrow (a quarter on 6 counts), so it is held from 15 counts."""
     from epichat.sim import calibrate as module
 
-    assert module._held({"beta": 1.0, "dispersion": 998.6, "deaths_dispersion": 62.5}) == ("dispersion",)
-    assert module._held({"beta": 1.0, "dispersion": 40.0}) == () and module._held({"beta": 1.0, "deaths_dispersion": 1000.0}) == ("deaths_dispersion",)
+    assert module.HOLD_FROM == 15
+    long, short = {"dispersion": 20, "deaths_dispersion": 20}, {"dispersion": 14, "deaths_dispersion": 14}
+    assert module._held({"beta": 1.0, "dispersion": 4.1, "deaths_dispersion": 62.5}, long) == ("dispersion", "deaths_dispersion")
+    assert module._held({"beta": 1.0, "dispersion": 4.1, "deaths_dispersion": 62.5}, {"dispersion": 15, "deaths_dispersion": 14}) == ("dispersion",)
+    # at the largest size it is held whatever the length, as before
+    assert module._held({"beta": 1.0, "dispersion": 998.6, "deaths_dispersion": 62.5}, short) == ("dispersion",)
+    assert module._held({"beta": 1.0, "dispersion": 40.0}, short) == () and module._held({"beta": 1.0, "seed": 0.001}, long) == ()
     real, sampled = module._fit, []
 
     def recorded(q, c, start_day, start, method="nelder-mead", **kw):
@@ -143,6 +180,70 @@ def test_a_dispersion_that_ended_at_its_largest_is_held_for_the_interval(monkeyp
     (start, pars), = sampled
     assert info["dispersion"] > 990 and start["hold"] == ("dispersion",) and pars == ["beta"]         # the sampler moved the R0 alone
     assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0"] == pytest.approx(1.8, abs=0.02)      # settled or not depends on the machine's time
+    # a dispersion in the middle of its range is held too, and the seed fitted with the R0 is still sampled
+    sampled.clear()
+    noisy = scenario(3.0, seed={"mode": "fraction", "value": 0.005, "day": 0}, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3, "fit_seed": True}})
+    _, info = calibrate(noisy)
+    (start, pars), = sampled
+    assert 3 < info["dispersion"] < 40 and start["hold"] == ("dispersion",) and sorted(pars) == ["beta", "seed"]
+    assert start["dispersion"] == pytest.approx(info["dispersion"], abs=1e-3) and info["interval_at_dispersion"] is True
+    assert info["r0_low"] - 0.05 < 1.8 < info["r0_high"] + 0.05 and info["seed_low"] < 0.0005 < info["seed_high"]
+    # ten counts are too few to take their scatter as known: the dispersion is sampled with the rest
+    sampled.clear()
+    brief = scenario(3.0, seed={"mode": "fraction", "value": 0.005, "day": 0}, run={"calibration": {"cases": weekly_cases(noise=10.0, weeks=10), "reporting_rate": 0.3, "fit_seed": True}})
+    _, info = calibrate(brief)
+    (start, pars), = sampled
+    assert start["hold"] == () and sorted(pars) == ["beta", "dispersion", "seed"] and "interval_at_dispersion" not in info
+    assert info["r0_low"] < info["r0"] < info["r0_high"]
+
+
+def test_a_fit_whose_curve_does_not_follow_the_counts_is_flagged_by_its_dispersion():
+    """Test on real counts, 2026-12-12: measles in Consett (England, 38,000 people) in 1948, fitted with nobody immune and every
+    infection reported, ended with the dispersion at the smallest size the search tries and nothing flagged. A wave that turns
+    with half a percent infected is not one this model has, and the fit says so by allowing the counts any scatter."""
+    consett = [0, 0, 2, 0, 3, 0, 1, 0, 2, 4, 2, 4, 7, 34, 35, 22, 18, 75, 43, 47, 44, 63, 49, 17, 19, 16, 1, 2, 0, 1, 1, 1, 1, 1, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    from epichat.sim.calibrate import calibrate_with_draws
+
+    p = scenario(3.0, n=38_000, run={"sim_dur_years": 1.1, "calibration": {"cases": consett, "fit_seed": True}})
+    _, info, draws = calibrate_with_draws(p)
+    assert info["dispersion"] == pytest.approx(0.5, abs=0.005) and "dispersion" in info["at_bound"] and info["error"] > 1
+    # no interval is made for a curve that does not follow the counts, and so no band for the run (review: with the scatter
+    # held at the most there is, the sampler gave this fit 0.91 to 1.00, called settled)
+    assert info["interval_note"] == "no_fit" and "r0_low" not in info and "interval_converged" not in info and draws is None
+    assert list(info["seconds"]) == ["fit"] and "expected_low" not in info
+    # a curve the counts lie on ends at the largest size, which is no such sign
+    _, exact = calibrate(scenario(3.0, run={"calibration": cal()}))
+    assert exact["dispersion"] > 990 and exact["at_bound"] == []
+
+
+def test_the_record_says_what_the_r0_was_read_with():
+    """Test on real counts, 2026-12-12: the fitted R0 follows from the time between one infection and the next, and with people
+    immune at the start the counts fix the R there (the R0 times the share susceptible), not the R0."""
+    _, info = calibrate(scenario(3.0, run={"calibration": cal()}))
+    # 3 days latent, then into an infectious period of mean 6 in 11 stages (sd 1.8): 3 × (1 + 1/11) = 3.27 days
+    assert info["generation_days"] == 6.3 and "r_start" not in info
+    of = lambda **disease: SimParamsV2.model_validate({"schema_version": 2, "disease": disease}).disease
+    gamma = lambda mean, sd: {"mean_days": mean, "sd_days": sd, "dist": "gamma"}
+    assert r0.generation_days(of(model="sir", dur_inf={"mean_days": 8, "dist": "constant"})) == 4.0
+    assert r0.generation_days(of(model="sir", dur_inf=gamma(8, 8))) == 8.0
+    # the model that is fitted lays a period out as 1 to 50 stages: a period the same for all is 50 of them, and a spread
+    # above about 0.82 of the mean runs as an exponential (review: mean 5, sd 9 was said to give 10.6 days for the model's 5.0)
+    assert r0.generation_days(of(model="sir", dur_inf={"mean_days": 8, "dist": "constant"}), 50) == pytest.approx(4.08)
+    assert r0.generation_days(of(model="sir", dur_inf=gamma(5, 9))) == pytest.approx(10.6) and r0.generation_days(of(model="sir", dur_inf=gamma(5, 9)), 50) == 5.0
+    assert r0.generation_days(of(model="sir", dur_inf=gamma(5, 4.2)), 50) == 5.0
+    # a latent period that transmits brings the time forward: both periods weighed by what they pass on
+    seir = dict(model="seir", dur_inf=gamma(6, 1.8), dur_exp=gamma(3, 0.9))
+    assert r0.generation_days(of(**seir), 50) == pytest.approx(6.27, abs=0.01)
+    assert r0.generation_days(of(**seir, rel_trans_exposed=1.0), 50) == pytest.approx(4.73, abs=0.01)
+    assert r0.generation_days(of(**seir, rel_trans_exposed=0.5), 50) == pytest.approx(5.35, abs=0.01)
+    # the counts of the first ten weeks (while few are immune) with half the people immune at the start: the same R at the
+    # start, from twice the R0
+    immune = scenario(3.0, run={"calibration": {"cases": EXACT[:10], "reporting_rate": 0.3}})
+    immune = r0.with_r0(immune.model_copy(update={"disease": immune.disease.model_copy(update={"past_infection_frac": 0.5})}), 3.0)
+    _, half = calibrate(immune)
+    assert half["r_start"] == pytest.approx(half["r0"] * 0.5, abs=1e-3) and half["r_start_low"] == pytest.approx(half["r0_low"] * 0.5, abs=1e-3)
+    assert half["r_start_low"] <= half["r_start"] <= half["r_start_high"]
+    assert half["r_start"] == pytest.approx(1.8, abs=0.1) and half["r0"] == pytest.approx(3.6, abs=0.2)
 
 
 def test_a_search_that_ran_out_of_time_before_the_days_beside_the_best_were_fitted_again_is_reported_as_cut(monkeypatch):

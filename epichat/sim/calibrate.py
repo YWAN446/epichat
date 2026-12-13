@@ -20,11 +20,12 @@ import pandas as pd
 import sciris as sc
 import starsim as ss
 
-from epichat.params.r0 import BETA_MAX, R0Unreachable, approx_r0, clamp_beta, with_r0
+from epichat.params.r0 import BETA_MAX, R0Unreachable, approx_r0, clamp_beta, generation_days, r_start, with_r0
 from epichat.params.schema_v2 import CALIBRATION_DELAY_DAYS, DELAY_FIT_DAYS, SimParamsV2, sim_days
 from epichat.params.solver import needs_agents
 
 from .builder import build_sim, runs_as_agents
+from .model import MAX_STAGES
 
 R0_BOUNDS = (0.2, 30.0)             # the R0 the search stays within
 RATE_BOUNDS = (0.001, 1.0)          # the share of infections reported, when fitted
@@ -39,6 +40,7 @@ MCMC_BATCH = 250                    # the draws a chain takes between checks of 
 MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
 RANKING = dict(xatol=1e-2, fatol=1e-1)   # where a fit of the start-day search stops: a tenth of a unit of log-likelihood ranks the days (Starsim's own: 1e-4 and 1e-6)
 SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
+HOLD_FROM = 15                      # the fewest fitted counts of a series whose dispersion the interval's sampler holds at its fitted value (_held)
 POSTERIOR_RUNS = 200                # the most draws of the posterior kept for the band of a compartmental run (the range of 200 holds about 94% of the posterior)
 
 
@@ -224,14 +226,30 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
             score(day, near=best)
 
 
-def _held(best: dict) -> tuple[str, ...]:
-    """The dispersions the interval's sampler keeps at their fitted value: those that ended at the largest size the search tries,
-    which is the least scatter the fit allows (close to a Poisson's for counts in the tens, and 3% of the count beyond that), so
-    the counts ask for no more. Left free there, its chain creeps along the bound and keeps the chains from settling (retest of
-    2026-12-11, exact counts: 148 effective draws of it after 1,000 draws, and the interval called rough). The R0's interval is
-    then given the dispersion: the same to three decimals on those counts, and it could only be slightly narrower than with the
-    dispersion free, whose posterior sits against the bound."""
-    return tuple(name for name in ("dispersion", "deaths_dispersion") if name in best and best[name] >= DISPERSION[1][1] * (1 - AT_BOUND))
+def _held(best: dict, counts: dict) -> tuple[str, ...]:
+    """The dispersions the interval's sampler keeps at their fitted values, so that the R0's interval is given the scatter of
+    the counts as fitted; counts is the periods fitted of each series ("dispersion" the cases', "deaths_dispersion" the
+    deaths'). One that ended at the largest size the search tries, where its chain creeps along the bound and keeps the chains
+    from settling (retest of 2026-12-11, exact counts: 148 effective draws of it after 1,000 draws). And, since the test on
+    real counts (2026-12-12), that of a series of HOLD_FROM counts or more: a random walk over one more value that the R0
+    hardly depends on took most of the sampler's draws, and nine intervals of ten ran the whole budget without settling. On
+    Liberia's 18 weekly counts of 2014 (R0, seed and dispersion) 4,000 draws gave 129 effective draws of the R0 with the
+    dispersion free and 467 with it held, and the interval was 1.460 to 1.765 free and 1.474 to 1.762 held. That it moves so
+    little there is the negative binomial's own: its mean and its size are orthogonal parameters (their Fisher information has
+    no cross term), so in large samples what is not known of the size adds nothing to what is not known of the values behind
+    the mean. In small ones it does, and the fitted size is too large on a short series, so held it gives too narrow an
+    interval (review, 2026-12-12, counts made by the model with a size of 5, R0 and seed fitted: held over free, the
+    interval's width was 0.75 on 6 counts, 0.87 on 12 and 0.94 on Liberia's 18): hence the least counts, under which the
+    dispersion is sampled as before."""
+    return tuple(name for name in ("dispersion", "deaths_dispersion")
+                 if name in best and (best[name] >= DISPERSION[1][1] * (1 - AT_BOUND) or counts.get(name, 0) >= HOLD_FROM))
+
+
+def _scattered(best: dict) -> list[str]:
+    """The dispersions that ended at the smallest size the search tries, which is the most scatter the fit allows: the curve is
+    not near the counts, and the fit says so by taking them as nearly uninformative (test on real counts, 2026-12-12: two
+    failed fits ended there with nothing flagged). The largest size is no such sign: it is a curve the counts lie on."""
+    return [name for name in ("dispersion", "deaths_dispersion") if name in best and best[name] <= DISPERSION[1][0] * (1 + AT_BOUND)]
 
 
 def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
@@ -287,24 +305,43 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     rows = {row["par"]: row for _, row in fit.table.iterrows()}
     best = {name: float(row["best"]) for name, row in rows.items()}
     death_delay = best["death_delay"] / c.death_delay_cv() ** 2 if c.fit_death_delay else None      # the mean: the scale times the shape
-    interval, band, interval_settled, interval_note, samples = {}, None, None, None, None
-    if c.interval:
+    interval, band, interval_settled, interval_note, samples, held_scatter = {}, None, None, None, None, False
+    if c.interval and _scattered(best):
+        # a curve that does not follow the counts has no interval worth making: with the scatter held at the most there is,
+        # the sampler gave a failed fit a narrow interval called settled, and the run a band (review, 2026-12-12: Consett's
+        # measles with nobody immune, R0 0.92 (0.91 to 1.00)); it also saves a failed fit the sampler's time
+        interval_note = "no_fit"
+    elif c.interval:
         plan = _mcmc_plan(took, len(fit.trials) if fit.trials is not None and len(fit.trials) else 400)
         if plan is None:
             interval_note = "skipped"
         else:
             at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best.get("dispersion", DISPERSION[0]),
                       deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]),
-                      death_delay=death_delay, hold_delay=True, hold=_held(best))
+                      death_delay=death_delay, hold_delay=True,
+                      hold=_held(best, {disp: c.points() - c.model_copy(update={"start_day": int(start_day)}).skipped(name, q.disease.seed.day)
+                                        for name, disp in (("cases", "dispersion"), ("deaths", "deaths_dispersion")) if getattr(c, name) is not None}))
             # Starsim's own stopping rule (draws="auto": the chains checked every MCMC_BATCH draws), at what is called settled
             # here: an easy fit settles in half of the plan's draws (test run of 2026-12-11: the sampler was 20 of a simple
-            # fit's 21 seconds), and one that has not settled at them goes on to the plan's most, while the budget's time lasts
+            # fit's 21 seconds), and one that has not settled at them goes on to the plan's most, while the budget's time lasts.
+            # Every chain starts at the fitted values (scan=0), not at points of a scan that are apart, which is Starsim's
+            # default so that chains caught at different optima disagree. Chains that start apart spend a slow model's short
+            # warm-up getting to the fit (test on real counts, 2026-12-12: an age-structured model with births and deaths,
+            # 16 ms a run, 317 warm-up draws: with the dispersion held the chains still disagreed after the budget's 60
+            # seconds, R-hat 1.16 on the R0; from the fitted values they settled in 53, R-hat 1.02, with an interval of 1.48 to
+            # 1.75 where 16,000 draws give 1.47 to 1.77). From one point, R-hat says how the chains mix around that fit and
+            # no longer whether there is another: for that there is only the search before it, which starts from points
+            # apart, and its converged compares the best two of its three searches by the value they reached, so it does not
+            # see two optima of the same height or one that only the third search found (review). Where that search did not
+            # converge, the chains start apart as before, so that they can disagree.
             began = time.time()
-            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", parallel=False, draws="auto", max_draws=plan["most"], warmup=plan["warmup"], chains=plan["chains"],
+            starts = dict(scan=0) if fit.converged else {}
+            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", **starts, parallel=False, draws="auto", max_draws=plan["most"], warmup=plan["warmup"], chains=plan["chains"],
                               batch=min(MCMC_BATCH, plan["draws"]), max_time=BUDGET_SECONDS, **SETTLED)
             seconds["interval"] = time.time() - began
             interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
             interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
+            held_scatter = bool(at["hold"])
             band = sampled.diagnostics.band or {}
             samples = sampled.samples
             if plan["draws"] < MCMC["draws"] and not interval_settled:      # a slow model's fewer draws, and not enough of them
@@ -336,6 +373,8 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     if "beta" in interval:
         info["r0_low"], info["r0_high"] = (round(r0_before * v / base, 4) for v in interval["beta"])
         info["interval_converged"] = interval_settled
+        if held_scatter:
+            info["interval_at_dispersion"] = True       # the interval is given the scatter as fitted
     if interval_note:
         info["interval_note"] = interval_note
     if c.fit_reporting_rate:
@@ -369,6 +408,16 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     info["at_bound"] = [name for par, name in (("beta", "r0"), ("reporting_rate", "reporting_rate"), ("seed", "seed"), ("death_delay", "death_delay")) if par in rows and (par == "beta" or name in info["fitted"]) and edge(rows[par])]
     if c.fit_start and last > 0 and start_day in (0, last):
         info["at_bound"].append("start_day")
+    info["at_bound"] += _scattered(best)
+    # what the R0 is read with (test on real counts, 2026-12-12): the time from one infection to the next in the model fitted,
+    # which turns the counts' growth into an R0, and with people immune at the start the R there, which is what the counts fix
+    # (the immune share as the scenario has it at the start: a vaccine given as an intervention on day 0 is not in it)
+    info["generation_days"] = round(generation_days(q.disease, MAX_STAGES), 1)
+    share = r_start(q) / r0_before if r0_before > 0 else 1.0
+    if share < 0.999:
+        info["r_start"] = round(r0 * share, 4)
+        if "r0_low" in info:
+            info["r_start_low"], info["r_start_high"] = round(info["r0_low"] * share, 4), round(info["r0_high"] * share, 4)
     info["days"] = [int(start_day + i * c.period_days) for i in range(c.points())]
     compared = ss.results.compare(fit.sim)
     # the cases under the names they have had since the first design; the deaths with "deaths_" before each
