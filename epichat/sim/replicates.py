@@ -1,7 +1,7 @@
 """Run a scenario: fit its lever to a known outcome or its R0 to reported cases if asked, then run its replicates in one process. An ODE run is deterministic, so
 it runs once; runs as agents give n seeds, the lower-median replicate by total infections among those that took off as the result, and
 per-day 10th and 90th percentile bands across them. A compartmental run whose R0 was fitted to counts with an interval is run again
-at draws of the fit's posterior, for the range that holds 95% of those runs. The payload carries the parameters that ran."""
+at draws of the values the fit allows, for the range that holds 95% of those runs. The payload carries the parameters that ran."""
 from __future__ import annotations
 
 import sys
@@ -22,7 +22,7 @@ BAND_KEYS = ("n_infected", "n_infectious", "cum_infections", "new_infections", "
 CURVES = 20                # the most replicates whose own curve goes with the run
 
 
-# The band of a compartmental run from its calibration (owner, 2026-12-09): the scenario run at draws of the fit's posterior.
+# The band of a compartmental run from its calibration (owner, 2026-12-09): the scenario run at draws of the values the fit allows.
 POSTERIOR_LEVEL = 95                # the share of the runs the band holds, as the fit's own interval
 POSTERIOR_BUDGET_SECONDS = 20.0     # the time the runs at the draws may take; a slow model gets fewer
 POSTERIOR_LEAST = 50                # the fewest runs a range is drawn from (their 95% range holds about 91% of the posterior); under it there is no band
@@ -31,7 +31,7 @@ POSTERIOR_STATS = ("peak_infections", "peak_day", "total_infected", "total_death
 
 
 def posterior_band(params: SimParamsV2, draws: list[dict], seed: int, own: dict | None = None) -> tuple[dict, dict] | None:
-    """The scenario run at each draw of the fit's posterior (calibrate_with_draws): the series of the band's lower and upper edge
+    """The scenario run at each draw of the fitted values (calibrate_with_draws): the series of the band's lower and upper edge
     for each chart view that draws one, as "<key>_low95" and "<key>_high95" (so they are scaled, thinned and stored with the
     run's own series), and the range of each headline number. Only what was fitted differs between the runs, so the band is the
     fit's uncertainty about R0 (and the seed), with every other value held fixed; it holds no chance, which a compartmental run
@@ -158,12 +158,9 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
             banded = None
         if banded is not None:
             summary = dict(banded[1])
-            # the sampler had not settled, or had time for fewer draws: the calibration calls its interval approximate, and so is this
-            if calibrated.get("interval_converged") is False or calibrated.get("interval_note"):
-                summary["approximate"] = True
             held = [name for name in ("start_day", "death_delay") if name in calibrated["fitted"]]
             if held:
-                summary["held"] = held                      # fitted, but by a search with no posterior: every run has the value found
+                summary["held"] = held                      # fitted, but held in the interval: every run has the value found
             payload["series"] = {**payload["series"], **banded[0]}
             payload["stats"] = {**payload["stats"], "posterior": summary}
         lap("band")

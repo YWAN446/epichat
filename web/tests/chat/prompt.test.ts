@@ -57,7 +57,7 @@ describe("system prompt", () => {
     // every source of data, by name
     for (const source of ["World Population Prospects", "WHO/UNICEF estimates", "Data360", "Prem et al.", "WorldPop", "its population and ages from the US Census Bureau", "National Immunization Survey-Child", "Household Size and Composition", "MEmilio", "illustrative assumption"]) expect(about).toContain(source);
     // (review) no more than the app does: the interval can be left out, and a default is not called an assumption
-    for (const phrase of ["unless the model is too slow for one", "a default or an illustrative assumption", "read-only link", "variation between people in susceptibility"]) expect(about).toContain(phrase);
+    for (const phrase of ["where the counts allow one", "a default or an illustrative assumption", "read-only link", "variation between people in susceptibility"]) expect(about).toContain(phrase);
     // both ways of running, not agents alone
     for (const phrase of ["A compartmental model follows the average of the whole population", "A run as agents simulates individual people", "not forecasts"]) expect(about).toContain(phrase);
   });
@@ -77,7 +77,7 @@ describe("system prompt", () => {
 
   it("reads the band of a fitted compartmental run for what it is (2026-12-09)", () => {
     for (const phrase of ["when the result carries posterior", "posterior.n draws", "posterior.level% of those runs", "every other value is held fixed", "it is not a forecast interval",
-      "so its ends are approximate", "When posterior.approximate is true", "posterior.held names it", "A fitted run without posterior has no band", "A run as agents at a fitted R0 has no such range"]) expect(SYSTEM_PROMPT).toContain(phrase);
+      "so its ends are approximate", "posterior.held names it", "A fitted run without posterior has no band", "A run as agents at a fitted R0 has no such range"]) expect(SYSTEM_PROMPT).toContain(phrase);
     expect(SYSTEM_PROMPT.indexOf("when the result carries posterior")).toBeGreaterThan(SYSTEM_PROMPT.indexOf("Mention a band only when band_shown is true"));
   });
 

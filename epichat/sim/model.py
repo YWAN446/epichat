@@ -204,15 +204,19 @@ def make_disease(p: SimParamsV2, contacts_per_day: float = 1.0, observe: dict | 
         init["I"] = float(d.seed.value) if d.seed.day == 0 else 0.0
         seeded = init["I"]
     if observe is not None and observe.get("seed") is not None:
-        init_n, seeded = {}, float(observe["seed"].value)
+        # the fit's own parameter, so that the immune share below, a share of the people not seeded, follows the seed as the
+        # fit moves it: as a number it stayed at the seed the fit started from, and the fit was of another model than the
+        # run at the fitted seed (review, 2026-12-13: 90% immune and a seed fitted from 0.05% to 0.7%, the R0 17.0 for a true 15)
+        init_n, seeded = {}, observe["seed"]
         init["I"] = observe["seed"]
     if d.immune_at_start > 0 and R is not None:
         if d.immune_ages():             # by age group: each group is on one side of each age limit, which is one of the edges
             edges = age_edges(p)
             people = age_group_shares(p, edges)           # Starsim refuses a share for a group with nobody in it
-            by_age = [d.immune_share(lo, hi) * (1 - seeded) if people[lo] > 0 else 0.0 for lo, hi in zip(edges, edges[1:] + [float("inf")])]
-            if any(by_age):
-                init["R"] = ss.by(age=by_age)
+            shares = [d.immune_share(lo, hi) if people[lo] > 0 else 0.0 for lo, hi in zip(edges, edges[1:] + [float("inf")])]
+            if any(shares):
+                # (Starsim takes a parameter's factor outside ss.by(), not inside it)
+                init["R"] = ss.by(age=[share * (1 - seeded) for share in shares]) if isinstance(seeded, float) else ss.by(age=shares) * (1 - seeded)
         else:
             init["R"] = float(d.immune_at_start) * (1 - seeded)      # a share of the people not seeded
 

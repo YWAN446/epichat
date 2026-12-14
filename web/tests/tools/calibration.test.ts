@@ -169,6 +169,29 @@ describe("the words for a calibration", () => {
     expect(immune[immune.length - 2]).toContain("The R₀ is read from how fast the counts change");
     expect(calibrationTold(found({ r_start: 2.15, generation_days: 16.4 }))).toMatchObject({ r_start: 2.15, generation_days: 16.4 });
   });
+  it("says how the interval was made, what it leaves out, and why there is none", () => {
+    // since 2026-12-13 the interval is read from the curvature of the likelihood at the best fit, with Student's t
+    const made = calibrationNotes(found({ interval_converged: undefined, interval_method: "curvature", interval_df: 11 }));
+    expect(made[made.length - 1]).toBe("The interval is a normal approximation around the best fit, widened as Student's t does for 11 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate or the other settings.");
+    expect(made.join("\n")).not.toContain("sampler");
+    expect(calibrationNotes(found({ interval_method: "curvature", interval_df: 1 })).join("\n")).toContain("for 1 count beyond the values fitted");
+    // counts that lie on the curve: the interval is narrow and chance in the epidemic is the larger part (study of 2026-12-13)
+    const near = calibrationNotes(found({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] }));
+    expect(near[near.length - 2]).toContain("The counts lie almost on the fitted curve, so the interval is narrow.");
+    expect(near[near.length - 2]).toContain("held the true R₀ about half the time, so take the R₀ as less certain than the interval says");
+    expect(near[near.length - 1]).toContain("The interval is a normal approximation");
+    const deaths = { deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.01, series: ["cases", "deaths"] as ("cases" | "deaths")[] };
+    expect(calibrationNotes(found({ ...deaths, interval_method: "curvature", near_curve: ["deaths"] })).join("\n")).toContain("The death counts lie almost on the fitted curve");
+    expect(calibrationNotes(found({ ...deaths, interval_method: "curvature", near_curve: ["cases", "deaths"] })).join("\n")).toContain("The counts lie almost on the fitted curve");
+    // without an interval there is nothing to qualify
+    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, near_curve: ["cases"], interval_method: undefined })).join("\n")).not.toContain("lie almost on");
+    // no interval, each by its cause
+    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "at_bound", at_bound: ["r0"] })).join("\n")).toContain("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
+    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "too_few" }))).toEqual(["No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by."]);
+    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "flat" }))).toEqual(["No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit."]);
+    // what the assistant is told carries the method and the flag
+    expect(calibrationTold(found({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] }))).toMatchObject({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] });
+  });
   it("gives the assistant the numbers and notes without the curves", () => {
     const told = calibrationTold(found());
     expect(told).toMatchObject({ r0: 1.812, periods: 12, summary: expect.stringContaining("R₀ 1.81") });

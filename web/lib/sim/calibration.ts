@@ -9,10 +9,15 @@ export type CalibrationResult = {
   r0_before: number;
   r0_low?: number;
   r0_high?: number;
+  /** How the interval was made: from the curvature of the likelihood at the best fit (a normal approximation), with Student's t for interval_df, the counts less the values fitted to them. Absent on a run stored before 2026-12-13, whose interval was a sampler's. */
+  interval_method?: "curvature";
+  interval_df?: number;
+  /** The interval was asked for and none was made: the curve does not follow the counts ("no_fit": see no_fit below), a fitted value ended at an edge of the range searched ("at_bound"), or the likelihood has no curvature to read at the best fit ("flat"). On a run stored before 2026-12-13: the model was slow for the sampler, which took fewer draws ("fewer_draws") or was left out ("skipped"). */
+  interval_note?: "no_fit" | "at_bound" | "too_few" | "flat" | "fewer_draws" | "skipped";
+  /** The series whose counts lie on the fitted curve (a negative binomial size of 100 or more): the interval is narrow, and chance in the epidemic itself, which is not in it, is the larger part. */
+  near_curve?: ("cases" | "deaths")[];
+  /** Of a run stored before 2026-12-13: whether the sampler's chains had settled, and whether it held the scatter of the counts (the dispersion) at its fitted value. */
   interval_converged?: boolean;
-  /** The interval was asked for and the model was slow: made with fewer draws, or left out ("skipped"); or left out because the curve does not follow the counts ("no_fit": see no_fit below). */
-  interval_note?: "fewer_draws" | "skipped" | "no_fit";
-  /** The interval was made with the scatter of the counts (the dispersion) held at its fitted value. */
   interval_at_dispersion?: boolean;
   /** The search for the start day ran out of time before it closed in on one day. */
   start_search_cut?: boolean;
@@ -29,7 +34,7 @@ export type CalibrationResult = {
   seed_raised_to?: number;
   start_day: number;
   start_searches?: number;
-  /** What each stage of the fit took, in seconds (search for the start day, the fit, the interval's sampler), and the draws the sampler made over all chains: for whoever looks into a slow fit; not told to the assistant. */
+  /** What each stage of the fit took, in seconds (search for the start day, the fit, the interval), and on a run stored before 2026-12-13 the draws its sampler made: for whoever looks into a slow fit; not told to the assistant. */
   seconds?: Record<string, number>;
   interval_draws?: number;
   period_days: number;
@@ -223,6 +228,9 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");
   if (c.start_search_cut) notes.push(`The search for the start day was stopped for time after ${c.start_searches ?? "some"} tries, so day ${c.start_day} may be a few days off.`);
   if (c.interval_note === "skipped") notes.push("No interval: each run of this scenario's model is slow, and the interval needs thousands of runs.");
+  if (c.interval_note === "at_bound") notes.push("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
+  if (c.interval_note === "too_few") notes.push("No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by.");
+  if (c.interval_note === "flat") notes.push("No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit.");
   if (c.fitted.includes("reporting_rate")) {
     const range = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? ` (95% interval ${pct(c.reporting_rate_low)} to ${pct(c.reporting_rate_high)})` : "";
     notes.push(both
@@ -244,8 +252,21 @@ export function calibrationNotes(c: CalibrationResult): string[] {
     notes.push(`The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about ${num(c.generation_days, 1)} days. Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.`);
   }
   if (c.r0_low !== undefined) {
-    const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because each run of this scenario's model is slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
-    notes.push(`The interval covers the scatter of the counts around this model${c.interval_at_dispersion ? `, with the amount of scatter taken as fitted${rough ? "," : ""}` : ""}${rough}. It does not cover doubt about the model itself, the infectious period${c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? "" : ", the reporting rate"}${deaths ? ", the share of infections that die" : ""} or the other settings.`);
+    const settings = `the infectious period${c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? "" : ", the reporting rate"}${deaths ? ", the share of infections that die" : ""} or the other settings`;
+    if (c.interval_method === "curvature") {
+      // study of 2026-12-13: counts from runs as agents with every infection counted lie on a curve, and their intervals held the true R0 in 45 to 57% of series
+      const near = series.filter((s) => (c.near_curve ?? []).includes(s.name));
+      if (near.length > 0) {
+        const counts = both && near.length === 1 ? `${near[0].name === "cases" ? "case" : "death"} counts` : "counts";
+        notes.push(`The ${counts} lie almost on the fitted curve, so the interval is narrow. Its only uncertainty is the distance of the counts from the curve: chance in the epidemic itself (who happens to infect whom) is not in it, and for counts this smooth that is the larger part. In tests on counts from simulated outbreaks, such an interval held the true R₀ about half the time, so take the R₀ as less certain than the interval says.`);
+      }
+      const widened = c.interval_df !== undefined ? `, widened as Student's t does for ${c.interval_df} ${c.interval_df === 1 ? "count" : "counts"} beyond the values fitted to them` : "";
+      notes.push(`The interval is a normal approximation around the best fit${widened}. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, ${settings}.`);
+    } else {
+      // a run stored before 2026-12-13, whose interval was a sampler's
+      const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because each run of this scenario's model is slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
+      notes.push(`The interval covers the scatter of the counts around this model${c.interval_at_dispersion ? `, with the amount of scatter taken as fitted${rough ? "," : ""}` : ""}${rough}. It does not cover doubt about the model itself, ${settings}.`);
+    }
   }
   return notes;
 }

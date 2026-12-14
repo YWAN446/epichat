@@ -5,11 +5,12 @@ contacts and Poisson contacts become well-mixed contact at the same R0), and the
 
 What is fitted: the transmission rate (reported as the R0) and the spread of the counts around the model (a negative binomial's
 dispersion), and on request the share of infections reported, and the share infected on day 0 or the day of the run the counts
-start on. The search is Starsim's Nelder-Mead; the 95% interval is of Starsim's MCMC with the model's exact likelihood.
+start on. The search is Starsim's Nelder-Mead. The 95% interval is a normal approximation of the likelihood at the best fit, from
+its curvature there (_covariance), with Student's t for the counts less the values fitted to them, since a few counts fix their
+own scatter poorly (study of 2026-12-13: with 1.96 the true R0 was inside in 89% of 900 series, with t in 92%).
 
 The stand-in runs only to the end of the counts. Some measures make each of its runs slow (a behaviour response, a treatment's
-capacity), so the search for the start day and the interval each have a time budget: the search tries fewer days, and the interval
-takes fewer draws or is left out, and the record says so (review, 2026-12-08)."""
+capacity), so the search for the start day has a time budget: it tries fewer days, and the record says so (review, 2026-12-08)."""
 from __future__ import annotations
 
 import time
@@ -19,6 +20,7 @@ import numpy as np
 import pandas as pd
 import sciris as sc
 import starsim as ss
+from scipy import stats
 
 from epichat.params.r0 import BETA_MAX, R0Unreachable, approx_r0, clamp_beta, generation_days, r_start, with_r0
 from epichat.params.schema_v2 import CALIBRATION_DELAY_DAYS, DELAY_FIT_DAYS, SimParamsV2, sim_days
@@ -33,16 +35,17 @@ SEED_MAX = 0.05                     # the largest share infected on day 0 the se
 DISPERSION = (10.0, (0.5, 1000.0))  # the negative binomial's size: where it starts and its bounds
 START_GRID = 12                     # the most start days tried first, evenly spaced; then the gaps around the best are halved
 AT_BOUND = 0.01                     # a value within this share of a bound is reported as at the bound
-BUDGET_SECONDS = 60.0               # the time the start-day search may take, and the interval
-MCMC = dict(draws=1000, warmup=500, chains=4)
-MCMC_MOST = 1500                    # the most draws a chain takes when the chains have not settled at MCMC's draws and the budget allows more
-MCMC_BATCH = 250                    # the draws a chain takes between checks of whether the chains have settled
-MCMC_LEAST = 300                    # the fewest evaluations a chain is worth running with; under it the interval is left out
+BUDGET_SECONDS = 60.0               # the time the start-day search may take
 RANKING = dict(xatol=1e-2, fatol=1e-1)   # where a fit of the start-day search stops: a tenth of a unit of log-likelihood ranks the days (Starsim's own: 1e-4 and 1e-6)
-SETTLED = dict(rhat=1.05, ess=200)  # the interval is called approximate past these (Starsim's own targets are stricter)
 NO_FIT = dict(error=1.0, level=10.0)  # a curve further than this from a series' counts (the error) is taken as not following them, for counts of at least this level (_lost)
-HOLD_FROM = 15                      # the fewest fitted counts of a series whose dispersion the interval's sampler holds at its fitted value (_held)
-POSTERIOR_RUNS = 200                # the most draws of the posterior kept for the band of a compartmental run (the range of 200 holds about 94% of the posterior)
+LEVEL = 0.95                        # the interval's level
+STEP = dict(first=0.02, least=0.002, most=0.1)     # the steps the curvature is read with, on the log scale of each value: the first, and the range its own standard deviation is kept in for the second (_covariance)
+POSTERIOR_RUNS = 200                # the draws of the fitted values for the band of a compartmental run (the range of 200 holds about 94% of them)
+BAND = dict(runs=100, least=50, seconds=20.0)      # the band of the fit: the draws it is made of, the fewest a range is drawn from, and the time they may take (_band)
+# counts that lie on the curve: a negative binomial size from which they scatter less than a tenth of their mean around it, at a
+# level (as _lost takes it) from which the chance in counting does too. The interval is then narrow and leaves out more than it
+# holds (near_curve). Small counts reach that size as well, since nothing in them shows a scatter beyond chance, and are not meant.
+NEAR_CURVE = dict(size=100.0, level=100.0)
 
 
 def stand_in(p: SimParamsV2) -> SimParamsV2:
@@ -115,8 +118,8 @@ def _delay(days: float, sd: float | None):
 def _death_delay(c, start: dict):
     """The delay of the reported deaths: as set, or with fit_death_delay a gamma of the set shape whose scale is a parameter
     (Starsim 4.0.0, its issue 1653), so the fit moves its mean and its spread with it. start["death_delay"] is the mean it starts
-    at; start["hold_delay"] keeps it there, for the interval's sampler: with the delay free its chains did not settle in the
-    draws the budget allows (R-hat 1.2 to 1.7 on the R0 in three trials, 2026-12-11), so the interval is at the fitted delay."""
+    at; start["hold_delay"] keeps it there, for the runs the interval is read from: the interval is at the fitted delay (with
+    the delay free a sampler's chains did not settle, R-hat 1.2 to 1.7 on the R0 in three trials, 2026-12-11)."""
     if not c.fit_death_delay:
         return _delay(c.death_delay_days, c.death_delay_sd_days)
     cv = c.death_delay_cv()
@@ -132,7 +135,7 @@ def _problem(q: SimParamsV2, c, start_day: int, start: dict):
     r0_now = approx_r0(q)
     scale = lambda r: max(0.001, min(BETA_MAX, q.disease.beta * r / r0_now)) / q.disease.beta      # as a multiple of the stand-in's beta
     people = q.run.n_agents
-    # start["hold"] names the dispersions kept where they are, for the interval's sampler (_held)
+    # start["hold"] names the dispersions kept where they are, for the runs the interval is read from
     spread = lambda name: ss.par(start[name], bounds=None if name in start.get("hold", ()) else list(DISPERSION[1]), name=name)
     observe = dict(rate=ss.par(start["rate"], bounds=list(RATE_BOUNDS) if c.fit_reporting_rate else None, name="reporting_rate") if c.cases is not None else None,
                    likelihood=ss.nbinom(n=spread("dispersion")) if c.cases is not None else None,
@@ -227,25 +230,6 @@ def _best_start(q: SimParamsV2, c, start: dict) -> tuple[int, int, bool, dict]:
             score(day, near=best)
 
 
-def _held(best: dict, counts: dict) -> tuple[str, ...]:
-    """The dispersions the interval's sampler keeps at their fitted values, so that the R0's interval is given the scatter of
-    the counts as fitted; counts is the periods fitted of each series ("dispersion" the cases', "deaths_dispersion" the
-    deaths'). One that ended at the largest size the search tries, where its chain creeps along the bound and keeps the chains
-    from settling (retest of 2026-12-11, exact counts: 148 effective draws of it after 1,000 draws). And, since the test on
-    real counts (2026-12-12), that of a series of HOLD_FROM counts or more: a random walk over one more value that the R0
-    hardly depends on took most of the sampler's draws, and nine intervals of ten ran the whole budget without settling. On
-    Liberia's 18 weekly counts of 2014 (R0, seed and dispersion) 4,000 draws gave 129 effective draws of the R0 with the
-    dispersion free and 467 with it held, and the interval was 1.460 to 1.765 free and 1.474 to 1.762 held. That it moves so
-    little there is the negative binomial's own: its mean and its size are orthogonal parameters (their Fisher information has
-    no cross term), so in large samples what is not known of the size adds nothing to what is not known of the values behind
-    the mean. In small ones it does, and the fitted size is too large on a short series, so held it gives too narrow an
-    interval (review, 2026-12-12, counts made by the model with a size of 5, R0 and seed fitted: held over free, the
-    interval's width was 0.75 on 6 counts, 0.87 on 12 and 0.94 on Liberia's 18): hence the least counts, under which the
-    dispersion is sampled as before."""
-    return tuple(name for name in ("dispersion", "deaths_dispersion")
-                 if name in best and (best[name] >= DISPERSION[1][1] * (1 - AT_BOUND) or counts.get(name, 0) >= HOLD_FROM))
-
-
 def _scattered(best: dict) -> list[str]:
     """The dispersions that ended at the smallest size the search tries, which is the most scatter the fit allows: the curve is
     not near the counts, and the fit says so by taking them as nearly uninformative (test on real counts, 2026-12-12: two
@@ -295,20 +279,94 @@ def _lost(best: dict, compared, c) -> list[str]:
     return out
 
 
-def _mcmc_plan(seconds: float, evaluations: int) -> dict | None:
-    """The chains the budget allows, from what the search's evaluations took: the full plan, fewer draws, or none. "most" is
-    how far the chains may go on when they have not settled at the plan's draws: half as many again where the budget holds
-    them (retest of 2026-12-11: a fit of cases and deaths ended its 1,000 draws at 187 effective draws of the R0 for the 200
-    that count as settled, and its interval was called rough), else the plan's draws."""
-    each = max(seconds, 1e-3) / max(evaluations, 1)
-    allowed = BUDGET_SECONDS / each / MCMC["chains"]            # evaluations per chain
-    full = MCMC["draws"] + MCMC["warmup"]
-    if allowed >= full:
-        return dict(MCMC, most=int(min(MCMC_MOST, allowed - MCMC["warmup"])))
-    if allowed < MCMC_LEAST:
+def _run_at(q: SimParamsV2, c, start_day: int, at: dict):
+    """The stand-in run at the values in at (as _problem takes them), with the counts beside it."""
+    sim, _ = _problem(q, c, start_day, at)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        sim.run()
+    return sim
+
+
+def _minus_loglik(q: SimParamsV2, c, start_day: int, at: dict) -> float:
+    """Minus the log-likelihood of the counts at the values in at: what the search minimized."""
+    return -float(ss.fitting.loglik(_run_at(q, c, start_day, at)))
+
+
+def _hessian(f, z0: np.ndarray, f0: float, steps: np.ndarray) -> np.ndarray:
+    """The second derivatives of f at z0, where it is f0, by central differences with a step for each value."""
+    d = len(z0)
+    out = np.zeros((d, d))
+    for i in range(d):
+        ei = np.eye(d)[i] * steps[i]
+        out[i, i] = (f(z0 + ei) - 2 * f0 + f(z0 - ei)) / steps[i] ** 2
+        for j in range(i):
+            ej = np.eye(d)[j] * steps[j]
+            out[i, j] = out[j, i] = (f(z0 + ei + ej) - f(z0 + ei - ej) - f(z0 - ei + ej) + f(z0 - ei - ej)) / (4 * steps[i] * steps[j])
+    return out
+
+
+def _covariance(f, z0: np.ndarray, room: np.ndarray) -> np.ndarray | None:
+    """The covariance of the fitted values' logs, from the curvature of minus the log-likelihood f at the best fit z0: the
+    inverse of its second derivatives, which is the normal approximation of the likelihood there. room is how far each log can
+    move before a bound. None when the curvature gives no interval: not finite, or not that of a minimum (a value the counts do
+    not pin down at all, or a search that stopped short).
+
+    Twice: with a first step along each value, and then along the directions of that curvature (its eigenvectors), each by
+    its own standard deviation, so that the curve is read over the reach of the interval it gives: counts that pin a value to
+    a thousandth are not read over 2%, where the likelihood is no longer a parabola, nor a loosely pinned one over a step its
+    likelihood hardly changes in. Along the directions and not the values themselves, because two values the counts tie
+    together (the R0 and the seed: an earlier start for a slower rise) lie in a narrow slanted valley, and a step of one
+    value's whole spread leaves it: on counts with a size of 1 and the seed fitted, a quarter of the fits lost their interval
+    to that, with a curvature that was a minimum's at every small step (coverage rerun, 2026-12-13).
+
+    Why this and not a sampler (study of 2026-12-13, test-report-2026-12.md): Starsim's MCMC took 6,000 to 8,000 runs of the
+    model for the interval this gives in 9 (two values) or 19 (three), so a model of 29 ms a run had none that settled in a
+    minute, and fits made at the same time on one core lost theirs. On eight problems (four made by the model, Liberia's and
+    Guinea's Ebola counts of 2014 on a plain and an age-structured model) this interval, the sampler's, a chain of 24,000
+    draws and Starsim's likelihood profile agreed to a tenth of the width, and over 900 series made by the model it held the
+    true R0 as often as the sampler's did."""
+    f0 = f(z0)
+    first = _hessian(f, z0, f0, np.minimum(STEP["first"], room))
+    if not np.isfinite(first).all():
         return None
-    draws = int(allowed - int(allowed / 3))
-    return dict(MCMC, warmup=int(allowed / 3), draws=draws, most=draws)
+    curved, directions = np.linalg.eigh(first)
+    if curved.min() <= 0:
+        return None
+    steps = np.clip(1 / np.sqrt(curved), STEP["least"], STEP["most"])
+    steps = steps * min(1.0, float(np.min(room / (np.abs(directions) @ steps))))       # no point past the room a value has
+    turned = _hessian(lambda u: f(z0 + directions @ u), np.zeros(len(z0)), f0, steps)
+    hessian = directions @ turned @ directions.T
+    if not np.isfinite(hessian).all() or np.linalg.eigvalsh(hessian).min() <= 0:
+        return None
+    try:
+        cov = np.linalg.inv(hessian)
+        cov = (cov + cov.T) / 2
+        np.linalg.cholesky(cov)             # the draws need its root: a curvature too close to none has no interval either
+    except np.linalg.LinAlgError:
+        return None
+    return cov
+
+
+def _band(q: SimParamsV2, c, start_day: int, draws: list[dict]) -> dict | None:
+    """The model's counts of each series in every period at draws of the fitted values: the range that holds the interval's
+    share of them, as (low, high). None when the time allows fewer than the fewest runs a range is drawn from, which is known
+    after the first two (a model slow enough for that is rare: a run is the stand-in to the end of the counts)."""
+    began = time.time()
+    curves: dict[str, list] = {name: [] for name in SERIES if getattr(c, name) is not None}
+    for done, at in enumerate(draws):
+        spent = time.time() - began
+        if spent > BAND["seconds"]:
+            break
+        if done >= 2 and spent / done * BAND["least"] > BAND["seconds"]:
+            return None
+        sim = _run_at(q, c, start_day, at)
+        for name in curves:
+            curves[name].append(_by_period(sim, c, start_day, name))
+    if min(len(rows) for rows in curves.values()) < BAND["least"]:
+        return None
+    edges = [100 * (1 - LEVEL) / 2, 100 * (1 + LEVEL) / 2]
+    return {name: np.percentile(np.array(rows, dtype=float), edges, axis=0) for name, rows in curves.items()}
 
 
 def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
@@ -318,12 +376,12 @@ def calibrate(p: SimParamsV2) -> tuple[SimParamsV2, dict | None]:
 
 
 def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list[dict] | None]:
-    """calibrate(), and the draws of the posterior for the band of a compartmental run (owner, 2026-12-09: a compartmental run has
-    no replicates, but the fit's posterior gives its curve a band): each the transmission rate, and the share infected on day 0
-    when it was fitted, to run the scenario with. At most POSTERIOR_RUNS of them, picked at random so that the first few are a
-    fair sample too. None without an interval; for a scenario that runs as agents, whose replicates show chance at the fitted
-    values; and when the R0 or the seed ended at an edge of the range searched, where the posterior is cut off by that edge and
-    the best fit can lie outside the middle of it (review, 2026-12-09)."""
+    """calibrate(), and draws of what the fit leaves open for the band of a compartmental run (owner, 2026-12-09: a compartmental
+    run has no replicates, but the fit's uncertainty gives its curve a band): each the transmission rate, and the share infected
+    on day 0 when it was fitted, to run the scenario with. POSTERIOR_RUNS of them, from the same approximation as the interval.
+    None without an interval (none asked for, a curve that does not follow the counts, a fitted value at an edge of the range
+    searched, no more counts than values fitted, a likelihood with no curvature to read), and for a scenario that runs as agents, whose replicates show chance at
+    the fitted values."""
     c = p.run.calibration
     if c is None:
         return p, None, None
@@ -348,49 +406,51 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     rows = {row["par"]: row for _, row in fit.table.iterrows()}
     best = {name: float(row["best"]) for name, row in rows.items()}
     death_delay = best["death_delay"] / c.death_delay_cv() ** 2 if c.fit_death_delay else None      # the mean: the scale times the shape
-    interval, band, interval_settled, interval_note, samples, held_scatter = {}, None, None, None, None, False
+    # at the edge of what the search could try (the bounds Starsim held, which the beta's own limits can narrow)
+    edge = lambda row: float(row["best"]) <= float(row["low"]) * (1 + AT_BOUND) or float(row["best"]) >= float(row["high"]) * (1 - AT_BOUND)
+    interval, band, interval_note, zs, keys, df = {}, None, None, None, [], None
     compared = ss.results.compare(fit.sim)
     lost = _lost(best, compared, c)
     if c.interval and lost:
         # a curve that does not follow the counts has no interval worth making: with the scatter held at the most there is,
-        # the sampler gave a failed fit a narrow interval called settled, and the run a band (review, 2026-12-12: Consett's
-        # measles with nobody immune, R0 0.92 (0.91 to 1.00)); it also saves a failed fit the sampler's time
+        # a failed fit got a narrow interval, and the run a band (review, 2026-12-12: Consett's measles with nobody immune,
+        # R0 0.92 (0.91 to 1.00))
         interval_note = "no_fit"
     elif c.interval:
-        plan = _mcmc_plan(took, len(fit.trials) if fit.trials is not None and len(fit.trials) else 400)
-        if plan is None:
-            interval_note = "skipped"
+        began = time.time()
+        # the values the interval is of, as _problem takes them and as Starsim's table names them; the rest are held where the
+        # fit ended: the dispersions (the interval is given the scatter as fitted), the start day, and a fitted death delay
+        free = [(key, par) for key, par, on in (("scale", "beta", True), ("seed", "seed", c.fit_seed), ("rate", "reporting_rate", c.fit_reporting_rate)) if on]
+        skipped = c.model_copy(update={"start_day": int(start_day)}).skipped
+        counts = sum(c.points() - skipped(name, q.disease.seed.day) for name in SERIES if getattr(c, name) is not None)
+        df = counts - len(free) - int(c.fit_start) - int(c.fit_death_delay)       # the counts beyond the values fitted to them
+        if df < 1:
+            interval_note = "too_few"       # as many values as counts: the curve goes through them, and nothing is left to judge it by
+        elif any(edge(rows[par]) for _, par in free):
+            interval_note = "at_bound"      # no curvature to read at an edge: the likelihood still slopes there
         else:
+            keys = [key for key, _ in free]
+            unit = [base if key == "scale" else 1.0 for key in keys]       # the scale is the fitted rate over the stand-in's own
             at = dict(scale=best["beta"] / base, rate=best.get("reporting_rate", c.reporting_rate), dispersion=best.get("dispersion", DISPERSION[0]),
                       deaths_dispersion=best.get("deaths_dispersion", DISPERSION[0]), seed=best.get("seed", start["seed"]),
-                      death_delay=death_delay, hold_delay=True,
-                      hold=_held(best, {disp: c.points() - c.model_copy(update={"start_day": int(start_day)}).skipped(name, q.disease.seed.day)
-                                        for name, disp in (("cases", "dispersion"), ("deaths", "deaths_dispersion")) if getattr(c, name) is not None}))
-            # Starsim's own stopping rule (draws="auto": the chains checked every MCMC_BATCH draws), at what is called settled
-            # here: an easy fit settles in half of the plan's draws (test run of 2026-12-11: the sampler was 20 of a simple
-            # fit's 21 seconds), and one that has not settled at them goes on to the plan's most, while the budget's time lasts.
-            # Every chain starts at the fitted values (scan=0), not at points of a scan that are apart, which is Starsim's
-            # default so that chains caught at different optima disagree. Chains that start apart spend a slow model's short
-            # warm-up getting to the fit (test on real counts, 2026-12-12: an age-structured model with births and deaths,
-            # 16 ms a run, 317 warm-up draws: with the dispersion held the chains still disagreed after the budget's 60
-            # seconds, R-hat 1.16 on the R0; from the fitted values they settled in 53, R-hat 1.02, with an interval of 1.48 to
-            # 1.75 where 16,000 draws give 1.47 to 1.77). From one point, R-hat says how the chains mix around that fit and
-            # no longer whether there is another: for that there is only the search before it, which starts from points
-            # apart, and its converged compares the best two of its three searches by the value they reached, so it does not
-            # see two optima of the same height or one that only the third search found (review). Where that search did not
-            # converge, the chains start apart as before, so that they can disagree.
-            began = time.time()
-            starts = dict(scan=0) if fit.converged else {}
-            sampled, _ = _fit(q, c, start_day, at, method="pmcmc", **starts, parallel=False, draws="auto", max_draws=plan["most"], warmup=plan["warmup"], chains=plan["chains"],
-                              batch=min(MCMC_BATCH, plan["draws"]), max_time=BUDGET_SECONDS, **SETTLED)
-            seconds["interval"] = time.time() - began
-            interval = {row["par"]: (float(row["lower"]), float(row["upper"])) for _, row in sampled.table.iterrows()}
-            interval_settled = bool(sampled.table["rhat"].max() <= SETTLED["rhat"] and sampled.table["ess"].min() >= SETTLED["ess"])
-            held_scatter = bool(at["hold"])
-            band = sampled.diagnostics.band or {}
-            samples = sampled.samples
-            if plan["draws"] < MCMC["draws"] and not interval_settled:      # a slow model's fewer draws, and not enough of them
-                interval_note = "fewer_draws"
+                      death_delay=death_delay, hold_delay=True, hold=("dispersion", "deaths_dispersion"))
+            z0 = np.log([at[key] for key in keys])
+            lows, highs = (np.log([float(rows[par][end]) / u for (_, par), u in zip(free, unit)]) for end in ("low", "high"))
+            moved = lambda z: dict(at, **{key: float(v) for key, v in zip(keys, np.exp(z))})
+            cov = _covariance(lambda z: _minus_loglik(q, c, start_day, moved(z)), z0, 0.9 * np.minimum(z0 - lows, highs - z0))
+            if cov is None:
+                interval_note = "flat"
+            else:
+                reach = float(stats.t.ppf(0.5 + LEVEL / 2, df)) * np.sqrt(np.diag(cov))
+                for i, (_, par) in enumerate(free):
+                    interval[par] = tuple(float(np.exp(np.clip(z0[i] + side * reach[i], lows[i], highs[i])) * unit[i]) for side in (-1, 1))
+                # draws of the same approximation (Student's t around the best fit, on the log scale, within the bounds), for
+                # the band of the fit here and of a compartmental run (replicates.posterior_band): the same every time
+                rng = np.random.default_rng(1)
+                zs = z0 + rng.standard_normal((POSTERIOR_RUNS, len(keys))) @ np.linalg.cholesky(cov).T / np.sqrt(rng.chisquare(df, POSTERIOR_RUNS) / df)[:, None]
+                zs = np.clip(zs, lows, highs)
+                band = _band(q, c, start_day, [moved(z) for z in zs[:BAND["runs"]]])
+        seconds["interval"] = time.time() - began
     if not c.fit_start:
         del seconds["search"]
 
@@ -411,15 +471,16 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
                   "fitted": ["r0"], "converged": bool(fit.converged), "series": [name for name in SERIES if getattr(c, name) is not None],
                   "stand_in": "well_mixed" if needs_agents(p) else ("compartmental" if runs_as_agents(p) else None)}
     info["seconds"] = {stage: round(took, 1) for stage, took in seconds.items()}
-    if samples is not None:
-        info["interval_draws"] = int(len(samples))          # over all chains: how far the sampler went before it settled or stopped
     if p.network.network_type == "random" and p.network.contact_duration_days > 0:
         info["lasting_contacts"] = True         # the run delivers less than its R0 there (params/r0.py)
     if "beta" in interval:
         info["r0_low"], info["r0_high"] = (round(r0_before * v / base, 4) for v in interval["beta"])
-        info["interval_converged"] = interval_settled
-        if held_scatter:
-            info["interval_at_dispersion"] = True       # the interval is given the scatter as fitted
+        info["interval_method"], info["interval_df"] = "curvature", int(df)
+        level = lambda observed: float(np.sum(np.square(observed)) / max(np.sum(observed), 1e-9))
+        near = [name for name, size in (("cases", "dispersion"), ("deaths", "deaths_dispersion"))
+                if best.get(size, 0.0) >= NEAR_CURVE["size"] and level(np.asarray(compared[OUTCOME[name]][0], dtype=float)) >= NEAR_CURVE["level"]]
+        if near:
+            info["near_curve"] = near       # the counts lie on the curve: the interval is narrow, and chance in the epidemic is not in it
     if interval_note:
         info["interval_note"] = interval_note
     if c.fit_reporting_rate:
@@ -448,8 +509,6 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         if cut:
             info["start_search_cut"] = True
         out.run.calibration.start_day = int(start_day)
-    # at the edge of what the search could try (the bounds Starsim held, which the beta's own limits can narrow)
-    edge = lambda row: float(row["best"]) <= float(row["low"]) * (1 + AT_BOUND) or float(row["best"]) >= float(row["high"]) * (1 - AT_BOUND)
     info["at_bound"] = [name for par, name in (("beta", "r0"), ("reporting_rate", "reporting_rate"), ("seed", "seed"), ("death_delay", "death_delay")) if par in rows and (par == "beta" or name in info["fitted"]) and edge(rows[par])]
     if c.fit_start and last > 0 and start_day in (0, last):
         info["at_bound"].append("start_day")
@@ -479,9 +538,10 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         info[f"{pre}expected"] = [round(float(v), 3) for v in whole]
         if skip:
             info[f"{pre}skipped"] = skip
-        own = (band or {}).get(OUTCOME[name])
-        if own is not None and np.shape(own) == (2, c.points() - skip):
-            info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in list(whole[:skip]) + list(row)] for row in own)
+        own = (band or {}).get(name)
+        if own is not None:         # never outside the fitted curve it goes around; a period left out of the fit has that curve alone
+            low, high = np.minimum(own[0], whole), np.maximum(own[1], whole)
+            info[f"{pre}expected_low"], info[f"{pre}expected_high"] = ([round(float(v), 3) for v in list(whole[:skip]) + list(row[skip:])] for row in (low, high))
         error = _error(observed, expected)
         info[f"{pre}error"] = round(error, 4) if error is not None else None
     if c.cases is not None:
@@ -498,7 +558,6 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             info["deaths_of_symptomatic"] = True        # only the people with symptoms can die there: p_death is not of all infections
     draws = None
     # (whether it runs as agents is asked of the fitted parameters: the fit moves the R0 and the seed, which the mode can turn on)
-    if samples is not None and len(samples) and not runs_as_agents(out) and not {"r0", "seed"} & set(info["at_bound"]):
-        picked = samples.sample(n=min(POSTERIOR_RUNS, len(samples)), random_state=1)
-        draws = [{"beta": clamp_beta(q.disease.beta * float(row["beta"]) / base), "seed": float(row["seed"]) if c.fit_seed else None} for _, row in picked.iterrows()]
+    if zs is not None and not runs_as_agents(out):
+        draws = [{"beta": clamp_beta(q.disease.beta * float(np.exp(z[0]))), "seed": float(np.exp(z[keys.index("seed")])) if c.fit_seed else None} for z in zs]
     return out, info, draws

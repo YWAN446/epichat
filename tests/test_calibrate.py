@@ -52,7 +52,7 @@ def test_a_scenario_without_a_calibration_is_left_alone():
 
 def test_a_fit_without_a_search_or_an_interval_times_the_fit_alone():
     _, info = calibrate(scenario(3.0, run={"calibration": cal()}))
-    assert list(info["seconds"]) == ["fit"] and info["seconds"]["fit"] > 0 and "interval_draws" not in info
+    assert list(info["seconds"]) == ["fit"] and info["seconds"]["fit"] > 0 and "interval_method" not in info
 
 
 def test_the_interval_holds_the_true_r0_of_noisy_counts():
@@ -60,7 +60,7 @@ def test_the_interval_holds_the_true_r0_of_noisy_counts():
     _, info = calibrate(p)
     assert info["r0_low"] < info["r0"] < info["r0_high"]
     assert info["r0_low"] - 0.03 < 1.8 < info["r0_high"] + 0.03 and info["r0_high"] - info["r0_low"] < 0.3
-    assert len(info["expected_low"]) == len(info["expected_high"]) == 20 and "interval_converged" in info
+    assert len(info["expected_low"]) == len(info["expected_high"]) == 20 and info["interval_method"] == "curvature" and info["interval_df"] == 19
     assert 3 < info["dispersion"] < 40
 
 
@@ -85,7 +85,7 @@ def test_the_start_day_is_found_when_the_counts_begin_after_the_run_does():
     assert out.run.calibration.start_day == info["start_day"] and info["days"][0] == info["start_day"] and "start_day" in info["fitted"]
 
 
-def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_stops_once_settled(monkeypatch):
+def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_interval_is_made_on_the_day_found(monkeypatch):
     """Test run of 2026-12-11: with a death delay fitted too, nine fits of the search took 74 seconds and the search was cut; the
     sampler was 20 of a simple fit's 21 seconds."""
     from epichat.sim import calibrate as module
@@ -97,13 +97,15 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_s
         return real(q, c, start_day, start, method=method, **kw)
 
     monkeypatch.setattr(module, "_fit", recorded)
+    loglik, read_on = module._minus_loglik, []
+    monkeypatch.setattr(module, "_minus_loglik", lambda q, c, start_day, at: (read_on.append(start_day), loglik(q, c, start_day, at))[1])
     p = scenario(3.0, run={"calibration": {"cases": weekly_cases(skip=21, weeks=16), "reporting_rate": 0.3, "fit_start": True}})
     _, info = calibrate(p)
     assert info["start_day"] == 21 and info["r0"] == pytest.approx(1.8, abs=0.02) and "start_search_cut" not in info
-    # what each stage took, for whoever looks into a slow fit (retest of 2026-12-11), and how far the sampler went
+    # what each stage took, for whoever looks into a slow fit (retest of 2026-12-11)
     assert list(info["seconds"]) == ["search", "fit", "interval"] and all(took >= 0 for took in info["seconds"].values())
-    assert info["seconds"]["search"] > info["seconds"]["fit"] > 0 and 0 < info["interval_draws"] <= 4 * module.MCMC_MOST
-    search, full, sampler = made[:-2], made[-2], made[-1]
+    assert info["seconds"]["search"] > info["seconds"]["fit"] > 0
+    search, full = made[:-1], made[-1]
     assert info["start_searches"] == len({day for _, day, _, _ in search})
     grid = [kw for _, _, kw, _ in search if "scan" not in kw]
     between = [(day, kw, start) for _, day, kw, start in search if "scan" in kw]
@@ -113,88 +115,183 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_sampler_s
     assert grid and all(kw == {"restarts": 1, **module.RANKING} for kw in grid)
     assert between and all(kw == {"restarts": 1, "scan": 0, **module.RANKING} and start["scale"] != 1.0 for _, kw, start in between)
     assert {21, 20, 22} <= {day for day, _, _ in between}                      # the days beside the best, fitted again from where it ended
-    # the best day is then fitted in full, from where the search's own fit of it ended
+    # the best day is then fitted in full, from where the search's own fit of it ended; nothing is fitted after it
     assert full[:3] == ("nelder-mead", 21, {}) and full[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
-    # the sampler stops by Starsim's own rule at what is called settled here; the most draws are the plan's (fewer on a slow machine)
-    plan = sampler[2]
-    assert sampler[0] == "pmcmc" and plan["draws"] == "auto" and (plan["rhat"], plan["ess"]) == (1.05, 200) and plan["chains"] == 4 and not plan["parallel"]
-    assert 0 < plan["max_draws"] <= 1500 and plan["batch"] == min(250, plan["max_draws"]) and plan["max_time"] == module.BUDGET_SECONDS
-    # every chain starts at the fitted values: the search before it has already started from points apart (test on real counts, 2026-12-12)
-    assert info["converged"] and plan["scan"] == 0 and sampler[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
+    # the interval is made on that day, and the start day counts among the values fitted to the 16 counts
+    assert info["converged"] and info["r0_low"] < info["r0"] < info["r0_high"] and info["interval_df"] == 14
+    assert read_on == [21] * 5                      # one value: the best fit, and twice the 2 runs of its second derivative
 
 
-def test_the_chains_start_apart_when_the_search_before_them_did_not_converge(monkeypatch):
-    """Review, 2026-12-12: chains that all start at the fitted values cannot disagree about where the fit is, so where the
-    search's own starts ended at different values the sampler keeps Starsim's starts, which are apart."""
+def test_the_interval_is_read_from_the_curvature_of_the_likelihood_with_the_rest_held(monkeypatch):
+    """Study of 2026-12-13: Starsim's MCMC took 6,000 to 8,000 runs for the interval that the curvature of the log-likelihood
+    at the best fit gives in 9, so a slow model had none that settled. The dispersions, a fitted delay and the start day are
+    held where the fit ended."""
     from epichat.sim import calibrate as module
 
-    class Unsettled:
-        converged = False
+    real, read = module._minus_loglik, []
 
-        def __init__(self, fit):
-            self._fit = fit
+    def recorded(q, c, start_day, at):
+        read.append(dict(at))
+        return real(q, c, start_day, at)
 
-        def __getattr__(self, name):
-            return getattr(self._fit, name)
+    monkeypatch.setattr(module, "_minus_loglik", recorded)
+    fit, made = module._fit, []
 
-    real, sampler = module._fit, []
+    def fitted(q, c, start_day, start, method="nelder-mead", **kw):
+        made.append(method)
+        return fit(q, c, start_day, start, method=method, **kw)
 
-    def recorded(q, c, start_day, start, method="nelder-mead", **kw):
-        fit, base = real(q, c, start_day, start, method=method, **kw)
-        if method == "pmcmc":
-            sampler.append(kw)
-            return fit, base
-        return Unsettled(fit), base
-
-    monkeypatch.setattr(module, "_fit", recorded)
-    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
-    assert not info["converged"] and "scan" not in sampler[0] and info["r0_low"] < info["r0"] < info["r0_high"]
-    assert info["r0_low"] < info["r0"] < info["r0_high"]
-    assert info.get("interval_note") is None or not info["interval_converged"]          # fewer draws are noted only when they were not enough
-
-
-def test_the_dispersion_of_a_series_long_enough_is_held_at_its_fitted_value_for_the_interval(monkeypatch):
-    """Retest of 2026-12-11: on exact counts the dispersion ends at the largest size tried, where its chain creeps along the bound
-    and kept the chains from settling (the interval was called rough). Test on real counts, 2026-12-12: left free anywhere, it
-    took most of the sampler's draws (129 effective draws of the R0 for 467 with it held, and nearly the same interval on 18
-    counts). Review: on a short series the held interval is too narrow (a quarter on 6 counts), so it is held from 15 counts."""
-    from epichat.sim import calibrate as module
-
-    assert module.HOLD_FROM == 15
-    long, short = {"dispersion": 20, "deaths_dispersion": 20}, {"dispersion": 14, "deaths_dispersion": 14}
-    assert module._held({"beta": 1.0, "dispersion": 4.1, "deaths_dispersion": 62.5}, long) == ("dispersion", "deaths_dispersion")
-    assert module._held({"beta": 1.0, "dispersion": 4.1, "deaths_dispersion": 62.5}, {"dispersion": 15, "deaths_dispersion": 14}) == ("dispersion",)
-    # at the largest size it is held whatever the length, as before
-    assert module._held({"beta": 1.0, "dispersion": 998.6, "deaths_dispersion": 62.5}, short) == ("dispersion",)
-    assert module._held({"beta": 1.0, "dispersion": 40.0}, short) == () and module._held({"beta": 1.0, "seed": 0.001}, long) == ()
-    real, sampled = module._fit, []
-
-    def recorded(q, c, start_day, start, method="nelder-mead", **kw):
-        fit, base = real(q, c, start_day, start, method=method, **kw)
-        if method == "pmcmc":
-            sampled.append((dict(start), list(fit.table["par"])))
-        return fit, base
-
-    monkeypatch.setattr(module, "_fit", recorded)
-    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(), "reporting_rate": 0.3}}))
-    (start, pars), = sampled
-    assert info["dispersion"] > 990 and start["hold"] == ("dispersion",) and pars == ["beta"]         # the sampler moved the R0 alone
-    assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0"] == pytest.approx(1.8, abs=0.02)      # settled or not depends on the machine's time
-    # a dispersion in the middle of its range is held too, and the seed fitted with the R0 is still sampled
-    sampled.clear()
+    monkeypatch.setattr(module, "_fit", fitted)
     noisy = scenario(3.0, seed={"mode": "fraction", "value": 0.005, "day": 0}, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3, "fit_seed": True}})
     _, info = calibrate(noisy)
-    (start, pars), = sampled
-    assert 3 < info["dispersion"] < 40 and start["hold"] == ("dispersion",) and sorted(pars) == ["beta", "seed"]
-    assert start["dispersion"] == pytest.approx(info["dispersion"], abs=1e-3) and info["interval_at_dispersion"] is True
+    assert made == ["nelder-mead"]                                             # the search, and no sampler after it
+    # two values: the best fit once, and twice the 8 runs of their second derivatives (a first step, then each value's own spread)
+    assert len(read) == 1 + 2 * 8
+    assert all(at["hold"] == ("dispersion", "deaths_dispersion") and at["hold_delay"] and at["dispersion"] == pytest.approx(info["dispersion"], abs=1e-3) for at in read)
+    assert len({at["scale"] for at in read}) > 1 and len({at["seed"] for at in read}) > 1 and len({at["rate"] for at in read}) == 1
+    assert 3 < info["dispersion"] < 40 and info["interval_method"] == "curvature" and info["interval_df"] == 18 and "near_curve" not in info
     assert info["r0_low"] - 0.05 < 1.8 < info["r0_high"] + 0.05 and info["seed_low"] < 0.0005 < info["seed_high"]
-    # ten counts are too few to take their scatter as known: the dispersion is sampled with the rest
-    sampled.clear()
-    brief = scenario(3.0, seed={"mode": "fraction", "value": 0.005, "day": 0}, run={"calibration": {"cases": weekly_cases(noise=10.0, weeks=10), "reporting_rate": 0.3, "fit_seed": True}})
-    _, info = calibrate(brief)
-    (start, pars), = sampled
-    assert start["hold"] == () and sorted(pars) == ["beta", "dispersion", "seed"] and "interval_at_dispersion" not in info
-    assert info["r0_low"] < info["r0"] < info["r0_high"]
+    assert "interval_converged" not in info and "interval_draws" not in info and "interval_at_dispersion" not in info
+    # one value: 1 + 2 * 2 runs
+    read.clear()
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
+    assert len(read) == 5 and info["interval_df"] == 19 and info["r0_low"] < info["r0"] < info["r0_high"]
+
+
+def test_the_interval_uses_students_t_for_the_counts_less_the_values_fitted(monkeypatch):
+    """Study of 2026-12-13: the truth was inside the 95% interval in 90% of series, and in 82% with 6 counts: the scatter
+    fitted to a few counts is too small, and 1.96 is for a scatter that is known. With t the same interval held it in 92%."""
+    from scipy import stats
+
+    from epichat.sim import calibrate as module
+
+    monkeypatch.setattr(module, "_covariance", lambda f, z0, room: np.array([[0.01 ** 2]]))       # the log of the R0 known to 1%
+    for weeks, df in ((20, 19), (6, 5)):
+        _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0, weeks=weeks), "reporting_rate": 0.3}}))
+        reach = float(stats.t.ppf(0.975, df)) * 0.01
+        assert info["interval_df"] == df and reach > 1.96 * 0.01
+        assert info["r0_low"] == pytest.approx(info["r0"] * np.exp(-reach), abs=2e-4) and info["r0_high"] == pytest.approx(info["r0"] * np.exp(reach), abs=2e-4)
+    # the seed fitted too takes one more count; an interval never leaves the range searched
+    monkeypatch.setattr(module, "_covariance", lambda f, z0, room: np.diag([0.01 ** 2, 0.1 ** 2]))
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0, weeks=6), "reporting_rate": 0.3, "fit_seed": True}}))
+    assert info["interval_df"] == 4 and info["seed_low"] == pytest.approx(info["seed"] * np.exp(-float(stats.t.ppf(0.975, 4)) * 0.1), rel=1e-3)
+    monkeypatch.setattr(module, "_covariance", lambda f, z0, room: np.array([[9.0]]))
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
+    assert info["r0_low"] == pytest.approx(module.R0_BOUNDS[0], abs=1e-3) and info["r0_high"] == pytest.approx(module.R0_BOUNDS[1], abs=1e-3)
+
+
+def test_the_covariance_is_the_inverse_of_the_curvature_and_none_where_there_is_no_minimum():
+    from epichat.sim.calibrate import STEP, _covariance, _hessian as module_hessian
+
+    assert STEP == dict(first=0.02, least=0.002, most=0.1)
+    z0, far = np.array([0.3, -2.0]), np.array([5.0, 5.0])
+    bowl = np.array([[2500.0, 300.0], [300.0, 40.0]])           # a parabola: its curvature is the same at every step
+    calls = []
+
+    def parabola(z):
+        calls.append(np.array(z))
+        return 7.0 + 0.5 * (z - z0) @ bowl @ (z - z0)
+
+    assert _covariance(parabola, z0, far) == pytest.approx(np.linalg.inv(bowl), rel=1e-6)
+    assert len(calls) == 17
+    # the first step is 0.02 along each value; the second is along the directions of the curvature, each by its own standard
+    # deviation, kept between the least and the most (coverage rerun, 2026-12-13: along the values themselves, two that the
+    # counts tie together were stepped out of their valley, and a quarter of very noisy fits lost their interval)
+    moved = np.array(calls[1:]) - z0
+    curved, directions = np.linalg.eigh(bowl)
+    assert np.abs(moved[:8]).max(axis=0) == pytest.approx([0.02, 0.02])
+    assert np.abs(moved[8:] @ directions).max(axis=0) == pytest.approx(np.clip(1 / np.sqrt(curved), 0.002, 0.1))
+    # a narrow slanted valley whose walls steepen away from the floor: read along the values by their whole spread it is no
+    # minimum (the second derivative across the floor comes out too large for the others), read along its directions it is one
+    valley = np.array([[650.0, -80.0], [-80.0, 10.7]])
+    across = np.linalg.eigh(valley)[1][:, 1]
+    steep = lambda z: 0.5 * (z - z0) @ valley @ (z - z0) + 2e4 * ((z - z0) @ across) ** 4
+    spread = np.clip(np.sqrt(np.diag(np.linalg.inv(valley))), 0.002, 0.1)
+    assert np.linalg.eigvalsh(module_hessian(steep, z0, 0.0, spread)).min() < 0
+    assert np.sqrt(np.diag(_covariance(steep, z0, far))) == pytest.approx(np.sqrt(np.diag(np.linalg.inv(valley))), rel=0.25)
+    # no step goes past the room a value has before its bound
+    calls.clear()
+    _covariance(parabola, z0, np.array([0.004, 5.0]))
+    assert np.abs(np.array(calls) - z0)[:, 0].max() == pytest.approx(0.004)
+    # a ridge (a direction the counts do not pin down), a saddle, and a likelihood that is not finite: no interval
+    assert _covariance(lambda z: 0.5 * 100.0 * (z[0] - 0.3) ** 2, z0, far) is None
+    assert _covariance(lambda z: (z[0] - 0.3) ** 2 - (z[1] + 2.0) ** 2, z0, far) is None
+    assert _covariance(lambda z: float("inf") if z[0] > 0.3 else 0.0, z0, far) is None
+    # (review, 2026-12-13) a real ridge is not an exact zero: bending down by a hair it has no interval, and bending up by a
+    # hair it has one as wide as that says, which the range searched then cuts
+    assert _covariance(lambda z: 50.0 * (z[0] - 0.3) ** 2 - 5e-5 * (z[1] + 2.0) ** 2, z0, far) is None
+    assert np.diag(_covariance(lambda z: 50.0 * (z[0] - 0.3) ** 2 + 5e-5 * (z[1] + 2.0) ** 2, z0, far)) == pytest.approx([0.01, 1e4], rel=1e-3)
+
+
+def test_no_interval_when_the_likelihood_has_no_curvature_to_read(monkeypatch):
+    from epichat.sim import calibrate as module
+
+    monkeypatch.setattr(module, "_covariance", lambda f, z0, room: None)
+    out, info, draws = module.calibrate_with_draws(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
+    assert info["interval_note"] == "flat" and "r0_low" not in info and "expected_low" not in info and draws is None and "interval" in info["seconds"]
+
+
+def test_counts_that_lie_on_the_curve_are_flagged_beside_their_interval():
+    """Study of 2026-12-13: counts taken from runs as agents, every infection counted, lie on a smooth curve (a size of 100 to
+    1,000), and the interval, which has the distance from the curve as its only uncertainty, held the true R0 in 45 to 57% of
+    series: chance in the epidemic itself is not in it. With counts scattered as reported ones are (a size of 5) it held it
+    in 85 to 88%."""
+    from epichat.sim import calibrate as module
+
+    assert module.NEAR_CURVE == dict(size=100.0, level=100.0)
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(), "reporting_rate": 0.3}}))
+    assert info["dispersion"] > 990 and info["near_curve"] == ["cases"]
+    assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0_high"] - info["r0_low"] < 0.02 and info["r0"] == pytest.approx(1.8, abs=0.02)
+    # without an interval there is nothing to flag
+    assert "near_curve" not in calibrate(scenario(3.0, run={"calibration": cal()}))[1]
+    # (review, 2026-12-13) small counts reach that size too, since nothing in them shows a scatter beyond the chance in
+    # counting, but they do not lie on the curve (at 5 a week that chance alone is 45% of the count): not flagged
+    few = [float(round(v)) for v in weekly_cases(rate=0.0005)]
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": few, "reporting_rate": 0.0005}}))
+    assert max(few) < 40 and info["dispersion"] >= 100 and "r0_low" in info and "near_curve" not in info
+
+
+def test_no_interval_when_there_are_no_more_counts_than_values_fitted_to_them():
+    """Review of 2026-12-13: 4 counts of which a delay leaves 3, with the R0, the seed and the reporting rate fitted to them, got
+    an interval with one count to spare that it did not have."""
+    three = {"cases": weekly_cases(weeks=4), "reporting_rate": 0.3, "case_delay_days": 7, "fit_seed": True, "fit_reporting_rate": True}
+    from epichat.sim.calibrate import calibrate_with_draws
+
+    out, info, draws = calibrate_with_draws(scenario(3.0, run={"calibration": three}))
+    assert info["skipped"] == 1 and info["interval_note"] == "too_few" and "r0_low" not in info and "interval_df" not in info and draws is None
+    # one count more and there is one
+    _, info = calibrate(scenario(3.0, run={"calibration": {**three, "cases": weekly_cases(weeks=5)}}))
+    assert info.get("interval_note") in (None, "at_bound", "flat") and info.get("interval_df", 1) == 1
+
+
+@pytest.mark.parametrize("immune", [{"past_infection_frac": 0.9}, {"past_infection_frac": 0.95, "past_infection_min_age": 5}])
+def test_the_immune_share_follows_the_seed_the_fit_moves(monkeypatch, immune):
+    """Review of 2026-12-13: the immune are a share of the people not seeded, and that share stayed at the seed the fit started
+    from while the search moved the seed, so the search fitted another model than the one run at the fitted seed, and than the
+    one the interval is read on: with 90% immune and the seed fitted from 0.05% to 0.7%, an R0 of 17.0 (15.3 to 18.9) for a
+    true 15."""
+    from epichat.sim import calibrate as module
+
+    def measles_like(target, seed, calibration=None):
+        p = scenario(target, seed={"mode": "fraction", "value": seed, "day": 0}, run={"calibration": calibration} if calibration else None)
+        return r0.with_r0(p.model_copy(update={"disease": p.disease.model_copy(update=immune)}), target)
+
+    truth = measles_like(15.0, 0.008, {"cases": [1.0] * 16, "reporting_rate": 0.3})
+    at = dict(scale=1.0, rate=0.3, dispersion=10.0, deaths_dispersion=10.0, seed=0.008, death_delay=1.0, hold=("dispersion", "deaths_dispersion"))
+    curve = module._by_period(module._run_at(stand_in(truth), truth.run.calibration, 0, at), truth.run.calibration, 0, "cases")
+    counts = [float(v) for v in np.random.default_rng(2).negative_binomial(10, 10 / (10 + np.maximum(curve, 1e-9)))]
+    fit, loglik, found, read = module._fit, module._minus_loglik, [], []
+
+    def fitted(*args, **kw):
+        found.append(fit(*args, **kw))
+        return found[-1]
+
+    monkeypatch.setattr(module, "_fit", fitted)
+    monkeypatch.setattr(module, "_minus_loglik", lambda *args: (read.append(loglik(*args)), read[-1])[1])
+    _, info = calibrate(measles_like(12.0, 0.0005, {"cases": counts, "reporting_rate": 0.3, "fit_seed": True}))
+    # the model rebuilt at the fitted values is the one the search ended on: the same likelihood, to the last digits
+    assert read[0] == pytest.approx(float(found[-1][0].objective), abs=1e-4)
+    assert info["r0_low"] < 15.0 < info["r0_high"] and info["seed"] == pytest.approx(0.008, rel=0.3)
 
 
 def test_a_fit_whose_curve_does_not_follow_the_counts_is_flagged_by_its_dispersion():
@@ -208,8 +305,8 @@ def test_a_fit_whose_curve_does_not_follow_the_counts_is_flagged_by_its_dispersi
     _, info, draws = calibrate_with_draws(p)
     assert info["dispersion"] == pytest.approx(0.5, abs=0.005) and "dispersion" in info["at_bound"] and info["error"] > 1
     # no interval is made for a curve that does not follow the counts, and so no band for the run (review: with the scatter
-    # held at the most there is, the sampler gave this fit 0.91 to 1.00, called settled)
-    assert info["interval_note"] == "no_fit" and "r0_low" not in info and "interval_converged" not in info and draws is None
+    # held at the most there is, a sampler gave this fit 0.91 to 1.00, called settled)
+    assert info["interval_note"] == "no_fit" and "r0_low" not in info and "interval_method" not in info and draws is None
     assert list(info["seconds"]) == ["fit"] and "expected_low" not in info and info["no_fit"] == ["cases"]
     # a curve the counts lie on ends at the largest size, which is no such sign
     _, exact = calibrate(scenario(3.0, run={"calibration": cal()}))
@@ -402,13 +499,22 @@ def test_the_stand_in_runs_only_to_the_end_of_the_counts():
     assert time.time() - began < 15 and info["converged"]
 
 
-def test_the_interval_takes_fewer_draws_or_is_left_out_when_the_model_is_slow():
-    from epichat.sim.calibrate import MCMC, _mcmc_plan
-    assert _mcmc_plan(1.0, 400) == dict(MCMC, most=1500)                # chains that have not settled at 1,000 draws may go on to 1,500
-    assert _mcmc_plan(3.2, 400) == dict(MCMC, most=1375)                # 8 ms a run: 1,875 evaluations a chain in the budget, 500 of them the warm-up
-    fewer = _mcmc_plan(12.0, 400)                                   # 30 ms a run: 500 evaluations a chain in the budget
-    assert fewer["chains"] == 4 and fewer["draws"] + fewer["warmup"] == 500 and fewer["draws"] > fewer["warmup"] and fewer["most"] == fewer["draws"]
-    assert _mcmc_plan(32.0, 400) is None
+def test_a_model_too_slow_for_the_band_of_the_fit_keeps_its_interval(monkeypatch):
+    """The band is 100 runs of the stand-in; when the first two say that fewer than 50 fit in its time, it is left out. The
+    interval itself is a handful of runs."""
+    from types import SimpleNamespace
+
+    from epichat.sim import calibrate as module
+
+    ticks = iter(range(10_000))
+    monkeypatch.setattr(module, "time", SimpleNamespace(time=lambda: float(next(ticks))))      # every look at the clock is a second later
+    runs = []
+    real = module._run_at
+    monkeypatch.setattr(module, "_run_at", lambda *a: runs.append(1) or real(*a))
+    out, info, draws = module.calibrate_with_draws(scenario(3.0, run={"calibration": {"cases": weekly_cases(noise=10.0), "reporting_rate": 0.3}}))
+    assert info["r0_low"] < info["r0"] < info["r0_high"] and "expected_low" not in info and len(draws) == module.POSTERIOR_RUNS
+    assert len(runs) == 5 + 2                                                  # the curvature of one value twice, and two runs of the band
+    assert module.BAND == dict(runs=100, least=50, seconds=20.0)
 
 
 def test_counts_beyond_the_people_and_a_seeding_after_the_counts_are_refused():
@@ -596,8 +702,9 @@ def test_a_fitted_delay_keeps_the_interval_of_the_r0_which_is_made_at_that_delay
     out, info = calibrate(deadly(3.0, run={"calibration": {"cases": noisy(cases), "deaths": noisy(deaths), "reporting_rate": 0.3, "fit_death_delay": True}}))
     assert info["death_delay_days"] == pytest.approx(14, abs=3)
     assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0_high"] - info["r0_low"] < 0.2 and info["r0"] == pytest.approx(1.8, abs=0.06)
-    assert info["interval_converged"] and len(info["deaths_expected_low"]) == 20
-    assert "death_delay_low" not in info                                       # the sampler holds the delay: no interval of its own
+    assert info["interval_method"] == "curvature" and len(info["deaths_expected_low"]) == 20
+    assert info["interval_df"] == 38                                          # 40 counts less the R0 and the delay
+    assert "death_delay_low" not in info                                       # the delay is held in the interval: none of its own
 
 
 def test_a_delay_is_fitted_with_the_start_day_for_counts_that_begin_mid_outbreak():
@@ -752,7 +859,7 @@ def test_a_compartmental_run_fitted_with_an_interval_has_the_band_of_its_fit():
     timing = stats["timing"]
     assert list(timing) == ["fit", "runs", "rt", "band", "total"] and timing["total"] == pytest.approx(sum(timing[k] for k in ("fit", "runs", "rt", "band")), abs=0.5)
     assert timing["fit"] >= info["seconds"]["fit"] + info["seconds"]["interval"] - 0.2 and timing["band"] > 0
-    assert post.get("approximate", False) == (info["interval_converged"] is False)
+    assert "approximate" not in post and info["interval_method"] == "curvature"
     assert {key for key in series if key.endswith("95")} == {f"{key}_{edge}95" for key in BANDED for edge in ("low", "high")}
     for key in BANDED:
         low, high, own = (np.array(series[name]) for name in (f"{key}_low95", f"{key}_high95", key))
@@ -834,7 +941,7 @@ def test_a_model_too_slow_for_the_fewest_runs_stops_after_two(monkeypatch):
     assert replicates.posterior_band(p, draws, 1) is None and len(built) <= 2
 
 
-def test_a_band_that_fails_leaves_the_run_and_a_fit_at_a_bound_or_unsettled_is_said(monkeypatch, capsys):
+def test_a_band_that_fails_leaves_the_run_and_a_value_held_in_the_interval_is_said(monkeypatch, capsys):
     from epichat.sim import calibrate as fitting, replicates
     p = scenario(3.0, run={"calibration": cal()})                               # no interval: the draws are given by hand below
     _, info, _ = fitting.calibrate_with_draws(p)
@@ -850,24 +957,17 @@ def test_a_band_that_fails_leaves_the_run_and_a_fit_at_a_bound_or_unsettled_is_s
     assert "posterior" not in payload["stats"] and payload["stats"]["calibration"]["r0"] == pytest.approx(1.8, abs=0.01)
     assert "the band of the fit was left out: RuntimeError: a draw failed" in capsys.readouterr().err
     monkeypatch.undo()
-    # the sampler had not settled, and the start day was found by the search: both are said with the band
-    monkeypatch.setattr(replicates, "calibrate_with_draws", fitted(interval_converged=False, fitted=["r0", "start_day"]))
+    # the start day was found by the search and is held in the interval: said with the band
+    monkeypatch.setattr(replicates, "calibrate_with_draws", fitted(fitted=["r0", "start_day"]))
     post = run_replicates(p)["stats"]["posterior"]
-    assert post["approximate"] is True and post["held"] == ["start_day"] and post["n"] == 60
-    monkeypatch.undo()
-    monkeypatch.setattr(replicates, "calibrate_with_draws", fitted(interval_note="fewer_draws"))
-    assert run_replicates(p)["stats"]["posterior"]["approximate"] is True
-    monkeypatch.undo()
-    monkeypatch.setattr(replicates, "calibrate_with_draws", fitted(interval_converged=True))
-    assert "approximate" not in run_replicates(p)["stats"]["posterior"]
+    assert post["held"] == ["start_day"] and post["n"] == 60 and "approximate" not in post
 
 
-def test_no_draws_are_kept_when_a_fitted_value_ends_at_an_edge(monkeypatch):
-    """There the posterior is cut off by the edge, and the best fit can lie outside the middle of it."""
-    import pandas as pd
+def test_no_interval_is_made_when_a_fitted_value_ends_at_an_edge(monkeypatch):
+    """There the likelihood still slopes, so its curvature gives no interval, and there are no draws for a band."""
     from epichat.sim import calibrate as fitting
     p = scenario(3.0, run={"calibration": cal()})
     assert fitting.calibrate_with_draws(p)[1]["at_bound"] == []
     monkeypatch.setattr(fitting, "R0_BOUNDS", (0.2, 1.8))                       # the true R0 is at the top of what the search may try
     out, info, draws = fitting.calibrate_with_draws(scenario(1.0, run={"calibration": {**cal(), "interval": True}}))
-    assert "r0" in info["at_bound"] and "r0_low" in info and draws is None
+    assert "r0" in info["at_bound"] and info["interval_note"] == "at_bound" and "r0_low" not in info and "expected_low" not in info and draws is None
