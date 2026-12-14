@@ -100,9 +100,9 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
   const profiles: ProfileStore = {
     async get() {
       if (over.profileError) throw over.profileError;
-      return { userId: USER.id, email: "student@emory.edu", participantType: "graduate_student", consentVersion: "2026-10-10", consentedAt: "2026-10-10T00:00:00Z", tutorialSeenAt: null, fields: over.profile ?? EMPTY_PROFILE };
+      return { userId: USER.id, email: "student@emory.edu", participantType: "graduate_student", termsVersion: "2026-12-14", termsAgreedAt: "2026-12-14T00:00:00Z", studyChoice: "joined", studyChoiceAt: "2026-12-14T00:00:00Z", consentVersion: "2026-10-10", consentedAt: "2026-10-10T00:00:00Z", tutorialSeenAt: null, fields: over.profile ?? EMPTY_PROFILE };
     },
-    async recordConsent() {},
+    async recordFirstSteps() {},
     async touch() {},
     async saveProfile() { return { first: false }; },
     async patchProfile() {},

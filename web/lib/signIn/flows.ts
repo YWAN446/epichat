@@ -1,4 +1,4 @@
-import { isAllowedEmail, normalizeEmail } from "../auth";
+import { anyEmailAllowed, isAllowedEmail, normalizeEmail } from "../auth";
 import { isAcceptablePassword } from "../password";
 
 /**
@@ -100,7 +100,10 @@ async function ask<T>(call: () => Answer<T>): Promise<{ data: T | null; error: P
 export function checkedEmail(typed: string, domains: string[]): { email: string } | { message: string } {
   const email = normalizeEmail(typed);
   if (!email) return { message: "Enter your email address first." };
-  if (!isAllowedEmail(email, domains)) return { message: `Use your @${domains[0]} address.` };
+  if (!isAllowedEmail(email, domains)) {
+    // With any address allowed, only something that is not an address gets here; there is no domain to name.
+    return { message: anyEmailAllowed(domains) ? "Enter a full email address, like name@example.org." : `Use your @${domains[0]} address.` };
+  }
   return { email };
 }
 

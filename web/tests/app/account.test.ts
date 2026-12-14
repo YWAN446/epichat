@@ -45,9 +45,9 @@ describe("the account menu", () => {
     expect(menu).toContain("ref={toggle}");
   });
 
-  it("offers Profile, Password, Contact support, Consent form, Homepage, and Sign out, each going where it says", () => {
+  it("offers Profile, Password, Contact support, Usability study, Homepage, and Sign out, each going where it says", () => {
     const menu = read("components/AccountMenu.tsx");
-    for (const piece of [">Profile<", ">Password<", 'href="/sign-in?mode=reset"', ">Contact support<", ">Consent form<", ">Homepage<", ">Sign out<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
+    for (const piece of [">Profile<", ">Password<", 'href="/sign-in?mode=reset"', ">Contact support<", ">Usability study<", ">Homepage<", ">Sign out<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
       expect(menu).toContain(piece);
     }
     // No address configured, no dead mailto.
@@ -62,9 +62,9 @@ describe("the account menu", () => {
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx"]) expect(read(page)).toContain("websiteUrl={participant.settings.websiteUrl}");
   });
 
-  it("shows a consented participant the consent text read-only, with the date they agreed and a way back", () => {
+  it("shows someone past the first steps whether they are in the study, with a button to change it, the text and a way back", () => {
     const page = read("app/consent/page.tsx");
-    for (const piece of ['participant.status === "ok"', "You agreed to this text on", "consentedAt", 'href="/chat"', "Back to the chat", "<ConsentForm", 'redirect("/profile")', "<ConsentText"]) expect(page).toContain(piece);
+    for (const piece of ['participant.status === "ok"', "You are taking part in the usability study", "You are not taking part in the usability study", "<StudyChange joined={member}", "consentedAt", "termsAgreedAt", 'href="/chat"', "Back to the chat", "<ConsentForm", 'redirect("/profile")', "<ConsentText", "termsUrl(", "privacyUrl("]) expect(page).toContain(piece);
     expect(page).not.toContain('redirect("/chat")');
     const text = read("components/ConsentText.tsx");
     for (const piece of ["<ReactMarkdown", "remarkGfm", "prose-epichat"]) expect(text).toContain(piece);

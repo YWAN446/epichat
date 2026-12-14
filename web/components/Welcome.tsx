@@ -58,7 +58,7 @@ export function Welcome({ disabled, contactEmail, error, onPick, target, offer, 
           </button>
         ))}
       </div>
-      {contactEmail && <p className="mt-6 text-center text-xs text-ink-faint">Questions about the study: {contactEmail}.</p>}
+      {contactEmail && <p className="mt-6 text-center text-xs text-ink-faint">Questions about EpiChat: {contactEmail}.</p>}
       <p className="mt-2 text-center text-xs text-ink-faint">Your profile shapes the answers. Edit it in the Dashboard&apos;s Profile tab.</p>
     </section>
   );

@@ -39,6 +39,9 @@ describe("the address", () => {
     expect(checkedEmail("  Student@Emory.EDU ", ["emory.edu"])).toEqual({ email: EMAIL });
     expect(checkedEmail("someone@gmail.com", ["emory.edu", "cdc.gov"])).toEqual({ message: "Use your @emory.edu address." });
     expect(checkedEmail("   ", ["emory.edu"])).toEqual({ message: "Enter your email address first." });
+    // Any address allowed: every real address passes, and what is not one is not told to use "@*".
+    expect(checkedEmail(" Someone@Gmail.com ", ["*"])).toEqual({ email: "someone@gmail.com" });
+    for (const domains of [["*"], ["emory.edu", "*"]]) expect(checkedEmail("abc", domains)).toEqual({ message: "Enter a full email address, like name@example.org." });
   });
 });
 

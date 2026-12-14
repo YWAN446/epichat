@@ -34,7 +34,7 @@ export function SharedConversation({ snapshot, token, takenAt }: Props) {
       <header className="border-b border-line bg-paper/90 px-4 py-3">
         <div className="mx-auto flex max-w-[76rem] flex-wrap items-center gap-x-4 gap-y-1">
           <Brand />
-          <p className="text-xs text-ink-faint">A frozen copy of an EpiChat conversation, shared by a study participant on {DATE.format(new Date(takenAt))}</p>
+          <p className="text-xs text-ink-faint">A frozen copy of an EpiChat conversation, shared by one of its users on {DATE.format(new Date(takenAt))}</p>
         </div>
       </header>
       <div className="mx-auto grid max-w-[76rem] gap-6 px-4 py-6 xl:grid-cols-[minmax(0,46rem)_24rem]">

@@ -2,7 +2,7 @@ import { isAllowedEmail } from "@/lib/auth";
 import { readClientEvent } from "@/lib/clientEvents";
 import { loadConsent } from "@/lib/consent";
 import { loadSettings } from "@/lib/config";
-import { participantStatus } from "@/lib/participant";
+import { consentOf, participantStatus } from "@/lib/participant";
 import { supabaseProfileStore } from "@/lib/profiles";
 import { supabaseSessionStore } from "@/lib/sessions";
 import { supabaseStepEventSink, type StepEvent } from "@/lib/stepEvents";
@@ -10,7 +10,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Record something a participant did in the browser. Only the fixed shapes in
+ * Record something a signed-in person did in the browser, in the study or not (the privacy notice: usage records are kept for everyone). Only the fixed shapes in
  * lib/clientEvents.ts are accepted. The body is read as text so that a
  * sendBeacon payload (text/plain) parses like a fetch payload.
  */
@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
   const profiles = supabaseProfileStore(admin);
   const profile = await profiles.get(user.id).catch(() => null);
   const { version } = await loadConsent();
-  const status = participantStatus(user, profile ? { consent_version: profile.consentVersion, consented_at: profile.consentedAt, profile_completed_at: profile.fields.completedAt } : null, settings, version);
+  const status = participantStatus(user, consentOf(profile), settings, version);
   if (status !== "ok") return new Response(null, { status: 403 });
 
   const action = readClientEvent(await request.text());

@@ -18,10 +18,11 @@ describe("the profile page", () => {
     }
   });
 
-  it("hands a consenting participant to the profile page, and the consent page sends an unprofiled one there", () => {
-    const consentForm = read("components/ConsentForm.tsx");
-    expect(consentForm).toContain('"/profile"');
-    expect(consentForm).not.toContain('? "/chat"');
+  it("sends someone past the first steps on through the chat, which hands an unprofiled one to the profile page, as the consent page does", () => {
+    // Someone enrolled before the terms existed has a profile already: the chat is where they belong, not the questionnaire.
+    expect(read("components/ConsentForm.tsx")).toContain('router.replace("/chat")');
+    expect(read("app/chat/page.tsx")).toContain("redirectFor(participant.status)");
+    expect(read("lib/participant.ts")).toContain('if (status === "profile") return "/profile";');
     expect(read("app/consent/page.tsx")).toContain('redirect("/profile")');
   });
 
@@ -79,10 +80,12 @@ describe("the Profile tab", () => {
 });
 
 describe("consent and deployment (profile)", () => {
-  it("tells participants, in the spec's words, that their answers and the assistant's memory are collected, under a new version", () => {
-    const consent = read("content/consent.md");
-    expect(consent).toContain("version: 2026-10-10");
-    expect(consent.replace(/\s+/g, " ")).toContain("Your answers to the profile questions and what the assistant remembers about you, which you can see and edit.");
+  it("tells people that their answers and the assistant's memory are kept, in the consent text and the privacy notice", () => {
+    const consent = read("content/consent.md").replace(/\s+/g, " ");
+    expect(consent).toContain("your profile answers, what the assistant remembers about you");
+    const notice = read("../docs/privacy.html").replace(/\s+/g, " ");
+    expect(notice).toContain("your answers to the profile questions");
+    expect(notice).toContain("what the assistant remembers about you between conversations, which you can see, edit and switch off");
   });
 
   it("documents the migration, the routes, and the verification steps", () => {

@@ -816,11 +816,6 @@ footer.site .bottom {
 .legal ul { margin: 0 0 1rem; padding-left: 1.2rem; }
 .legal li { margin-bottom: 0.6rem; }
 .legal strong { color: var(--ink); font-weight: 600; }
-.legal-note {
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  padding: 0.9rem 1.1rem;
-}
 .legal-links {
   text-align: center;
   font-family: var(--mono);
