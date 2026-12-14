@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { GOOGLE_FAILED_PATH } from "@/lib/signIn/flows";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -17,5 +18,5 @@ export async function GET(request: Request) {
     if (!error) return NextResponse.redirect(`${origin}/chat`);
   }
   // No code (the person pressed Cancel at Google, or Supabase reported an error) or a code that did not work.
-  return NextResponse.redirect(`${origin}/sign-in?error=google`);
+  return NextResponse.redirect(`${origin}${GOOGLE_FAILED_PATH}`);
 }

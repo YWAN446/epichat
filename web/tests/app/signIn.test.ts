@@ -23,12 +23,13 @@ describe("the sign-in page: a password, an emailed code or Google, and no link i
 
   it("checks the domain in the form before every email and goes to the chat after sign-in", () => {
     expect(flows).toContain("isAllowedEmail(");
-    expect(form.match(/const to = address\(\);/g)).toHaveLength(4);
     expect(form).toContain('router.replace("/chat")');
   });
 
-  it("lets a person whose code was accepted but whose password was refused go on without one, since they are signed in", () => {
-    expect(form).toMatch(/verified \? \([\s\S]*?onClick=\{enter\}[\s\S]*?Continue without a new password/);
+  it("opens only the forms it knows from the address, and starts the password form with the signed-in person's address", () => {
+    expect(page).toContain('mode === "signup" || mode === "reset" ? mode : undefined');
+    expect(page).toContain('start === "reset" ? await signedInEmail() : undefined');
+    expect(page).toContain('googleReturn === "failed"');
   });
 
   it("leaves who may use EpiChat to the server, for every way in", () => {

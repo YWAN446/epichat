@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PASSWORD_MIN_LENGTH, PASSWORD_RULES, isAcceptablePassword } from "@/lib/password";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_RULES, isAcceptablePassword } from "@/lib/password";
 
 const unmet = (password: string) => PASSWORD_RULES.filter((rule) => !rule.test(password)).map((rule) => rule.id);
 
@@ -8,6 +8,18 @@ describe("the password rules (as in GrantOtter: eight characters, a letter, a nu
     expect(PASSWORD_MIN_LENGTH).toBe(8);
     expect(isAcceptablePassword("measles-12")).toBe(true);
     expect(isAcceptablePassword("Épidémie#2026")).toBe(true);
+  });
+
+  it("asks for a letter and a number of the kinds Supabase counts, so the form never accepts what the project refuses", () => {
+    expect(unmet("пароль#2026")).toEqual(["letter"]);
+    expect(unmet("measles#١٢٣")).toEqual(["digit"]);
+    expect(unmet("ÉÉÉÉÉÉÉ1")).toEqual(["letter", "special"]);
+  });
+
+  it("stops at the length Supabase can store", () => {
+    expect(PASSWORD_MAX_LENGTH).toBe(72);
+    expect(isAcceptablePassword(`a1!${"x".repeat(69)}`)).toBe(true);
+    expect(isAcceptablePassword(`a1!${"x".repeat(70)}`)).toBe(false);
   });
 
   it("names each rule that is not met", () => {

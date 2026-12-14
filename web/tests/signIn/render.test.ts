@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace() {}, refresh() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
 
-import { SignInForm, type Mode, type Sent } from "@/components/SignInForm";
+import { SignInForm } from "@/components/SignInForm";
+import type { Mode, Sent } from "@/lib/signIn/form";
 
 const DOMAINS = ["emory.edu"];
 const form = (props: { google?: boolean; mode?: Mode; sent?: Sent; error?: string } = {}) =>
@@ -32,7 +33,11 @@ describe("the sign-in form (the owner, 2026-12-13: email and password or Google,
 
   it("asks a new account for a password twice and shows the four rules, none met yet", () => {
     const html = form({ mode: "signup" });
-    for (const piece of ["Create your account", "At least 8 characters", "A letter", "A number", "A special character", "The same password again", "Create account", "Have an account? Sign in"]) expect(html).toContain(piece);
+    for (const piece of ["Create your account", "At least 8 characters", "A letter (a to z)", "A number", "A special character", "The same password again", "Create account", "Have an account? Sign in"]) expect(html).toContain(piece);
+    // The rules are tied to the field they describe, and both fields stop at the length Supabase stores.
+    expect(html).toMatch(/id="password"[^>]*aria-describedby="password-rules"|aria-describedby="password-rules"[^>]*id="password"/);
+    expect(html).toContain('<ul id="password-rules"');
+    expect(html.match(/maxLength="72"/g)).toHaveLength(2);
     expect(html.match(/\(not met yet\)/g)).toHaveLength(4);
     expect(html.match(/autoComplete="new-password"/g)).toHaveLength(2);
     expect(html).toMatch(/<button type="submit" disabled=""[^>]*>Create account/);
@@ -51,6 +56,8 @@ describe("the sign-in form (the owner, 2026-12-13: email and password or Google,
     for (const piece of ["Confirm your email address", "Confirm and sign in", "Code from the email"]) expect(confirm).toContain(piece);
     const reset = form({ mode: "reset", sent: "reset" });
     for (const piece of ["If there is an account for", "New password", "At least 8 characters", "Save the password and sign in"]) expect(reset).toContain(piece);
+    // For a password manager: the address the new password belongs to.
+    expect(reset).toMatch(/<input[^>]*autoComplete="username"[^>]*value="student@emory.edu"/);
     for (const html of [code, confirm, reset]) {
       expect(html).toContain('autoComplete="one-time-code"');
       expect(html).not.toMatch(/\blink\b/i);

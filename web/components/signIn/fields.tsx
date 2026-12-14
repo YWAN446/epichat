@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { PASSWORD_RULES } from "@/lib/password";
+import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/password";
 import { SIGN_IN_CODE_LENGTH, tidyCode } from "@/lib/signInCode";
 
 export const INPUT = "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 focus-visible:border-accent";
@@ -10,6 +10,8 @@ export const SECOND_BUTTON = "rounded-full border border-line bg-surface px-5 py
 export const LINK = "w-fit rounded text-left text-sm text-accent underline underline-offset-2 disabled:text-ink-faint disabled:no-underline";
 export const ERROR = "rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink";
 export const LABEL = "text-sm font-medium";
+/** The rules list, which the password field it describes points at. */
+export const RULES_ID = "password-rules";
 
 type PasswordProps = Omit<ComponentProps<"input">, "type" | "className"> & { id: string; label: string };
 
@@ -22,10 +24,9 @@ export function PasswordField({ id, label, ...input }: PasswordProps) {
         {label}
       </label>
       <div className="relative">
-        <input {...input} id={id} type={visible ? "text" : "password"} className={`${INPUT} pr-16`} />
+        <input {...input} id={id} type={visible ? "text" : "password"} maxLength={PASSWORD_MAX_LENGTH} className={`${INPUT} pr-16`} />
         <button
           type="button"
-          aria-pressed={visible}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
           onClick={() => setVisible((shown) => !shown)}
           className="absolute inset-y-0 right-0 w-16 rounded-xl text-sm text-ink-soft hover:text-ink"
@@ -40,7 +41,7 @@ export function PasswordField({ id, label, ...input }: PasswordProps) {
 /** The password rules, each marked as met or not while the person types. */
 export function PasswordRules({ password }: { password: string }) {
   return (
-    <ul aria-label="Password rules" className="flex flex-col gap-0.5 text-sm">
+    <ul id={RULES_ID} aria-label="Password rules" className="flex flex-col gap-0.5 text-sm">
       {PASSWORD_RULES.map((rule) => {
         const met = rule.test(password);
         return (
@@ -82,10 +83,10 @@ export function CodeField({ value, onChange, label = "Code from the email" }: { 
 /** "or" between Google and the email ways in. */
 export function Divider() {
   return (
-    <div className="my-1 flex items-center gap-3 text-sm text-ink-faint" role="separator">
-      <span className="h-px flex-1 bg-line" />
+    <div className="my-1 flex items-center gap-3 text-sm text-ink-faint">
+      <span aria-hidden className="h-px flex-1 bg-line" />
       or
-      <span className="h-px flex-1 bg-line" />
+      <span aria-hidden className="h-px flex-1 bg-line" />
     </div>
   );
 }

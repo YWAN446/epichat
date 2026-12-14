@@ -46,15 +46,18 @@ creates projects or changes dashboard settings.
    `{{ .ConfirmationURL }}` in a template.
    - Authentication > Sign In / Providers > Email: set "Email OTP Length" to
      8. The app asks for exactly eight digits (`SIGN_IN_CODE_LENGTH` in
-     `lib/signInCode.ts`); change both together. Keep "Confirm email" on:
-     the server refuses an account whose address is not confirmed
-     (`lib/participant.ts`).
+     `lib/signInCode.ts`); change both together. Keep "Confirm email" on.
+     With it off, Supabase marks every new account as confirmed at once,
+     so anyone could make a working account under any allowed address
+     without reading its mail, and the server's check for a confirmed
+     address (`lib/participant.ts`) would pass it. The form refuses to
+     sign in such an account, but the setting is the protection.
    - The same panel: set "Minimum password length" to 8 and "Password
      requirements" to letters and digits. The form asks for eight
-     characters, a letter, a number and a special character
+     characters, a letter (a to z), a number and a special character
      (`lib/password.ts`); Supabase has no setting for exactly that, and a
      stricter one (upper and lower case) would refuse passwords the form
-     accepts.
+     accepts. The special character is asked for by the form only.
    - Authentication > Emails: in both the "Confirm signup" and "Magic Link"
      templates, replace the body with:
 
@@ -199,6 +202,16 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
 - **A wrong password** says the email and password do not match and names
   the other two ways in. An unconfirmed account that signs in is sent a new
   code and asked for it.
+- **A password from before the address was confirmed does not survive.**
+  Anyone can ask Supabase for an account under someone else's address with
+  a password of their own; they cannot confirm it, and the form replaces
+  that password when the address is confirmed (`lib/signIn/flows.ts`). To
+  check: "Create an account" for a new allowed address with password A, and
+  do not enter the code. Reload, "Email me a sign-in code instead" for the
+  same address, enter that code, sign out. Signing in with password A must
+  now fail. Then: "Create an account" again for another new address with
+  password A and no code, reload, "Create an account" for it with password
+  B, enter the code, sign out: B signs in and A does not.
 - **Google.** With an allowed address the consent page or the chat opens,
   and Authentication > Users shows one user for the address with both
   providers. With any other address the sign-in page says the account is not

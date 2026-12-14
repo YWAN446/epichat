@@ -24,9 +24,10 @@ describe("the route Google sign-in comes back to", () => {
 
   it("goes back to the sign-in page, saying so, when the code does not work or there is none", async () => {
     exchange.mockResolvedValue({ error: { message: "invalid request" } });
-    expect((await at("?code=spent")).headers.get("location")).toBe("https://epichat-ai.vercel.app/sign-in?error=google");
+    expect((await at("?code=spent")).headers.get("location")).toBe("https://epichat-ai.vercel.app/sign-in?google=failed");
     exchange.mockClear();
-    expect((await at("?error=access_denied&error_description=The+user+denied+access")).headers.get("location")).toBe("https://epichat-ai.vercel.app/sign-in?error=google");
+    // Not "?error=": Supabase's browser client reads that name on any page as the answer to a sign-in of its own.
+    expect((await at("?error=access_denied&error_description=The+user+denied+access")).headers.get("location")).toBe("https://epichat-ai.vercel.app/sign-in?google=failed");
     expect(exchange).not.toHaveBeenCalled();
   });
 
