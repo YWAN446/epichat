@@ -112,7 +112,9 @@ describe("sim client script", () => {
     const refused = createSimClient({ baseUrl: "http://sim.internal", secret: "s3", fetchImpl: answering(422, { ok: false, error: { kind: "invalid_params", detail: [{ loc: ["params", "disease", "beta"], msg: "too high" }] } }) });
     expect(await refused.script(PARAMS, {})).toEqual({ ok: false, status: 422, kind: "invalid_params", detail: "params.disease.beta: too high" });
     const failed = createSimClient({ baseUrl: "http://sim.internal", secret: "s3", fetchImpl: answering(500, { ok: false, error: { kind: "execution_failed", detail: "boom" } }) });
-    expect(await failed.script(PARAMS, {})).toEqual({ ok: false, status: 500, kind: "unavailable", detail: "boom" });
+    expect(await failed.script(PARAMS, {})).toEqual({ ok: false, status: 500, kind: "execution_failed", detail: "boom" });
+    const slow = createSimClient({ baseUrl: "http://sim.internal", secret: "s3", fetchImpl: answering(504, { ok: false, error: { kind: "timeout", seconds: 45 } }) });
+    expect(await slow.script(PARAMS, {})).toMatchObject({ ok: false, status: 504, kind: "timeout" });
     const unauthorized = createSimClient({ baseUrl: "http://sim.internal", secret: "s3", fetchImpl: answering(401, { ok: false, error: { kind: "unauthorized" } }) });
     expect(await unauthorized.script(PARAMS, {})).toMatchObject({ ok: false, status: 401, kind: "unauthorized" });
     const down = createSimClient({ baseUrl: "http://sim.internal", secret: "s3", fetchImpl: async () => { throw new Error("down"); } });

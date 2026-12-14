@@ -6,8 +6,11 @@ a Starsim delivery or modifier, so it works under either solver."""
 from __future__ import annotations
 
 import functools
+import hashlib
+import inspect
 import math
 import operator
+import sys
 
 import numpy as np
 import pandas as pd
@@ -319,6 +322,21 @@ def build_sim(params, seed: int | None = None, observe: dict | None = None) -> s
     return ss.Sim(disease, networks=network, demographics=build_demographics(params, agents, edges), interventions=build_interventions(params, disease, agents) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, cross_deliveries=CROSS_DELIVERIES, **kw)
+
+
+@functools.lru_cache(maxsize=1)
+def model_code() -> str | None:
+    """A mark of the code that turns parameters into a Starsim model: this module, model.py and the run-mode rule. It is kept
+    with each run (replicates.py), so that a run's Starsim script (script.py), which is written as the model is built today,
+    can say whether the model was built the same way when the run was made. Any change to those files changes it. None where
+    the source cannot be read (an install without it): a run is never failed for its mark."""
+    from epichat.params import solver
+    from . import model
+    try:
+        text = "".join(inspect.getsource(module) for module in (model, sys.modules[__name__], solver))
+    except (OSError, TypeError):
+        return None
+    return hashlib.sha1(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()[:12]
 
 
 # Results by group are kept by every group the model has, those a vaccine adds included: Starsim's Rt() reads the people in each

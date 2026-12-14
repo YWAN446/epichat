@@ -191,8 +191,8 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // where people can be infected again or are born into the run, the total over the starting population is not a share of people
   // a calibration's curves stay in the payload: the assistant reads its numbers and notes
   // (nor does the model's diagram: the assistant chose the model, and the panel draws it; nor the seconds each stage took)
-  const { calibration: found, diagram: _diagram, by_age: ages, posterior: spread, timing: _timing, rand_seed: _seed, ...headline } = headlineStats(result.stats);
-  void _diagram; void _timing; void _seed;      // the seed of the replicate shown is for the run's Starsim script; the assistant has replicates.representative
+  const { calibration: found, diagram: _diagram, by_age: ages, posterior: spread, timing: _timing, rand_seed: _seed, model_code: _code, ...headline } = headlineStats(result.stats);
+  void _diagram; void _timing; void _seed; void _code;      // the seed of the replicate shown and the mark of the model code are for the run's Starsim script; the assistant has replicates.representative
   const told = {
     stats: headline,
     // the age groups are of the one run shown: beside a run of several, whose numbers above are medians, say so

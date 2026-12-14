@@ -17,7 +17,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 HERE = Path(__file__).resolve().parent
 PACKAGE_ROOT = HERE if (HERE / "epichat").is_dir() else HERE.parent   # Vercel copy vs. local checkout
@@ -181,7 +181,7 @@ def demographics(iso3: str, settings: Settings = Depends(require_bearer)):
             "death_rate": demo["death_rate"], "source": demo["source"]}
 
 
-SCRIPT_TIMEOUT_SECONDS = 60.0       # a script is written in a second or two; a library disease's R0 takes a few more
+SCRIPT_TIMEOUT_SECONDS = 45.0       # a script is written in a second or two; a library disease's R0 takes a few more (the web app waits 60)
 
 
 class ScriptAbout(BaseModel):
@@ -192,7 +192,8 @@ class ScriptAbout(BaseModel):
     pop_scale: float = Field(default=1.0, ge=1.0, le=1e9)
     starsim_version: str | None = Field(default=None, pattern=r"^[0-9A-Za-z.+-]{1,40}$")
     seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
-    shown: dict[Literal["peak_infections", "peak_day", "total_infected", "total_deaths"], float] | None = None
+    code: str | None = Field(default=None, pattern=r"^[0-9a-f]{6,40}$")
+    shown: dict[Literal["peak_infections", "peak_day", "total_infected", "total_deaths"], Annotated[float, Field(ge=0, le=1e12, allow_inf_nan=False)]] | None = None
 
 
 class ScriptRequest(BaseModel):

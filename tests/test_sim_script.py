@@ -15,7 +15,7 @@ from epichat.params.r0 import with_r0
 from epichat.params.registry import MODELS
 from epichat.params.schema_v2 import ContactMatrix, SimParamsV2
 from epichat.schema import Intervention
-from epichat.sim.builder import build_sim
+from epichat.sim.builder import build_sim, model_code
 from epichat.sim.model import LIBRARY
 from epichat.sim.outputs import extract
 from epichat.sim.script import HEADLINE, starsim_script
@@ -115,6 +115,14 @@ CASES = {
     "covid": case("ode", disease=COVID),
     "covid as agents, with a campaign": case("abm", disease={**COVID, "initial_immune_frac": 0.1}, interventions=[CAMPAIGN, dict(type="transmission_reduction", scale=0.2, start_day=20)]),
     "covid in a country": case("ode", days=400, disease=COVID, demographics=kenya(**BIRTHS)),
+    "covid in a country as agents, seeded later with a count": case("abm", days=120, disease={**COVID, "seed": dict(mode="count", value=12, day=5)}, demographics=kenya(), interventions=[dict(type="seasonality", scale=0.2, shift=0.1)]),
+    "covid seeded with a count": case("ode", disease={**COVID, "seed": dict(mode="count", value=10)}),
+    # branches the review of 2026-12-14 found without a case
+    "every setting of a country's contacts named": case("ode", network=kenya_contacts(), demographics=kenya(), interventions=[
+        dict(type="contact_reduction", layer=layer, scale=0.2 + 0.1 * k, start_day=10 + k) for k, layer in enumerate(("household", "school", "work", "community"))]),
+    "routine vaccination at birth": case("abm", days=400, demographics=BIRTHS, interventions=[dict(type="vaccine", coverage=0.8, at_age_months=0, start_day=5)]),
+    "treatment for everyone, no coverage given": case("ode", disease=SEIR, interventions=[dict(type="treatment", start_day=10, efficacy=0.7)]),
+    "no random seed given": case("abm", rand_seed=None),
 }
 
 
@@ -166,18 +174,36 @@ def test_another_seed_is_another_run_of_agents_and_the_seed_given_is_the_scripts
 
 def test_the_header_says_what_the_run_was_and_what_the_script_leaves_out():
     p = params(case("ode", n=20000, disease=SEIR, interventions=[CAMPAIGN, CAMPAIGN], calibration=dict(cases=[3, 8, 20, 45, 80, 120], period_days=7)))
-    text = starsim_script(p, about=dict(run=4, made="2026-12-14", pop_scale=250.0, starsim_version="4.0.0rc3",
-                                        shown=dict(peak_infections=1250000, peak_day=61, total_infected=3900000, total_deaths=0)))
+    shown = dict(peak_infections=1250000, peak_day=61, total_infected=3900000, total_deaths=0)
+    text = starsim_script(p, about=dict(run=4, made="2026-12-14", pop_scale=250.0, starsim_version="4.0.0rc3", shown=shown))
     head = text.split('"""')[1]
     assert head.startswith("EpiChat run 4 as a Starsim script (run made 2026-12-14).")
     assert "An SEIR model: 20,000 simulated people standing for 5,000,000 over 90 days, run as a compartmental model (ODE)." in head
     assert "Interventions: vaccination." in head
     assert "a peak of 1,250,000 infected at once, on day 61; 3,900,000 infections in all; 0 deaths" in " ".join(head.split())
     assert "made the run on Starsim 4.0.0rc3" in head and "fitted the model to reported counts" in head and "replicates" not in head
-    assert "SCALE = 250.0" in text and "* SCALE:,.0f}" in text
+    assert "should give the same" not in head          # another Starsim: the numbers can differ, and no promise beside that
+    assert "SCALE = 250.0" in text and "* SCALE:,.0f}" in text and '"epichat-run-4.csv"' in text and "epichat-run-4.csv" in head
     plain = starsim_script(params(case("ode")))
     assert "SCALE" not in plain and plain.split('"""')[1].startswith("An EpiChat run as a Starsim script.")
     assert "import pandas" not in plain and "starsim.library" not in plain and "fitted" not in plain
+
+
+def test_the_same_numbers_are_promised_only_for_a_run_the_model_was_built_the_same_way_for():
+    """Review, 2026-12-14: the script is written as the model is built today, and a run made before a change to the builder,
+    or stored before its Starsim version was, was told it should give the same numbers."""
+    from importlib.metadata import version
+    p = params(case("ode"))
+    shown = dict(peak_infections=900, peak_day=40, total_infected=1800, total_deaths=0)
+    head = lambda **about: " ".join(starsim_script(p, about=dict(shown=shown, **about)).split('"""')[1].split())
+    today = head(code=model_code(), starsim_version=version("starsim"))
+    assert f"With Starsim {version('starsim')} this script should give the same." in today and "can differ" not in today
+    for about in (dict(code="0123abcd4567", starsim_version=version("starsim")), dict(starsim_version=version("starsim")), dict(code=model_code()), {}):
+        earlier = head(**about)
+        assert "a peak of 900 infected at once" in earlier and "should give the same" not in earlier, about
+        assert "code for building the model has changed since this run was made, or the run is from before" in earlier and "can differ from the run's" in earlier
+    assert len(model_code()) == 12 and model_code() == model_code()
+    assert "can differ" not in starsim_script(p)          # nothing known of a run: nothing said of its numbers
 
 
 def test_the_script_runs_on_its_own_and_prints_what_epichat_shows(tmp_path):
@@ -193,5 +219,5 @@ def test_the_script_runs_on_its_own_and_prints_what_epichat_shows(tmp_path):
     assert done.returncode == 0, done.stderr[-2000:]
     assert f"Peak: {stats['peak_infections'] * 50:,.0f} infected at once, on day {stats['peak_day']}" in done.stdout
     assert f"Infections in all: {stats['total_infected'] * 50:,.0f}" in done.stdout and f"Deaths from the disease: {stats['total_deaths'] * 50:,.0f}" in done.stdout
-    saved = pd.read_csv(tmp_path / "epichat_run.csv")
+    saved = pd.read_csv(tmp_path / "epichat-run.csv")
     assert len(saved) == stats["sim_days"] and "seir_infected" in saved.columns

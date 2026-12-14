@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
-import { aboutRun, type ScriptRow } from "@/lib/sim/scriptAbout";
-import type { SimParams } from "@/lib/sim/params";
+import { aboutRun, scriptParams, type ScriptRow } from "@/lib/sim/scriptAbout";
 import { supabaseStepEventSink } from "@/lib/stepEvents";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -36,14 +35,18 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const place = listed.error ? -1 : ((listed.data ?? []) as { id: string }[]).findIndex((run) => run.id === id);
   const runNumber = place >= 0 ? place + 1 : null;
 
+  // the stored counts are in people; the service, and the script, count in simulated people (scriptParams)
+  const params = scriptParams(row.effective_params, Number(row.pop_scale ?? 1), row.stats?.solver);
+  if (!params) return Response.json(UNSUPPORTED, { status: 422 });
   const sim = createSimClient({ baseUrl: gate.settings.simInternalUrl, secret: gate.settings.simSharedSecret });
-  // the parameters as stored: the service wrote them, and reads them back itself
-  const result = await sim.script(row.effective_params as SimParams, aboutRun(row, runNumber));
+  const result = await sim.script(params, aboutRun(row, runNumber));
   if (!result.ok) {
     console.error("run script failed", result.kind, result.detail);
-    return result.kind === "invalid_params" ? Response.json(UNSUPPORTED, { status: 422 }) : Response.json(UNAVAILABLE, { status: 503 });
+    // parameters today's service refuses or cannot build a model from will not do better on a second try
+    const permanent = result.kind === "invalid_params" || result.kind === "execution_failed";
+    return permanent ? Response.json(UNSUPPORTED, { status: 422 }) : Response.json(UNAVAILABLE, { status: 503 });
   }
-  await supabaseStepEventSink(admin).log(gate.user.id, [{ kind: "export", conversationId: row.conversation_id, meta: { format: "starsim", runId: id } }]);
+  await supabaseStepEventSink(admin).log(gate.user.id, [{ kind: "export", conversationId: row.conversation_id, meta: { format: "starsim", run_id: id } }]);
   const name = `epichat-run-${runNumber ?? id.slice(0, 8)}.py`;
   return new Response(result.text, {
     headers: { "Content-Type": "text/x-python; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "private, no-store" },

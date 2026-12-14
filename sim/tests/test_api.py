@@ -328,7 +328,7 @@ def test_the_limit_for_agents_follows_the_run_mode_rule():
 
 def test_a_runs_script_is_python_that_builds_the_run(client):
     """The owner, 2026-12-14: a run's Starsim code, to download and run again."""
-    about = {"run": 2, "made": "2026-12-14", "pop_scale": 250.0, "starsim_version": "4.0.0", "seed": 1,
+    about = {"run": 2, "made": "2026-12-14", "pop_scale": 250.0, "starsim_version": "4.0.0", "seed": 1, "code": "0123abcd4567",
              "shown": {"peak_infections": 5000, "peak_day": 30, "total_infected": 20000, "total_deaths": 0}}
     r = client.post("/script", json={"params": V2, "about": about}, headers=AUTH)
     assert r.status_code == 200, r.text
@@ -346,6 +346,7 @@ def test_a_script_needs_the_bearer_and_parameters_and_facts_it_can_read(client):
     bad = client.post("/script", json={"params": {**V2, "disease": {"beta": -1}}}, headers=AUTH)
     assert bad.status_code == 422 and bad.json()["error"]["kind"] == "invalid_params"
     # what the header is told is written into a Python file: a date, numbers and a version, nothing else
-    for about in ({"made": '2026-12-14"""\nimport os'}, {"starsim_version": "4.0.0 or so"}, {"shown": {"note": 1}}, {"run": "three"}, {"pop_scale": 0.5}, {"seed": -1}):
+    for about in ({"made": '2026-12-14"""\nimport os'}, {"starsim_version": "4.0.0 or so"}, {"shown": {"note": 1}}, {"run": "three"}, {"pop_scale": 0.5}, {"seed": -1},
+                  {"code": "0123ABCD; import os"}, {"shown": {"peak_day": -1}}):
         refused = client.post("/script", json={"params": V2, "about": about}, headers=AUTH)
         assert refused.status_code == 422, about

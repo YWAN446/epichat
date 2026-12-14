@@ -26,7 +26,7 @@ from epichat.params.schema_v2 import LIBRARY_AGE_EDGES, SimParamsV2, sim_days
 from epichat.params.solver import runs_as_agents, well_mixed
 
 from .builder import (CROSS_DELIVERIES, LAYERS, LIFETABLE_LAST_AGE, ODE_AGE_SAMPLE, SETTINGS, behavior_multiplier, group_death_rates,
-                      library_base_r0, lifetable_deaths, offers_extra_day, per_day, resolve_seed, treatment_rate)
+                      library_base_r0, lifetable_deaths, model_code, offers_extra_day, per_day, resolve_seed, treatment_rate)
 from .model import (AGE_EDGES, LIBRARY, MAX_STAGES, SUS_LEVELS, age_edges, age_group_shares, band_of, death_by_age, needs_ages,
                     routine_age_years, susceptibility_levels)
 
@@ -394,7 +394,8 @@ def _interventions(p: SimParamsV2, agents: bool) -> tuple[list[str], list[str]]:
         after = f", from {num(i.delay_days)} days after they become infectious" if i.delay_days > 0 else ""
         if i.type == "vaccine":
             waning = [f"waning=ss.boxcar(plateau=ss.days({num(i.protection_days)}))"] if i.protection_days else []
-            product = f"ss.Vaccine({', '.join([f'efficacy={num(i.efficacy)}', f'leaky={i.leaky}'] + waning + [f'name=\"{name}_vaccine\"'])})"
+            vaccine = [f"efficacy={num(i.efficacy)}", f"leaky={i.leaky}"] + waning + [f'name="{name}_vaccine"']
+            product = f"ss.Vaccine({', '.join(vaccine)})"
             who = _age_condition(i.age_min, i.age_max)
             who = [f"who={who}"] if who else []
             coverage = i.coverage or 0.0
@@ -495,6 +496,11 @@ def _count(n: float) -> str:
     return f"{int(round(n)):,}"
 
 
+def results_file(about: dict) -> str:
+    """The file the script saves its results to, named after the run so that two runs in one folder keep their own."""
+    return f"epichat-run-{int(about['run'])}.csv" if about.get("run") else "epichat-run.csv"
+
+
 def _header(p: SimParamsV2, agents: bool, seed: int, about: dict, starsim: str) -> list[str]:
     d = p.disease
     days = sim_days(p.run.sim_dur_years)
@@ -515,7 +521,7 @@ def _header(p: SimParamsV2, agents: bool, seed: int, about: dict, starsim: str) 
             "The script builds the model EpiChat ran and runs it. Every value is written out: what EpiChat took from its",
             "data (a country's ages, death rates and contacts) or worked out (the share of people in each age group, the",
             "daily rate that reaches a coverage) is here as numbers, so the script needs Starsim alone. It prints the",
-            "headline numbers, saves every result by day to epichat_run.csv, and draws Starsim's own charts."]
+            f"headline numbers, saves every result by day to {results_file(about)}, and draws Starsim's own charts."]
     notes = []
     replicates = p.run.n_replicates if agents else 1
     first = int(p.run.rand_seed) if p.run.rand_seed is not None else 1
@@ -525,14 +531,22 @@ def _header(p: SimParamsV2, agents: bool, seed: int, about: dict, starsim: str) 
         notes.append(f"EpiChat ran {replicates} replicates, with the random seeds {first} to {first + replicates - 1}, and drew the curve of the one in the middle "
                      f"by infections, among those where the outbreak took off. {which}; the end of the file says how to run them all.")
     shown = about.get("shown") or {}
-    # the numbers of the run this script repeats: not given when the replicate EpiChat drew is not known (a run stored before its seed was)
-    if all(isinstance(shown.get(key), (int, float)) for key in HEADLINE) and (replicates == 1 or about.get("seed") is not None):
-        notes.append(f"EpiChat's numbers for {'this run' if replicates == 1 else 'that replicate'}: a peak of {_count(shown['peak_infections'])} infected at once, on day {_count(shown['peak_day'])}; "
-                     f"{_count(shown['total_infected'])} infections in all; {_count(shown['total_deaths'])} deaths from the disease. "
-                     f"With Starsim {starsim} this script should give the same.")
     made_on = about.get("starsim_version")
+    # The script is written as the model is built today. It gives the run's own numbers when the run was built by the same code
+    # on the same Starsim (review, 2026-12-14: a run from before a change to the builder, or one stored before its version or
+    # its run mode was, was promised the same numbers too).
+    same = about.get("code") is not None and about.get("code") == model_code() and made_on == starsim
+    # the numbers of the run this script repeats: not given when the replicate EpiChat drew is not known (a run stored before its seed was)
+    numbers = all(isinstance(shown.get(key), (int, float)) and math.isfinite(shown[key]) for key in HEADLINE) and (replicates == 1 or about.get("seed") is not None)
+    if numbers:
+        notes.append(f"EpiChat's numbers for {'this run' if replicates == 1 else 'that replicate'}: a peak of {_count(shown['peak_infections'])} infected at once, on day {_count(shown['peak_day'])}; "
+                     f"{_count(shown['total_infected'])} infections in all; {_count(shown['total_deaths'])} deaths from the disease."
+                     + (f" With Starsim {starsim} this script should give the same." if same else ""))
     if made_on and made_on != starsim:
-        notes.append(f"EpiChat made the run on Starsim {made_on}; this script is written for Starsim {starsim}, where its numbers can differ.")
+        notes.append(f"EpiChat made the run on Starsim {made_on}. This script is written for Starsim {starsim}, as EpiChat builds the model today, so its numbers can differ from the run's.")
+    elif numbers and not same:
+        notes.append("EpiChat's code for building the model has changed since this run was made, or the run is from before that code was recorded with it. "
+                     "This script is written as EpiChat builds the model today, so its numbers can differ from the run's.")
     if p.run.calibration is not None:
         notes.append("Before the run EpiChat fitted the model to reported counts. The fitted values are the ones here; the fit is not repeated.")
     if p.run.fit is not None:
@@ -550,7 +564,11 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
     seed: the random seed to run, else the scenario's (resolve_seed). about: what the header says of the run, each optional:
     "run" (its number in the conversation), "made" (the date), "pop_scale" (people for each simulated person), "starsim_version"
     (the version that ran it), "shown" (its headline numbers as EpiChat showed them: peak_infections, peak_day,
-    total_infected, total_deaths), "seed" (the seed of the replicate shown, when it is known)."""
+    total_infected, total_deaths), "seed" (the seed of the replicate shown, when it is known), "code" (builder.model_code()
+    when the run was made).
+
+    The parameters are the service's own, with counts in simulated people (agents): the web app, which keeps a seed count and
+    a treatment's capacity in people, converts them back before it asks (web/lib/sim/scriptAbout.ts scriptParams)."""
     p = coerce_params(params)
     about = dict(about or {})
     if seed is None and about.get("seed") is not None:
@@ -625,8 +643,8 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
               f'    print(f"Peak: {shown % "peak_infections"} infected at once, on day {{numbers[\'peak_day\']}}")',
               f'    print(f"Infections in all: {shown % "total_infected"}")',
               f'    print(f"Deaths from the disease: {shown % "total_deaths"}")',
-              '    sim.to_df().to_csv("epichat_run.csv", index=False)        # every result of the run by day, in simulated people',
-              '    print("Every result by day is in epichat_run.csv")',
+              f'    sim.to_df().to_csv("{results_file(about)}", index=False)        # every result of the run by day, in simulated people',
+              f'    print("Every result by day is in {results_file(about)}")',
               "    sim.plot()        # Starsim's own charts",
               "    plt.show()"]
     replicates = p.run.n_replicates if agents else 1

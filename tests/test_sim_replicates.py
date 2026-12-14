@@ -29,7 +29,7 @@ def test_agent_runs_seed_in_order_report_the_lower_median_and_bands():
         totals = [s["total_infected"] for s in rep["stats"]]
         assert out["stats"]["total_infected"] == sorted(totals)[1]
         # (the list leaves out the model's diagram and the age groups, which the shown run's own stats carry; the timing is of all the runs)
-        assert rep["stats"][rep["seeds"].index(rep["representative"])] == {k: v for k, v in out["stats"].items() if k not in ("diagram", "by_age", "timing", "rand_seed")}
+        assert rep["stats"][rep["seeds"].index(rep["representative"])] == {k: v for k, v in out["stats"].items() if k not in ("diagram", "by_age", "timing", "rand_seed", "model_code")}
         assert out["stats"]["rand_seed"] == rep["representative"]          # the seed of the run shown, which its Starsim script runs
         for key in ("n_infectious", "cum_infections"):
             band = rep["bands"][key]
@@ -40,6 +40,8 @@ def test_agent_runs_seed_in_order_report_the_lower_median_and_bands():
 def test_a_single_agent_replicate_has_no_replicates_block():
     out = run_replicates(scenario(1, network=HYBRID))
     assert out["stats"]["solver"] == "abm" and "replicates" not in out and "rand_seed" not in out["stats"]       # its seed is the scenario's own
+    from epichat.sim.builder import model_code
+    assert out["stats"]["model_code"] == model_code()           # every run is marked with the code that built its model
 
 
 def test_two_replicates_take_the_lower_and_a_null_seed_starts_at_one():
