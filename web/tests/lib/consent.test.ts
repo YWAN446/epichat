@@ -21,12 +21,18 @@ describe("withContact", () => {
 });
 
 describe("the consent file", () => {
-  it("has a dated version and names what the spec says is collected", async () => {
+  it("has a dated version, says the study is optional, and names what joining adds", async () => {
     const consent = await loadConsent();
-    expect(consent.version).toMatch(/^\d{4}-\d{2}-\d{2}/);
-    const text = consent.markdown;
-    for (const phrase of ["email address", "conversations", "summarized reasoning", "feedback", "browser", "Anthropic", "{{contact_email}}", "cannot use EpiChat"]) {
+    expect(consent.version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const text = consent.markdown.replace(/\s+/g, " ");
+    for (const phrase of [
+      "**Taking part is optional.**", "whether or not you join the study", "18 or older", "conversations", "summarized reasoning", "feedback", "browser", "Anthropic",
+      "quote from your conversations", "Contact you by email", "they are never quoted", "you can change your mind at any time from the account menu",
+      "What was collected while you took part is kept for the study", "{{contact_email}}",
+    ]) {
       expect(text).toContain(phrase);
     }
+    // No draft marks, and nothing left of the text from when the study was required.
+    for (const gone of ["cannot use EpiChat", "[OPEN", "[TO DECIDE", "[CHECK WHEN BUILT", "DRAFT"]) expect(text).not.toContain(gone);
   });
 });

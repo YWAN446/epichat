@@ -38,6 +38,15 @@ creates projects or changes dashboard settings.
    insert fails on the missing column (the run still answers, with `run_id`
    null and no comparison) and `finish_turn` rejects the two new step
    events.
+   Open access adds `web/supabase/migrations/0010_open_access.sql` (on
+   `profiles`: the terms agreed to and the choice about the usability study;
+   two step-event kinds, `study_left` and `terms_agreed`); run it after
+   0009, twice, before that code deploys, or no profile can be read and
+   every signed-in person is sent to the first-steps page, which cannot
+   save. The same deploy carries `content/consent.md` at
+   `version: 2026-12-14`. Everyone already enrolled is asked once, on their
+   next visit, to agree to the terms and to choose whether to stay in the
+   study.
 3. There are three ways in: an email address and a password, an emailed code,
    and Google (step 8). Every email carries a code and no link. The app has
    no page for an emailed link to land on, and mail scanners (Microsoft 365,
@@ -116,7 +125,7 @@ creates projects or changes dashboard settings.
      same confirmed address gets that same account: Supabase links the two.
      Who may use EpiChat is checked afterwards as for every way in, so a
      Google address outside `ALLOWED_EMAIL_DOMAINS` is signed out with the
-     "not eligible" notice.
+     "cannot use EpiChat" notice.
 
 ## 2. Anthropic
 
@@ -134,6 +143,17 @@ Production and Preview. Copy `web/.env.example` and fill in the Supabase keys,
 and `CRON_SECRET` (any long random string; Vercel sends it as a bearer token
 with every cron request, and `/api/health` reports the enrollment count only
 to that bearer). Every other setting has a default.
+
+`ALLOWED_EMAIL_DOMAINS` says who may use EpiChat: email domains separated by
+commas (the default is `emory.edu`), or `*` for any address. Opening EpiChat
+to everyone is this one setting: set it to `*` in Vercel (Production and
+Preview) and redeploy. An address must still be confirmed, whatever its
+domain. More people press on `MONTHLY_BUDGET_USD` and `DAILY_TURNS_PER_USER`,
+and on the email limits (Supabase's hourly limit, and the sender's daily
+allowance at Resend): check them before opening. To keep automated sign-ups
+out, Supabase offers a CAPTCHA under Authentication > Attack Protection; the
+sign-in form does not send a CAPTCHA token today, so switching it on needs a
+change to the form first.
 
 `UN_API_KEY` is the UN Population Data Portal bearer for `fetch_demographics`.
 Empty is allowed: the live call then goes without a bearer, and a failure
@@ -174,10 +194,14 @@ the Hobby plan as written.
 
 - Open the preview address: it redirects to `/sign-in`.
 - Sign in with an allowed address; the code arrives from the Resend sender.
-- The consent page appears; declining signs out with the declined message;
-  agreeing with a participant type opens `/chat`.
-- Table Editor: `profiles` has the row; `step_events` has `consent_given`,
-  `session_start`; `sessions` has a row with the browser's user agent.
+- "Before you start" appears: two boxes (18 or older; the terms of use and
+  the privacy notice, each a link to the website), then the usability study
+  with two buttons. Neither button works until both boxes are ticked. "Join
+  the study" and "Use EpiChat without joining" both lead on, to the profile
+  questions the first time and then to `/chat`.
+- Table Editor: `profiles` has the row with `terms_version` and
+  `study_choice`; `step_events` has `terms_agreed`, then `consent_given` or
+  `consent_declined`, and `session_start`; `sessions` has a row with the browser's user agent.
 - `/api/health` answers 401 to a browser once `CRON_SECRET` is set, and
   `{"ok":true,"participants":N}` when called with
   `Authorization: Bearer <CRON_SECRET>` (as the Vercel cron does). Without
@@ -200,7 +224,7 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   as before. Sign out and sign in with the password.
 - **A new account.** "Create an account" with a new allowed address: the
   rules tick off while typing; the email carries a code and no link; the
-  code opens the consent page. The same address again is told that the
+  code opens the first-steps page ("Before you start"). The same address again is told that the
   account exists.
 - **A wrong password** says the email and password do not match and names
   the other two ways in. An unconfirmed account that signs in is sent a new
@@ -215,17 +239,28 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   now fail. Then: "Create an account" again for another new address with
   password A and no code, reload, "Create an account" for it with password
   B, enter the code, sign out: B signs in and A does not.
-- **Google.** With an allowed address the consent page or the chat opens,
-  and Authentication > Users shows one user for the address with both
-  providers. With any other address the sign-in page says the account is not
-  eligible. Pressing Cancel at Google comes back to the sign-in page with
+- **Google.** With an allowed address the first-steps page or the chat
+  opens, and Authentication > Users shows one user for the address with both
+  providers. While `ALLOWED_EMAIL_DOMAINS` names domains, any other address
+  is told on the sign-in page that the account cannot use EpiChat. Pressing Cancel at Google comes back to the sign-in page with
   "Google sign-in did not finish".
 - No email of the three kinds contains a link.
 
 ## 6. Routine work
 
 - **Changing the consent text:** edit `web/content/consent.md`, bump its
-  `version`, deploy. Every participant is asked again on their next visit.
+  `version`, deploy. Everyone in the study is asked again on their next
+  visit; people who are not in the study are not asked.
+- **Changing the terms of use or the privacy notice:** edit
+  `docs/terms.html` or `docs/privacy.html` and their effective date. When
+  people must agree again, set `TERMS_VERSION` in `web/lib/terms.ts` to the
+  new date: everyone is asked on their next visit.
+- **Who is in the study:** `profiles.study_choice` is `joined` or
+  `declined`, with `study_choice_at`; `consent_version` and `consented_at`
+  are the text a person agreed to when they last joined. `step_events` has
+  the history: `consent_given` (joined), `consent_declined` (said no when
+  first asked), `study_left` (left after joining). Only what a person did
+  while in the study may be studied, published from or quoted.
 - **Adding a researcher or a test address:** edit `RESEARCHER_EMAILS` or
   `UNLIMITED_EMAILS` in Vercel and redeploy.
 - **Removing a participant's data on request** (SQL editor; replace the id):
@@ -416,7 +451,7 @@ signed in, one private window.
    network tab shows one `POST /api/shares` answering the token and the link.
 2. Private window: open the link (`/s/<token>`). No sign-in; the brand, the
    title, "A frozen
-   copy of an EpiChat conversation, shared by a study participant on
+   copy of an EpiChat conversation, shared by one of its users on
    <date>", the turns without thumbs or chips, the Dashboard's sections with
    the charts, and "View report" when the conversation has a report (it opens the
    report's HTML in a new tab). The network tab shows `X-Robots-Tag:
@@ -492,15 +527,17 @@ pushed. No migration. One browser at desktop width and one phone.
    opens the sheet.
 2. The bottom of the left column shows a round avatar with the email's
    first letter and the email. Press it: a menu opens with Profile,
-   Contact support, Consent form, Homepage, Sign out; Escape and a press
+   Contact support, Usability study, Homepage, Sign out; Escape and a press
    outside close it; the arrow keys move between the items.
 3. Collapse the dashboard, then Profile from the menu: the column returns
    on its Profile tab (`step_events` gains a `scenario_panel_opened` row
    with `{"section": "profile"}` when a conversation is open). The item
    Contact support is a `mailto:` link to `CONTACT_EMAIL` and is absent
-   when none is configured. Consent form opens `/consent` with the text you agreed
-   to, "You agreed to this text on <date> (version …)", and "Back to the
-   chat"; no Agree or Decline buttons. Homepage opens `WEBSITE_URL` in a
+   when none is configured. Usability study opens `/consent`: whether you
+   take part and since when, one button ("Leave the study" or "Join the
+   study"), the consent text, when you agreed to the terms, and "Back to the
+   chat". Leaving and joining again each change the line and the button, and
+   add a `study_left` or `consent_given` row to `step_events`. Homepage opens `WEBSITE_URL` in a
    new tab. Sign out returns to the sign-in page.
 4. "Model a measles outbreak in Kenya" → confirm: Scenario shows only
    Disease, Model, Country, Duration, Interventions; Data starts with

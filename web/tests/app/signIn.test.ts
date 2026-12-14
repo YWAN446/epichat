@@ -49,10 +49,13 @@ describe("the sign-in page: a password, an emailed code or Google, and no link i
     expect(home.indexOf("CALLBACK_PATH}?code")).toBeLessThan(home.indexOf("auth.getUser()"));
   });
 
-  it("tells a visitor who declined consent how to reach the team, and points to the study description", () => {
-    expect(page).toContain("declined");
+  it("says before sign-in that the study is optional, and links the terms and the privacy notice", () => {
+    // Saying no to the study no longer signs anyone out, so the page has no "declined" notice.
+    expect(page).not.toContain("declined");
     expect(page).toContain("settings.contactEmail");
-    expect(page).toContain("usability study");
+    expect(page).toContain("usability study. Taking part in it is optional");
+    expect(page).toContain("termsUrl(settings.websiteUrl)");
+    expect(page).toContain("privacyUrl(settings.websiteUrl)");
   });
 
   it("signs out an account that is not eligible and says so, instead of bouncing it between pages", () => {
@@ -60,6 +63,9 @@ describe("the sign-in page: a password, an emailed code or Google, and no link i
     expect(page).toContain("<ForbiddenNotice");
     const notice = readFileSync("components/ForbiddenNotice.tsx", "utf8");
     expect(notice).toContain("auth.signOut()");
-    expect(notice).toContain("not eligible");
+    expect(notice).toContain("cannot use EpiChat");
+    // With any address allowed, the only account turned away is one whose address is unconfirmed, and the notice says that instead.
+    expect(page).toContain("open={anyEmailAllowed(settings.allowedEmailDomains)}");
+    expect(notice).toContain("email address is not confirmed yet");
   });
 });

@@ -17,7 +17,9 @@ describe("supabaseProfileStore", () => {
       profiles: [{ data: { user_id: USER, email: "a@emory.edu", participant_type: "other", consent_version: "v1", consented_at: "2026-10-02T00:00:00Z" } }],
     });
     const profile = await supabaseProfileStore(client).get(USER);
-    expect(profile).toEqual({ userId: USER, email: "a@emory.edu", participantType: "other", consentVersion: "v1", consentedAt: "2026-10-02T00:00:00Z", fields: EMPTY_PROFILE, tutorialSeenAt: null });
+    // A row from before the study became optional: no terms and no choice recorded.
+    expect(profile).toEqual({ userId: USER, email: "a@emory.edu", participantType: "other", termsVersion: null, termsAgreedAt: null, studyChoice: null, studyChoiceAt: null, consentVersion: "v1", consentedAt: "2026-10-02T00:00:00Z", fields: EMPTY_PROFILE, tutorialSeenAt: null });
+    for (const column of ["terms_version", "terms_agreed_at", "study_choice", "study_choice_at"]) expect(String(callOn(recorded, "profiles", "select")?.[0])).toContain(column);
     expect(String(callOn(recorded, "profiles", "select")?.[0])).toContain("tutorial_seen_at");
     expect(callOn(recorded, "profiles", "eq")).toEqual(["user_id", USER]);
     expect(callOn(recorded, "profiles", "maybeSingle")).toEqual([]);
@@ -75,20 +77,36 @@ describe("supabaseProfileStore", () => {
     await expect(supabaseProfileStore(failing.client).get(USER)).rejects.toThrow(/down/);
   });
 
-  it("records consent as an upsert on the user id", async () => {
+  it("maps the terms and the study choice", async () => {
+    const { client } = fakeAdmin({ profiles: [{ data: { ...ROW, terms_version: "2026-12-14", terms_agreed_at: "2026-12-14T10:00:00Z", study_choice: "declined", study_choice_at: "2026-12-14T10:00:01Z" } }] });
+    expect(await supabaseProfileStore(client).get(USER)).toMatchObject({ termsVersion: "2026-12-14", termsAgreedAt: "2026-12-14T10:00:00Z", studyChoice: "declined", studyChoiceAt: "2026-12-14T10:00:01Z" });
+  });
+
+  it("records the terms and joining the study as one upsert on the user id", async () => {
     const { client, recorded } = fakeAdmin();
-    await supabaseProfileStore(client).recordConsent(USER, "a@emory.edu", "graduate_student", "2026-10-07", NOW);
+    await supabaseProfileStore(client).recordFirstSteps(USER, "a@emory.edu", { termsVersion: "2026-12-14", study: { choice: "joined", consentVersion: "2026-12-14" } }, NOW);
+    const stamp = NOW.toISOString();
     expect(callOn(recorded, "profiles", "upsert")).toEqual([
-      {
-        user_id: USER,
-        email: "a@emory.edu",
-        participant_type: "graduate_student",
-        consent_version: "2026-10-07",
-        consented_at: NOW.toISOString(),
-        last_seen_at: NOW.toISOString(),
-      },
+      { user_id: USER, email: "a@emory.edu", last_seen_at: stamp, terms_version: "2026-12-14", terms_agreed_at: stamp, study_choice: "joined", study_choice_at: stamp, consent_version: "2026-12-14", consented_at: stamp },
       { onConflict: "user_id" },
     ]);
+  });
+
+  it("records a no to the study without touching the consent columns or the terms, so leaving keeps what was agreed before", async () => {
+    const { client, recorded } = fakeAdmin();
+    await supabaseProfileStore(client).recordFirstSteps(USER, "a@gmail.com", { study: { choice: "declined" } }, NOW);
+    const stamp = NOW.toISOString();
+    expect(callOn(recorded, "profiles", "upsert")).toEqual([
+      { user_id: USER, email: "a@gmail.com", last_seen_at: stamp, study_choice: "declined", study_choice_at: stamp },
+      { onConflict: "user_id" },
+    ]);
+  });
+
+  it("records the terms alone, leaving the study choice as it was", async () => {
+    const { client, recorded } = fakeAdmin();
+    await supabaseProfileStore(client).recordFirstSteps(USER, "a@gmail.com", { termsVersion: "2027-01-01" }, NOW);
+    const stamp = NOW.toISOString();
+    expect(callOn(recorded, "profiles", "upsert")?.[0]).toEqual({ user_id: USER, email: "a@gmail.com", last_seen_at: stamp, terms_version: "2027-01-01", terms_agreed_at: stamp });
   });
 
   it("touches last_seen_at", async () => {

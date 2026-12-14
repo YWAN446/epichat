@@ -7,12 +7,13 @@ vi.mock("@/lib/consent", () => ({ loadConsent: vi.fn(async () => ({ version: "20
 import { POST } from "@/app/api/event/route";
 import { adminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { TERMS_VERSION } from "@/lib/terms";
 import { callOn, fakeAdmin } from "../helpers/fakeAdmin";
 
 const USER = "11111111-1111-1111-1111-111111111111";
 const SESSION = "44444444-4444-4444-8444-444444444444";
 const CONVERSATION = "33333333-3333-4333-8333-333333333333";
-const enrolled = { user_id: USER, email: "student@emory.edu", participant_type: "other", consent_version: "2026-10-07", consented_at: "2026-10-02T00:00:00Z", profile_completed_at: "2026-10-02T00:05:00Z" };
+const enrolled = { user_id: USER, email: "student@emory.edu", participant_type: "other", terms_version: TERMS_VERSION, study_choice: "joined", consent_version: "2026-10-07", consented_at: "2026-10-02T00:00:00Z", profile_completed_at: "2026-10-02T00:05:00Z" };
 
 let admin: ReturnType<typeof fakeAdmin>;
 
@@ -97,13 +98,23 @@ describe("POST /api/event", () => {
     expect(events[0]).toMatchObject({ kind: "scenario_panel_opened", meta: { section: "runs" } });
   });
 
-  it("turns away a signed-out request, a disallowed address, and a user without current consent", async () => {
+  it("records what someone outside the study does, as for anyone (the privacy notice: usage records are kept for everyone)", async () => {
+    signedInAs("student@emory.edu");
+    withDb({ ...enrolled, study_choice: "declined", consent_version: null, consented_at: null });
+    expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(204);
+  });
+
+  it("turns away a signed-out request, a disallowed address, and a user who has not finished the first steps", async () => {
     signedInAs(null);
     expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(401);
     signedInAs("someone@gmail.com");
     expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(403);
     signedInAs("student@emory.edu");
     withDb({ ...enrolled, consent_version: "2026-01-01" });
+    expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(403);
+    withDb({ ...enrolled, terms_version: null });
+    expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(403);
+    withDb({ ...enrolled, study_choice: null });
     expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(403);
     withDb(null);
     expect((await post({ kind: "session_ping", sessionId: SESSION })).status).toBe(403);

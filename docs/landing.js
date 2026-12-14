@@ -224,7 +224,7 @@ const FAQ = [
   },
   {
     q: "What happens to what I type?",
-    a: "Using the pilot means taking part in a study, and the consent screen at first sign-in says what is recorded: your conversations, the agent's summarized reasoning, and how you use the app. Your messages go to Anthropic's Claude API; public data sources receive only a country code. A shared link shows a copy of a conversation without your email.",
+    a: "EpiChat keeps your conversations, the agent's summarized reasoning, and records of how you use the app, and the team uses them to improve it; the privacy notice says this in full. Joining the usability study is optional, and you choose at first sign-in: it adds research use of the same records. Your messages go to Anthropic's Claude API; public data sources receive only a country code. A shared link shows a copy of a conversation without your email.",
   },
   {
     q: "Will it be open source?",

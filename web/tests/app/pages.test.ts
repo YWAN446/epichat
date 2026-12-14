@@ -41,7 +41,7 @@ describe("protected pages", () => {
 
   it("the admin page shows the tutorial's counts behind the researcher check", () => {
     const source = readFileSync("app/admin/page.tsx", "utf8");
-    for (const piece of ["<TutorialTable", "summarizeTutorial(", "loadTutorialEvents(", "Participants on their first run-through. Researcher accounts are left out."]) expect(source).toContain(piece);
+    for (const piece of ["<TutorialTable", "summarizeTutorial(", "loadTutorialEvents(", "People on their first run-through. Researcher accounts are left out.", '.eq("study_choice", "joined")', "of which in the usability study"]) expect(source).toContain(piece);
     expect(source.indexOf("notFound()")).toBeLessThan(source.indexOf("loadTutorialEvents("));
   });
 

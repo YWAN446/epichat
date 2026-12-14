@@ -1,11 +1,13 @@
 import { Brand } from "@/components/Brand";
 import { ForbiddenNotice } from "@/components/ForbiddenNotice";
 import { SignInForm } from "@/components/SignInForm";
+import { anyEmailAllowed } from "@/lib/auth";
 import { loadSettings } from "@/lib/config";
 import { googleSignInEnabled } from "@/lib/supabase/providers";
 import { createClient } from "@/lib/supabase/server";
+import { privacyUrl, termsUrl } from "@/lib/terms";
 
-type Props = { searchParams: Promise<{ declined?: string; forbidden?: string; mode?: string | string[]; google?: string | string[] }> };
+type Props = { searchParams: Promise<{ forbidden?: string; mode?: string | string[]; google?: string | string[] }> };
 
 /** The address of whoever is signed in, if anyone. Never fails the page. */
 async function signedInEmail(): Promise<string | undefined> {
@@ -20,7 +22,7 @@ async function signedInEmail(): Promise<string | undefined> {
 
 export default async function SignInPage({ searchParams }: Props) {
   const settings = loadSettings();
-  const { declined, forbidden, mode, google: googleReturn } = await searchParams;
+  const { forbidden, mode, google: googleReturn } = await searchParams;
   const google = await googleSignInEnabled();
   // `?mode=signup` opens "Create your account", so the website can link straight to it. `?mode=reset` is the
   // account menu's "Password": the person is signed in, so the form starts with their address.
@@ -34,22 +36,7 @@ export default async function SignInPage({ searchParams }: Props) {
         grounded in real data. A research prototype from Emory University.
       </p>
 
-      {forbidden && <ForbiddenNotice contactEmail={settings.contactEmail} />}
-
-      {declined && (
-        <p className="mt-6 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
-          You declined to take part in the study, so you were signed out. EpiChat is only available to
-          study participants. Questions:{" "}
-          {settings.contactEmail ? (
-            <a className="underline underline-offset-2" href={`mailto:${settings.contactEmail}`}>
-              {settings.contactEmail}
-            </a>
-          ) : (
-            "the research team"
-          )}
-          .
-        </p>
-      )}
+      {forbidden && <ForbiddenNotice contactEmail={settings.contactEmail} open={anyEmailAllowed(settings.allowedEmailDomains)} />}
 
       <div className="mt-9">
         <SignInForm
@@ -65,11 +52,19 @@ export default async function SignInPage({ searchParams }: Props) {
       </div>
 
       <section className="mt-12 border-t border-line pt-5 text-sm text-ink-soft">
-        <h2 className="font-semibold text-ink">About this study</h2>
+        <h2 className="font-semibold text-ink">About EpiChat and its study</h2>
         <p className="mt-1.5 leading-relaxed">
-          EpiChat is part of a usability study. After you sign in for the first time you will read what the
-          study collects, which includes your conversations and how you use the app, and decide whether to
-          take part. Using EpiChat requires taking part.
+          EpiChat is free to use for anyone aged 18 or older. Your conversations and records of how you use
+          the app are kept and used to improve EpiChat, as the{" "}
+          <a className="text-accent underline underline-offset-2" href={privacyUrl(settings.websiteUrl)} target="_blank" rel="noreferrer">
+            privacy notice
+          </a>{" "}
+          says. EpiChat is also the subject of a usability study. Taking part in it is optional: after you
+          sign in for the first time you agree to the{" "}
+          <a className="text-accent underline underline-offset-2" href={termsUrl(settings.websiteUrl)} target="_blank" rel="noreferrer">
+            terms of use
+          </a>{" "}
+          and choose whether to join the study.
         </p>
         {settings.contactEmail && (
           <p className="mt-3 leading-relaxed">

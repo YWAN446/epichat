@@ -14,6 +14,10 @@ export const PARTICIPANT_TYPES = [
   "other",
 ] as const;
 export type ParticipantType = (typeof PARTICIPANT_TYPES)[number];
+/** Whether a person takes part in the usability study. The study is optional: both are answers. */
+export const STUDY_CHOICES = ["joined", "declined"] as const;
+export type StudyChoice = (typeof STUDY_CHOICES)[number];
+
 export const PARTICIPANT_LABEL: Record<ParticipantType, string> = {
   graduate_student: "Graduate student",
   faculty_or_researcher: "Faculty or researcher",
@@ -71,8 +75,12 @@ export const SERVER_EVENT_KINDS = [
   "run_failed",
   "refusal",
   "new_scenario",
+  // Joining the usability study, and saying no to it when first asked.
   "consent_given",
   "consent_declined",
+  // Leaving the study after having joined, and agreeing to the terms of use.
+  "study_left",
+  "terms_agreed",
   "web_search",
   "web_fetch",
   "share_created",

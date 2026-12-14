@@ -1,11 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Experience, ExportFormat, Goal, ParticipantType, ResultsPref, Role } from "./enums";
+import type { Experience, ExportFormat, Goal, ParticipantType, ResultsPref, Role, StudyChoice } from "./enums";
 import { EMPTY_PROFILE, type ProfileFields, type ProfilePatchArgs, type SetupArgs } from "./profile/schema";
 
 export type Profile = {
   userId: string;
   email: string;
+  /** The study category of the first consent form; no longer asked (the questionnaire's role replaced it). */
   participantType: ParticipantType | null;
+  /** The terms of use the person agreed to, with the confirmation that they are 18 or older; null until they have. */
+  termsVersion: string | null;
+  termsAgreedAt: string | null;
+  /** Whether they take part in the usability study, and since when; null until they have chosen. */
+  studyChoice: StudyChoice | null;
+  studyChoiceAt: string | null;
+  /** The consent text they agreed to when they last joined the study, and when. Kept after they leave. */
   consentVersion: string | null;
   consentedAt: string | null;
   /** The questionnaire and the preferences (profile spec, section 4); defaults until saved. */
@@ -14,9 +22,20 @@ export type Profile = {
   tutorialSeenAt: string | null;
 };
 
+export type FirstStepsRecord = {
+  /** The version of the terms agreed to, when the page asked for them. */
+  termsVersion?: string;
+  /** The study choice; `consentVersion` is the text a person joining agreed to. */
+  study?: { choice: "joined"; consentVersion: string } | { choice: "declined" };
+};
+
 export interface ProfileStore {
   get(userId: string): Promise<Profile | null>;
-  recordConsent(userId: string, email: string, participantType: ParticipantType, version: string, now: Date): Promise<void>;
+  /**
+   * Save what the first-steps page asked: the terms agreed to, the study choice, or both. Creates the profile when
+   * there is none. Joining records the consent text's version; leaving keeps the earlier one.
+   */
+  recordFirstSteps(userId: string, email: string, steps: FirstStepsRecord, now: Date): Promise<void>;
   touch(userId: string, now: Date): Promise<void>;
   /** Save the questionnaire; `first` when this save completed the profile. */
   saveProfile(userId: string, input: SetupArgs, now: Date): Promise<{ first: boolean }>;
@@ -30,6 +49,10 @@ type Row = {
   user_id: string;
   email: string;
   participant_type: ParticipantType | null;
+  terms_version?: string | null;
+  terms_agreed_at?: string | null;
+  study_choice?: StudyChoice | null;
+  study_choice_at?: string | null;
   consent_version: string | null;
   consented_at: string | null;
   role?: Role | null;
@@ -46,7 +69,7 @@ type Row = {
 };
 
 const COLUMNS =
-  "user_id, email, participant_type, consent_version, consented_at, role, experience, goals, disease_interest, country_interest, decisions, results_pref, report_format, memory_enabled, profile_completed_at, tutorial_seen_at";
+  "user_id, email, participant_type, terms_version, terms_agreed_at, study_choice, study_choice_at, consent_version, consented_at, role, experience, goals, disease_interest, country_interest, decisions, results_pref, report_format, memory_enabled, profile_completed_at, tutorial_seen_at";
 
 function fieldsFrom(row: Row): ProfileFields {
   return {
@@ -95,6 +118,10 @@ export function supabaseProfileStore(admin: SupabaseClient): ProfileStore {
         userId: row.user_id,
         email: row.email,
         participantType: row.participant_type,
+        termsVersion: row.terms_version ?? null,
+        termsAgreedAt: row.terms_agreed_at ?? null,
+        studyChoice: row.study_choice ?? null,
+        studyChoiceAt: row.study_choice_at ?? null,
         consentVersion: row.consent_version,
         consentedAt: row.consented_at,
         fields: fieldsFrom(row),
@@ -102,18 +129,16 @@ export function supabaseProfileStore(admin: SupabaseClient): ProfileStore {
       };
     },
 
-    async recordConsent(userId, email, participantType, version, now) {
-      const { error } = await admin.from("profiles").upsert(
-        {
-          user_id: userId,
-          email,
-          participant_type: participantType,
-          consent_version: version,
-          consented_at: now.toISOString(),
-          last_seen_at: now.toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
+    async recordFirstSteps(userId, email, steps, now) {
+      const stamp = now.toISOString();
+      // Only the columns named here change on an existing row: a choice saved alone leaves the terms as they were.
+      const payload: Record<string, unknown> = { user_id: userId, email, last_seen_at: stamp };
+      if (steps.termsVersion) Object.assign(payload, { terms_version: steps.termsVersion, terms_agreed_at: stamp });
+      if (steps.study) {
+        Object.assign(payload, { study_choice: steps.study.choice, study_choice_at: stamp });
+        if (steps.study.choice === "joined") Object.assign(payload, { consent_version: steps.study.consentVersion, consented_at: stamp });
+      }
+      const { error } = await admin.from("profiles").upsert(payload, { onConflict: "user_id" });
       if (error) throw new Error(`profiles upsert failed: ${error.message}`);
     },
 

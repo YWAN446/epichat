@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Props = {
   email: string;
-  /** The study's contact address; without one there is no Contact support item. */
+  /** The team's contact address; without one there is no Contact support item. */
   contactEmail: string;
   /** The project website, opened in a new tab. */
   websiteUrl: string;
@@ -96,7 +96,7 @@ export function AccountMenu({ email, contactEmail, websiteUrl, onProfile }: Prop
           {contactEmail && (
             <a role="menuitem" href={`mailto:${contactEmail}`} onClick={close} className={ITEM}>Contact support</a>
           )}
-          <Link role="menuitem" href="/consent" onClick={close} className={ITEM}>Consent form</Link>
+          <Link role="menuitem" href="/consent" onClick={close} className={ITEM}>Usability study</Link>
           <a role="menuitem" href={websiteUrl} target="_blank" rel="noreferrer" onClick={close} className={ITEM}>Homepage</a>
           <button type="button" role="menuitem" onClick={choose(() => void signOut())} className={ITEM}>Sign out</button>
         </div>

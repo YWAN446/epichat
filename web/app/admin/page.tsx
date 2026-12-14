@@ -27,8 +27,10 @@ export default async function AdminPage() {
     console.error("cost read failed", error instanceof Error ? error.message : "unknown error");
     return null;
   });
-  const [{ count }, events, researchers, tutorialEvents, costRows] = await Promise.all([
+  const [{ count }, { count: inStudy }, events, researchers, tutorialEvents, costRows] = await Promise.all([
     admin.from("profiles").select("user_id", { count: "exact", head: true }),
+    // Only these people's conversations and usage records may be studied, published from or quoted (the consent form).
+    admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("study_choice", "joined"),
     loadUseEvents(admin, sinceFor(now)),
     researcherUserIds(admin, participant.settings.researcherEmails),
     loadTutorialEvents(admin),
@@ -42,7 +44,8 @@ export default async function AdminPage() {
       <Brand />
       <h2 className="mt-8 text-2xl font-semibold">Researcher view</h2>
       <p className="mt-2 text-ink-soft">
-        Enrolled participants so far: <span className="font-mono">{count ?? 0}</span>. Replay and export come later.
+        Accounts so far: <span className="font-mono">{count ?? 0}</span>, of which in the usability study:{" "}
+        <span className="font-mono">{inStudy ?? 0}</span>. The tables below count every account; only people in the study may be studied or quoted. Replay and export come later.
       </p>
       <h3 className="mt-8 text-lg font-semibold">Cost of the model calls, {monthStart.slice(0, 7)}</h3>
       <p className="mt-1 mb-3 text-sm text-ink-soft">
@@ -55,7 +58,7 @@ export default async function AdminPage() {
       </p>
       <SuggestionUseTable rows={weeks} />
       <h3 className="mt-10 text-lg font-semibold">Tutorial</h3>
-      <p className="mt-1 mb-3 text-sm text-ink-soft">Participants on their first run-through. Researcher accounts are left out. A participant reaches a step by completing the one before it.</p>
+      <p className="mt-1 mb-3 text-sm text-ink-soft">People on their first run-through. Researcher accounts are left out. A person reaches a step by completing the one before it.</p>
       <TutorialTable summary={summarizeTutorial(tutorialEvents, researchers)} />
     </main>
   );

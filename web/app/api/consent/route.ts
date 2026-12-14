@@ -2,18 +2,31 @@ import { z } from "zod";
 import { isAllowedEmail, normalizeEmail } from "@/lib/auth";
 import { loadConsent } from "@/lib/consent";
 import { loadSettings } from "@/lib/config";
-import { PARTICIPANT_TYPES } from "@/lib/enums";
-import { supabaseProfileStore } from "@/lib/profiles";
-import { supabaseStepEventSink } from "@/lib/stepEvents";
+import { consentOf, firstSteps } from "@/lib/participant";
+import { supabaseProfileStore, type FirstStepsRecord } from "@/lib/profiles";
+import { supabaseStepEventSink, type StepEvent } from "@/lib/stepEvents";
 import { adminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { TERMS_VERSION } from "@/lib/terms";
 
-const Decision = z.discriminatedUnion("decision", [
-  z.strictObject({ decision: z.literal("agree"), participantType: z.enum(PARTICIPANT_TYPES) }),
-  z.strictObject({ decision: z.literal("decline") }),
-]);
+/**
+ * What the first-steps page sends. `confirm` is the two ticked boxes (18 or
+ * older; the terms of use and the privacy notice) and cannot be sent unticked.
+ * `study` is the choice about the usability study: the first time, or a change
+ * of mind from the account menu.
+ */
+const Body = z.strictObject({
+  confirm: z.strictObject({ adult: z.literal(true), terms: z.literal(true) }).optional(),
+  study: z.enum(["join", "decline"]).optional(),
+});
 
-/** Enroll the signed-in user, or record that they declined and sign them out. */
+/**
+ * Save the signed-in person's agreement to the terms and their choice about
+ * the usability study. Whatever the page still had to ask must be in the body:
+ * nobody gets past the terms by sending only a study choice. Declining the
+ * study is an answer, not a refusal: the person stays signed in and uses
+ * EpiChat like anyone else.
+ */
 export async function POST(request: Request): Promise<Response> {
   const settings = loadSettings();
   const supabase = await createClient();
@@ -25,27 +38,49 @@ export async function POST(request: Request): Promise<Response> {
     return new Response(null, { status: 403 });
   }
 
-  let parsed: z.infer<typeof Decision>;
+  let body: z.infer<typeof Body>;
   try {
-    const result = Decision.safeParse(JSON.parse(await request.text()));
+    const result = Body.safeParse(JSON.parse(await request.text()));
     if (!result.success) return new Response(null, { status: 400 });
-    parsed = result.data;
+    body = result.data;
   } catch {
     return new Response(null, { status: 400 });
   }
+  if (!body.confirm && !body.study) return new Response(null, { status: 400 });
 
-  const admin = adminClient();
-  const { version } = await loadConsent();
-  const events = supabaseStepEventSink(admin);
-  const now = new Date();
+  try {
+    const admin = adminClient();
+    const profiles = supabaseProfileStore(admin);
+    const { version } = await loadConsent();
+    const profile = await profiles.get(user.id);
+    const owed = firstSteps(consentOf(profile), version);
+    if ((owed.terms && !body.confirm) || (owed.study && !body.study)) return new Response(null, { status: 400 });
 
-  if (parsed.decision === "agree") {
-    await supabaseProfileStore(admin).recordConsent(user.id, normalizeEmail(user.email ?? ""), parsed.participantType, version, now);
-    await events.log(user.id, [{ kind: "consent_given", meta: { participant_type: parsed.participantType, version } }]);
+    const record: FirstStepsRecord = {};
+    const events: StepEvent[] = [];
+    if (body.confirm && owed.terms) {
+      record.termsVersion = TERMS_VERSION;
+      events.push({ kind: "terms_agreed", meta: { version: TERMS_VERSION, adult: true } });
+    }
+    // Joining again under a newer consent text is a change even when the stored choice already says "joined".
+    const inStudy = profile?.studyChoice === "joined";
+    if (body.study === "join" && (!inStudy || owed.study)) {
+      record.study = { choice: "joined", consentVersion: version };
+      events.push({ kind: "consent_given", meta: { version } });
+    }
+    if (body.study === "decline" && profile?.studyChoice !== "declined") {
+      record.study = { choice: "declined" };
+      // Leaving after having joined is its own event: what was collected until now stays in the study.
+      events.push(inStudy ? { kind: "study_left", meta: { version: profile?.consentVersion ?? null } } : { kind: "consent_declined", meta: { version } });
+    }
+
+    if (record.termsVersion || record.study) {
+      await profiles.recordFirstSteps(user.id, normalizeEmail(user.email ?? ""), record, new Date());
+      await supabaseStepEventSink(admin).log(user.id, events);
+    }
     return new Response(null, { status: 204 });
+  } catch (error) {
+    console.error("consent route failed", error instanceof Error ? error.message : "unknown error");
+    return new Response(null, { status: 500 });
   }
-
-  await events.log(user.id, [{ kind: "consent_declined", meta: { version } }]);
-  await supabase.auth.signOut();
-  return new Response(null, { status: 204 });
 }

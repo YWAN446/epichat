@@ -18,7 +18,7 @@ describe("the public share page", () => {
     const shared = read("components/SharedConversation.tsx");
     for (const piece of [
       "<Turn", "<ScenarioSection", "references={false}", "<RunsSection", "<DataSection", "<ParametersSection", "<ActivitySection", "deriveArtifacts(",
-      "View report", "No report was written.", "A frozen copy of an EpiChat conversation, shared by a study participant on", "EpiChat is a research prototype from Emory University.",
+      "View report", "No report was written.", "A frozen copy of an EpiChat conversation, shared by one of its users on", "EpiChat is a research prototype from Emory University.",
     ]) {
       expect(shared).toContain(piece);
     }
@@ -49,12 +49,10 @@ describe("the Share dialog", () => {
 });
 
 describe("review fixes (share)", () => {
-  it("tells participants, in the spec's words, that a link can be shared with anyone", () => {
-    const consent = read("content/consent.md");
-    expect(consent).toContain("version: 2026-10-10");
-    expect(consent.replace(/\s+/g, " ")).toContain(
-      "You can share a conversation with anyone by creating a link; the link shows a copy of the conversation taken at that moment, without your email, and we count how often it is opened.",
-    );
+  it("tells everyone, in the privacy notice, that a link shows a copy to anyone who has it", () => {
+    // Since the study became optional the consent form is only about the study; what holds for everyone is in the notice.
+    const notice = read("../docs/privacy.html").replace(/\s+/g, " ");
+    expect(notice).toContain("A link you create to share a conversation shows a copy of it, without your email address, to anyone who has the link. We count how often it is opened.");
   });
 
   it("sends a participant whose consent lapsed to the consent page instead of a dead end", () => {

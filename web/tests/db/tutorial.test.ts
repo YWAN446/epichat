@@ -16,9 +16,10 @@ describe("the tutorial's migration (0009)", () => {
     await expect(db.query("insert into step_events (user_id, kind) values ($1, 'tutorial_other')", [ALICE])).rejects.toThrow();
   });
 
-  it("keeps every kind the app can write, and can be applied twice", async () => {
+  it("keeps every kind the app can write (with the migration after it), and can be applied twice", async () => {
     const db = await createTestDb();
     await db.exec(readFileSync("supabase/migrations/0009_tutorial.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/0010_open_access.sql", "utf8"));
     for (const kind of STEP_EVENT_KINDS) await db.query("insert into step_events (user_id, kind) values ($1, $2)", [ALICE, kind]);
     const { rows } = await db.query<{ n: number }>("select count(*)::int as n from step_events");
     expect(rows[0].n).toBe(STEP_EVENT_KINDS.length);
