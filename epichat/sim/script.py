@@ -45,6 +45,9 @@ HEADLINE = ("peak_infections", "peak_day", "total_infected", "total_deaths")
 UN_WPP = "UN World Population Prospects 2024"
 PREM = {"prem_2021": "Prem et al. 2021", "prem_2017": "Prem et al. 2017"}
 MAX_SOURCES, MAX_SOURCE_TEXT = 80, 600
+# The states of a library disease as the chart of the people in each state names them
+LIBRARY_STATES = {"covid": (("S", "Susceptible"), ("E", "Exposed"), ("INS", "Infectious, no symptoms"), ("ISy", "Infectious, with symptoms"),
+                            ("ISev", "In hospital"), ("ICr", "In intensive care"), ("R", "Recovered"))}
 
 
 def num(x) -> str:
@@ -599,11 +602,13 @@ def _summary(p: SimParamsV2) -> list[str]:
     d = p.disease
     library = LIBRARY.get(d.library) if d.library else None
     name = library["name"] if library else d.model
-    out = ["def headline(sim):",
-           '    """The numbers EpiChat shows first, in simulated people."""',
+    out = ["def daily(sim):",
+           '    """The run by day, in simulated people: everyone carrying the infection, the new infections, and the deaths from the disease."""',
            f'    res = sim.results["{name}"]',
            "    infected = np.asarray(res.infected.values, dtype=float)        # everyone carrying the infection, on each day",
-           "    new = np.asarray(res.infection.values, dtype=float)            # the new infections of each day"]
+           # a copy: the people infectious at the start are added to it below, and the sim's own results must stay as they are
+           # (np.asarray gave the sim's array itself, so headline() changed what sim.to_df() then saved, and a second call added again)
+           "    new = np.array(res.infection.values, dtype=float)              # the new infections of each day (a copy: the sim's results stay as they are)"]
     if d.seed.day > 0:
         out.append(f"    new = new + np.asarray(sim.results.seed.delivered.values, dtype=float)     # and the people seeded on day {d.seed.day}")
     out.append(f"    new[0] += float(res.{library['seed_state'] if library else 'I'}.values[0])                            # and the people infectious at the start")
@@ -614,8 +619,76 @@ def _summary(p: SimParamsV2) -> list[str]:
     else:
         deaths = "np.zeros(len(new))"
     out += [f"    deaths = {deaths}        # the deaths from the disease of each day",
+            "    return infected, new, deaths",
+            "", "",
+            "def headline(sim):",
+            '    """The numbers EpiChat shows first, in simulated people."""',
+            "    infected, new, deaths = daily(sim)",
             "    return dict(peak_infections=int(round(infected.max())), peak_day=int(infected.argmax()),",
             "                total_infected=int(round(np.cumsum(new)[-1])), total_deaths=int(round(np.cumsum(deaths)[-1])))"]
+    return out
+
+
+def _charts(p: SimParamsV2, about: dict) -> list[str]:
+    """The script's own plot(): the four views of a run EpiChat draws first (currently infected, the people in each state, the
+    new infections a day, the running totals), with matplotlib, in people. Starsim's sim.plot() draws every result of the
+    sim, in simulated people and under Starsim's names; this one is the run as EpiChat shows it."""
+    d = p.disease
+    library = LIBRARY.get(d.library) if d.library else None
+    name = library["name"] if library else d.model
+    scale = float(about.get("pop_scale") or 1.0)
+    if library:
+        states = LIBRARY_STATES[d.library]
+        deadly = True
+    else:
+        immune_sis = d.model == "sis" and (d.sis_imm_boost > 0 or d.immune_at_start > 0)
+        has_a = d.model == "seiar"
+        states = ((("S", "Susceptible"),) + ((("E", "Exposed"),) if d.model in LATENT_MODELS else ())
+                  + (("I", "Infectious, with symptoms" if has_a else "Infectious"),) + ((("A", "Infectious, no symptoms"),) if has_a else ())
+                  + ((("R", "Recovered"),) if d.model != "sis" or immune_sis else ()))
+        deadly = d.model in DEATH_MODELS and (d.p_death > 0 or d.p_death_age.any_set())
+    title = f"EpiChat run {int(about['run'])}" if about.get("run") else "An EpiChat run"
+    people = "np.asarray(values, dtype=float) * SCALE" if scale != 1 else "np.asarray(values, dtype=float)"
+    out = ["def plot(sim):",
+           '    """The run as EpiChat draws it first: currently infected, the people in each state, the new infections a day, and the',
+           f'    running totals, {"in people (simulated people x SCALE)" if scale != 1 else "in people"}. Returns the figure. (sim.plot() draws every result, as Starsim names them.)"""',
+           f'    res = sim.results["{name}"]',
+           "    infected, new, deaths = daily(sim)",
+           f"    people = lambda values: {people}",
+           "    days = np.arange(len(infected))",
+           "    fig, axes = plt.subplots(2, 2, figsize=(11, 7), sharex=True)",
+           "",
+           "    ax = axes[0, 0]",
+           '    ax.plot(days, people(infected), color="tab:red")',
+           '    ax.set_title("Currently infected")',
+           "",
+           "    ax = axes[0, 1]",
+           f"    for state, label in {tuple(states)!r}:",
+           "        ax.plot(days, people(res[state].values), label=label)",
+           '    ax.set_title("People in each state")',
+           "    ax.legend(fontsize=8)",
+           "",
+           "    ax = axes[1, 0]",
+           '    ax.plot(days, people(new), color="tab:orange")',
+           '    ax.set_title("New infections a day")',
+           "",
+           "    ax = axes[1, 1]",
+           '    ax.plot(days, people(np.cumsum(new)), label="Infections")']
+    if deadly:
+        out.append('    ax.plot(days, people(np.cumsum(deaths)), label="Deaths from the disease")')
+    out += ['    ax.set_title("Running totals")',
+            "    ax.legend(fontsize=8)",
+            "",
+            "    for ax in axes.flat:",
+            '        ax.set_ylabel("People")',
+            "        ax.set_ylim(bottom=0)",
+            '        ax.ticklabel_format(style="plain", axis="y")        # 1,000,000 as 1000000, not 1e6',
+            "        ax.grid(alpha=0.3)",
+            "    for ax in axes[1]:",
+            '        ax.set_xlabel("Day")',
+            f'    fig.suptitle("{title}")',
+            "    fig.tight_layout()",
+            "    return fig"]
     return out
 
 
@@ -623,9 +696,10 @@ def _count(n: float) -> str:
     return f"{int(round(n)):,}"
 
 
-def results_file(about: dict) -> str:
-    """The file the script saves its results to, named after the run so that two runs in one folder keep their own."""
-    return f"epichat-run-{int(about['run'])}.csv" if about.get("run") else "epichat-run.csv"
+def results_file(about: dict, kind: str = "csv") -> str:
+    """The file the script saves its results (csv) or its charts (png) to, named after the run so that two runs in one folder
+    keep their own."""
+    return f"epichat-run-{int(about['run'])}.{kind}" if about.get("run") else f"epichat-run.{kind}"
 
 
 def _header(p: SimParamsV2, agents: bool, seed: int, about: dict, starsim: str) -> list[str]:
@@ -648,7 +722,8 @@ def _header(p: SimParamsV2, agents: bool, seed: int, about: dict, starsim: str) 
             "The script builds the model EpiChat ran and runs it. Every value is written out: what EpiChat took from its",
             "data (a country's ages, death rates and contacts) or worked out (the share of people in each age group, the",
             "daily rate that reaches a coverage) is here as numbers, so the script needs Starsim alone. It prints the",
-            f"headline numbers, saves every result by day to {results_file(about)}, and draws Starsim's own charts."]
+            f"headline numbers, saves every result by day to {results_file(about)}, and draws the charts EpiChat shows first (plot,",
+            f"saved to {results_file(about, 'png')})."]
     notes = []
     replicates = p.run.n_replicates if agents else 1
     first = int(p.run.rand_seed) if p.run.rand_seed is not None else 1
@@ -790,7 +865,7 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
              (f"cross_deliveries={CROSS_DELIVERIES}", "keep the results by every group the model has, a vaccine's included")]
     body += [""] + explained("return ss.Sim(", args)
     lines += [("    " + line if line else "") for block in body for part in block.split("\n") for line in comment(part)]
-    lines += ["", ""] + _summary(p)
+    lines += ["", ""] + _summary(p) + ["", ""] + _charts(p, about)
 
     shown = "{numbers[%r] * SCALE:,.0f}" if scale != 1 else "{numbers[%r]:,}"
     lines += ["", "",
@@ -803,7 +878,9 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
               f'    print(f"Deaths from the disease: {shown % "total_deaths"}")',
               f'    sim.to_df().to_csv("{results_file(about)}", index=False)        # every result of the run by day, in simulated people',
               f'    print("Every result by day is in {results_file(about)}")',
-              "    sim.plot()        # Starsim's own charts",
+              "    fig = plot(sim)        # the charts EpiChat shows first; sim.plot() draws every result, as Starsim names them",
+              f'    fig.savefig("{results_file(about, "png")}", dpi=150)',
+              f'    print("The charts are in {results_file(about, "png")}")',
               "    plt.show()"]
     replicates = p.run.n_replicates if agents else 1
     if replicates > 1:
@@ -813,5 +890,7 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
                   f"    # for seed in range({first}, {first + replicates}):",
                   "    #     sim = make_sim(seed)",
                   "    #     sim.run()",
-                  "    #     print(seed, headline(sim))"]
+                  "    #     print(seed, headline(sim))",
+                  "    #     plot(sim)",
+                  "    # plt.show()"]
     return "\n".join(lines) + "\n"

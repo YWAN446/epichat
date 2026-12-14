@@ -145,6 +145,30 @@ def test_the_script_gives_the_run_the_builder_gives(name):
     stats = extract(ref, p, light=True)["stats"]
     assert headline(sim) == {key: stats[key] for key in HEADLINE}
     assert stats["total_infected"] > 5 * stats["seeds"], "the outbreak has to spread for the comparison to mean anything"
+    drawn(sim, headline, stats)
+    # reading the run changes nothing of it: the numbers come out the same again, and the results saved afterwards are the run's
+    assert headline(sim) == {key: stats[key] for key in HEADLINE}
+    pd.testing.assert_frame_equal(sim.to_df(), ref.to_df(), check_exact=True)
+
+
+def drawn(sim, headline, stats):
+    """The script's plot(): the four charts EpiChat shows first, drawn from the run's own results (the owner, 2026-12-14:
+    "Does the code include visualizations code?")."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    fig = headline.__globals__["plot"](sim)           # the script's functions share its namespace
+    try:
+        axes = fig.axes
+        assert [ax.get_title() for ax in axes] == ["Currently infected", "People in each state", "New infections a day", "Running totals"]
+        infected, states, new, totals = ([np.asarray(line.get_ydata(), dtype=float) for line in ax.get_lines()] for ax in axes)
+        assert len(infected) == 1 and int(round(infected[0].max())) == stats["peak_infections"] and int(infected[0].argmax()) == stats["peak_day"]
+        assert len(states) >= 2 and all(len(line) == stats["sim_days"] and np.isfinite(line).all() for line in states)
+        assert int(round(new[0].sum())) == stats["total_infected"] and int(round(totals[0][-1])) == stats["total_infected"]
+        assert len(totals) == (2 if stats["total_deaths"] > 0 else len(totals)) and (len(totals) == 1 or int(round(totals[1][-1])) == stats["total_deaths"])
+        labels = [text.get_text() for text in axes[1].get_legend().get_texts()]
+        assert labels[0] == "Susceptible" and len(labels) == len(states) and all(ax.get_ylabel() == "People" for ax in axes)
+    finally:
+        plt.close(fig)
 
 
 def test_the_cases_cover_every_model_and_every_intervention():
@@ -291,5 +315,7 @@ def test_the_script_runs_on_its_own_and_prints_what_epichat_shows(tmp_path):
     assert done.returncode == 0, done.stderr[-2000:]
     assert f"Peak: {stats['peak_infections'] * 50:,.0f} infected at once, on day {stats['peak_day']}" in done.stdout
     assert f"Infections in all: {stats['total_infected'] * 50:,.0f}" in done.stdout and f"Deaths from the disease: {stats['total_deaths'] * 50:,.0f}" in done.stdout
+    assert "The charts are in epichat-run.png" in done.stdout and (tmp_path / "epichat-run.png").stat().st_size > 20_000          # the four charts, drawn
     saved = pd.read_csv(tmp_path / "epichat-run.csv")
+    pd.testing.assert_frame_equal(saved, pd.DataFrame(ref.to_df()), check_exact=False, check_dtype=False, rtol=1e-12)      # the run itself: reading its numbers first changed nothing
     assert len(saved) == stats["sim_days"] and "seir_infected" in saved.columns
