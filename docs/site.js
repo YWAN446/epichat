@@ -1,57 +1,40 @@
-// Shared nav + footer + tweaks wiring. Pure-vanilla to keep things snappy.
+// The top bar and the footer, shared by every page, and the stage tabs of the overview.
 (function () {
+  const APP = "https://epichat-ai.vercel.app";
   const NAV_LINKS = [
-    { href: "index.html", label: "OVERVIEW" },
-    { href: "docs.html", label: "DOCS" },
-    { href: "privacy.html", label: "PRIVACY" },
-    { href: "terms.html", label: "TERMS" },
+    { href: "index.html", label: "Overview" },
+    { href: "docs.html", label: "Reference" },
+    { href: "about.html", label: "Team" },
+    { href: "privacy.html", label: "Privacy" },
+    { href: "terms.html", label: "Terms" },
   ];
-
   const CURRENT = (document.body.dataset.page || "index") + ".html";
+
+  document.documentElement.classList.add("js");
 
   function mountNav() {
     const host = document.querySelector("[data-mount='nav']");
     if (!host) return;
     host.innerHTML = `
-      <nav class="nav">
+      <nav class="nav" aria-label="Site">
         <div class="nav-inner">
           <a href="index.html" class="brand">
-            <img src="brand/epichat-icon.png" alt="" class="brand-mark theme-light-only">
-            <img src="brand/epichat-icon-dark.png" alt="" class="brand-mark theme-dark-only">
+            <img src="brand/epichat-icon.png" alt="" class="brand-mark" width="32" height="32">
             <span>EpiChat</span>
-            <span class="brand-meta">web agent · pilot</span>
           </a>
+          <button class="nav-burger" type="button" aria-expanded="false">Menu</button>
           <div class="nav-links">
-            ${NAV_LINKS.map(l => `
-              <a href="${l.href}" class="${l.href === CURRENT ? "active" : ""}">${l.label}</a>
-            `).join("")}
+            ${NAV_LINKS.map((l) => `<a href="${l.href}"${l.href === CURRENT ? ' aria-current="page"' : ""}>${l.label}</a>`).join("")}
           </div>
-          <a href="https://epichat-ai.vercel.app" target="_blank" rel="noopener" class="nav-cta">Open the app ↗</a>
-          <button class="nav-burger" aria-label="Toggle menu" aria-expanded="false">☰</button>
+          <a href="${APP}" class="btn small">Open EpiChat</a>
         </div>
-      </nav>
-    `;
-
-    const nav = host.querySelector('.nav');
-    const burger = host.querySelector('.nav-burger');
-    burger.addEventListener('click', () => {
-      const open = nav.classList.toggle('nav-open');
-      burger.setAttribute('aria-expanded', String(open));
-      burger.textContent = open ? '✕' : '☰';
-    });
-    host.querySelectorAll('.nav-links a').forEach(a => {
-      a.addEventListener('click', () => {
-        nav.classList.remove('nav-open');
-        burger.setAttribute('aria-expanded', 'false');
-        burger.textContent = '☰';
-      });
-    });
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 640) {
-        nav.classList.remove('nav-open');
-        burger.setAttribute('aria-expanded', 'false');
-        burger.textContent = '☰';
-      }
+      </nav>`;
+    const nav = host.querySelector(".nav");
+    const burger = host.querySelector(".nav-burger");
+    burger.addEventListener("click", () => {
+      const open = nav.classList.toggle("open");
+      burger.setAttribute("aria-expanded", String(open));
+      burger.textContent = open ? "Close" : "Menu";
     });
   }
 
@@ -62,137 +45,93 @@
       <footer class="site">
         <div class="wrap">
           <div class="cols">
-            <div>
-              <h4>
-                <img src="brand/epichat-icon.png" alt="" class="footer-mark theme-light-only">
-                <img src="brand/epichat-icon-dark.png" alt="" class="footer-mark theme-dark-only">
-                EpiChat
-              </h4>
-              <p style="font-family: var(--serif); color: var(--ink-2); font-size: 0.95rem; line-height: 1.5; max-width: 36ch;">
-                A conversational AI agent for epidemiological simulation. Natural language in. Validated simulation out.
-              </p>
-              <pre class="ascii" style="margin-top: 1rem;">
-    S ──▶ E ──▶ I ──▶ R
-    ↑                  │
-    └───────── waning ──┘</pre>
+            <div class="about">
+              <a href="index.html" class="brand">
+                <img src="brand/epichat-icon.png" alt="" class="brand-mark" width="26" height="26">
+                <span>EpiChat</span>
+              </a>
+              <p>An assistant that sets up, runs and explains epidemic simulations in Starsim. A research prototype from Emory University.</p>
             </div>
             <div>
-              <h4>Project</h4>
+              <h4>EpiChat</h4>
               <ul>
+                <li><a href="${APP}">Open the app</a></li>
                 <li><a href="index.html">Overview</a></li>
-                <li><a href="docs.html">Docs</a></li>
-                <li><a href="privacy.html">Privacy notice</a></li>
-                <li><a href="terms.html">Terms of use</a></li>
-                <li><a href="https://epichat-ai.vercel.app" target="_blank" rel="noopener">The app (pilot) ↗</a></li>
-                <li><a href="https://github.com/YWAN446/epichat/blob/main/docs/data-review-requests.md" target="_blank" rel="noopener">Data review list ↗</a></li>
+                <li><a href="docs.html">Reference</a></li>
+                <li><a href="about.html">Team</a></li>
               </ul>
             </div>
             <div>
-              <h4>Code</h4>
+              <h4>Terms and code</h4>
               <ul>
-                <li><a href="https://github.com/YWAN446/epichat" target="_blank" rel="noopener">GitHub ↗</a></li>
-                <li><a href="https://starsim.org" target="_blank" rel="noopener">Starsim ↗</a></li>
+                <li><a href="privacy.html">Privacy notice</a></li>
+                <li><a href="terms.html">Terms of use</a></li>
+                <li><a href="https://github.com/YWAN446/epichat">Source on GitHub</a></li>
+                <li><a href="https://starsim.org">Starsim</a></li>
               </ul>
             </div>
             <div>
               <h4>Contact</h4>
               <ul>
                 <li><a href="mailto:yuke.wang@emory.edu">yuke.wang@emory.edu</a></li>
-                <li style="color: var(--ink-3);">RSPH · Emory</li>
-                <li style="color: var(--ink-3);">CIDMATH</li>
+                <li>CIDMATH, Rollins School of Public Health, Emory University</li>
               </ul>
             </div>
           </div>
-          <div class="bottom">
-            <span>© Copyright 2026. Emory CIDMATH. All Rights Reserved.</span>
-          </div>
+          <div class="bottom">© Copyright 2026. Emory CIDMATH. All Rights Reserved.</div>
         </div>
-      </footer>
-    `;
+      </footer>`;
   }
 
-  // --------- Tweaks ---------
-  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-    "accent": "burgundy",
-    "density": "comfortable",
-    "theme": "light"
-  }/*EDITMODE-END*/;
-
-  const ACCENTS = {
-    burgundy: { h: 25, label: "Burgundy" },
-    navy:     { h: 250, label: "Navy" },
-    forest:   { h: 155, label: "Forest" },
-    oxblood:  { h: 10, label: "Oxblood" },
-    ink:      { h: 280, label: "Ink" }
-  };
-
-  const state = Object.assign({}, TWEAK_DEFAULTS);
-
-  function apply() {
-    document.documentElement.style.setProperty("--accent-h", ACCENTS[state.accent]?.h ?? 25);
-    document.documentElement.style.setProperty("--density", state.density === "compact" ? 0.72 : state.density === "airy" ? 1.25 : 1);
-    document.documentElement.dataset.theme = state.theme;
+  // The walkthrough: the six stages as tabs, one shown at a time. Without this script all six show in order.
+  function mountStages() {
+    const strip = document.querySelector(".stage-strip");
+    if (!strip) return;
+    const tabs = [...strip.querySelectorAll("[role='tab']")];
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+    function show(index, focus) {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", String(i === index));
+        tab.tabIndex = i === index ? 0 : -1;
+        panels[i].hidden = i !== index;
+      });
+      if (focus) tabs[index].focus();
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => show(i, false));
+      tab.addEventListener("keydown", (event) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (step) { event.preventDefault(); show((i + step + tabs.length) % tabs.length, true); }
+        if (event.key === "Home") { event.preventDefault(); show(0, true); }
+        if (event.key === "End") { event.preventDefault(); show(tabs.length - 1, true); }
+      });
+    });
+    strip.hidden = false;
+    show(0, false);
   }
 
-  function mountTweaks() {
-    // Register listener FIRST
-    const panel = document.createElement("div");
-    panel.className = "tweaks";
-    panel.innerHTML = `
-      <h3>Tweaks</h3>
-      <div class="group">
-        <label>Accent</label>
-        <div class="swatches" data-group="accent">
-          ${Object.entries(ACCENTS).map(([k, v]) => `
-            <button class="sw ${state.accent === k ? "on" : ""}" data-val="${k}"
-              style="background: oklch(0.42 0.12 ${v.h});" title="${v.label}"></button>
-          `).join("")}
-        </div>
-      </div>
-      <div class="group">
-        <label>Theme</label>
-        <div class="opts" data-group="theme">
-          ${["light","dark"].map(t => `
-            <button class="opt ${state.theme === t ? "on" : ""}" data-val="${t}">${t}</button>
-          `).join("")}
-        </div>
-      </div>
-      <div class="group">
-        <label>Density</label>
-        <div class="opts" data-group="density">
-          ${["compact","comfortable","airy"].map(d => `
-            <button class="opt ${state.density === d ? "on" : ""}" data-val="${d}">${d}</button>
-          `).join("")}
-        </div>
-      </div>
-    `;
-    document.body.appendChild(panel);
-
-    panel.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-val]");
-      if (!btn) return;
-      const group = btn.parentElement.dataset.group;
-      const val = btn.dataset.val;
-      state[group] = val;
-      panel.querySelectorAll(`[data-group="${group}"] button`).forEach(b => b.classList.remove("on"));
-      btn.classList.add("on");
-      apply();
-      window.parent.postMessage({ type: "__edit_mode_set_keys", edits: { [group]: val } }, "*");
-    });
-
-    window.addEventListener("message", (e) => {
-      const d = e.data || {};
-      if (d.type === "__activate_edit_mode") panel.classList.add("on");
-      if (d.type === "__deactivate_edit_mode") panel.classList.remove("on");
-    });
-
-    window.parent.postMessage({ type: "__edit_mode_available" }, "*");
+  // The reference page's list of sections: marks the one being read.
+  function mountToc() {
+    const links = [...document.querySelectorAll(".toc a")];
+    if (!links.length || !("IntersectionObserver" in window)) return;
+    const byId = new Map(links.map((link) => [link.getAttribute("href").slice(1), link]));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach((link) => link.classList.remove("on"));
+        byId.get(entry.target.id).classList.add("on");
+      }
+    }, { rootMargin: "-80px 0px -70% 0px" });
+    for (const id of byId.keys()) {
+      const heading = document.getElementById(id);
+      if (heading) observer.observe(heading);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     mountNav();
     mountFooter();
-    apply();
-    mountTweaks();
+    mountStages();
+    mountToc();
   });
 })();

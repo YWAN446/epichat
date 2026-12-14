@@ -5,546 +5,546 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Proves to Google Search Console that EpiChat's team controls this site, for the review of the Google sign-in screen. Keep it: removing it ends the verification. -->
 <meta name="google-site-verification" content="-Pb3ivVRzZ9yeYZIg4hq20puLaJsBxIShegZr6Bx6H4" />
-<title>EpiChat — A conversational AI agent for epidemiological simulation</title>
+<title>EpiChat: model an outbreak by describing it</title>
 <link rel="icon" href="brand/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="brand/epichat-icon.png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-<meta name="description" content="EpiChat is a conversational agent that sets up, runs and explains epidemic simulations in Starsim, grounded in cited estimates and country data, so decision-makers can explore scenarios without waiting for a modeler.">
+<meta name="description" content="EpiChat is an assistant for infectious disease modelling. Describe an outbreak in plain words; it sets up the model, fills it with cited estimates and country data, runs it in Starsim, and explains the result.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="EpiChat — Ask an epidemiological question. Get a validated simulation.">
-<meta property="og:description" content="A conversational AI agent for epidemiological simulation, in a pilot study at CIDMATH, Emory University.">
+<meta property="og:title" content="EpiChat: model an outbreak by describing it">
+<meta property="og:description" content="An assistant that sets up, runs and explains epidemic simulations in Starsim, with every number traceable to its source. A research prototype from Emory University.">
 <meta property="og:image" content="https://ywan446.github.io/epichat/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body data-page="index">
+<a class="skip" href="#main">Skip to the content</a>
 <div data-mount="nav"></div>
 
-<main>
+<main id="main">
 
-<!-- ============ HERO ============ -->
-<section style="border-top: 0; padding-top: 4rem;">
+<!-- ============ What it is ============ -->
+<section class="hero">
   <div class="wrap">
-    <div class="hero-kicker">
-      <span><span class="status-dot"></span>WEB AGENT · PILOT STUDY</span>
-      <span>CIDMATH · EMORY</span>
-    </div>
-
-    <h1 class="display">
-      Ask an epidemiological<br>
-      question. Get a<br>
-      <em>validated simulation</em>.
-    </h1>
-
+    <h1>Model an outbreak by describing it.</h1>
     <p class="lede">
-      EpiChat is a conversational agent that turns a plain-language question
-      into an epidemic simulation in Starsim, grounds it in published
-      estimates and country data, and explains what it found, so
-      decision-makers can explore scenarios themselves, without waiting for a modeler.
+      EpiChat is an assistant for infectious disease modelling. Tell it the
+      disease, the place and what you want to find out. It sets up the model,
+      fills it with cited estimates and the country's own data, runs it in
+      Starsim, and explains the result. Every number shows where it came from.
+    </p>
+    <div class="actions">
+      <a href="https://epichat-ai.vercel.app" class="btn">Open EpiChat</a>
+      <a href="#walkthrough" class="btn quiet">See a conversation</a>
+    </div>
+    <p class="terms">Free for anyone aged 18 or older. A research prototype from Emory University.</p>
+
+    <figure class="pictured">
+      <div class="shot">
+        <img src="shots/app-overview.jpg" width="1512" height="784"
+             alt="The EpiChat app. In the middle, the conversation: a run card for measles in Kenya with peak day 90, 3,194,043 people infected at the peak, an attack rate of 16.1% and a curve of people currently infected. On the right, the Dashboard comparing that run with a second run that adds a vaccination campaign.">
+      </div>
+      <figcaption>
+        The app, in a real conversation: measles in Kenya, run once as it stands and once with a
+        vaccination campaign. The conversation is in the middle; the Dashboard on the right keeps
+        the scenario, its data, every run and the report.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ The six stages ============ -->
+<section class="band" id="walkthrough">
+  <div class="wrap">
+    <h2>One conversation, six stages</h2>
+    <p class="intro">
+      A strip under the conversation shows how far the scenario has come. The
+      stage follows from what has been done (a configuration exists, data is
+      applied, a run has finished), not from what the assistant says. These are
+      the six stages of the conversation pictured above. The pictures were
+      taken once it had ended, so the Dashboard on the right shows the finished
+      scenario.
     </p>
 
-    <div style="display:flex; gap:0.75rem; margin-top: 2.4rem; flex-wrap: wrap;">
-      <a href="#how" class="btn">Read how it works <span class="arrow">→</span></a>
-      <a href="https://epichat-ai.vercel.app" target="_blank" rel="noopener" class="btn ghost">Open the app ↗</a>
-      <a href="https://github.com/YWAN446/epichat" target="_blank" rel="noopener" class="btn ghost">GitHub ↗</a>
-    </div>
+    <div class="stages">
+      <ul class="stage-strip" role="tablist" aria-label="The six stages" hidden>
+        <li role="presentation"><button type="button" role="tab" id="tab-understand" aria-controls="stage-understand"><span class="n">1</span>Understand</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-configure" aria-controls="stage-configure"><span class="n">2</span>Configure</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-ground" aria-controls="stage-ground"><span class="n">3</span>Ground in data</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-run" aria-controls="stage-run"><span class="n">4</span>Run</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-interpret" aria-controls="stage-interpret"><span class="n">5</span>Interpret</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-report" aria-controls="stage-report"><span class="n">6</span>Report</button></li>
+      </ul>
 
-    <!-- terminal preview: the tool calls and numbers of a real run; the reply is paraphrased -->
-    <div class="terminal" style="margin-top: 4rem;">
-      <div class="terminal-chrome">
-        <div class="dots"><i></i><i></i><i></i></div>
-        <span class="label" style="letter-spacing:0.16em;">epichat </span>
-        <span class="title">measles · kenya · 5 runs</span>
+      <div class="stage" id="stage-understand" role="tabpanel" tabindex="0" aria-labelledby="tab-understand">
+        <div>
+          <h3>Understand</h3>
+          <p>
+            You describe the outbreak. EpiChat looks the disease up in its
+            database of published estimates and proposes a setup: the model,
+            the reproduction number, the incubation and infectious periods and
+            the fatality ratio, each with the range the literature gives.
+          </p>
+          <p>Nothing runs until you agree.</p>
+          <p class="ask">You said: <q>Model a measles outbreak in Kenya</q></p>
+        </div>
+        <div class="shot">
+          <img src="shots/stage-understand.jpg" width="1222" height="543" loading="lazy"
+               alt="EpiChat's first reply: proposed settings for measles in Kenya. An SEIR model, R0 15 with an accepted range of 12 to 18, incubation 12 days, infectious period 8 days, case fatality 1.5%, and the data it will fetch once you confirm.">
+        </div>
       </div>
-      <div class="terminal-body" style="white-space: pre-line;"><span class="prompt user"></span><span style="color: var(--ink);">Model a measles outbreak in Kenya at current vaccination coverage.</span>
 
-<span class="prompt sys"></span><span style="color: var(--ink-3);">lookup_disease → </span><span style="color: var(--accent);">measles · R₀ 15 · latent 12 d · infectious 8 d · fatality 1.5%</span>
-<span class="prompt sys"></span><span style="color: var(--ink-3);">configure_simulation → </span><span style="color: var(--accent);">SEIR · R₀ 15 · both periods gamma, illustrative spread</span>
-<span class="prompt sys"></span><span style="color: var(--ink-3);">fetch_demographics → </span><span style="color: var(--accent);">Kenya · UN WPP 2024 ages · Prem 2021 contacts · R₀ held at 15</span>
-<span class="prompt sys"></span><span style="color: var(--ink-3);">fetch_vaccination_coverage → </span><span style="color: var(--accent);">first dose 88% (WHO/UNICEF, 2024) · immune at the start</span>
+      <div class="stage" id="stage-configure" role="tabpanel" tabindex="0" aria-labelledby="tab-configure">
+        <div>
+          <h3>Configure</h3>
+          <p>
+            The setup becomes a configuration, written by a tool and checked
+            against one register of parameters: bounds, units, and the models
+            each value applies to. The assistant never writes simulation code.
+          </p>
+          <p>
+            The Parameters section lists every value with a tag for its origin:
+            the database, fetched data, a default, an assumption, a reference
+            you chose, or something you set in the chat.
+          </p>
+          <p class="ask">You said: <q>Yes, use 96%</q></p>
+        </div>
+        <div class="shot">
+          <img src="shots/stage-configure.jpg" width="1222" height="543" loading="lazy"
+               alt="The final settings in the conversation beside the Dashboard's Parameters section, where each value carries a tag such as database, fetched, default, assumption, reference or set in chat.">
+        </div>
+      </div>
 
-<span class="prompt user"></span><span style="color: var(--ink);">Run it five times.</span>
+      <div class="stage" id="stage-ground" role="tabpanel" tabindex="0" aria-labelledby="tab-ground">
+        <div>
+          <h3>Ground in data</h3>
+          <p>
+            For a country, EpiChat fetches the population and its ages, birth
+            and death rates, who meets whom, and vaccination coverage, and
+            applies them itself, so no figure is retyped.
+          </p>
+          <p>
+            Where the data stops, it says so. Here coverage describes children,
+            so it asked what to assume for adults, searched the web when asked,
+            and came back with two Kenyan antibody surveys and their limits.
+          </p>
+          <p class="ask">You said: <q>Yes, fetch the data</q>, then <q>Search for a survey</q></p>
+        </div>
+        <div class="shot">
+          <img src="shots/stage-ground.jpg" width="1222" height="543" loading="lazy"
+               alt="EpiChat reports Kenya's population, contact patterns and measles vaccination coverage with their sources, and asks what share of people aged 40 and over to count as immune. The Dashboard's Data section lists measles estimates from the literature and the fetched values.">
+        </div>
+      </div>
 
-<span class="prompt sys"></span><span style="color: var(--ink-3);">configure_simulation → </span><span style="color: var(--accent);">5 replicates</span>
-<span class="prompt sys"></span><span style="color: var(--ink-3);">run_simulation → </span><span style="color: var(--accent);">10,000 agents · 365 days · median run 10.3% infected, peak day 150</span>
-<span style="font-family: var(--serif); font-size: 1.02rem; color: var(--ink); display: block; margin: 0.8rem 0; line-height: 1.55; font-style: italic;">"Even with 88% of people immune at the start, measles spreads among the other 12%. In the median run of five, 10.3% of the population is infected within the year, most of those who were not immune, with the peak on day 150; across the five runs the peak falls between day 107 and day 196. The model counts this year's first-dose coverage as full immunity at every age, a strong simplification."</span><span class="prompt sys"></span><span style="color: var(--ink-3);">try next · </span><span class="chip">Vaccinate 70% in a campaign from day 89 to day 119 and rerun</span>
-<span class="prompt sys"></span><span style="color: var(--ink-3);">ready. </span><span style="color: var(--accent); animation: pulse 1.2s infinite;">█</span></div>
+      <div class="stage" id="stage-run" role="tabpanel" tabindex="0" aria-labelledby="tab-run">
+        <div>
+          <h3>Run</h3>
+          <p>
+            The simulation runs in Starsim 4 on EpiChat's own service: as a
+            compartmental model, in seconds, or as individual people when
+            chance matters.
+          </p>
+          <p>
+            The result arrives as a card with the peak, the attack rate, the
+            deaths and the curve, and with a button that downloads the run as a
+            Starsim script.
+          </p>
+          <p class="ask">You said: <q>Run as a compartmental model</q></p>
+        </div>
+        <div class="shot">
+          <img src="shots/stage-run.jpg" width="1222" height="543" loading="lazy"
+               alt="The run card: peak on day 90, 3,194,043 infected at the peak, attack rate 16.1%, 141,948 deaths, the curve of people currently infected, and a Download Starsim code button. The reply begins: Run 1 is finished. This is an illustrative scenario, not a forecast.">
+        </div>
+      </div>
+
+      <div class="stage" id="stage-interpret" role="tabpanel" tabindex="0" aria-labelledby="tab-interpret">
+        <div>
+          <h3>Interpret</h3>
+          <p>
+            EpiChat says what happened, why, and what the model leaves out, and
+            suggests what to try next as one-click replies.
+          </p>
+          <p>
+            Every run stays in the Dashboard. Here a campaign vaccinating 70%
+            from day 37 brings the peak forward by 28 days and averts 6.4
+            million infections, and the reply names the campaign's size and
+            timing as assumptions.
+          </p>
+          <p class="ask">You said: <q>Vaccinate 70% in a campaign from day 37 to day 67 and rerun</q></p>
+        </div>
+        <div class="shot">
+          <img src="shots/stage-interpret.jpg" width="1222" height="543" loading="lazy"
+               alt="EpiChat's explanation of the second run, with a list of caveats, beside the Dashboard's chart of the reproduction number over time, which falls below 1 during the campaign.">
+        </div>
+      </div>
+
+      <div class="stage" id="stage-report" role="tabpanel" tabindex="0" aria-labelledby="tab-report">
+        <div>
+          <h3>Report</h3>
+          <p>
+            Ask for a report and it is put together from the stored runs: a
+            summary, the key results, what was modelled, the decisions made,
+            every data source, and the limitations.
+          </p>
+          <p>
+            Download it as Word, PDF, HTML or Markdown, or share a read-only
+            link to the whole conversation.
+          </p>
+          <p class="ask">You said: <q>Create a report</q></p>
+        </div>
+        <div class="shot">
+          <img src="shots/stage-report.jpg" width="816" height="715" loading="lazy"
+               alt="The report: Measles in Kenya, SEIR model, 1 year. A summary paragraph, then key results by run in a table.">
+        </div>
+      </div>
     </div>
-    <p class="mono" style="font-size: 0.7rem; color: var(--ink-3); margin-top: 0.7rem; letter-spacing: 0.04em;">
-      The configuration is what the app's own tools build for this question, run with the simulation service's code; the conversation and the reply are illustrative.
+  </div>
+</section>
+
+<!-- ============ Fitting to counts ============ -->
+<section class="band" id="fit">
+  <div class="wrap">
+    <h2>Fit the model to counts you have</h2>
+    <div class="split">
+      <div class="prose">
+        <p>
+          Paste the cases or deaths reported by day or by week. EpiChat fits
+          the reproduction number to them and, if you ask, the share of cases
+          reported, the number of people infected at the start, or the day the
+          outbreak began.
+        </p>
+        <p>
+          The fitted curve is drawn over your counts with a 95% range, and the
+          card says in plain words what that range covers and what it does not.
+        </p>
+        <p>
+          <strong>In the picture:</strong> 18 weekly counts of Ebola cases in
+          Liberia, June to September 2014, from public teaching material.
+          EpiChat's fit gives an R<sub>0</sub> of 1.59, with a 95% interval of
+          1.54 to 1.64. Published estimates for that outbreak include 1.59
+          (Althaus, 2014) and 1.83 (WHO Ebola Response Team, 2014).
+        </p>
+        <p>
+          The card also says what the interval leaves out: chance in the
+          epidemic itself, doubt about the model, the infectious period, the
+          reporting rate and the other settings.
+        </p>
+      </div>
+      <figure>
+        <div class="shot">
+          <img src="shots/fit.jpg" width="657" height="545" loading="lazy"
+               alt="A chart of reported cases per week as dots, the fitted model as a line and a shaded 95% range, with the note: R0 1.59 (95% interval 1.54 to 1.64) fitted to 18 weeks of reported cases. Below it the assistant's answer.">
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Starsim ============ -->
+<section class="band tint" id="engine">
+  <div class="wrap">
+    <h2>Built on Starsim 4</h2>
+    <p class="intro">
+      <a href="https://starsim.org">Starsim</a> is the open-source disease
+      modelling framework of the Institute for Disease Modeling. EpiChat runs
+      version 4.0.0 and uses its own parts: its disease definitions, its solver
+      for compartmental models, its agents and contact networks, its fit, and
+      its diagram of each model.
     </p>
+    <div class="split even">
+      <dl class="facts">
+        <div>
+          <dt>Two ways to run</dt>
+          <dd>As a compartmental model: one smooth curve, in seconds. Or as agents, individual people with chance, run up to 100 times to show the spread between runs. EpiChat recommends one and says why.</dd>
+        </div>
+        <div>
+          <dt>Six model structures and a library model</dt>
+          <dd>SIR, SEIR, SIS, SIRS, SEIRS and SEIAR, chosen from the disease, and Starsim's own COVID-19 model by age, with hospital and intensive care.</dd>
+        </div>
+        <div>
+          <dt>Three kinds of contact</dt>
+          <dd>Random mixing; mixing by age with the country's contact matrix; or households, schools, workplaces and the community.</dd>
+        </div>
+        <div>
+          <dt>Eight interventions</dt>
+          <dd>Vaccination, treatment, testing, isolation, seasonality, fewer contacts (such as a school closure), less transmission per contact (such as masks), and people's own caution as cases rise.</dd>
+        </div>
+        <div>
+          <dt>A population that changes</dt>
+          <dd>Ages from the country's pyramid, with births and deaths over runs of up to 20 years.</dd>
+        </div>
+      </dl>
+      <figure>
+<pre class="code" tabindex="0" role="region" aria-label="Part of a Starsim script written by EpiChat"><span class="c"># The infectious period: a mean of 8 days, varying between
+# people as a gamma distribution.</span>
+dur_inf = ss.<span class="k">gamma</span>(mean=ss.days(8.0), std=ss.days(2.4))
 
-    <!-- stats strip -->
-    <div class="stats-strip" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 3rem; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper-2);">
-      <div style="padding: 1.2rem 1.4rem; border-right: 1px solid var(--rule);">
-        <div class="label">Disease models</div>
-        <div class="mono" style="font-size: 1.6rem; font-weight: 500; color: var(--ink); margin-top: 0.3rem;">6</div>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); margin-top: 0.2rem;">SIR · SEIR · SIS · SIRS · SEIRS · SEIAR</div>
-      </div>
-      <div style="padding: 1.2rem 1.4rem; border-right: 1px solid var(--rule);">
-        <div class="label">Diseases with cited data</div>
-        <div class="mono" style="font-size: 1.6rem; font-weight: 500; color: var(--ink); margin-top: 0.3rem;">16</div>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); margin-top: 0.2rem;">every estimate with its title and year</div>
-      </div>
-      <div style="padding: 1.2rem 1.4rem; border-right: 1px solid var(--rule);">
-        <div class="label">Intervention types</div>
-        <div class="mono" style="font-size: 1.6rem; font-weight: 500; color: var(--accent); margin-top: 0.3rem;">8</div>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); margin-top: 0.2rem;">vaccines · treatment · testing · isolation · seasonality · contacts · masks · behaviour</div>
-      </div>
-      <div style="padding: 1.2rem 1.4rem;">
-        <div class="label">Countries with age data</div>
-        <div class="mono" style="font-size: 1.6rem; font-weight: 500; color: var(--ink); margin-top: 0.3rem;">237</div>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); margin-top: 0.2rem;">UN WPP 2024 · contact matrices for 177</div>
-      </div>
+disease = ss.<span class="k">Disease</span>(
+    S, E, I, R,    <span class="c"># its states</span>
+    <span class="c"># a susceptible person is infected at this rate</span>
+    infection=S >> E @ beta * I,
+    <span class="c"># the latent period, from infection to infectious</span>
+    onset=E >> I @ ss.gamma(mean=ss.days(12.0),
+                            std=ss.days(3.5)),
+    <span class="c"># the share of cases who recover, and who die</span>
+    recovery=ss.Transition(I, R, dur=dur_inf, p=0.985),
+    death=ss.Transition(I, ss.dead, dur=dur_inf, p=0.015),
+    name="seir",
+)
+
+<span class="c"># A vaccination campaign: over its 31 days it reaches 70%</span>
+vaccine_0 = ss.<span class="k">vaccinate</span>(
+    ss.Vaccine(efficacy=0.9, leaky=True),
+    rate=ss.perday(0.0388),
+    start=ss.days(37), stop=ss.days(68),
+)</pre>
+        <figcaption>
+          Part of the script EpiChat writes for an SEIR run with a vaccination
+          campaign, shortened. Each run can be downloaded as a script like
+          this: every value written out and explained, needing only Starsim to
+          run again.
+        </figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
-<!-- ============ PROBLEM ============ -->
-<section id="problem">
+<!-- ============ Data ============ -->
+<section class="band" id="data">
   <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[01 / context]</div>
-        <div class="label" style="margin-top: 1.2rem;">The bottleneck</div>
-      </div>
-      <h2 class="section-title">
-        The bottleneck in computational epidemiology is
-        <em>expertise</em>, not compute.
-      </h2>
-    </div>
-
-    <div class="grid-2" style="align-items: start;">
-      <div>
-        <p style="font-size: 1.05rem; line-height: 1.55; color: var(--ink-2); max-width: 52ch; text-wrap: pretty;">
-          During COVID-19, demand for modeling vastly outpaced supply.
-          WHO and Africa CDC flagged this as a critical pandemic-preparedness
-          gap — especially in LMICs with limited domestic modeling capacity.
-        </p>
-        <p style="font-size: 1.05rem; line-height: 1.55; color: var(--ink-2); max-width: 52ch; text-wrap: pretty; margin-top: 1.2rem;">
-          Policy officers, surveillance teams, and health analysts need
-          fast, defensible answers — but the modelers who can give them
-          are a narrow bottleneck.
-        </p>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); margin-top: 2rem; letter-spacing: 0.06em;">
-          ▸ REF · ENEN ET AL. 2026
-        </div>
-      </div>
-
-      <div class="panel" style="padding: 1.8rem;">
-        <div class="label" style="margin-bottom: 1.2rem;">Who can model / who needs answers</div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;">
-          <div>
-            <div class="mono" style="font-size: 0.72rem; color: var(--accent); letter-spacing: 0.08em;">CAN MODEL</div>
-            <div style="font-family: var(--serif); font-size: 1.6rem; margin-top: 0.4rem; font-style: italic;">modelers</div>
-            <div class="mono" style="font-size: 2rem; color: var(--ink); margin-top: 0.6rem; font-weight: 500;">Est: ~15k</div>
-            <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); margin-top: 0.2rem;">Epi modelers worldwide</div>
-          </div>
-          <div>
-            <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); letter-spacing: 0.08em;">CANNOT MODEL, NEEDS ANSWERS</div>
-            <div style="font-family: var(--serif); font-size: 1.6rem; margin-top: 0.4rem; font-style: italic; color: var(--ink-2);">everyone else</div>
-            <div class="mono" style="font-size: 0.82rem; color: var(--ink-2); margin-top: 0.6rem; line-height: 1.6;">
-              health analysts<br>
-              surveillance officers<br>
-              policy teams<br>
-              local health ministries
-            </div>
-          </div>
-        </div>
-
-        <hr class="rule" style="margin: 1.6rem 0 1.2rem;">
-
-        <div class="leader">
-          <span class="name">Typical wait for a modeled answer</span>
-          <span class="dots"></span>
-          <span class="val" style="color: var(--accent);">days–weeks</span>
-        </div>
-        <div class="leader">
-          <span class="name">EpiChat typical turnaround</span>
-          <span class="dots"></span>
-          <span class="val" style="color: var(--ink);">minutes</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ HOW IT WORKS ============ -->
-<section id="how">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[02 / architecture]</div>
-        <div class="label" style="margin-top: 1.2rem;">Six stages</div>
-      </div>
-      <h2 class="section-title">
-        The model handles language.
-        <em>Tools handle the simulation.</em>
-      </h2>
-    </div>
-
-    <p style="font-size: 1.05rem; line-height: 1.55; color: var(--ink-2); max-width: 62ch; text-wrap: pretty; margin: 0 0 2rem;">
-      A conversation moves through six stages, shown under the chat as a step
-      strip. At each one the agent calls a tool; the tool, not the model, writes
-      the configuration, applies the data and runs the simulation, and its
-      result appears as a card you can inspect.
+    <h2>Where the numbers come from</h2>
+    <p class="intro">
+      A value in a scenario comes from one of these sources, from you, or from
+      a default or an assumption labelled as one, and it carries its origin
+      into the Dashboard and the report. The
+      assistant is told never to state a figure that did not come from a tool
+      or from you.
     </p>
-
-    <!-- Six-stage workflow -->
-    <div style="border: 1px solid var(--rule); border-radius: 3px; background: var(--paper-2); overflow-x: auto; overflow-y: hidden;">
-      <div id="layers"></div>
-    </div>
-
-    <!-- Run chart -->
-    <div style="margin-top: 3rem;">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.8rem; gap: 1rem; flex-wrap: wrap;">
-        <div class="label">Run output · measles in Kenya, with and without the suggested campaign</div>
-      </div>
-      <div id="curve-host"></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ BY EXAMPLE ============ -->
-<section id="example">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[03 / by example]</div>
-        <div class="label" style="margin-top: 1.2rem;">Plain language in. A sourced simulation out.</div>
-      </div>
-      <h2 class="section-title">
-        A question, step by step.
-      </h2>
-    </div>
-
-    <div class="grid-2" style="gap: 2.8rem;">
-      <div class="terminal">
-        <div class="terminal-chrome">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <span class="label" style="letter-spacing:0.14em;">▸ YOUR QUESTION</span>
-        </div>
-        <div class="terminal-body" style="font-family: var(--serif); font-size: 1.05rem; font-style: italic; line-height: 1.5;">
-          "Model a measles outbreak in Kenya at current vaccination coverage."
-        </div>
-      </div>
-
-      <div class="terminal">
-        <div class="terminal-chrome">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <span class="label" style="letter-spacing:0.14em;">▼ CONFIGURATION · WITH SOURCES</span>
-        </div>
-        <div class="terminal-body">
-          <dl class="kv">
-            <dt>disease</dt>      <dd>measles · SEIR <span style="color: var(--ink-3);">database</span></dd>
-            <dt>R₀</dt>           <dd>15 → β calibrated <span style="color: var(--ink-3);">database, range 12–18</span></dd>
-            <dt>periods</dt>      <dd>latent 12 d · infectious 8 d, gamma <span style="color: var(--ink-3);">database means, illustrative spread</span></dd>
-            <dt>fatality</dt>     <dd>1.5% of infections <span style="color: var(--ink-3);">database</span></dd>
-            <dt>population</dt>   <dd>Kenya's ages, births and deaths <span style="color: var(--ink-3);">UN WPP 2024</span></dd>
-            <dt>network</dt>      <dd>age-structured <span style="color: var(--ink-3);">Prem 2021 matrix for Kenya</span></dd>
-            <dt>immune</dt>       <dd>88% at the start <span style="color: var(--ink-3);">WHO/UNICEF first dose, 2024</span></dd>
-            <dt>seeding</dt>      <dd>0.05% of agents <span style="color: var(--ink-3);">default</span></dd>
-            <dt>run</dt>          <dd>10,000 agents · 365 days · 5 runs</dd>
-          </dl>
-        </div>
-      </div>
-    </div>
-
-    <div style="text-align: center; font-family: var(--mono); color: var(--ink-3); font-size: 0.78rem; letter-spacing: 0.14em; margin: 2rem 0 1.5rem;">
-      ── understand · configure · ground in data · run · interpret · report ──
-    </div>
-
-    <div class="panel" style="padding: 2rem 2.4rem;">
-      <div class="label">▸ REPLY</div>
-      <p style="font-family: var(--serif); font-size: 1.3rem; line-height: 1.5; margin: 0.8rem 0 0; font-style: italic; text-wrap: pretty; max-width: 60ch;">
-        "In the median run of five, 10.3% of the population is infected within
-        the year (9.7–10.9% across the five), with the peak on day 150. A campaign
-        vaccinating 70% between days 89 and 119 brings the median run to 2.7%,
-        but with it the five runs disagree widely (1.3–6.5%), and the app says so."
-      </p>
-      <div class="label" style="margin-top: 1.6rem;">▸ TRY NEXT</div>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem;">
-        <span class="chip">Vaccinate 70% in a campaign from day 89 to day 119 and rerun</span>
-        <span class="chip">Cut contacts by 30% from day 89 for eight weeks and rerun</span>
-        <span class="chip">Add masks (20% less transmission) from day 89 for 90 days and rerun</span>
-      </div>
-      <p class="mono" style="font-size: 0.7rem; color: var(--ink-3); margin: 1.4rem 0 0; letter-spacing: 0.04em;">
-        The run suggested four interventions and the app shows three as buttons; the first one's result is in the chart above. The conversation and the reply are illustrative.
-      </p>
+    <div class="table-scroll">
+      <table class="ref">
+        <thead><tr><th>Source</th><th>What it gives a scenario</th></tr></thead>
+        <tbody>
+          <tr><td>EpiChat's disease database</td><td>R<sub>0</sub>, incubation and infectious periods, fatality and more for 16 diseases, each value with its source. The app lists 246 published estimates by title and year, and one click applies a single estimate with its citation.</td></tr>
+          <tr><td>UN World Population Prospects 2024</td><td>Population, ages by single year, and birth and death rates for 237 countries and areas.</td></tr>
+          <tr><td>Prem et al. contact matrices</td><td>Who meets whom, by age, at home, school, work and in the community, for 187 countries.</td></tr>
+          <tr><td>UN household sizes</td><td>The mean household for 189 countries, for the network of households, schools and workplaces.</td></tr>
+          <tr><td>WHO/UNICEF immunization estimates</td><td>Routine vaccination coverage for measles, rubella, pertussis, tuberculosis and meningococcal A.</td></tr>
+          <tr><td>World Bank</td><td>Hospital beds, physicians and nurses, which set a treatment's capacity; polio vaccination coverage.</td></tr>
+          <tr><td>WorldPop 2020</td><td>The population of states, provinces and regions in 181 countries, to model part of a country.</td></tr>
+          <tr><td>US Census Bureau and CDC</td><td>Population and ages of each US state, and childhood vaccination coverage by state.</td></tr>
+          <tr><td>A web search, when you ask</td><td>Published values the database lacks, each with a link to the page it came from.</td></tr>
+          <tr><td>You</td><td>Any value you type, and the counts you want the model fitted to.</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
 
-<!-- ============ STATUS ============ -->
-<section id="status">
+<!-- ============ What you get ============ -->
+<section class="band" id="results">
   <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[04 / status]</div>
-        <div class="label" style="margin-top: 1.2rem;">Web agent · pilot · October 2026</div>
-      </div>
-      <h2 class="section-title">
-        It works end to end, and it <em>shows its sources</em>.
-      </h2>
-    </div>
-
-    <div class="grid-2" style="gap: 2.4rem;">
-      <div>
-        <div class="label" style="margin-bottom: 1rem;">▍ SHIPPED</div>
-        <div class="leader"><span class="name">A conversational agent (Claude) with nine tools and web search</span></div>
-        <div class="leader"><span class="name">Sign-in, consent and a recorded usability study</span></div>
-        <div class="leader"><span class="name">Six-stage step strip with suggested replies</span></div>
-        <div class="leader"><span class="name">16-disease database; apply a cited estimate in one click</span></div>
-        <div class="leader"><span class="name">One parameter registry, each value tagged with its source</span></div>
-        <div class="leader"><span class="name">Random, age-structured and household-school-work networks</span></div>
-        <div class="leader"><span class="name">Country ages, contact matrices and vaccination coverage</span></div>
-        <div class="leader"><span class="name">Eight interventions, a fit to a known outcome, up to five runs</span></div>
-        <div class="leader"><span class="name">Diagnostics with suggested fixes and interventions</span></div>
-        <div class="leader"><span class="name">Reports (Word, PDF), share links, memory across conversations</span></div>
-      </div>
-      <div>
-        <div class="label" style="margin-bottom: 1rem;">▍ NEXT</div>
-        <div class="leader"><span class="name">Usability study: graduate students, epidemiologists, decision makers</span></div>
-        <div class="leader"><span class="name">Cited effect sizes for interventions; fatality by age</span></div>
-        <div class="leader"><span class="name">Calibration to a reported case series</span></div>
-        <div class="leader"><span class="name">Contact tracing as an intervention</span></div>
-        <div class="leader"><span class="name">Benchmark and validation study against expert models</span></div>
-        <div class="leader"><span class="name">Open release + preprint</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ PILOT CTA ============ -->
-<section id="pilot" style="background: var(--ink); color: var(--paper); border-top: 0;">
-  <div class="wrap">
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 3rem; flex-wrap: wrap;">
-      <div>
-        <div class="mono" style="font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: oklch(0.65 0.02 80); margin-bottom: 1.2rem;">
-          ● PILOT · WEB AGENT
-        </div>
-        <h2 style="font-family: var(--serif); font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.05; margin: 0; letter-spacing: -0.02em;">
-          The web agent is in a pilot.<br>
-          <em style="color: oklch(0.78 0.12 var(--accent-h));">Take part.</em>
-        </h2>
-        <p style="font-family: var(--serif); font-size: 1.15rem; color: oklch(0.75 0.02 80); margin: 1.4rem 0 0; max-width: 50ch; line-height: 1.5;">
-          EpiChat runs as a web app with sign-in, open to anyone aged 18 or
-          older. It is also the subject of a usability study: at first sign-in
-          you choose whether to join it, and you can use EpiChat either way.
-          For a walkthrough, write to Yuke.
-        </p>
-      </div>
-      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
-        <a href="https://epichat-ai.vercel.app" target="_blank" rel="noopener"
-           class="btn" style="background: oklch(0.78 0.12 var(--accent-h)); color: var(--ink); border-color: transparent;">
-          Open EpiChat ↗
-        </a>
-        <a href="mailto:yuke.wang@emory.edu?subject=EpiChat%20pilot" class="btn ghost" style="color: var(--paper); border-color: oklch(0.6 0.02 70);">
-          Ask for a walkthrough
-        </a>
-        <a href="https://github.com/YWAN446/epichat" target="_blank" rel="noopener"
-           class="btn ghost" style="color: var(--paper); border-color: oklch(0.6 0.02 70);">
-          View source on GitHub
-        </a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ ROADMAP ============ -->
-<section id="roadmap">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[05 / roadmap]</div>
-        <div class="label" style="margin-top: 1.2rem;">From prototype to research-grade tool</div>
-      </div>
-      <h2 class="section-title">
-        Where the data roadmap stands.
-      </h2>
-    </div>
-
-    <div style="border: 1px solid var(--rule); border-radius: 3px; overflow: hidden;">
-      <div class="roadmap-header" style="display: grid; grid-template-columns: 60px 1fr 140px 140px; gap: 0; background: var(--paper-3); font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3);">
-        <div style="padding: 0.8rem 1rem; border-right: 1px solid var(--rule);">#</div>
-        <div style="padding: 0.8rem 1rem; border-right: 1px solid var(--rule);">Phase</div>
-        <div style="padding: 0.8rem 1rem; border-right: 1px solid var(--rule);">Status</div>
-        <div style="padding: 0.8rem 1rem;">Impact</div>
-      </div>
-      <div id="roadmap-rows"></div>
-    </div>
-
-    <p style="font-family: var(--serif); font-size: 1rem; color: var(--ink-3); margin-top: 1.5rem; font-style: italic;">
-      Data sources and implementation notes are in the
-      <a href="docs.html#roadmap">docs</a>.
+    <h2>What you see and what you keep</h2>
+    <p class="intro">
+      A run can be read in up to nine chart views, and up to six runs can be
+      laid over one another. The report, the script and a share link carry the work out of
+      the app.
     </p>
+    <div class="views">
+      <figure>
+        <div class="shot"><img src="shots/view-compare.jpg" width="420" height="430" loading="lazy" alt="Two runs on one chart of people currently infected, with the campaign's days shaded and a line reading: Run 2 against Run 1: 6,381,310 infections averted (67.4% fewer)."></div>
+        <figcaption><strong>Compare runs.</strong> Infections, new infections, cumulative totals, infections averted and the reproduction number, with each measure's dates shaded.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="shots/view-rt.jpg" width="420" height="493" loading="lazy" alt="The reproduction number over time for one run, falling below the dashed line at 1 during the vaccination campaign."></div>
+        <figcaption><strong>The reproduction number over time.</strong> Below the line at 1, each case infects fewer than one other.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="shots/view-by-age.jpg" width="420" height="723" loading="lazy" alt="New infections by age group over time, and a table of people, infections, attack rate and deaths for ten age groups."></div>
+        <figcaption><strong>By age.</strong> Who is infected, in a chart and a table, when the scenario has the country's ages.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="shots/view-diagram.jpg" width="420" height="318" loading="lazy" alt="A diagram of the model's states: Susceptible, Exposed, Infectious and Recovered, with arrows for infection, onset, recovery and death."></div>
+        <figcaption><strong>The model's diagram.</strong> The states a person passes through, drawn from Starsim's own diagram of the model that ran.</figcaption>
+      </figure>
+    </div>
+    <div class="three">
+      <div>
+        <h3>A report in four formats</h3>
+        <p>Summary, key results, what the results mean, what was modelled and from which data, limitations and next steps, with the parameters in an appendix. Word, PDF, HTML or Markdown.</p>
+      </div>
+      <div>
+        <h3>The run as Starsim code</h3>
+        <p>A Python script for each run, with a comment on every value. It prints the headline numbers, saves the results by day and draws the charts.</p>
+      </div>
+      <div>
+        <h3>A link to share</h3>
+        <p>A read-only copy of the conversation as it stands, with its Dashboard and report. Your email is not shown, and you can stop sharing at any time.</p>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- ============ TEAM / PI ============ -->
-<section id="team">
+<!-- ============ Limits ============ -->
+<section class="band" id="limits">
   <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[06 / team]</div>
-        <div class="label" style="margin-top: 1.2rem;">The team</div>
-      </div>
-      <h2 class="section-title">
-        Built at <em>CIDMATH</em>, Emory University.
-      </h2>
-    </div>
-
-    <!-- Yuke Wang -->
-    <div class="team-card" style="display: grid; grid-template-columns: 220px 1fr; gap: 2.5rem; align-items: start;">
-      <img src="yuke.jpg" alt="Yuke Wang" style="width: 200px; height: 240px; object-fit: cover; object-position: center top; border: 1px solid var(--rule); border-radius: 2px; display: block;">
-      <div>
-        <div class="label">PRINCIPAL INVESTIGATOR</div>
-        <h3 style="font-family: var(--serif); font-size: 2rem; font-weight: 400; margin: 0.4rem 0 0.2rem; letter-spacing: -0.01em;">
-          Yuke Wang, PhD, MSPH
-        </h3>
-        <p style="font-family: var(--serif); font-size: 1.1rem; line-height: 1.55; color: var(--ink-2); max-width: 58ch; margin-top: 1.4rem; text-wrap: pretty;">
-          Yuke's research sits at the intersection of infectious disease
-          epidemiology, environmental health, computational modeling, and AI.
-          EpiChat is a prototype exploring whether LLMs can meaningfully widen
-          access to epidemiological simulation.
-        </p>
-        <div style="display: flex; gap: 2rem; margin-top: 1.8rem; flex-wrap: wrap;">
-          <div>
-            <div class="label">Contact</div>
-            <a href="mailto:yuke.wang@emory.edu" style="font-family: var(--mono); font-size: 0.88rem;">yuke.wang@emory.edu</a>
-          </div>
-          <div>
-            <div class="label">Affiliation</div>
-            <div class="mono" style="font-size: 0.88rem;">RSPH · Emory University</div>
-          </div>
-          <div>
-            <div class="label">Department</div>
-            <div class="mono" style="font-size: 0.88rem;">Global Health · Biostatistics</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Annie Wang -->
-    <div class="team-card" style="display: grid; grid-template-columns: 220px 1fr; gap: 2.5rem; align-items: start; margin-top: 3rem; padding-top: 3rem; border-top: 1px solid var(--rule);">
-      <img src="annie.jpg" alt="Annie Wang" style="width: 200px; height: 240px; object-fit: cover; object-position: center top; border: 1px solid var(--rule); border-radius: 2px; display: block;">
-      <div>
-        <div class="label">MASTER'S STUDENT</div>
-        <h3 style="font-family: var(--serif); font-size: 2rem; font-weight: 400; margin: 0.4rem 0 0.2rem; letter-spacing: -0.01em;">
-          Annie Wang
-        </h3>
-        <p style="font-family: var(--serif); font-size: 1.1rem; line-height: 1.55; color: var(--ink-2); max-width: 58ch; margin-top: 1.4rem; text-wrap: pretty;">
-          Annie is a master's student in the Epidemiology program at the Rollins School of Public Health. She earned her Bachelor's in Health Studies and Statistical Sciences from the University of Toronto. Her research interests focus on statistical analysis in public health, with experience in epidemiological research, data visualization, and applied health data science.
-        </p>
-        <div style="display: flex; gap: 2rem; margin-top: 1.8rem; flex-wrap: wrap;">
-          <div>
-            <div class="label">Contact</div>
-            <a href="mailto:shi.ruo.wang@emory.edu" style="font-family: var(--mono); font-size: 0.88rem;">shi.ruo.wang@emory.edu</a>
-          </div>
-          <div>
-            <div class="label">Affiliation</div>
-            <div class="mono" style="font-size: 0.88rem;">RSPH · Emory University</div>
-          </div>
-          <div>
-            <div class="label">Department</div>
-            <div class="mono" style="font-size: 0.88rem;">Epidemiology</div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <h2>What a result is, and is not</h2>
+    <p class="intro">
+      A result is an illustrative scenario, not a forecast, and the assistant
+      is told to say so. EpiChat is built so that you can see what a result
+      rests on.
+    </p>
+    <ul class="limits">
+      <li><strong>It is a research prototype.</strong> Whether its scenarios match what expert modellers would build has not been tested yet. A study comparing the two is planned.</li>
+      <li><strong>Assumptions are labelled.</strong> The size of an intervention's effect is an illustrative assumption unless you supply it, and the app marks it so.</li>
+      <li><strong>Every run is checked.</strong> Diagnostics read the whole result: an outbreak that died out by chance, a run that ended too early, a fatality ratio outside the published range. Each comes with a fix to try.</li>
+      <li><strong>Repairs are shown.</strong> A configuration that cannot run is repaired up to twice, and the assistant must say what was changed.</li>
+      <li><strong>The models are simple on purpose.</strong> One disease at a time, no mosquitoes or other vectors, and no geography within the population.</li>
+      <li><strong>It stays in its subject.</strong> It gives no medical advice to individuals, will not set up a disease that is not infectious, and steers other questions back to epidemic simulation.</li>
+    </ul>
   </div>
 </section>
 
-<!-- ============ FAQ ============ -->
-<section id="faq">
+<!-- ============ Who can use it ============ -->
+<section class="band" id="access">
   <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[07 / faq]</div>
-        <div class="label" style="margin-top: 1.2rem;">Common questions</div>
+    <h2>Open to anyone aged 18 or older</h2>
+    <div class="split even">
+      <div class="prose">
+        <p>
+          Sign in with an email address and a password, a code sent by email,
+          or Google. At first sign-in you agree to the
+          <a href="terms.html">terms of use</a> and choose whether to join a
+          usability study. You can use EpiChat either way, and change that
+          choice later.
+        </p>
+        <p>
+          EpiChat keeps your conversations and records of how you use it, and
+          the team uses them to improve it. The
+          <a href="privacy.html">privacy notice</a> says this in full.
+        </p>
       </div>
-      <h2 class="section-title">
-        Questions you probably have.
-      </h2>
+      <div class="prose">
+        <p>
+          New to epidemic models? A five-minute tutorial walks through a
+          recorded conversation before you start your own, and the assistant
+          shapes its answers to the experience you describe in your profile.
+        </p>
+        <p>
+          EpiChat is free. To keep it that way each person has a daily limit
+          on messages, and the project has a monthly budget.
+        </p>
+      </div>
     </div>
-
-    <div id="faq-rows"></div>
   </div>
 </section>
 
-<!-- ============ ASK ============ -->
-<section id="ask" style="border-bottom: 1px solid var(--rule);">
+<!-- ============ Team ============ -->
+<section class="band" id="team">
   <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="section-index">[08 / the ask]</div>
-        <div class="label" style="margin-top: 1.2rem;">Three ways to collaborate</div>
+    <h2>The team</h2>
+    <p class="intro">
+      EpiChat is built at the Emory Center for Infectious Disease Modeling
+      &amp; Analytics and Training Hub (CIDMATH), at the Rollins School of
+      Public Health, Emory University.
+    </p>
+    <div class="people">
+      <div class="person">
+        <img src="yuke.jpg" alt="Yuke Wang" width="132" height="132" loading="lazy">
+        <h3>Yuke Wang, PhD, MSPH</h3>
+        <p class="role">Principal investigator</p>
+        <p class="bio">Yuke's research sits at the intersection of infectious disease epidemiology, environmental health, computational modeling, and AI.</p>
+        <a class="mail" href="mailto:yuke.wang@emory.edu">yuke.wang@emory.edu</a>
       </div>
-      <h2 class="section-title">
-        Help us <em>widen</em> who gets<br>to do epidemiology.
-      </h2>
-    </div>
-
-    <div class="grid-3">
-      <div class="panel">
-        <div class="mono" style="font-size: 0.72rem; color: var(--accent); letter-spacing: 0.14em;">▍ 01</div>
-        <h3 style="font-family: var(--serif); font-size: 1.3rem; font-weight: 500; margin: 0.5rem 0 0.8rem; letter-spacing: -0.01em;">Domain experts</h3>
-        <p style="font-size: 0.98rem; color: var(--ink-2); line-height: 1.5; margin: 0 0 1rem; text-wrap: pretty;">
-          Lend your eyes to benchmark questions and what a correct answer
-          should look like for the diseases you work on.
-        </p>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); line-height: 1.6;">
-          ex · measles · HIV · influenza<br>
-          COVID-19 · TB · cholera
-        </div>
+      <div class="person">
+        <img src="marina.jpg" alt="Marina Bruck" width="132" height="132" loading="lazy">
+        <h3>Marina Bruck, MPH</h3>
+        <p class="role">Project manager</p>
+        <p class="bio">Marina is the CIDMATH Project Manager and supports the logistic and regulatory needs of EpiChat.</p>
       </div>
-      <div class="panel">
-        <div class="mono" style="font-size: 0.72rem; color: var(--accent); letter-spacing: 0.14em;">▍ 02</div>
-        <h3 style="font-family: var(--serif); font-size: 1.3rem; font-weight: 500; margin: 0.5rem 0 0.8rem; letter-spacing: -0.01em;">Data contributors</h3>
-        <p style="font-size: 0.98rem; color: var(--ink-2); line-height: 1.5; margin: 0 0 1rem; text-wrap: pretty;">
-          Help find the cited values the database still lacks, so every
-          scenario rests on published evidence rather than assumptions.
-        </p>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); line-height: 1.6;">
-          ex · school closures · masks · distancing<br>
-          fatality by age · vaccine efficacy
-        </div>
-      </div>
-      <div class="panel">
-        <div class="mono" style="font-size: 0.72rem; color: var(--accent); letter-spacing: 0.14em;">▍ 03</div>
-        <h3 style="font-family: var(--serif); font-size: 1.3rem; font-weight: 500; margin: 0.5rem 0 0.8rem; letter-spacing: -0.01em;">Modelers for reference</h3>
-        <p style="font-size: 0.98rem; color: var(--ink-2); line-height: 1.5; margin: 0 0 1rem; text-wrap: pretty;">
-          Expand to other Epi modeling packages and provide
-          validation support.
-        </p>
-        <div class="mono" style="font-size: 0.72rem; color: var(--ink-3); line-height: 1.6;">
-          ex · Starsim · EpiModel · Mesa<br>
-          outbreak · intervention validation
-        </div>
+      <div class="person">
+        <img src="annie.jpg" alt="Annie Wang" width="132" height="132" loading="lazy">
+        <h3>Annie Wang</h3>
+        <p class="role">Master's student</p>
+        <p class="bio">Annie is a master's student in the Epidemiology program at the Rollins School of Public Health, with research interests in statistical analysis in public health.</p>
+        <a class="mail" href="mailto:shi.ruo.wang@emory.edu">shi.ruo.wang@emory.edu</a>
       </div>
     </div>
+    <p style="margin-top: 2rem;"><a href="about.html">More about the team and the project</a></p>
+  </div>
+</section>
 
-    <div style="margin-top: 3rem; text-align: center;">
-      <a href="mailto:yuke.wang@emory.edu?subject=EpiChat%20collaboration" class="btn accent" style="padding: 1.1rem 1.6rem; font-size: 0.82rem;">
-        Reach out · yuke.wang@emory.edu <span class="arrow">→</span>
-      </a>
+<!-- ============ Questions ============ -->
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2>Questions people ask</h2>
+    <div class="faq">
+      <details>
+        <summary>Can the AI produce a simulation that is wrong?</summary>
+        <p>It cannot write simulation code: it calls tools with structured values, and every value passes one register of parameters (bounds, units, the models it applies to) before EpiChat's own service runs it in Starsim. After every run, diagnostics check the result and say when something looks off. What it can still do is make a poor modelling choice, which is why every assumption is labelled and every value shows its source.</p>
+      </details>
+      <details>
+        <summary>Which diseases does it cover?</summary>
+        <p>Any infection that fits one of six model structures. Sixteen are in the database, with cited values: cholera, COVID-19, dengue, Ebola, hepatitis A, influenza, measles, meningococcal disease, mpox, mumps, pertussis, polio, RSV, rubella, tuberculosis and varicella. For another disease, EpiChat can search for published values or take the ones you type.</p>
+      </details>
+      <details>
+        <summary>How do you know the results are right?</summary>
+        <p>What is checked today is that the model does what the configuration says. The transmission rate is set so that the model's R<sub>0</sub> is the one you asked for; the code that writes the downloadable scripts is tested on about 70 scenarios to give the same results as the app's own model; fits to counts were tested on series with a known answer and on real outbreaks; and more than 2,000 automated tests run on every change. Whether the scenarios themselves are good epidemiology is what the planned comparison with expert-built models is for.</p>
+      </details>
+      <details>
+        <summary>What happens to what I type?</summary>
+        <p>EpiChat keeps your conversations, the assistant's summarized reasoning, and records of how you use the app, and the team uses them to improve it. Joining the usability study is your choice and adds research use of the same records. Your messages go to Anthropic's Claude to produce replies; the public data sources receive only a country code. The <a href="privacy.html">privacy notice</a> says all of this in full.</p>
+      </details>
+      <details>
+        <summary>Which AI model does it use?</summary>
+        <p>Claude, from Anthropic. The model handles the language: understanding the question, choosing which tool to call, and explaining results. The tools write the configuration, fetch the data and run the simulation.</p>
+      </details>
+      <details>
+        <summary>Is the code open?</summary>
+        <p>The code is public on <a href="https://github.com/YWAN446/epichat">GitHub</a>. A formal open-source release, with a preprint, is planned for 2027.</p>
+      </details>
     </div>
   </div>
 </section>
 
-<p class="legal-links">
-  <a href="privacy.html">Privacy notice</a> · <a href="terms.html">Terms of use</a>
-</p>
+<!-- ============ Working with us ============ -->
+<section class="band" id="collaborate">
+  <div class="wrap">
+    <h2>Work with us</h2>
+    <div class="three">
+      <div>
+        <h3>If you know a disease well</h3>
+        <p>Tell us what a correct answer looks like for it, and where EpiChat's scenario for it goes wrong.</p>
+      </div>
+      <div>
+        <h3>If you know the literature</h3>
+        <p>Help find the published values the database still lacks: the effects of interventions, fatality by age, vaccine efficacy.</p>
+      </div>
+      <div>
+        <h3>If you build models</h3>
+        <p>Lend a reference model to compare EpiChat's scenarios against, or tell us which modelling framework to support next.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <h2>Try it on a question of your own.</h2>
+    <p>Start with an example, such as a measles outbreak in Kenya, or take the five-minute tutorial first.</p>
+    <div class="actions">
+      <a href="https://epichat-ai.vercel.app" class="btn">Open EpiChat</a>
+      <a href="mailto:yuke.wang@emory.edu?subject=EpiChat" class="btn quiet">Write to the team</a>
+    </div>
+  </div>
+</section>
 
 </main>
 
 <div data-mount="footer"></div>
 
-<script src="site.js?v=5"></script>
-<script src="landing.js?v=4"></script>
+<script src="site.js?v=6"></script>
 </body>
 </html>
