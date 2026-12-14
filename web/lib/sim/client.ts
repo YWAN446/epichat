@@ -14,7 +14,7 @@ export type Spread = { mean: number; /** Since 2026-12-07; the headline shows it
 export type ReplicateSummary = { n: number; /** Replicates that died out early; the spreads are over the others (over all when every one died out). */ died_out?: number; peak_day: Spread; peak_infections: Spread; total_infected: Spread; total_deaths: Spread; attack_rate_pct: Spread };
 /** A compartmental run's ranges over the posterior of its calibration (epichat/sim/replicates.py posterior_band): the scenario run at n draws of what was fitted, and the range holding `level`% of those runs for each headline number (widened to hold the run's own). */
 export type Posterior = { n: number; level: number; of: string[]; /** Of a run stored before 2026-12-13: the fit's sampler had not settled or took fewer draws, so the ranges are approximate, as that fit's interval is. */ approximate?: boolean; /** Fitted, but held at the value found in every run ("start_day", "death_delay"). */ held?: string[]; peak_infections: [number, number]; peak_day: [number, number]; total_infected: [number, number]; total_deaths: [number, number] };
-export type SimStats = { diagram?: ModelDiagram; by_age?: ByAge; posterior?: Posterior; /** The seconds each stage of the run took in the service (fit, runs, rt, band, total; epichat/sim/replicates.py): kept with the run, not told to the assistant. */ timing?: Record<string, number>; /** A replicate whose outbreak died out early by chance (epichat/sim/replicates.py). */ died_out?: boolean; /** The most infectious at once; peak_infections counts everyone infected (exposed and in hospital too). */ peak_infectious?: number; /** People can be infected again or are born into the run: total_infected over the starting population is infections per person. */ repeat_infections?: boolean; /** A library disease with a severity chain (COVID-19): people in hospital and intensive care, in people. */ library?: string; peak_hospital?: number; peak_hospital_day?: number; peak_icu?: number; peak_icu_day?: number; total_hospital?: number; total_icu?: number; peak_infections: number; peak_day: number; total_infected: number; total_deaths: number; n_agents: number; sim_days: number; seeds_day0?: number; seeds?: number; solver?: "ode" | "abm"; r0_model?: number | null; fit?: { target: string; wanted: number; achieved: number; lever: string; value: number; runs: number }; /** The R0 fitted to reported cases before the run (epichat/sim/calibrate.py). */ calibration?: import("@/lib/sim/calibration").CalibrationResult | null; behavior?: { min_factor: number; min_day: number } | null; /** Round-1 spec 4: doses and treatments given, by intervention name ("vaccine_0"). */ delivered?: Record<string, number>; /** The Starsim version that ran it, kept with the stored run for the report; absent on runs stored before 2026-11-21. */ starsim_version?: string; /** Owner's test 2026-12-04: the means and ranges over the replicates, the run's headline numbers; absent on a single run and on runs stored before. */ replicate_summary?: ReplicateSummary };
+export type SimStats = { diagram?: ModelDiagram; by_age?: ByAge; posterior?: Posterior; /** The random seed of the replicate shown, of a run with replicates made since 2026-12-14: the run's Starsim script runs that one. */ rand_seed?: number; /** A mark of the code that built the model (epichat/sim/builder.py model_code), since 2026-12-14: the run's Starsim script says whether the model is still built the same way. */ model_code?: string; /** The seconds each stage of the run took in the service (fit, runs, rt, band, total; epichat/sim/replicates.py): kept with the run, not told to the assistant. */ timing?: Record<string, number>; /** A replicate whose outbreak died out early by chance (epichat/sim/replicates.py). */ died_out?: boolean; /** The most infectious at once; peak_infections counts everyone infected (exposed and in hospital too). */ peak_infectious?: number; /** People can be infected again or are born into the run: total_infected over the starting population is infections per person. */ repeat_infections?: boolean; /** A library disease with a severity chain (COVID-19): people in hospital and intensive care, in people. */ library?: string; peak_hospital?: number; peak_hospital_day?: number; peak_icu?: number; peak_icu_day?: number; total_hospital?: number; total_icu?: number; peak_infections: number; peak_day: number; total_infected: number; total_deaths: number; n_agents: number; sim_days: number; seeds_day0?: number; seeds?: number; solver?: "ode" | "abm"; r0_model?: number | null; fit?: { target: string; wanted: number; achieved: number; lever: string; value: number; runs: number }; /** The R0 fitted to reported cases before the run (epichat/sim/calibrate.py). */ calibration?: import("@/lib/sim/calibration").CalibrationResult | null; behavior?: { min_factor: number; min_day: number } | null; /** Round-1 spec 4: doses and treatments given, by intervention name ("vaccine_0"). */ delivered?: Record<string, number>; /** The Starsim version that ran it, kept with the stored run for the report; absent on runs stored before 2026-11-21. */ starsim_version?: string; /** Owner's test 2026-12-04: the means and ranges over the replicates, the run's headline numbers; absent on a single run and on runs stored before. */ replicate_summary?: ReplicateSummary };
 /** Spec 8.7: the service's replicate block, scaled to the population like stats, bands thinned like the series; absent from an ODE run, which runs once. */
 export type Replicates = { n: number; seeds: number[]; representative: number; stats: SimStats[]; bands: Record<string, { p10: number[]; p90: number[] }>; /** The seeds of the replicates whose own curve is in the series (n_infected_rep0, ...), at most 20. */ curves?: number[] };
 /** The disease's states and transitions as Starsim's own diagram gives them (epichat/sim/outputs.py model_diagram); to: null is death. */
@@ -66,17 +66,26 @@ export type Demographics = { birth_rate: number; death_rate: number; source: str
 /** A rendered report file, or why the service could not render it. */
 export type ExportResult = { ok: true; bytes: Uint8Array; contentType: string } | { ok: false; status: number; kind: SimFailureKind; detail: string };
 
+/** What a run's Starsim script says of the run in its header (sim/main.py ScriptAbout): numbers and a date only. */
+/** One line of where a run's values came from, for its Starsim script: written there as a comment. */
+export type ScriptSource = { kind: string; what: string; value: string; source: string };
+export type ScriptAbout = { /** Where the values came from (lib/sim/scriptSources.ts); an empty list says none was recorded. */ sources?: ScriptSource[]; run?: number; made?: string; pop_scale?: number; starsim_version?: string; seed?: number; /** stats.model_code of the run. */ code?: string; shown?: { peak_infections: number; peak_day: number; total_infected: number; total_deaths: number } };
+/** A run as a Starsim script, or why the service could not write it. */
+export type ScriptResult = { ok: true; text: string } | { ok: false; status: number; kind: SimFailureKind; detail: string };
+
 export type SimClient = {
   /** `disease` is the scenario's disease name, for the service's database checks (spec 19). */
   simulate(params: SimParams, popScale: number, contextText: string, disease?: string | null): Promise<SimResult>;
   demographicsFallback(iso3: string): Promise<Demographics | null>;
   /** Word or PDF for a report document (report spec, section 12). */
   export(format: "docx" | "pdf", document: ReportDocument): Promise<ExportResult>;
+  /** A run's effective parameters as a Python script that builds and runs the same Starsim model (epichat/sim/script.py). */
+  script(params: SimParams, about: ScriptAbout): Promise<ScriptResult>;
 };
 
 /** Just under the chat route's own 300 s limit. */
 const DEFAULT_TIMEOUT_MS = 290_000;
-/** Rendering a report takes seconds; a cold matplotlib import a few more. */
+/** Rendering a report takes seconds; a cold matplotlib import a few more. A script is given 45 s by the service (sim/main.py), so its own answer arrives first. */
 const EXPORT_TIMEOUT_MS = 60_000;
 const KINDS: readonly string[] = ["invalid_params", "too_large", "execution_failed", "timeout", "unauthorized", "misconfigured"];
 
@@ -163,6 +172,29 @@ export function createSimClient(opts: { baseUrl: string; secret: string; fetchIm
         // The status line is all there is.
       }
       return { ok: false, status: response.status, kind: response.status === 401 ? "unauthorized" : "unavailable", detail };
+    },
+
+    async script(params, about) {
+      if (!base) return { ok: false, status: 0, kind: "not_configured", detail: "The simulation service address is not configured." };
+      let response: Response;
+      try {
+        response = await fetchImpl(`${base}/script`, { method: "POST", headers, body: JSON.stringify({ params, about }), signal: AbortSignal.timeout(EXPORT_TIMEOUT_MS) });
+      } catch (error) {
+        return { ok: false, status: 0, kind: "unavailable", detail: error instanceof Error ? error.message : String(error) };
+      }
+      if (response.ok) return { ok: true, text: await response.text() };
+      let detail = `The simulation service answered ${response.status}.`;
+      let kind: SimFailureKind = response.status === 401 ? "unauthorized" : "unavailable";
+      try {
+        const body = (await response.json()) as ErrorBody;
+        if (body?.error?.detail) detail = describeDetail(body.error.detail);
+        // parameters the service cannot read, or cannot build a model from: no retry helps
+        if (body?.error?.kind === "invalid_params" || body?.error?.kind === "execution_failed") kind = body.error.kind;
+        if (body?.error?.kind === "timeout") kind = "timeout";
+      } catch {
+        // The status line is all there is.
+      }
+      return { ok: false, status: response.status, kind, detail };
     },
   };
 }

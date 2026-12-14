@@ -15,6 +15,7 @@ import { ModelDiagram } from "../ModelDiagram";
 import { CompareRuns } from "./CompareRuns";
 import { interventionSpans } from "@/lib/client/spans";
 import { StatTiles, useRunSeries } from "../RunSummary";
+import { RunCode } from "../RunCode";
 
 
 /** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
@@ -127,6 +128,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
               </div>
             </dl>
           </details>
+          <RunCode runId={p.run_id} />
           {p.repairs.length > 0 && (
             <details>
               <summary className="cursor-pointer text-xs font-semibold tracking-wide text-warn-ink uppercase">Repairs ({p.repairs.length})</summary>

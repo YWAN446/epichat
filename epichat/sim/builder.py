@@ -6,8 +6,11 @@ a Starsim delivery or modifier, so it works under either solver."""
 from __future__ import annotations
 
 import functools
+import hashlib
+import inspect
 import math
 import operator
+import sys
 
 import numpy as np
 import pandas as pd
@@ -99,6 +102,18 @@ def group_death_rates(mx: np.ndarray, hist: np.ndarray, edges: list[float]) -> l
     return [rate(lo, hi) for lo, hi in zip(edges, list(edges[1:]) + [tables.MAX_AGE + 1])]
 
 
+def lifetable_deaths(mx: np.ndarray) -> np.ndarray:
+    """The share of a birth cohort that dies at each single age 0 to LIFETABLE_LAST_AGE, from the death rates at ages 0 to 100.
+    One-year age groups. Starsim gives a life table's last, open group a rate of 2 a year whatever the deaths in it, so the
+    table goes on past 100 at the rate of the 100 and over, to an age almost nobody reaches (review)."""
+    mx = np.concatenate([mx, np.full(LIFETABLE_LAST_AGE - tables.MAX_AGE, mx[-1])])
+    q = 1 - np.exp(-mx)
+    alive = np.concatenate([[1.0], np.cumprod(1 - q)[:-1]])
+    deaths = alive * q
+    deaths[-1] = alive[-1]                                          # everyone left dies in the last group
+    return deaths
+
+
 def build_deaths(params: SimParamsV2, agents: bool, edges: list[int] | None):
     """Deaths from other causes. By age where the scenario has the country's rates (death_by_age): as agents each person's age at
     death is drawn from them; a compartmental run takes one rate for each of its age groups. Otherwise the crude rate for everyone."""
@@ -107,14 +122,7 @@ def build_deaths(params: SimParamsV2, agents: bool, edges: list[int] | None):
     if mx is None or (not agents and not edges):
         return ss.death(rate=ss.peryear(g.death_rate / 1000))
     if agents:
-        # One-year age groups. Starsim gives a life table's last, open group a rate of 2 a year whatever the deaths in it, so the
-        # table goes on past 100 at the rate of the 100 and over, to an age almost nobody reaches (review).
-        mx = np.concatenate([mx, np.full(LIFETABLE_LAST_AGE - tables.MAX_AGE, mx[-1])])
-        q = 1 - np.exp(-mx)
-        alive = np.concatenate([[1.0], np.cumprod(1 - q)[:-1]])
-        deaths = alive * q
-        deaths[-1] = alive[-1]                                          # everyone left dies in the last group
-        return ss.death(lifetable=ss.lifetable(ages=list(range(LIFETABLE_LAST_AGE + 1)), deaths=deaths))
+        return ss.death(lifetable=ss.lifetable(ages=list(range(LIFETABLE_LAST_AGE + 1)), deaths=lifetable_deaths(mx)))
     hist = tables.age_histogram(g.country, g.demographics_year)
     return ss.death(rate=ss.by(age=[ss.peryear(r) for r in group_death_rates(mx, hist, edges)]))
 
@@ -314,6 +322,21 @@ def build_sim(params, seed: int | None = None, observe: dict | None = None) -> s
     return ss.Sim(disease, networks=network, demographics=build_demographics(params, agents, edges), interventions=build_interventions(params, disease, agents) or None,
                   start=ss.days(0), stop=ss.days(sim_days(params.run.sim_dur_years)), dt=ss.days(1), aging=params.demographics.use_demographics,
                   rand_seed=resolve_seed(params, seed), verbose=0, cross_deliveries=CROSS_DELIVERIES, **kw)
+
+
+@functools.lru_cache(maxsize=1)
+def model_code() -> str | None:
+    """A mark of the code that turns parameters into a Starsim model: this module, model.py and the run-mode rule. It is kept
+    with each run (replicates.py), so that a run's Starsim script (script.py), which is written as the model is built today,
+    can say whether the model was built the same way when the run was made. Any change to those files changes it. None where
+    the source cannot be read (an install without it): a run is never failed for its mark."""
+    from epichat.params import solver
+    from . import model
+    try:
+        text = "".join(inspect.getsource(module) for module in (model, sys.modules[__name__], solver))
+    except (OSError, TypeError):
+        return None
+    return hashlib.sha1(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()[:12]
 
 
 # Results by group are kept by every group the model has, those a vaccine adds included: Starsim's Rt() reads the people in each

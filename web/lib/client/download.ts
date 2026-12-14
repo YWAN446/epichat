@@ -18,6 +18,19 @@ function filenameOf(response: Response, url: string): string {
   return `report.${format}`;
 }
 
+/** Hand a fetched file to the browser as a download. */
+export function saveFile(file: { blob: Blob; filename: string }): void {
+  const url = URL.createObjectURL(file.blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = file.filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** A report, or a run's Starsim script: any download route that names its file and answers a failure as { message }. */
 export async function fetchReport(url: string, send: typeof fetch = fetch): Promise<FetchedReport> {
   let response: Response;
   try {

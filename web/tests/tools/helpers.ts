@@ -42,6 +42,7 @@ export function makeDeps(over: Partial<{
     },
     async demographicsFallback() { return over.fallback ?? null; },
     async export() { return { ok: false, status: 0, kind: "unavailable", detail: "no export in tests" }; },
+    async script() { return { ok: false, status: 0, kind: "unavailable", detail: "no script in tests" }; },
   };
   const deps: FakeDeps = {
     scenario: over.scenario ?? emptyScenario(),

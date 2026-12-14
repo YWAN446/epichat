@@ -95,6 +95,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
     },
     async demographicsFallback() { return null; },
     async export() { return { ok: false, status: 0, kind: "unavailable", detail: "no export in tests" }; },
+    async script() { return { ok: false, status: 0, kind: "unavailable", detail: "no script in tests" }; },
   };
   const profiles: ProfileStore = {
     async get() {

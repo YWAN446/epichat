@@ -403,6 +403,9 @@ describe("the report line in the conversation", () => {
 describe("review fixes (report)", () => {
   it("fetches Word and PDF so a 503 shows its message under the buttons for a minute, and keeps Markdown and HTML as plain links", () => {
     const section = read("components/panel/ReportSection.tsx");
-    for (const piece of ["fetchReport(", "createObjectURL", "60_000", 'role="status"', 'format === "md" || format === "html"']) expect(section).toContain(piece);
+    for (const piece of ["fetchReport(", "saveFile(", "60_000", 'role="status"', 'format === "md" || format === "html"']) expect(section).toContain(piece);
+    // the file is handed to the browser by the helper a run's Starsim code shares (components/RunCode.tsx)
+    expect(read("lib/client/download.ts")).toContain("createObjectURL");
+    for (const piece of ["fetchReport(", "saveFile(", "60_000", 'role="status"']) expect(read("components/RunCode.tsx")).toContain(piece);
   });
 });

@@ -17,7 +17,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 HERE = Path(__file__).resolve().parent
 PACKAGE_ROOT = HERE if (HERE / "epichat").is_dir() else HERE.parent   # Vercel copy vs. local checkout
@@ -38,7 +38,7 @@ from pydantic import BaseModel, Field, ValidationError  # noqa: E402
 from epichat.data_loaders.demographics import get_demographics_for_sim  # noqa: E402
 from epichat.params.migrate import coerce_params  # noqa: E402
 from epichat.sim.diagnostics import as_dicts, diagnose  # noqa: E402
-from runner import warm  # noqa: E402
+from runner import warm, write_script  # noqa: E402
 from series import scale_stats, scaled_bands, scaled_outcome, thin  # noqa: E402
 from service import agent_years, exceeds_cap, simulate  # noqa: E402
 from settings import Settings, load_settings  # noqa: E402
@@ -179,6 +179,54 @@ def demographics(iso3: str, settings: Settings = Depends(require_bearer)):
         return _error(404, "not_found")
     return {"ok": True, "iso3": code, "birth_rate": demo["birth_rate"],
             "death_rate": demo["death_rate"], "source": demo["source"]}
+
+
+SCRIPT_TIMEOUT_SECONDS = 45.0       # a script is written in a second or two; a library disease's R0 takes a few more (the web app waits 60)
+
+
+class ScriptSource(BaseModel):
+    """One line of where a run's values came from. Free text from the web app (a citation, a title, a link): the script writes
+    it in a comment, on one line (epichat/sim/script.py plain)."""
+    kind: str = Field(default="", max_length=160)
+    what: str = Field(max_length=160)
+    value: str = Field(default="", max_length=160)
+    source: str = Field(max_length=600)
+
+
+class ScriptAbout(BaseModel):
+    """What the script's header says of the run (epichat/sim/script.py starsim_script); numbers and a date only, since each is
+    written into a Python file."""
+    run: int | None = Field(default=None, ge=1, le=100_000)
+    made: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    pop_scale: float = Field(default=1.0, ge=1.0, le=1e9)
+    starsim_version: str | None = Field(default=None, pattern=r"^[0-9A-Za-z.+-]{1,40}$")
+    seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
+    code: str | None = Field(default=None, pattern=r"^[0-9a-f]{6,40}$")
+    sources: list[ScriptSource] | None = Field(default=None, max_length=80)
+    shown: dict[Literal["peak_infections", "peak_day", "total_infected", "total_deaths"], Annotated[float, Field(ge=0, le=1e12, allow_inf_nan=False)]] | None = None
+
+
+class ScriptRequest(BaseModel):
+    params: dict                                     # the run's effective parameters (v1 flat or schema v2)
+    about: ScriptAbout = Field(default_factory=ScriptAbout)
+
+
+@app.post("/script")
+def script_route(body: ScriptRequest, settings: Settings = Depends(require_bearer)):
+    """A run as a Starsim script the user can download and run again; the web app's download route calls this."""
+    try:
+        params = coerce_params(body.params)
+    except ValidationError as exc:
+        return _error(422, "invalid_params", detail=_validation_detail(exc.errors(), ("params",)))
+    except (TypeError, ValueError) as exc:
+        return _error(422, "invalid_params", detail=[{"loc": ["params"], "msg": f"{type(exc).__name__}: {exc}", "type": "value_error"}])
+    output_path = Path(tempfile.gettempdir()) / f"epichat-script-{os.getpid()}-{time.time_ns()}.json"
+    result = write_script(params, body.about.model_dump(exclude_none=True), output_path, SCRIPT_TIMEOUT_SECONDS)
+    if not result.ok:
+        if result.timed_out:
+            return _error(504, "timeout", seconds=SCRIPT_TIMEOUT_SECONDS)
+        return _error(500, "execution_failed", detail=result.error or "unknown error")
+    return Response(content=result.text, media_type="text/x-python; charset=utf-8")
 
 
 class ExportRequest(BaseModel):

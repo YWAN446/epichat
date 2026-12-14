@@ -47,13 +47,16 @@ export function near(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-const sourceValue = (scenario: Scenario, field: string) => scenario.dataSources.find((f) => f.field === field)?.value;
-const ages = (scenario: Scenario) => sourceValue(scenario, "age_distribution_pct") as Record<string, number> | undefined;
-const bundledAges = (scenario: Scenario) => scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation.includes("bundled") ?? false;
+/** What the functions that tell where a value came from read of a scenario: a stored run has its data sources and no scenario. */
+export type Sourced = Pick<Scenario, "dataSources"> & Partial<Scenario>;
+
+const sourceValue = (scenario: Sourced, field: string) => scenario.dataSources.find((f) => f.field === field)?.value;
+const ages = (scenario: Sourced) => sourceValue(scenario, "age_distribution_pct") as Record<string, number> | undefined;
+const bundledAges = (scenario: Sourced) => scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation.includes("bundled") ?? false;
 /** The ages are a US state's own (place data), applied as shares. */
-const stateAges = (scenario: Scenario) => isStateAges(scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation ?? "");
+const stateAges = (scenario: Sourced) => isStateAges(scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation ?? "");
 /** The nine matrix cells fetch_demographics applied from the bundled Prem table, when it did. */
-const bundledContacts = (scenario: Scenario): number[] | undefined => {
+const bundledContacts = (scenario: Sourced): number[] | undefined => {
   const source = sourceValue(scenario, "contact_matrix");
   const iso3 = typeof source === "string" ? source.split(":")[1] : undefined;
   return iso3 ? (countryDemographics(iso3)?.contacts ?? undefined) : undefined;
@@ -63,7 +66,7 @@ const bundledContacts = (scenario: Scenario): number[] | undefined => {
 export const VACCINATED_UNDER_AGE = 40;
 
 /** What each fetch tool writes, by path (lib/tools/fetch*.ts): the value is a fetch only while it still equals what was fetched. */
-const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
+const FETCHED: Record<string, (scenario: Sourced) => unknown> = {
   "demographics.birth_rate": (s) => sourceValue(s, "birth_rate"),
   "demographics.death_rate": (s) => sourceValue(s, "death_rate"),
   "demographics.use_demographics": (s) => (sourceValue(s, "birth_rate") === undefined ? undefined : true),
@@ -74,7 +77,7 @@ const FETCHED: Record<string, (scenario: Scenario) => unknown> = {
   "demographics.age_source": (s) => (bundledAges(s) ? (stateAges(s) ? "shares" : "un_wpp") : undefined),
   "network.household_size": (s) => sourceValue(s, "household_size"),
   "network.contacts_source": (s) => sourceValue(s, "contact_matrix"),
-  ...Object.fromEntries(CONTACT_PAIRS.map((pair, i) => [`network.contacts.${pair}`, (s: Scenario) => bundledContacts(s)?.[i]])),
+  ...Object.fromEntries(CONTACT_PAIRS.map((pair, i) => [`network.contacts.${pair}`, (s: Sourced) => bundledContacts(s)?.[i]])),
   "disease.initial_immune_frac": (s) => {
     const coverage = s.dataSources.find((f) => f.field.endsWith("_coverage") && f.field !== "uhc_coverage");
     return coverage ? Math.min(0.99, Number(coverage.value) / 100) : undefined;
@@ -94,7 +97,7 @@ const DURATIONS = ["dur_exp", "dur_inf", "dur_immune"] as const;
 export const PAST_INFECTION_FIELD = "web:past_infection";
 const PAST_INFECTION_PATH = "disease.past_infection_frac";
 
-export function referenceNotes(p: SimParams, scenario: Scenario): Record<string, string> {
+export function referenceNotes(p: SimParams, scenario: Sourced): Record<string, string> {
   const flat = flattenParams(p as unknown as Record<string, unknown>);
   const notes: Record<string, string> = {};
   for (const source of scenario.dataSources) {
@@ -141,7 +144,7 @@ export function pruneReferences(scenario: Scenario): void {
 }
 
 /** One source per set path of the scenario's parameters. */
-export function valueSources(p: SimParams, scenario: Scenario, disease: string | null): Record<string, ParamSource> {
+export function valueSources(p: SimParams, scenario: Sourced, disease: string | null): Record<string, ParamSource> {
   const entry = disease ? lookup(disease) : null;
   const flat = flattenParams(p as unknown as Record<string, unknown>);
   const out: Record<string, ParamSource> = {};

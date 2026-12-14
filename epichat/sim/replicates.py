@@ -11,7 +11,7 @@ import numpy as np
 
 from epichat.params.schema_v2 import SimParamsV2
 
-from .builder import build_sim
+from .builder import build_sim, model_code
 from .calibrate import calibrate_with_draws
 from .fit import fit_lever
 from .outputs import extract, reproduction_number
@@ -146,6 +146,8 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
         results[rep]["series"]["rt"] = rt
     lap("rt")
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
+    if len(results) > 1:        # the random seed of the replicate shown: its Starsim script (script.py) runs that one
+        payload["stats"] = {**payload["stats"], "rand_seed": seeds[rep]}
     if fitted is not None:
         payload["stats"] = {**payload["stats"], "fit": fitted}
     if calibrated is not None:
@@ -182,5 +184,6 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
                                  "stats": [{k: v for k, v in r["stats"].items() if k not in ("diagram", "by_age")} for r in results],        # the shown run's own stats carry those
                                  "bands": bands, "curves": [seeds[i] for i in shown]}
     timing["total"] = round(time.perf_counter() - began, 1)
-    payload["stats"] = {**payload["stats"], "timing": timing}
+    # model_code: the code that built the model, so that the run's Starsim script can say whether it still builds it the same way
+    payload["stats"] = {**payload["stats"], "timing": timing, **({"model_code": model_code()} if model_code() else {})}
     return payload
