@@ -19,7 +19,7 @@ describe("deployment files", () => {
   it("the deploy document covers the Supabase auth settings the code depends on", () => {
     const doc = readFileSync("docs/DEPLOY.md", "utf8");
     for (const phrase of [
-      "Email OTP Length", "{{ .Token }}", "0001_init.sql", "smtp.resend.com", "Site URL", "RESEARCHER_EMAILS", "CRON_SECRET", "delete from",
+      "Email OTP Length", "{{ .Token }}", "Minimum password length", "Reset password", "Require current password", "{{ .ConfirmationURL }}", "/auth/callback", "## 5b. Sign-in verification", "0001_init.sql", "smtp.resend.com", "Site URL", "RESEARCHER_EMAILS", "CRON_SECRET", "delete from",
       "0002_turns.sql", "UN_API_KEY", "ANTHROPIC_API_KEY", "Agent core verification", "0003_recap.sql", "Workspace verification", "/api/runs/",
       "Polish verification", "/api/diseases/", "country_names.json", "disease_refs.json", "Disease deaths",
       "0004_reports.sql", "/api/reports/", "/export", "python-docx", "reportlab", "Report verification",

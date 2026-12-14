@@ -1,23 +1,52 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-describe("sign-in by emailed code only", () => {
+describe("the sign-in page: a password, an emailed code or Google, and no link in any email", () => {
   const form = readFileSync("components/SignInForm.tsx", "utf8");
+  const flows = readFileSync("lib/signIn/flows.ts", "utf8");
   const page = readFileSync("app/sign-in/page.tsx", "utf8");
 
-  it("asks for the eight-digit code and offers no sign-in link", () => {
+  it("asks for the eight-digit code after every email and offers no sign-in link", () => {
     expect(form).toContain("eight-digit code");
-    expect(form).toContain('type: "email"');
-    expect(form).not.toMatch(/emailRedirectTo|magic link|six-digit/i);
+    for (const type of ['type: "email"', 'type: "signup"', 'type: "recovery"']) expect(flows).toContain(type);
+    expect(form + flows).not.toMatch(/emailRedirectTo|magic link|six-digit|token_hash/i);
   });
 
-  it("has no page for a sign-in link to land on", () => {
+  it("has no page for an emailed link to land on; the one callback route is Google's", () => {
     expect(existsSync("app/auth/confirm/route.ts")).toBe(false);
+    expect(existsSync("app/auth/confirm/page.tsx")).toBe(false);
+    expect(existsSync("app/reset-password/page.tsx")).toBe(false);
+    const callback = readFileSync("app/auth/callback/route.ts", "utf8");
+    expect(callback).toContain("exchangeCodeForSession(code)");
+    expect(callback).not.toMatch(/verifyOtp|token_hash/);
   });
 
-  it("checks the domain in the form and goes to the chat after sign-in", () => {
-    expect(form).toContain("isAllowedEmail(");
+  it("checks the domain in the form before every email and goes to the chat after sign-in", () => {
+    expect(flows).toContain("isAllowedEmail(");
     expect(form).toContain('router.replace("/chat")');
+  });
+
+  it("opens only the forms it knows from the address, and starts the password form with the signed-in person's address", () => {
+    expect(page).toContain('mode === "signup" || mode === "reset" ? mode : undefined');
+    expect(page).toContain('start === "reset" ? await signedInEmail() : undefined');
+    expect(page).toContain('googleReturn === "failed"');
+  });
+
+  it("leaves who may use EpiChat to the server, for every way in", () => {
+    const gate = readFileSync("lib/participant.ts", "utf8");
+    expect(gate).toContain("!user.email_confirmed_at || !isAllowedEmail(user.email, settings.allowedEmailDomains)");
+    expect(readFileSync("app/auth/callback/route.ts", "utf8")).toContain("${origin}/chat");
+  });
+
+  it("shows the Google button only when the Supabase project has Google switched on", () => {
+    expect(page).toContain("googleSignInEnabled()");
+    expect(page).toContain("google={google}");
+  });
+
+  it("passes a Google sign-in that landed on the home page on to the callback route", () => {
+    const home = readFileSync("app/page.tsx", "utf8");
+    expect(home).toContain("redirect(`${CALLBACK_PATH}?code=${encodeURIComponent(code)}`)");
+    expect(home.indexOf("CALLBACK_PATH}?code")).toBeLessThan(home.indexOf("auth.getUser()"));
   });
 
   it("tells a visitor who declined consent how to reach the team, and points to the study description", () => {

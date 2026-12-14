@@ -38,21 +38,49 @@ creates projects or changes dashboard settings.
    insert fails on the missing column (the run still answers, with `run_id`
    null and no comparison) and `finish_turn` rejects the two new step
    events.
-3. Sign-in is by an emailed code only. The app has no page for a sign-in link
-   to land on, so the emails must carry the code and no link.
+3. There are three ways in: an email address and a password, an emailed code,
+   and Google (step 8). Every email carries a code and no link. The app has
+   no page for an emailed link to land on, and mail scanners (Microsoft 365,
+   which hosts Emory's mail) open every link on delivery, which spends a
+   one-time link before its reader sees it. Never put
+   `{{ .ConfirmationURL }}` in a template.
    - Authentication > Sign In / Providers > Email: set "Email OTP Length" to
      8. The app asks for exactly eight digits (`SIGN_IN_CODE_LENGTH` in
-     `lib/signInCode.ts`); change both together.
-   - Authentication > Emails: in both the "Confirm signup" and "Magic Link"
-     templates, replace the body with:
+     `lib/signInCode.ts`); change both together. Keep "Confirm email" on.
+     With it off, Supabase marks every new account as confirmed at once,
+     so anyone could make a working account under any allowed address
+     without reading its mail, and the server's check for a confirmed
+     address (`lib/participant.ts`) would pass it. The form refuses to
+     sign in such an account, but the setting is the protection.
+   - The same panel: set "Minimum password length" to 8 and "Password
+     requirements" to digits and letters. Leave "Require current password
+     when changing password" off: "Forgot password?" sets the password
+     after the emailed code, and a participant from before passwords has no
+     current one. The form asks for eight
+     characters, a letter (a to z), a number and a special character
+     (`lib/password.ts`); Supabase has no setting for exactly that, and a
+     stricter one (upper and lower case) would refuse passwords the form
+     accepts. The special character is asked for by the form only.
+   - Authentication > Emails: in both the "Confirm sign up" and "Magic link
+     or OTP" templates, replace the body with:
 
          <h2>Sign in to EpiChat</h2>
          <p>Enter this code on the sign-in page: <strong>{{ .Token }}</strong></p>
 
-     A first-time participant gets the signup template and a returning one
-     gets the magic-link template. Both must be changed.
+     A new account (made with a password or by asking for a code) gets the
+     signup template and a returning person who asks for a code gets the
+     magic-link template. Both must be changed.
+   - The "Reset password" template, which "Forgot password?" sends. Replace
+     the body with:
+
+         <h2>Set your EpiChat password</h2>
+         <p>Enter this code on the sign-in page: <strong>{{ .Token }}</strong></p>
+         <p>If you did not ask for this, ignore this email. Your password stays as it is.</p>
+
+     Until this is done the email carries Supabase's default link, which
+     leads to the home page and sets no password.
 4. Authentication > URL Configuration: set the Site URL to the app's live
-   address. No redirect addresses are needed.
+   address. Google sign-in (step 8) also needs redirect addresses.
 5. Authentication > SMTP settings: turn on custom SMTP with Resend (host
    `smtp.resend.com`, port `465`, username `resend`, password = a Resend API
    key with sending access, sender = an address on a domain verified in
@@ -61,6 +89,34 @@ creates projects or changes dashboard settings.
    plan allows 100 a day.
 7. Project settings > API keys: copy the project URL, the publishable key, and
    the secret key into the environment (section 3).
+8. Google sign-in. The sign-in page shows "Continue with Google" only while
+   the provider is on in this project (it reads the project's public
+   settings once a minute, `lib/supabase/providers.ts`), so turning it on or
+   off here needs no deploy.
+   - Google Cloud console: create a project for EpiChat. Under "Google Auth
+     Platform", set the app name, the support email, and the links to the
+     home page, the privacy notice and the terms; publish the app ("In
+     production"), or only the listed test users can sign in. The scopes are
+     the three basic ones (openid, email, profile), which need no review.
+   - Create an OAuth client of type "Web application". Authorised JavaScript
+     origin: the app's live address. Authorised redirect URI: the callback
+     address Supabase shows in its Google panel
+     (`https://<project ref>.supabase.co/auth/v1/callback`).
+   - Supabase, Authentication > Sign In / Providers > Google: turn it on and
+     paste the client ID and the client secret.
+   - Supabase, Authentication > URL Configuration > Redirect URLs: add
+     `<the live address>/auth/callback` and
+     `http://localhost:3000/auth/callback`. Without them Supabase sends the
+     browser to the Site URL instead; the home page passes that on to the
+     callback route, which covers the live address only.
+   - Google's own page says "to continue to <project ref>.supabase.co".
+     Showing EpiChat's address there needs a custom domain on the Supabase
+     project, which is a paid add-on.
+   - A person who signs in with Google and already has an account under the
+     same confirmed address gets that same account: Supabase links the two.
+     Who may use EpiChat is checked afterwards as for every way in, so a
+     Google address outside `ALLOWED_EMAIL_DOMAINS` is signed out with the
+     "not eligible" notice.
 
 ## 2. Anthropic
 
@@ -128,6 +184,43 @@ the Hobby plan as written.
   `CRON_SECRET` it answers `{"ok":true}` to anyone and reports no count.
 - `/admin` opens for an address in `RESEARCHER_EMAILS` and is a 404 for
   anyone else.
+
+## 5b. Sign-in verification
+
+On the live address, with the settings of sections 1.3 and 1.8 done.
+
+- The sign-in page opens on email and password, with "Email me a sign-in
+  code instead", "Forgot password?" and "New here? Create an account".
+  "Continue with Google" shows only once Google is on in Supabase.
+- **Emailed code, as before.** A participant from before passwords types the
+  address, presses "Email me a sign-in code instead", and signs in with the
+  code.
+- **A first password for that participant.** "Forgot password?", the code
+  from the email, a new password: the chat opens with the same conversations
+  as before. Sign out and sign in with the password.
+- **A new account.** "Create an account" with a new allowed address: the
+  rules tick off while typing; the email carries a code and no link; the
+  code opens the consent page. The same address again is told that the
+  account exists.
+- **A wrong password** says the email and password do not match and names
+  the other two ways in. An unconfirmed account that signs in is sent a new
+  code and asked for it.
+- **A password from before the address was confirmed does not survive.**
+  Anyone can ask Supabase for an account under someone else's address with
+  a password of their own; they cannot confirm it, and the form replaces
+  that password when the address is confirmed (`lib/signIn/flows.ts`). To
+  check: "Create an account" for a new allowed address with password A, and
+  do not enter the code. Reload, "Email me a sign-in code instead" for the
+  same address, enter that code, sign out. Signing in with password A must
+  now fail. Then: "Create an account" again for another new address with
+  password A and no code, reload, "Create an account" for it with password
+  B, enter the code, sign out: B signs in and A does not.
+- **Google.** With an allowed address the consent page or the chat opens,
+  and Authentication > Users shows one user for the address with both
+  providers. With any other address the sign-in page says the account is not
+  eligible. Pressing Cancel at Google comes back to the sign-in page with
+  "Google sign-in did not finish".
+- No email of the three kinds contains a link.
 
 ## 6. Routine work
 

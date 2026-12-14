@@ -1,100 +1,296 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useReducer, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { isAllowedEmail, normalizeEmail } from "@/lib/auth";
-import { SIGN_IN_CODE_LENGTH, isCompleteCode, tidyCode } from "@/lib/signInCode";
+import {
+  UNREACHABLE,
+  checkedEmail,
+  confirmAccount,
+  createAccount,
+  finishReset,
+  googleSignIn,
+  passwordSignIn,
+  requestCode,
+  requestReset,
+  resendConfirmation,
+  verifyCode,
+  type AuthLike,
+  type Outcome,
+} from "@/lib/signIn/flows";
+import { canResend, canSubmit, formStep, initialForm, passwordsDiffer, type Mode, type Sent, type Start } from "@/lib/signIn/form";
 import { createClient } from "@/lib/supabase/client";
+import { BUTTON, CodeField, Divider, ERROR, GoogleMark, INPUT, LABEL, LINK, PasswordField, PasswordRules, RULES_ID, SECOND_BUTTON } from "./signIn/fields";
 
-const INPUT = "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 focus-visible:border-accent";
-const BUTTON = "rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint";
-const ERROR = "rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink";
+const HEADING: Record<Mode, string> = {
+  signin: "Sign in",
+  signup: "Create your account",
+  reset: "Set or reset your password",
+};
+const SENT_HEADING: Record<Sent, string> = {
+  code: "Enter your sign-in code",
+  confirm: "Confirm your email address",
+  reset: HEADING.reset,
+};
 
-export function SignInForm({ domains }: { domains: string[] }) {
+/** How long the buttons wait for the browser to leave for Google before they work again. */
+const LEAVING_MS = 10_000;
+
+type Props = {
+  domains: string[];
+  /** Whether Google sign-in is switched on in the Supabase project. */
+  google: boolean;
+  /** Where the form starts: `?mode=signup` on the page, and each waiting step in the tests. */
+  initial?: Start;
+};
+
+export function SignInForm({ domains, google, initial }: Props) {
   const router = useRouter();
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(formStep, initial, initialForm);
+  const { mode, sent, email, password, confirm, code, verified, busy, error, note, cooldown } = state;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(`${mode}/${sent}`);
 
-  async function requestCode(event: FormEvent) {
-    event.preventDefault();
-    const address = normalizeEmail(email);
-    if (!isAllowedEmail(address, domains)) {
-      setError(`Use your @${domains[0]} address.`);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const { error: problem } = await createClient().auth.signInWithOtp({
-      email: address,
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (problem) {
-      setError("We could not send the code. Wait a minute and try again.");
-      return;
-    }
-    setEmail(address);
-    setCode("");
-    setStep("code");
-  }
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => dispatch({ type: "tick" }), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
-  async function verifyCode(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    const { error: problem } = await createClient().auth.verifyOtp({ email, token: code, type: "email" });
-    setBusy(false);
-    if (problem) {
-      setError("That code did not work. Check it, or go back and ask for a new one.");
-      return;
-    }
+  // Back from Google's page, the browser can restore this page as it was left, with every button waiting.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) dispatch({ type: "released" });
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
+
+  // Another form or step replaced the button that had focus: move focus to the new heading, which a screen reader then reads.
+  useEffect(() => {
+    const now = `${mode}/${sent}`;
+    if (shown.current === now) return;
+    shown.current = now;
+    heading.current?.focus();
+  }, [mode, sent]);
+
+  const auth = (): AuthLike => createClient().auth;
+
+  function enter() {
     router.replace("/chat");
+    router.refresh();
   }
 
-  if (step === "email") {
+  /** Run one step and show what it answered. */
+  async function run(by: "submit" | "other", work: () => Promise<Outcome>, waitingFor: Sent) {
+    dispatch({ type: "started", by });
+    let outcome: Outcome;
+    try {
+      outcome = await work();
+    } catch {
+      outcome = { ok: false, message: UNREACHABLE };
+    }
+    dispatch({ type: "settled", outcome, waitingFor });
+    if (!outcome.ok) return;
+    if (outcome.step === "signed_in") enter();
+    if (outcome.step === "leaving") setTimeout(() => dispatch({ type: "released" }), LEAVING_MS);
+  }
+
+  /** The typed address if EpiChat accepts it; otherwise the form says why. */
+  function address(): string | null {
+    const checked = checkedEmail(email, domains);
+    if ("message" in checked) {
+      dispatch({ type: "refused", message: checked.message });
+      return null;
+    }
+    dispatch({ type: "typed", field: "email", value: checked.email });
+    return checked.email;
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!canSubmit(state)) return;
+    if (sent === "code") return void run("submit", () => verifyCode(auth(), email, code), "code");
+    if (sent === "confirm") return void run("submit", () => confirmAccount(auth(), email, code, password), "confirm");
+    if (sent === "reset") return void run("submit", () => finishReset(auth(), email, code, password, verified), "reset");
+    const to = address();
+    if (!to) return;
+    if (mode === "signin") void run("submit", () => passwordSignIn(auth(), to, password), "confirm");
+    if (mode === "signup") void run("submit", () => createAccount(auth(), to, password), "confirm");
+    if (mode === "reset") void run("submit", () => requestReset(auth(), to), "reset");
+  }
+
+  function emailCode() {
+    const to = address();
+    if (to) void run("other", () => requestCode(auth(), to), "code");
+  }
+
+  function resend() {
+    if (!sent || !canResend(state)) return;
+    const again = sent === "code" ? requestCode : sent === "confirm" ? resendConfirmation : requestReset;
+    void run("other", () => again(auth(), email), sent);
+  }
+
+  function continueWithGoogle() {
+    void run("other", () => googleSignIn(auth(), window.location.origin), "code");
+  }
+
+  const typed = (field: "email" | "password" | "confirm") => (event: { target: { value: string } }) => dispatch({ type: "typed", field, value: event.target.value });
+  const open = (next: Mode) => () => dispatch({ type: "opened", mode: next });
+  const working = busy === "submit";
+  const mismatch = passwordsDiffer(state);
+
+  const title = (
+    <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+      {sent ? SENT_HEADING[sent] : HEADING[mode]}
+    </h2>
+  );
+  const problem = error && (
+    <p role="alert" className={ERROR}>
+      {error}
+    </p>
+  );
+  const googleButton = google && (
+    <button type="button" onClick={continueWithGoogle} disabled={busy !== null} className={`${SECOND_BUTTON} flex items-center justify-center gap-2.5`}>
+      <GoogleMark />
+      Continue with Google
+    </button>
+  );
+  const emailField = (
+    <>
+      <label htmlFor="email" className={LABEL}>
+        Email address
+      </label>
+      <input id="email" type="email" required autoComplete="email" value={email} onChange={typed("email")} className={INPUT} />
+    </>
+  );
+  const newPassword = (label: string) => (
+    <>
+      <PasswordField id="password" label={label} required autoComplete="new-password" aria-describedby={RULES_ID} value={password} onChange={typed("password")} />
+      <PasswordRules password={password} />
+      <PasswordField
+        id="confirm"
+        label="The same password again"
+        required
+        autoComplete="new-password"
+        aria-invalid={mismatch}
+        aria-describedby={mismatch ? "mismatch" : undefined}
+        value={confirm}
+        onChange={typed("confirm")}
+      />
+      <p id="mismatch" aria-live="polite" className="text-sm text-warn-ink empty:hidden">
+        {mismatch ? "The two passwords are not the same." : ""}
+      </p>
+    </>
+  );
+
+  if (sent) {
     return (
-      <form onSubmit={requestCode} className="flex flex-col gap-2.5">
-        <label htmlFor="email" className="text-sm font-medium">
-          Email address
-        </label>
-        <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT} />
-        <button type="submit" disabled={busy} className={BUTTON}>
-          {busy ? "Sending…" : "Email me a sign-in code"}
+      <form onSubmit={submit} className="flex flex-col gap-2.5">
+        {title}
+        {note && <p>{note}</p>}
+        {verified ? (
+          <p className="mb-2">The code was accepted and you are signed in. Choose the password.</p>
+        ) : (
+          <p className="mb-2">
+            {sent === "reset" ? (
+              <>
+                If there is an account for <span className="font-medium">{email}</span>, we sent it an eight-digit code.
+              </>
+            ) : (
+              <>
+                We sent an eight-digit code to <span className="font-medium">{email}</span>.
+              </>
+            )}{" "}
+            It can take a minute to arrive. Look in the spam folder too.
+          </p>
+        )}
+        {/* For password managers, which file the new password under the address. */}
+        {sent === "reset" && <input type="email" autoComplete="username" value={email} readOnly hidden />}
+        {!verified && <CodeField value={code} onChange={(value) => dispatch({ type: "typed", field: "code", value })} label={sent === "code" ? "Sign-in code" : "Code from the email"} />}
+        {sent === "reset" && newPassword("New password")}
+        <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
+          {working ? "Checking…" : sent === "code" ? "Sign in" : sent === "confirm" ? "Confirm and sign in" : "Save the password and sign in"}
         </button>
-        {error && <p role="alert" className={ERROR}>{error}</p>}
+        {problem}
+        {verified ? (
+          // The accepted code signed the person in, so they can go on without a new password.
+          <button type="button" onClick={enter} className={`${LINK} mt-1`}>
+            Continue without a new password
+          </button>
+        ) : (
+          <>
+            <button type="button" onClick={resend} disabled={!canResend(state)} className={`${LINK} mt-1`}>
+              {cooldown > 0 ? `Send a new code (in ${cooldown} s)` : "Send a new code"}
+            </button>
+            <button type="button" onClick={open(mode)} className={LINK}>
+              Use a different address
+            </button>
+          </>
+        )}
+      </form>
+    );
+  }
+
+  if (mode === "signup") {
+    return (
+      <form onSubmit={submit} className="flex flex-col gap-2.5">
+        {title}
+        {emailField}
+        {newPassword("Password")}
+        <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
+          {working ? "Creating…" : "Create account"}
+        </button>
+        {problem}
+        {googleButton && <Divider />}
+        {googleButton}
+        <button type="button" onClick={open("signin")} className={`${LINK} mt-2`}>
+          Have an account? Sign in
+        </button>
+      </form>
+    );
+  }
+
+  if (mode === "reset") {
+    return (
+      <form onSubmit={submit} className="flex flex-col gap-2.5">
+        {title}
+        <p className="mb-2 text-ink-soft">
+          We email you a code, and with it you choose a new password. This is also how to set a first password if you have only signed in with emailed codes.
+        </p>
+        {emailField}
+        <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
+          {working ? "Sending…" : "Email me a code"}
+        </button>
+        {problem}
+        <button type="button" onClick={open("signin")} className={`${LINK} mt-2`}>
+          Back to sign in
+        </button>
       </form>
     );
   }
 
   return (
-    <form onSubmit={verifyCode} className="flex flex-col gap-2.5">
-      <p className="mb-2">
-        We sent an eight-digit code to <span className="font-medium">{email}</span>. It can take a minute to arrive.
-      </p>
-      <label htmlFor="code" className="text-sm font-medium">
-        Sign-in code
-      </label>
-      <input
-        id="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        required
-        maxLength={SIGN_IN_CODE_LENGTH + 3}
-        placeholder="8 digits"
-        value={code}
-        onChange={(e) => setCode(tidyCode(e.target.value))}
-        className={`${INPUT} font-mono tracking-[0.3em] placeholder:tracking-normal`}
-      />
-      <button type="submit" disabled={busy || !isCompleteCode(code)} className={BUTTON}>
-        {busy ? "Checking…" : "Sign in"}
+    <form onSubmit={submit} className="flex flex-col gap-2.5">
+      {title}
+      {googleButton}
+      {googleButton && <Divider />}
+      {emailField}
+      <PasswordField id="password" label="Password" required autoComplete="current-password" value={password} onChange={typed("password")} />
+      <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
+        {working ? "Signing in…" : "Sign in"}
       </button>
-      <button type="button" onClick={() => setStep("email")} className="mt-1 w-fit rounded text-left text-sm text-accent underline underline-offset-2">
-        Use a different address or send a new code
+      <button type="button" onClick={emailCode} disabled={busy !== null} className={SECOND_BUTTON}>
+        Email me a sign-in code instead
       </button>
-      {error && <p role="alert" className={ERROR}>{error}</p>}
+      {problem}
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+        <button type="button" onClick={open("reset")} className={LINK}>
+          Forgot password?
+        </button>
+        <button type="button" onClick={open("signup")} className={LINK}>
+          New here? Create an account
+        </button>
+      </div>
     </form>
   );
 }

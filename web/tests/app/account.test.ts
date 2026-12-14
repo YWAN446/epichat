@@ -45,9 +45,9 @@ describe("the account menu", () => {
     expect(menu).toContain("ref={toggle}");
   });
 
-  it("offers Profile, Contact support, Consent form, Homepage, and Sign out, each going where it says", () => {
+  it("offers Profile, Password, Contact support, Consent form, Homepage, and Sign out, each going where it says", () => {
     const menu = read("components/AccountMenu.tsx");
-    for (const piece of [">Profile<", ">Contact support<", ">Consent form<", ">Homepage<", ">Sign out<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
+    for (const piece of [">Profile<", ">Password<", 'href="/sign-in?mode=reset"', ">Contact support<", ">Consent form<", ">Homepage<", ">Sign out<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
       expect(menu).toContain(piece);
     }
     // No address configured, no dead mailto.
