@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body data-page="docs">
 <a class="skip" href="#main">Skip to the content</a>
@@ -46,6 +46,7 @@
         <a href="#workflow">Workflow</a>
         <a href="#tools">The assistant's tools</a>
         <a href="#models">Disease models</a>
+        <a href="#disease-db">Disease database</a>
         <a href="#run-modes">Two ways to run</a>
         <a href="#parameters">Parameters</a>
         <a href="#networks">Networks</a>
@@ -145,8 +146,7 @@
   age group.
 </p>
 
-<h2 id="disease-db">Disease database</h2>
-          <h3>Starsim's COVID-19 model</h3>
+<h3>Starsim's COVID-19 model</h3>
           <p>
             Beside the six, EpiChat can run the COVID-19 model from Starsim's own
             library: a model by age group with hospital and intensive care,
@@ -154,10 +154,10 @@
             interventions than the six, and it is not fitted to counts.
           </p>
 
-          <h3>The disease database</h3>
-          <p>
-            A literature-backed database (<code>epichat/data/disease_parameters.json</code>)
-            covers 16 diseases with 246 published estimates. For each parameter it keeps a consensus value with
+          <h2 id="disease-db">Disease database</h2>
+<p>
+  A literature-backed database (<code>epichat/data/disease_parameters.json</code>)
+            covers 16 diseases, and the app lists 246 published estimates from it. For each parameter it keeps a consensus value with
   its range and the individual published estimates, each with its title,
   year and link. The assistant reads a status with every value and is told
   never to quote a number the database holds back. In the app's Data
@@ -291,7 +291,7 @@
 <p>Eight types, combined freely, named in the configuration <code>vaccine</code>, <code>treatment</code>, <code>testing</code>, <code>isolation</code>, <code>seasonality</code>, <code>contact_reduction</code>, <code>transmission_reduction</code> and <code>behavior_response</code>. Every effect size is an illustrative assumption unless the database carries it, and the app labels it so.</p>
 
 <h3>Vaccine</h3>
-<p>Routine (a yearly probability for each eligible person) or a campaign (the coverage reached evenly over a window), with an efficacy, leaky or all-or-nothing protection, an age range and a protection duration. Coverage fetched from WHO becomes immunity at the start, or a day-0 campaign when the database has the vaccine's efficacy.</p>
+<p>Routine (a share of each birth cohort, vaccinated on reaching an age) or a campaign (the coverage reached evenly over a window), with an efficacy, leaky or all-or-nothing protection, an age range and a protection duration. Coverage fetched from WHO becomes immunity at the start, or a day-0 campaign when the database has the vaccine's efficacy.</p>
 
 <h3>Treatment</h3>
 <p>A share of cases treated, each once, from a delay after they become infectious until they recover, with an efficacy and an optional daily capacity, which the health-system data sets from the country's hospital beds. In SEIAR it can treat symptomatic cases only.</p>
@@ -306,7 +306,7 @@
 <p>A yearly cycle in transmission: <code>scale</code> is its size (0.2 moves transmission between 80% and 120% of β) and <code>shift</code> moves the peak through the year.</p>
 
 <h3>Contact reduction</h3>
-<p>One layer's contacts scaled over a window. A school closure is the school layer of the hybrid network at scale 1; distancing scales every layer. The random and age-structured networks take every layer only.</p>
+<p>One layer's contacts scaled over a window. A school closure is the school layer of the hybrid network at scale 1; distancing scales every layer. A single layer needs contacts by setting: the hybrid network, or the age-structured network with a country's own matrix. Otherwise a reduction takes every layer.</p>
 
 <h3>Transmission reduction</h3>
 <p>Every contact's transmissibility scaled over a window, such as masks.</p>
@@ -323,11 +323,12 @@
             binomial likelihood, so the counts may scatter more than chance
             alone would allow. On request it also fits the share of cases
             reported, the people infected at the start or the day the outbreak
-            began, and the delay from infection to death.
+            began. Given both cases and deaths, it can fit how long after a
+            death its report follows.
           </p>
           <p>
             The result card draws the fitted curve over the counts with a 95%
-            range, taken from 200 draws, and gives the R₀ with a 95% interval: a
+            range, and gives the R₀ with a 95% interval: a
             normal approximation around the best fit, widened as Student's t
             does. The card says what that interval covers (the scatter of the
             counts around this model) and what it does not (chance in the
@@ -373,7 +374,7 @@
 <div class="table-scroll"><table class="ref">
   <thead><tr><th>Diagnostic</th><th>Fires when</th></tr></thead>
   <tbody>
-    <tr><td><code>early_fadeout</code></td><td>The seeding infected nobody, or the outbreak died out early: fewer infections than twice the seeds, or under 1% of the assistants when nothing held transmission down from day 0</td></tr>
+    <tr><td><code>early_fadeout</code></td><td>The seeding infected nobody, or the outbreak died out early: fewer infections than twice the seeds, or under 1% of the agents when nothing held transmission down from day 0</td></tr>
     <tr><td><code>most_died_out</code></td><td>Half or more of the replicates died out early; the numbers are of those that took off</td></tr>
     <tr><td><code>sub_person_rebound</code></td><td>A compartmental run's infections fell below one person and came back; it offers a rerun as agents</td></tr>
     <tr><td><code>coarse_step</code></td><td>A run as agents with a latent or infectious period under three days: the one-day step moves the peak (about a day late and higher with a latent period, several days late without one)</td></tr>
@@ -382,11 +383,12 @@
     <tr><td><code>cfr_out_of_range</code></td><td>The case fatality ratio is outside the literature range</td></tr>
     <tr><td><code>final_size_gap</code></td><td>The attack rate does not match the configured R₀</td></tr>
     <tr><td><code>sharp_curve</code></td><td>Every period is the same for everyone, which sharpens the curve</td></tr>
+              <tr><td><code>narrow_spread</code></td><td>A period's spread was narrower than a compartmental model can run (it lays a period out as at most 50 stages), so the run, or the fit, used a wider one</td></tr>
     <tr><td><code>fatality_on_all_infections</code></td><td>The fatality ratio applies to every infection, asymptomatic ones included</td></tr>
     <tr><td><code>no_reinfection</code></td><td>Immunity outlasts the run, so waning cannot be seen</td></tr>
     <tr><td><code>high_variance</code></td><td>The replicates disagree widely</td></tr>
     <tr><td><code>well_mixed</code></td><td>Nearly everyone was infected; it offers the two limits on spread</td></tr>
-    <tr><td><code>what_if</code></td><td>The run had an epidemic: up to four interventions to try (a vaccination campaign, a school closure, distancing, masks, a behaviour response), each starting the day 1% of the assistants had been infected, leaving out what the scenario already has</td></tr>
+    <tr><td><code>what_if</code></td><td>The run had an epidemic: up to four interventions to try (a vaccination campaign, a school closure, distancing, masks, a behaviour response), each starting the day 1% of the agents had been infected, leaving out what the scenario already has</td></tr>
   </tbody>
 </table></div>
 
@@ -396,8 +398,8 @@
             <li><strong>Chart views.</strong> Currently infected, compartments, incidence, cumulative infections, disease deaths, and the reproduction number over time; by age when the scenario has ages; replicates when there are several; hospital and intensive care for the COVID-19 library model. Each run also has its model diagram, drawn from Starsim's own, and the rates and durations it used.</li>
             <li><strong>Compare runs.</strong> Up to six runs on one chart: currently infected, new infections per day, cumulative infections, infections averted against a baseline run, and the reproduction number, with each measure's dates shaded and an optional log scale.</li>
             <li><strong>The Dashboard.</strong> Scenario, Data (the fetched values with citations and the literature reference list), Parameters (every value with its source), Runs, Report and Activity for the conversation; your preferences and what EpiChat remembers in Profile.</li>
-            <li><strong>Reports.</strong> Summary, key results, what the results mean, what was modelled, decisions made, limitations and assumptions, suggested next steps, and an appendix with every parameter and data source. The tables and figures come from the stored runs. Each change makes a new version. Download as Word, PDF, HTML or Markdown.</li>
-            <li><strong>Starsim code.</strong> Each run downloads as a Python script that builds the same model and runs it with Starsim alone: every value written out and explained in a comment. It prints the headline numbers, saves the results by day as a CSV file and draws the charts. The scripts are tested to give the same results as the app's own run.</li>
+            <li><strong>Reports.</strong> Summary, key results, what the results mean, what was modelled, decisions made, limitations and assumptions, and suggested next steps; the data sources are listed with what was modelled, and an appendix holds the parameters the runs used and the literature's values. The tables and figures come from the stored runs. Each change makes a new version. Download as Word, PDF, HTML or Markdown.</li>
+            <li><strong>Starsim code.</strong> Each run downloads as a Python script that builds the same model and runs it with Starsim alone: every value written out and explained in a comment. It prints the headline numbers, saves the results by day as a CSV file and draws the charts. The code that writes the scripts is tested on about 70 scenarios to give the same results as the app's own model; a run made on another version of Starsim can differ.</li>
             <li><strong>Share links.</strong> A read-only copy of the conversation at that moment, with its Dashboard and report, without your email. You can stop sharing at any time.</li>
             <li><strong>Memory.</strong> Up to 30 one-line notes about you (a role, a situation, a preference) that carry into later conversations. You can read, edit and delete them in your profile, or turn memory off.</li>
             <li><strong>The tutorial.</strong> A recorded conversation to practise on for five minutes, with each part of the screen explained.</li>
@@ -415,7 +417,7 @@
               <tr><td>UN World Population Prospects 2024</td><td>Fetched (UN Population Data Portal)</td><td>Birth and death rates, total population, age shares</td></tr>
               <tr><td>WHO/UNICEF estimates of national immunization coverage</td><td>Fetched (UNICEF's data service)</td><td>Routine vaccination coverage: measles, rubella, pertussis, tuberculosis, meningococcal A</td></tr>
               <tr><td>World Bank Data360</td><td>Fetched</td><td>Hospital beds, physicians, nurses, UHC coverage index; polio vaccination (Pol3)</td></tr>
-              <tr><td>Disease parameter database</td><td>Bundled</td><td>Cited parameters for 16 diseases, from 246 published estimates</td></tr>
+              <tr><td>Disease parameter database</td><td>Bundled</td><td>Cited parameters for 16 diseases; the app lists 246 published estimates</td></tr>
               <tr><td>UN WPP 2024 population by single year of age</td><td>Bundled</td><td>The ages of the population: 237 countries and areas, 2024 and 2030</td></tr>
               <tr><td>UN WPP 2024 projected birth rates and death rates by age</td><td>Bundled</td><td>Births and deaths in runs of more than a year</td></tr>
               <tr><td>Prem et al. contact matrices</td><td>Bundled</td><td>The 2021 matrices for 177 countries and the 2017 ones for 10 more, aggregated to three age groups with each country's pyramid</td></tr>
@@ -423,7 +425,7 @@
               <tr><td>WorldPop 2020</td><td>Bundled</td><td>The population of first-level units (states, provinces, regions) in 181 countries</td></tr>
               <tr><td>US Census Bureau, 2023 population estimates</td><td>Bundled</td><td>The population and ages of the 50 states and the District of Columbia</td></tr>
               <tr><td>CDC National Immunization Survey-Child</td><td>Bundled</td><td>Childhood vaccination coverage by US state: measles, rubella, pertussis, polio</td></tr>
-              <tr><td>Web search and page reading</td><td>On request, up to five searches a reply</td><td>Published values the database lacks, each cited with a link</td></tr>
+              <tr><td>Web search and page reading</td><td>On request</td><td>Published values the database lacks, each cited with a link</td></tr>
             </tbody>
           </table></div>
 
@@ -456,7 +458,7 @@
     <tr><td>"R₀ of 2.5"</td><td>Calibrates β to it; exact on the random and age-structured networks</td></tr>
     <tr><td>"80% are vaccinated"</td><td>Immunity at the start for 80%</td></tr>
     <tr><td>"a vaccination campaign in the third month"</td><td>A vaccine campaign over a window</td></tr>
-    <tr><td>"close schools for a month"</td><td>A contact reduction on the school layer of the hybrid network</td></tr>
+    <tr><td>"close schools for a month"</td><td>A contact reduction on the school layer, where the network has contacts by setting</td></tr>
     <tr><td>"everyone wears masks"</td><td>A transmission reduction, its size labelled as an assumption</td></tr>
     <tr><td>"people get careful as cases rise"</td><td>A behaviour response</td></tr>
     <tr><td>"we saw about 30% infected"</td><td>A fit to that attack rate</td></tr>
