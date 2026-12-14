@@ -62,8 +62,35 @@ describe("GET /api/runs/[id]/script", () => {
     expect(about).toEqual({
       run: 2, made: "2026-12-14", pop_scale: 250, starsim_version: "4.0.0", seed: 4, code: "0123abcd4567",
       shown: { peak_infections: 125000, peak_day: 40, total_infected: 390000, total_deaths: 12 },
+      sources: [],          // none was recorded with this run, and the script says so
     });
     expect(callOn(admin.recorded, "runs", "eq")).toEqual(["id", RUN]);
+    expect(admin.recorded.some((r) => r.table === "scenarios")).toBe(false);          // a run with no scenario asks for none
+  });
+
+  it("tells the script where the run's values came from: the sources recorded with it, and the disease database's for the scenario's disease", async () => {
+    const SCENARIO = "33333333-3333-4333-8333-333333333333";
+    const measles = { schema_version: 2, disease: { model: "seir", dur_exp: { mean_days: 12 }, dur_inf: { mean_days: 8 } }, run: { n_agents: 20000, solver: "abm" } };
+    const citation = "UN WPP 2024, Kenya, 2024. https://population.un.org/dataportal/";
+    admin = fakeAdmin({
+      runs: [{ data: { ...ROW, scenario_id: SCENARIO, effective_params: measles, data_sources: [{ field: "birth_rate", value: 27.4, citation, description: "", alternatives: [] }] } }, { data: [{ id: RUN }] }],
+      scenarios: [{ data: { disease: "measles" } }],
+    });
+    vi.mocked(adminClient).mockReturnValue(admin.client);
+    expect((await get(RUN)).status).toBe(200);
+    expect(callOn(admin.recorded, "scenarios", "eq")).toEqual(["id", SCENARIO]);
+    const sources = script.mock.calls[0][1].sources as { kind: string; what: string; value: string; source: string }[];
+    expect(sources[0]).toMatchObject({ kind: "Data (public sources and EpiChat's bundled tables)", source: citation });
+    expect(sources.filter((s) => s.kind === "EpiChat's disease database, for Measles").map((s) => [s.value, s.source])).toEqual([
+      ["12 days", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5930806/"], ["8 days", "https://www.cdc.gov/measles/hcp/clinical-overview/index.html"],
+    ]);
+
+    // a scenario that cannot be read leaves the database's sources out, and the download still comes
+    script.mockClear();
+    admin = fakeAdmin({ runs: [{ data: { ...ROW, scenario_id: SCENARIO, effective_params: measles } }, { data: [{ id: RUN }] }], scenarios: [{ data: null, error: { message: "boom" } }] });
+    vi.mocked(adminClient).mockReturnValue(admin.client);
+    expect((await get(RUN)).status).toBe(200);
+    expect(script.mock.calls[0][1].sources).toEqual([]);
   });
 
   it("counts the download as an export of the format starsim, with the run and its conversation", async () => {

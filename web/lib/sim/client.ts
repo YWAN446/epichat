@@ -67,7 +67,9 @@ export type Demographics = { birth_rate: number; death_rate: number; source: str
 export type ExportResult = { ok: true; bytes: Uint8Array; contentType: string } | { ok: false; status: number; kind: SimFailureKind; detail: string };
 
 /** What a run's Starsim script says of the run in its header (sim/main.py ScriptAbout): numbers and a date only. */
-export type ScriptAbout = { run?: number; made?: string; pop_scale?: number; starsim_version?: string; seed?: number; /** stats.model_code of the run. */ code?: string; shown?: { peak_infections: number; peak_day: number; total_infected: number; total_deaths: number } };
+/** One line of where a run's values came from, for its Starsim script: written there as a comment. */
+export type ScriptSource = { kind: string; what: string; value: string; source: string };
+export type ScriptAbout = { /** Where the values came from (lib/sim/scriptSources.ts); an empty list says none was recorded. */ sources?: ScriptSource[]; run?: number; made?: string; pop_scale?: number; starsim_version?: string; seed?: number; /** stats.model_code of the run. */ code?: string; shown?: { peak_infections: number; peak_day: number; total_infected: number; total_deaths: number } };
 /** A run as a Starsim script, or why the service could not write it. */
 export type ScriptResult = { ok: true; text: string } | { ok: false; status: number; kind: SimFailureKind; detail: string };
 

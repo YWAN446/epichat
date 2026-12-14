@@ -41,6 +41,10 @@ INTERVENTION_NAMES = {"vaccine": "vaccination", "treatment": "treatment", "seaso
                       "transmission_reduction": "less transmission", "behavior_response": "a response of behavior to the infections",
                       "testing": "testing", "isolation": "isolation"}
 HEADLINE = ("peak_infections", "peak_day", "total_infected", "total_deaths")
+# Where EpiChat's bundled tables come from (epichat/params/tables.py), named beside each table the script holds
+UN_WPP = "UN World Population Prospects 2024"
+PREM = {"prem_2021": "Prem et al. 2021", "prem_2017": "Prem et al. 2017"}
+MAX_SOURCES, MAX_SOURCE_TEXT = 80, 600
 
 
 def num(x) -> str:
@@ -85,6 +89,24 @@ def share(x: float) -> str:
 def days(n) -> str:
     """1 day, 2 days."""
     return f"{n:g} day" if n == 1 else f"{n:g} days"
+
+
+def plain(text, limit: int = MAX_SOURCE_TEXT) -> str:
+    """A text from outside (a citation, a title, a link) as one line that can stand in a comment: what is not printable, a line
+    break of any kind included, becomes a space, so nothing in it can end the comment and start a line of code."""
+    kept = "".join(ch if ch.isprintable() else " " for ch in str(text))
+    return " ".join(kept.split())[:limit].strip()
+
+
+def contacts_origin(p: SimParamsV2) -> str:
+    """Where an age-structured network's contacts came from, when that can be told from the values themselves."""
+    n = p.network
+    study, _, iso3 = n.contacts_source.partition(":")
+    if study in PREM and tables.source_layers(n.contacts_source, n.contacts.as_rows()) is not None:
+        return f" Source: the synthetic contact matrices of {PREM[study]} for {iso3.upper()}, summed to these three age groups."
+    if n.contacts == type(n.contacts)():
+        return " Source: EpiChat's default, values like those of the POLYMOD surveys in Europe; an assumption, not a country's own data."
+    return ""
 
 
 def matrix(m) -> str:
@@ -323,17 +345,18 @@ def _network(p: SimParamsV2) -> list[str]:
     if n.network_type == "age_structured":
         head = ("# Contacts by age group (children, adults, elderly; ages gives the lowest age of each). In a matrix, row i, column j is the "
                 "contacts a day of a person in group i with people in group j")
+        origin = contacts_origin(p)
         if any(i.type == "contact_reduction" and i.layer != "all" for i in p.interventions):
             layers = tables.source_layers(n.contacts_source, n.contacts.as_rows())
             named = [layer for layer in tables.CONTACT_LAYERS
                      if any(i.type == "contact_reduction" and i.layer != "all" and SETTINGS[i.layer] == layer for i in p.interventions)]
             rest = sum(layers[layer] for layer in tables.CONTACT_LAYERS if layer not in named)
-            out = [head + ". There is a matrix for each setting a measure below names, and one for the other settings together.", "network = ["]
+            out = [head + ". There is a matrix for each setting a measure below names, and one for the other settings together." + origin, "network = ["]
             out += [f'    ss.contacts(ages={ages}, matrix={matrix(layers[layer].T)}, name="{layer}"),' for layer in named]
             if len(named) < len(tables.CONTACT_LAYERS):
                 out.append(f'    ss.contacts(ages={ages}, matrix={matrix(rest.T)}, name="other"),')
             return out + ["]"]
-        return [head + ".", f'network = ss.contacts(ages={ages}, matrix={matrix(np.array(n.contacts.as_rows()).T)}, name="contacts")']
+        return [head + "." + origin, f'network = ss.contacts(ages={ages}, matrix={matrix(np.array(n.contacts.as_rows()).T)}, name="contacts")']
     if n.network_type == "hybrid":
         contacts = dict(s=n.school_contacts, w=n.work_contacts, c=n.community_contacts)
         return ["# Contacts in four layers: households (h), schools (s), workplaces (w) and the community (c)"] + explained("network = ssl.HybridNet(", [
@@ -358,7 +381,7 @@ def _people(p: SimParamsV2, n: str) -> list[str]:
     if g.age_source == "un_wpp" and g.country:
         hist = tables.age_histogram(g.country, g.demographics_year)
         if hist is not None:
-            return [f"# People with the ages of {g.country} (UN World Population Prospects): the people at each single age 0 to {tables.MAX_AGE}",
+            return [f"# People with the ages of {g.country}: the people (in thousands) at each single age 0 to {tables.MAX_AGE}. Source: {UN_WPP}, population by single year of age.",
                     f"age_counts = {seq(list(hist))}",
                     f'people = ss.People({n}, age_data=pd.DataFrame({{"age": list(range({tables.MAX_AGE + 1})), "value": age_counts}}))']
     if g.age_source == "shares":
@@ -382,11 +405,12 @@ def _deaths(p: SimParamsV2, agents: bool, edges) -> list[str]:
         return [f"# Deaths from other causes: {g.death_rate:g} a year for each 1,000 people, written for one person",
                 f"deaths = ss.death(rate=ss.peryear({num(g.death_rate / 1000)}))"]
     if agents:
-        return [f"# Deaths from other causes by age: of the people born, the share who die at each single age 0 to {LIFETABLE_LAST_AGE}",
+        return [f"# Deaths from other causes by age: of the people born, the share who die at each single age 0 to {LIFETABLE_LAST_AGE}, worked out from {g.country}'s "
+                f"death rates by age. Source: {UN_WPP}.",
                 f"dying_at_age = {seq(lifetable_deaths(mx))}",
                 f"deaths = ss.death(lifetable=ss.lifetable(ages=list(range({LIFETABLE_LAST_AGE + 1})), deaths=dying_at_age))"]
     rates = group_death_rates(mx, tables.age_histogram(g.country, g.demographics_year), edges)
-    return ["# Deaths from other causes in each age group: the deaths a year for one person",
+    return [f"# Deaths from other causes in each age group: the deaths a year for one person, from {g.country}'s death rates by age. Source: {UN_WPP}.",
             f"deaths = ss.death(rate=ss.by(age=[{', '.join(f'ss.peryear({num(r)})' for r in rates)}]))"]
 
 
@@ -405,7 +429,8 @@ def _demographics(p: SimParamsV2, agents: bool, edges) -> list[str]:
                f"births = ss.birth(rate=ss.peryear({num(rates[0] / 1000)}))"]
     else:
         steps = ", ".join(f"ss.days({365 * y}): ss.peryear({num(r / 1000)})" for y, r in enumerate(rates))
-        out = ["# Births: the births a year for one person, from the day each year of the run starts",
+        out = [f"# Births: the births a year for one person, from the day each year of the run starts. The first is the scenario's; the later years are "
+               f"{g.country}'s projected crude birth rates. Source: {UN_WPP}.",
                f"births = ss.birth(rate=ss.timeseries({{{steps}}}))"]
     return out + _deaths(p, agents, edges) + ["demographics = [births, deaths]"]
 
@@ -661,13 +686,38 @@ def _header(p: SimParamsV2, agents: bool, seed: int, about: dict, starsim: str) 
     return out + ['"""']
 
 
+def _sources(about: dict) -> list[str]:
+    """The comment that says where the run's values came from, as the web app recorded it with the run: the data it fetched
+    (public sources and bundled tables), the literature references chosen, and the values of EpiChat's disease database, each
+    with its citation. Nothing when the caller says nothing of sources (a script written without a stored run)."""
+    if about.get("sources") is None:
+        return []
+    rows = []
+    for item in list(about["sources"])[:MAX_SOURCES]:
+        kind, what, value, source = (plain(item.get(key) or "", 160 if key != "source" else MAX_SOURCE_TEXT) for key in ("kind", "what", "value", "source"))
+        if what and source:
+            rows.append((kind or "Source", f"{what}{': ' + value if value else ''}. {source}"))
+    if not rows:
+        return ["# Where the values came from: EpiChat recorded no data source or reference for this run. Its values were set in the conversation, or are "
+                "EpiChat's defaults and assumptions.", ""]
+    out = ["# Where the values came from, as EpiChat recorded it for this run"]
+    for kind in dict.fromkeys(kind for kind, _ in rows):
+        out += ["#", f"# {kind}:"]
+        for text in (text for k, text in rows if k == kind):
+            out += textwrap.wrap(text, width=WIDTH - 4, initial_indent="#   - ", subsequent_indent="#     ", break_long_words=False, break_on_hyphens=False)
+    out += ["#"] + textwrap.wrap("A value not listed here was set in the conversation, is one of EpiChat's defaults or assumptions, or was found by a fit. "
+                                 "A table the script holds (ages, death rates, contacts) names its source where it stands.", width=WIDTH - 4, initial_indent="# ", subsequent_indent="# ")
+    return out + [""]
+
+
 def starsim_script(params, seed: int | None = None, about: dict | None = None) -> str:
     """The run of these parameters (a SimParamsV2, or anything coerce_params accepts) as a Python script for Starsim.
     seed: the random seed to run, else the scenario's (resolve_seed). about: what the header says of the run, each optional:
     "run" (its number in the conversation), "made" (the date), "pop_scale" (people for each simulated person), "starsim_version"
     (the version that ran it), "shown" (its headline numbers as EpiChat showed them: peak_infections, peak_day,
     total_infected, total_deaths), "seed" (the seed of the replicate shown, when it is known), "code" (builder.model_code()
-    when the run was made).
+    when the run was made), "sources" (where the values came from: a list of kind, what, value and source, written as comments
+    and never as code; see plain).
 
     The parameters are the service's own, with counts in simulated people (agents): the web app, which keeps a seed count and
     a treatment's capacity in people, converts them back before it asks (web/lib/sim/scriptAbout.ts scriptParams)."""
@@ -700,6 +750,7 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
     behavior = any(i.type == "behavior_response" for i in p.interventions)
 
     lines = _header(p, agents, seed, about, starsim)
+    lines += [""] + _sources(about) if about.get("sources") is not None else []
     lines += ["import matplotlib.pyplot as plt", "import numpy as np"]
     if people:
         lines.append("import pandas as pd")

@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
+import type { ResolvedField } from "@/lib/data/types";
+import { coerceParams } from "@/lib/sim/params";
 import { aboutRun, scriptParams, type ScriptRow } from "@/lib/sim/scriptAbout";
+import { scriptSources } from "@/lib/sim/scriptSources";
 import { supabaseStepEventSink } from "@/lib/stepEvents";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -22,12 +25,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!z.uuid().safeParse(id).success) return Response.json(NOT_FOUND, { status: 404 });
 
   const admin = adminClient();
-  const { data, error } = await admin.from("runs").select("user_id, conversation_id, created_at, effective_params, stats, pop_scale").eq("id", id).maybeSingle();
+  const { data, error } = await admin.from("runs").select("user_id, conversation_id, scenario_id, created_at, effective_params, stats, pop_scale, data_sources").eq("id", id).maybeSingle();
   if (error) {
     console.error("run read failed", error.message);
     return Response.json({ code: "service_unavailable", message: "Please try again." }, { status: 500 });
   }
-  const row = data as (ScriptRow & { user_id: string; conversation_id: string; effective_params: unknown }) | null;
+  const row = data as (ScriptRow & { user_id: string; conversation_id: string; scenario_id?: string | null; effective_params: unknown; data_sources?: ResolvedField[] | null }) | null;
   if (!row || row.user_id !== gate.user.id || !row.effective_params) return Response.json(NOT_FOUND, { status: 404 });
 
   // the run's number as the Runs section gives it: its place among the conversation's successful runs
@@ -38,8 +41,16 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   // the stored counts are in people; the service, and the script, count in simulated people (scriptParams)
   const params = scriptParams(row.effective_params, Number(row.pop_scale ?? 1), row.stats?.solver);
   if (!params) return Response.json(UNSUPPORTED, { status: 422 });
+  // where the values came from (the owner, 2026-12-14): the sources recorded with the run, and the disease database's for the
+  // scenario's disease; a scenario that cannot be read leaves the database's out
+  let disease: string | null = null;
+  if (row.scenario_id) {
+    const scenario = await admin.from("scenarios").select("disease").eq("id", row.scenario_id).maybeSingle();
+    disease = scenario.error ? null : ((scenario.data as { disease?: string | null } | null)?.disease ?? null);
+  }
+  const about = { ...aboutRun(row, runNumber), sources: scriptSources(row.data_sources ?? null, coerceParams(row.effective_params), disease) };
   const sim = createSimClient({ baseUrl: gate.settings.simInternalUrl, secret: gate.settings.simSharedSecret });
-  const result = await sim.script(params, aboutRun(row, runNumber));
+  const result = await sim.script(params, about);
   if (!result.ok) {
     console.error("run script failed", result.kind, result.detail);
     // parameters today's service refuses or cannot build a model from will not do better on a second try

@@ -230,6 +230,54 @@ def test_the_same_numbers_are_promised_only_for_a_run_the_model_was_built_the_sa
     assert "can differ" not in starsim_script(p)          # nothing known of a run: nothing said of its numbers
 
 
+def test_the_script_says_where_its_values_came_from():
+    """The owner, 2026-12-14: "Do we provide the source of data we used like the literature and from public API in the comments
+    of the code?" The sources recorded with the run are listed with their citations, and a table the script holds names its own."""
+    p = params(case("abm", network=kenya_contacts(), demographics=kenya(**BIRTHS), days=800,
+                    interventions=[dict(type="contact_reduction", layer="school", scale=0.4, start_day=10)]))
+    sources = [dict(kind="Data (public sources and EpiChat's bundled tables)", what="Birth rate", value="27.4 per 1,000", source="UN WPP 2024, Kenya, 2024. https://population.un.org/dataportal/"),
+               dict(kind="Literature references chosen in the conversation", what="Infectious period (literature)", value="8 days", source="Measles in households (2019). https://example.org/paper"),
+               dict(kind="EpiChat's disease database, for Measles", what="R0", value="15", source="https://pubmed.ncbi.nlm.nih.gov/28757186/")]
+    text = starsim_script(p, about=dict(run=1, sources=sources))
+    block = text[text.index("# Where the values came from"):text.index("import matplotlib")]
+    said = " ".join(line.lstrip("# ").strip() for line in block.splitlines())
+    assert all(line.startswith("#") or not line for line in block.splitlines())            # comments, every line
+    for item in sources:
+        assert f"{item['kind']}:" in block and f"- {item['what']}: {item['value']}. {item['source']}" in said
+    assert "A value not listed here was set in the conversation" in said
+    # the tables the script holds name their own sources, beside them
+    body = " ".join(text.replace("#", " ").split())           # a long comment is wrapped over lines
+    assert "Source: UN World Population Prospects 2024, population by single year of age." in body
+    assert "KEN's death rates by age. Source: UN World Population Prospects 2024." in body
+    assert "KEN's projected crude birth rates. Source: UN World Population Prospects 2024." in body
+    assert "Source: the synthetic contact matrices of Prem et al. 2021 for KEN" in body
+    assert "Source: EpiChat's default, values like those of the POLYMOD surveys" in " ".join(starsim_script(params(case("ode", network=dict(network_type="age_structured")))).replace("#", " ").split())
+
+    # nothing recorded is said; and a script written without a stored run says nothing of sources
+    none = starsim_script(p, about=dict(run=1, sources=[]))
+    assert "EpiChat recorded no data source or reference for this run" in " ".join(none.split())
+    assert "Where the values came from" not in starsim_script(p)
+
+
+def test_a_source_cannot_write_code_into_the_script():
+    """A citation is text from outside: a title a web search found, a reference's name. It stands in a comment on one line,
+    whatever it holds."""
+    p = params(case("ode"))
+    breaks = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+    for br in breaks:
+        hostile = f'A title{br}import os{br}os.system("echo owned"){br}"""'
+        text = starsim_script(p, about=dict(sources=[dict(kind=f"Data{br}raise SystemExit(1)", what=f"Birth rate{br}x = 1", value=f"1{br}y = 2", source=hostile)]))
+        block = text[text.index("# Where the values came from"):text.index("import matplotlib")]
+        assert all(line.startswith("#") or not line for line in block.splitlines()), repr(br)
+        assert all(line.lstrip().startswith("#") or "os.system" not in line for line in text.splitlines()), repr(br)
+        compile(text, "script", "exec")
+        import ast
+        names = {node.id for node in ast.walk(ast.parse(text)) if isinstance(node, ast.Name)}
+        assert "os" not in names and "SystemExit" not in names, repr(br)
+    long = starsim_script(p, about=dict(sources=[dict(kind="Data", what="Birth rate", value="1", source="x" * 5000)] * 500))
+    assert long.count("- Birth rate") == 80 and max(len(line) for line in long.splitlines() if "xxxx" in line) <= 620
+
+
 def test_the_script_runs_on_its_own_and_prints_what_epichat_shows(tmp_path):
     """As a user runs it: python <file>, with nothing of EpiChat on the path."""
     p = params(case("ode", disease={**SEIR, "p_death": 0.02}))

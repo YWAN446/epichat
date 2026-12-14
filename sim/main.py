@@ -184,6 +184,15 @@ def demographics(iso3: str, settings: Settings = Depends(require_bearer)):
 SCRIPT_TIMEOUT_SECONDS = 45.0       # a script is written in a second or two; a library disease's R0 takes a few more (the web app waits 60)
 
 
+class ScriptSource(BaseModel):
+    """One line of where a run's values came from. Free text from the web app (a citation, a title, a link): the script writes
+    it in a comment, on one line (epichat/sim/script.py plain)."""
+    kind: str = Field(default="", max_length=160)
+    what: str = Field(max_length=160)
+    value: str = Field(default="", max_length=160)
+    source: str = Field(max_length=600)
+
+
 class ScriptAbout(BaseModel):
     """What the script's header says of the run (epichat/sim/script.py starsim_script); numbers and a date only, since each is
     written into a Python file."""
@@ -193,6 +202,7 @@ class ScriptAbout(BaseModel):
     starsim_version: str | None = Field(default=None, pattern=r"^[0-9A-Za-z.+-]{1,40}$")
     seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
     code: str | None = Field(default=None, pattern=r"^[0-9a-f]{6,40}$")
+    sources: list[ScriptSource] | None = Field(default=None, max_length=80)
     shown: dict[Literal["peak_infections", "peak_day", "total_infected", "total_deaths"], Annotated[float, Field(ge=0, le=1e12, allow_inf_nan=False)]] | None = None
 
 
