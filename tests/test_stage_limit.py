@@ -40,7 +40,7 @@ def test_the_run_is_the_one_of_fifty_stages():
 def test_a_fit_on_a_narrow_spread_keeps_its_interval():
     deaths = [0, 0, 1, 2, 4, 8, 15, 27, 45, 70, 95, 110]
     out, info = calibrate(scenario(0.5, run={"calibration": {"deaths": deaths, "death_delay_days": 10}}))
-    assert "r0_low" in info and info.get("interval_note") != "skipped"
+    assert "r0_low" in info and "interval_note" not in info
 
 
 # --- the run says when a spread was widened (2026-12-08) ---

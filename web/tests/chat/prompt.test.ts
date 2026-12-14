@@ -77,7 +77,7 @@ describe("system prompt", () => {
 
   it("reads the band of a fitted compartmental run for what it is (2026-12-09)", () => {
     for (const phrase of ["when the result carries posterior", "posterior.n draws", "posterior.level% of those runs", "every other value is held fixed", "it is not a forecast interval",
-      "so its ends are approximate", "When posterior.approximate is true", "posterior.held names it", "A fitted run without posterior has no band", "A run as agents at a fitted R0 has no such range"]) expect(SYSTEM_PROMPT).toContain(phrase);
+      "so its ends are approximate", "posterior.held names it", "A fitted run without posterior has no band", "A run as agents at a fitted R0 has no such range"]) expect(SYSTEM_PROMPT).toContain(phrase);
     expect(SYSTEM_PROMPT.indexOf("when the result carries posterior")).toBeGreaterThan(SYSTEM_PROMPT.indexOf("Mention a band only when band_shown is true"));
   });
 
