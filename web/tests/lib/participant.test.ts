@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadSettings } from "@/lib/config";
-import { apiRefusal, consentOf, firstSteps, participantStatus, redirectFor } from "@/lib/participant";
+import { apiRefusal, consentOf, firstSteps, isStudyMember, participantStatus, redirectFor } from "@/lib/participant";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { TERMS_VERSION } from "@/lib/terms";
 
@@ -86,6 +86,23 @@ describe("participantStatus", () => {
 
   it("admits a confirmed, allowed user who finished the first steps and saved a profile", () => {
     expect(participantStatus(user, joined, settings, CONSENT)).toBe("ok");
+  });
+});
+
+describe("isStudyMember", () => {
+  it("is true for someone who joined, whatever the consent text they agreed to, and false after a no", () => {
+    expect(isStudyMember(joined)).toBe(true);
+    expect(isStudyMember({ ...joined, consent_version: "2026-10-10" })).toBe(true);
+    expect(isStudyMember(declined)).toBe(false);
+    // Someone who left keeps the date they once consented: still not a member.
+    expect(isStudyMember({ ...declined, consent_version: "2026-10-10", consented_at: "2026-10-12T00:00:00Z" })).toBe(false);
+    expect(isStudyMember(null)).toBe(false);
+    expect(isStudyMember({ consent_version: null, consented_at: null })).toBe(false);
+  });
+
+  it("counts someone who consented while the study was required as in it, even in a row the migration has not marked", () => {
+    expect(isStudyMember(before)).toBe(true);
+    expect(isStudyMember({ ...before, study_choice: "joined" })).toBe(true);
   });
 });
 

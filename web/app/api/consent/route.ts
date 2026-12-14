@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isAllowedEmail, normalizeEmail } from "@/lib/auth";
 import { loadConsent } from "@/lib/consent";
 import { loadSettings } from "@/lib/config";
-import { consentOf, firstSteps } from "@/lib/participant";
+import { consentOf, firstSteps, isStudyMember } from "@/lib/participant";
 import { supabaseProfileStore, type FirstStepsRecord } from "@/lib/profiles";
 import { supabaseStepEventSink, type StepEvent } from "@/lib/stepEvents";
 import { adminClient } from "@/lib/supabase/admin";
@@ -63,18 +63,20 @@ export async function POST(request: Request): Promise<Response> {
       events.push({ kind: "terms_agreed", meta: { version: TERMS_VERSION, adult: true } });
     }
     // Joining again under a newer consent text is a change even when the stored choice already says "joined".
-    const inStudy = profile?.studyChoice === "joined";
+    const inStudy = isStudyMember(consentOf(profile));
     if (body.study === "join" && (!inStudy || owed.study)) {
       record.study = { choice: "joined", consentVersion: version };
       events.push({ kind: "consent_given", meta: { version } });
     }
-    if (body.study === "decline" && profile?.studyChoice !== "declined") {
+    if (body.study === "decline" && (inStudy || profile?.studyChoice !== "declined")) {
       record.study = { choice: "declined" };
       // Leaving after having joined is its own event: what was collected until now stays in the study.
       events.push(inStudy ? { kind: "study_left", meta: { version: profile?.consentVersion ?? null } } : { kind: "consent_declined", meta: { version } });
     }
 
     if (record.termsVersion || record.study) {
+      // The profile and the study's membership record are saved together or not at all (migration 0010). The
+      // events are a second, best-effort trace: a lost one does not undo the answer.
       await profiles.recordFirstSteps(user.id, normalizeEmail(user.email ?? ""), record, new Date());
       await supabaseStepEventSink(admin).log(user.id, events);
     }

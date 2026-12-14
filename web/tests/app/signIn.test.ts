@@ -65,7 +65,8 @@ describe("the sign-in page: a password, an emailed code or Google, and no link i
     expect(notice).toContain("auth.signOut()");
     expect(notice).toContain("cannot use EpiChat");
     // With any address allowed, the only account turned away is one whose address is unconfirmed, and the notice says that instead.
-    expect(page).toContain("open={anyEmailAllowed(settings.allowedEmailDomains)}");
+    expect(page).toContain("const open = anyEmailAllowed(settings.allowedEmailDomains);");
+    expect(page).toContain("<ForbiddenNotice contactEmail={settings.contactEmail} open={open} />");
     expect(notice).toContain("email address is not confirmed yet");
   });
 });

@@ -55,6 +55,16 @@ export function participantStatus(
   return "ok";
 }
 
+/**
+ * True for someone taking part in the study now. A person who consented while
+ * the study was required and has no choice recorded yet (migration 0010 fills
+ * it in; this covers a row it has not reached) is in it too.
+ */
+export function isStudyMember(profile: ConsentLike): boolean {
+  if (!profile) return false;
+  return profile.study_choice === "joined" || (profile.study_choice == null && !!profile.consented_at);
+}
+
 /** A stored profile as the checks above read it. */
 export function consentOf(profile: { termsVersion: string | null; studyChoice: StudyChoice | null; consentVersion: string | null; consentedAt: string | null; fields: { completedAt: string | null } } | null): ConsentLike {
   if (!profile) return null;

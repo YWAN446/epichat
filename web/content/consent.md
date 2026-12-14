@@ -44,6 +44,10 @@ research itself:
 - **Contact you by email,** for example to invite you to an interview or a
   short survey. You can always say no.
 
+The study uses what you do while you are taking part. If you join some time
+after you started using EpiChat, it does not go back to your earlier
+conversations.
+
 If you do not join, your conversations and usage records are still used to
 run and improve EpiChat, as the privacy notice says, but they are not part of
 the study: apart from totals that identify no one, they are not used in

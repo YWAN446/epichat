@@ -40,10 +40,14 @@ creates projects or changes dashboard settings.
    events.
    Open access adds `web/supabase/migrations/0010_open_access.sql` (on
    `profiles`: the terms agreed to and the choice about the usability study;
-   two step-event kinds, `study_left` and `terms_agreed`); run it after
-   0009, twice, before that code deploys, or no profile can be read and
-   every signed-in person is sent to the first-steps page, which cannot
-   save. The same deploy carries `content/consent.md` at
+   the `study_membership` table and the `record_first_steps` function; two
+   step-event kinds, `study_left` and `terms_agreed`); run it after 0009,
+   before that code deploys, or no profile can be read (the server log says
+   "profile read failed") and every signed-in person is sent to the
+   first-steps page, which cannot save. Run it once more right after the
+   deploy: it marks everyone who enrolled while the study was required as in
+   the study since the day they consented, and the second run catches anyone
+   who enrolled in between. The same deploy carries `content/consent.md` at
    `version: 2026-12-14`. Everyone already enrolled is asked once, on their
    next visit, to agree to the terms and to choose whether to stay in the
    study.
@@ -147,7 +151,11 @@ to that bearer). Every other setting has a default.
 `ALLOWED_EMAIL_DOMAINS` says who may use EpiChat: email domains separated by
 commas (the default is `emory.edu`), or `*` for any address. Opening EpiChat
 to everyone is this one setting: set it to `*` in Vercel (Production and
-Preview) and redeploy. An address must still be confirmed, whatever its
+Preview) and redeploy. Do it only once the open-access code is live: code
+from before it reads `*` as a domain name, admits nobody, and signs everyone
+out. Until the setting is the star, the sign-in page says EpiChat is for
+addresses at a participating institution, while the website already says
+anyone can use it, so set it in the same sitting as the release. An address must still be confirmed, whatever its
 domain. More people press on `MONTHLY_BUDGET_USD` and `DAILY_TURNS_PER_USER`,
 and on the email limits (Supabase's hourly limit, and the sender's daily
 allowance at Resend): check them before opening. To keep automated sign-ups
@@ -196,11 +204,17 @@ the Hobby plan as written.
 - Sign in with an allowed address; the code arrives from the Resend sender.
 - "Before you start" appears: two boxes (18 or older; the terms of use and
   the privacy notice, each a link to the website), then the usability study
-  with two buttons. Neither button works until both boxes are ticked. "Join
-  the study" and "Use EpiChat without joining" both lead on, to the profile
-  questions the first time and then to `/chat`.
+  with two buttons that look the same. Pressed before both boxes are ticked,
+  a button moves to the box that is missing. "Join the study" and "Use
+  EpiChat without joining" both lead on, to the profile questions the first
+  time and then to `/chat`. "Sign out" beside the address leaves without
+  answering.
+- Someone enrolled before open access is told that they are taking part and
+  why they are asked again, with "Stay in the study" and "Leave the study
+  and keep using EpiChat".
 - Table Editor: `profiles` has the row with `terms_version` and
-  `study_choice`; `step_events` has `terms_agreed`, then `consent_given` or
+  `study_choice`; `study_membership` has one row for the answer;
+  `step_events` has `terms_agreed`, then `consent_given` or
   `consent_declined`, and `session_start`; `sessions` has a row with the browser's user agent.
 - `/api/health` answers 401 to a browser once `CRON_SECRET` is set, and
   `{"ok":true,"participants":N}` when called with
@@ -257,15 +271,24 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   new date: everyone is asked on their next visit.
 - **Who is in the study:** `profiles.study_choice` is `joined` or
   `declined`, with `study_choice_at`; `consent_version` and `consented_at`
-  are the text a person agreed to when they last joined. `step_events` has
-  the history: `consent_given` (joined), `consent_declined` (said no when
-  first asked), `study_left` (left after joining). Only what a person did
-  while in the study may be studied, published from or quoted.
+  are the text a person agreed to when they last joined or stayed.
+  `study_membership` is the record that counts: one row per answer, never
+  changed, written in the same transaction as the profile. A person was in
+  the study from each `joined` row to their next `declined` row, and only
+  what they did inside such a period may be studied, published from or
+  quoted. `step_events` carries the same answers as a second, best-effort
+  trace: `consent_given` (joined or stayed), `consent_declined` (said no
+  without having been in), `study_left` (left after being in). The
+  Researcher view's tables count every account; before a figure from them
+  goes into a publication beyond a plain total, restrict it to these
+  periods.
 - **Adding a researcher or a test address:** edit `RESEARCHER_EMAILS` or
   `UNLIMITED_EMAILS` in Vercel and redeploy.
-- **Removing a participant's data on request** (SQL editor; replace the id):
+- **Removing a person's data on request** (SQL editor; replace the id):
 
-      delete from conversations where user_id = '<user_id>';   -- cascades to messages, turns, events, feedback, scenarios
+      delete from conversations where user_id = '<user_id>';   -- cascades to messages, turns, events, feedback, scenarios, reports, shares
+      delete from memories where user_id = '<user_id>';        -- what the assistant remembered, forgotten ones included
+      delete from study_membership where user_id = '<user_id>';
       delete from runs where user_id = '<user_id>';
       delete from sessions where user_id = '<user_id>';
       delete from step_events where user_id = '<user_id>';
@@ -534,10 +557,11 @@ pushed. No migration. One browser at desktop width and one phone.
    with `{"section": "profile"}` when a conversation is open). The item
    Contact support is a `mailto:` link to `CONTACT_EMAIL` and is absent
    when none is configured. Usability study opens `/consent`: whether you
-   take part and since when, one button ("Leave the study" or "Join the
-   study"), the consent text, when you agreed to the terms, and "Back to the
-   chat". Leaving and joining again each change the line and the button, and
-   add a `study_left` or `consent_given` row to `step_events`. Homepage opens `WEBSITE_URL` in a
+   take part, the consent text, under it one button ("Leave the study", or
+   "Join the study" after a tick that the text was read), when you agreed to
+   the terms, and "Back to the chat". Leaving and joining again each change
+   the line and the button, add a row to `study_membership`, and add a
+   `study_left` or `consent_given` row to `step_events`. Homepage opens `WEBSITE_URL` in a
    new tab. Sign out returns to the sign-in page.
 4. "Model a measles outbreak in Kenya" → confirm: Scenario shows only
    Disease, Model, Country, Duration, Interventions; Data starts with

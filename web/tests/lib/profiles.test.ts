@@ -82,31 +82,30 @@ describe("supabaseProfileStore", () => {
     expect(await supabaseProfileStore(client).get(USER)).toMatchObject({ termsVersion: "2026-12-14", termsAgreedAt: "2026-12-14T10:00:00Z", studyChoice: "declined", studyChoiceAt: "2026-12-14T10:00:01Z" });
   });
 
-  it("records the terms and joining the study as one upsert on the user id", async () => {
-    const { client, recorded } = fakeAdmin();
+  it("saves the terms and joining the study through the one database function, so the profile and the membership record change together", async () => {
+    const { client, recorded, rpcCalls } = fakeAdmin();
     await supabaseProfileStore(client).recordFirstSteps(USER, "a@emory.edu", { termsVersion: "2026-12-14", study: { choice: "joined", consentVersion: "2026-12-14" } }, NOW);
-    const stamp = NOW.toISOString();
-    expect(callOn(recorded, "profiles", "upsert")).toEqual([
-      { user_id: USER, email: "a@emory.edu", last_seen_at: stamp, terms_version: "2026-12-14", terms_agreed_at: stamp, study_choice: "joined", study_choice_at: stamp, consent_version: "2026-12-14", consented_at: stamp },
-      { onConflict: "user_id" },
+    expect(rpcCalls).toEqual([
+      ["record_first_steps", { p_user: USER, p_email: "a@emory.edu", p_terms_version: "2026-12-14", p_study: "joined", p_consent_version: "2026-12-14", p_now: NOW.toISOString() }],
+    ]);
+    // No direct write beside it: a second statement could succeed alone.
+    expect(recorded).toEqual([]);
+  });
+
+  it("sends a no to the study without a consent version, and the terms alone without a study answer", async () => {
+    const { client, rpcCalls } = fakeAdmin();
+    const store = supabaseProfileStore(client);
+    await store.recordFirstSteps(USER, "a@gmail.com", { study: { choice: "declined" } }, NOW);
+    await store.recordFirstSteps(USER, "a@gmail.com", { termsVersion: "2027-01-01" }, NOW);
+    expect(rpcCalls.map(([, args]) => args)).toEqual([
+      { p_user: USER, p_email: "a@gmail.com", p_terms_version: null, p_study: "declined", p_consent_version: null, p_now: NOW.toISOString() },
+      { p_user: USER, p_email: "a@gmail.com", p_terms_version: "2027-01-01", p_study: null, p_consent_version: null, p_now: NOW.toISOString() },
     ]);
   });
 
-  it("records a no to the study without touching the consent columns or the terms, so leaving keeps what was agreed before", async () => {
-    const { client, recorded } = fakeAdmin();
-    await supabaseProfileStore(client).recordFirstSteps(USER, "a@gmail.com", { study: { choice: "declined" } }, NOW);
-    const stamp = NOW.toISOString();
-    expect(callOn(recorded, "profiles", "upsert")).toEqual([
-      { user_id: USER, email: "a@gmail.com", last_seen_at: stamp, study_choice: "declined", study_choice_at: stamp },
-      { onConflict: "user_id" },
-    ]);
-  });
-
-  it("records the terms alone, leaving the study choice as it was", async () => {
-    const { client, recorded } = fakeAdmin();
-    await supabaseProfileStore(client).recordFirstSteps(USER, "a@gmail.com", { termsVersion: "2027-01-01" }, NOW);
-    const stamp = NOW.toISOString();
-    expect(callOn(recorded, "profiles", "upsert")?.[0]).toEqual({ user_id: USER, email: "a@gmail.com", last_seen_at: stamp, terms_version: "2027-01-01", terms_agreed_at: stamp });
+  it("fails loudly when the function refuses or is missing", async () => {
+    const { client } = fakeAdmin({ "rpc:record_first_steps": [{ data: null, error: { message: "function does not exist" } }] });
+    await expect(supabaseProfileStore(client).recordFirstSteps(USER, "a@emory.edu", { study: { choice: "declined" } }, NOW)).rejects.toThrow(/record_first_steps failed: function does not exist/);
   });
 
   it("touches last_seen_at", async () => {

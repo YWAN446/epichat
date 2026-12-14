@@ -27,7 +27,7 @@ describe("the consent file", () => {
     const text = consent.markdown.replace(/\s+/g, " ");
     for (const phrase of [
       "**Taking part is optional.**", "whether or not you join the study", "18 or older", "conversations", "summarized reasoning", "feedback", "browser", "Anthropic",
-      "quote from your conversations", "Contact you by email", "they are never quoted", "you can change your mind at any time from the account menu",
+      "quote from your conversations", "Contact you by email", "it does not go back to your earlier conversations", "they are never quoted", "you can change your mind at any time from the account menu",
       "What was collected while you took part is kept for the study", "{{contact_email}}",
     ]) {
       expect(text).toContain(phrase);

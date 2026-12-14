@@ -33,7 +33,8 @@ export interface ProfileStore {
   get(userId: string): Promise<Profile | null>;
   /**
    * Save what the first-steps page asked: the terms agreed to, the study choice, or both. Creates the profile when
-   * there is none. Joining records the consent text's version; leaving keeps the earlier one.
+   * there is none. Joining records the consent text's version; leaving keeps the earlier one. A study choice is
+   * also added to the membership record (`study_membership`), in the same transaction.
    */
   recordFirstSteps(userId: string, email: string, steps: FirstStepsRecord, now: Date): Promise<void>;
   touch(userId: string, now: Date): Promise<void>;
@@ -130,16 +131,16 @@ export function supabaseProfileStore(admin: SupabaseClient): ProfileStore {
     },
 
     async recordFirstSteps(userId, email, steps, now) {
-      const stamp = now.toISOString();
-      // Only the columns named here change on an existing row: a choice saved alone leaves the terms as they were.
-      const payload: Record<string, unknown> = { user_id: userId, email, last_seen_at: stamp };
-      if (steps.termsVersion) Object.assign(payload, { terms_version: steps.termsVersion, terms_agreed_at: stamp });
-      if (steps.study) {
-        Object.assign(payload, { study_choice: steps.study.choice, study_choice_at: stamp });
-        if (steps.study.choice === "joined") Object.assign(payload, { consent_version: steps.study.consentVersion, consented_at: stamp });
-      }
-      const { error } = await admin.from("profiles").upsert(payload, { onConflict: "user_id" });
-      if (error) throw new Error(`profiles upsert failed: ${error.message}`);
+      // One database function (migration 0010): the profile and the membership record change together.
+      const { error } = await admin.rpc("record_first_steps", {
+        p_user: userId,
+        p_email: email,
+        p_terms_version: steps.termsVersion ?? null,
+        p_study: steps.study?.choice ?? null,
+        p_consent_version: steps.study?.choice === "joined" ? steps.study.consentVersion : null,
+        p_now: now.toISOString(),
+      });
+      if (error) throw new Error(`record_first_steps failed: ${error.message}`);
     },
 
     async markTutorialSeen(userId, now) {

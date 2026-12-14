@@ -24,7 +24,15 @@ export async function loadParticipant(): Promise<Participant> {
     data: { user },
   } = await supabase.auth.getUser();
   // A profile that cannot be read is treated as missing: the user is sent to the first steps again.
-  const profile = user ? await supabaseProfileStore(adminClient()).get(user.id).catch(() => null) : null;
+  const profile = user
+    ? await supabaseProfileStore(adminClient())
+        .get(user.id)
+        .catch((error: unknown) => {
+          // Said out loud: a missing migration shows here as every profile failing to read.
+          console.error("profile read failed", error instanceof Error ? error.message : "unknown error");
+          return null;
+        })
+    : null;
   const status = participantStatus(user, consentOf(profile), settings, consent.version);
   return { status, user: user ? { id: user.id, email: user.email ?? "" } : null, profile, settings, consent };
 }

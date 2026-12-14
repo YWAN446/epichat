@@ -64,7 +64,7 @@ describe("the account menu", () => {
 
   it("shows someone past the first steps whether they are in the study, with a button to change it, the text and a way back", () => {
     const page = read("app/consent/page.tsx");
-    for (const piece of ['participant.status === "ok"', "You joined the usability study", "You are not taking part in the usability study", "<StudyChange joined={joined}", "consentedAt", "termsAgreedAt", 'href="/chat"', "Back to the chat", "<ConsentForm", 'redirect("/profile")', "<ConsentText", "termsUrl(", "privacyUrl("]) expect(page).toContain(piece);
+    for (const piece of ['participant.status === "ok"', "You are taking part in the usability study", "You are not taking part in the usability study", "<StudyChange joined={member}", "consentedAt", "termsAgreedAt", 'href="/chat"', "Back to the chat", "<ConsentForm", 'redirect("/profile")', "<ConsentText", "termsUrl(", "privacyUrl("]) expect(page).toContain(piece);
     expect(page).not.toContain('redirect("/chat")');
     const text = read("components/ConsentText.tsx");
     for (const piece of ["<ReactMarkdown", "remarkGfm", "prose-epichat"]) expect(text).toContain(piece);
