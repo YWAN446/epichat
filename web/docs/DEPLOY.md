@@ -53,13 +53,16 @@ creates projects or changes dashboard settings.
      address (`lib/participant.ts`) would pass it. The form refuses to
      sign in such an account, but the setting is the protection.
    - The same panel: set "Minimum password length" to 8 and "Password
-     requirements" to letters and digits. The form asks for eight
+     requirements" to digits and letters. Leave "Require current password
+     when changing password" off: "Forgot password?" sets the password
+     after the emailed code, and a participant from before passwords has no
+     current one. The form asks for eight
      characters, a letter (a to z), a number and a special character
      (`lib/password.ts`); Supabase has no setting for exactly that, and a
      stricter one (upper and lower case) would refuse passwords the form
      accepts. The special character is asked for by the form only.
-   - Authentication > Emails: in both the "Confirm signup" and "Magic Link"
-     templates, replace the body with:
+   - Authentication > Emails: in both the "Confirm sign up" and "Magic link
+     or OTP" templates, replace the body with:
 
          <h2>Sign in to EpiChat</h2>
          <p>Enter this code on the sign-in page: <strong>{{ .Token }}</strong></p>
@@ -67,7 +70,7 @@ creates projects or changes dashboard settings.
      A new account (made with a password or by asking for a code) gets the
      signup template and a returning person who asks for a code gets the
      magic-link template. Both must be changed.
-   - The "Reset Password" template, which "Forgot password?" sends. Replace
+   - The "Reset password" template, which "Forgot password?" sends. Replace
      the body with:
 
          <h2>Set your EpiChat password</h2>
