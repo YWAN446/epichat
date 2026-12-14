@@ -189,6 +189,30 @@ def test_the_header_says_what_the_run_was_and_what_the_script_leaves_out():
     assert "import pandas" not in plain and "starsim.library" not in plain and "fitted" not in plain
 
 
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_every_value_of_the_model_is_explained(name):
+    """The owner, 2026-12-14: the code has "enough comments to explain each parameters and settings". Every argument that sets
+    a value says what it is, beside it or on the lines above it."""
+    text = starsim_script(params(CASES[name]))
+    lines = text[text.index("def make_sim"):text.index("def headline")].splitlines()
+    bare = []
+    for k, line in enumerate(lines):
+        arg = line.strip()
+        if len(line) - len(line.lstrip()) != 8 or arg.startswith("#") or arg[0].isdigit() or arg[0] in "-]":
+            continue                                    # not an argument: a comment, or a row of a list of numbers
+        if "=" not in arg or arg.startswith(("name=", "ss.contacts(")):
+            continue                                    # a variable passed on, a name, a matrix of the contacts (explained above its list)
+        if "#" not in arg and not lines[k - 1].strip().startswith("#"):
+            bare.append(arg)
+    assert bare == []
+    for statement in ("beta = ", "dur_inf = ", "disease.stratify(", "network = ", "people = ", "births = ", "deaths = "):
+        for k, line in enumerate(lines):
+            if line.startswith("    " + statement):
+                above = next(other for other in reversed(lines[:k]) if not other.startswith("     ") and other.strip() not in ("", "]"))
+                assert "#" in line or above.strip().startswith("#") or above.startswith(("    age_counts", "    age_weights", "    dying_at_age")), line
+    assert "POPULATION = " in text and all("#" in line for line in text.splitlines() if line.startswith(("POPULATION = ", "DAYS = ", "SEED = ", "SCALE = ")))
+
+
 def test_the_same_numbers_are_promised_only_for_a_run_the_model_was_built_the_same_way_for():
     """Review, 2026-12-14: the script is written as the model is built today, and a run made before a change to the builder,
     or stored before its Starsim version was, was told it should give the same numbers."""

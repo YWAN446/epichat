@@ -8,7 +8,11 @@ it: a fit or a calibration has already moved the parameters it is written from.
 This module mirrors model.py and builder.py function by function (make_disease -> _disease, build_network -> _network, and
 so on), with the same expressions in the same order, so that Starsim is given the same objects. tests/test_sim_script.py runs
 the script beside build_sim for every structure and compares every result of the two: a change to the builder that is not
-made here fails there. Numbers are written with repr(), which Python reads back to the same float."""
+made here fails there. Numbers are written with repr(), which Python reads back to the same float.
+
+The script is for a reader who has neither EpiChat nor Starsim's reference open: every value in it carries a comment saying
+what it is (the owner, 2026-12-14: "enough comments to explain each parameters and settings"). A value added here is added
+with its comment (explained)."""
 from __future__ import annotations
 
 import inspect
@@ -20,7 +24,7 @@ import numpy as np
 
 from epichat.params import tables
 from epichat.params.migrate import coerce_params
-from epichat.params.r0 import AGE_BANDS, age_shares
+from epichat.params.r0 import AGE_BANDS, age_shares, approx_r0
 from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, WANING_MODELS
 from epichat.params.schema_v2 import LIBRARY_AGE_EDGES, SimParamsV2, sim_days
 from epichat.params.solver import runs_as_agents, well_mixed
@@ -73,21 +77,34 @@ def repeated(values) -> str:
     return " + ".join(f"[{num(v)}] * {n}" for v, n in runs)
 
 
-def call(target: str, function: str, args: list[str]) -> str:
-    """target = function(args): on one line when it fits, else an argument a line."""
-    flat = f"{target} = {function}({', '.join(args)})"
-    if len(flat) + 4 <= WIDTH:
-        return flat
-    return f"{target} = {function}(\n" + "".join(f"    {arg},\n" for arg in args) + ")"
-
-
 def share(x: float) -> str:
     """0.6 as 60%."""
     return f"{100 * x:g}%"
 
 
+def days(n) -> str:
+    """1 day, 2 days."""
+    return f"{n:g} day" if n == 1 else f"{n:g} days"
+
+
 def matrix(m) -> str:
     return "np.array([" + ", ".join(seq(row) for row in np.asarray(m)) + "])"
+
+
+def explained(head: str, args: list[tuple[str, str]]) -> list[str]:
+    """head, an argument a line, and the closing bracket: each argument with what it is, beside it when that fits and above it
+    when it does not. The script says what every value is; a reader should not need EpiChat or Starsim's reference to tell."""
+    out = [head]
+    for arg, note in args:
+        line = f"    {arg},"
+        if not note:
+            out.append(line)
+        elif len(line) + len(note) + 12 <= WIDTH:           # 4 for make_sim's indent, 4 before the comment, and "# " twice over
+            out.append(f"{line}    # {note}")
+        else:
+            out += textwrap.wrap(note, width=WIDTH - 4, initial_indent="    # ", subsequent_indent="    # ")
+            out.append(line)
+    return out + [")"]
 
 
 def _dist(d, compartmental: bool) -> str:
@@ -101,11 +118,25 @@ def _dist(d, compartmental: bool) -> str:
     return f"ss.{'lognormal' if d.dist == 'lognormal' else 'gamma'}(mean={mean}, std=ss.days({num(sd)}))"
 
 
-def _narrowed(d, compartmental: bool) -> str:
-    """A note for a period whose spread a compartmental run cannot lay out."""
-    if d.dist != "constant" and compartmental and (d.mean_days / d.sd_days) ** 2 > MAX_STAGES:
-        return f"    # (a spread of {num(d.sd_days)} days was asked; a compartmental run lays a period out as at most {MAX_STAGES} stages, whose spread this is)"
-    return ""
+def _period(d, compartmental: bool) -> str:
+    """A period in words: its mean, and how it varies between people."""
+    mean = f"a mean of {days(d.mean_days)}"
+    if d.dist == "constant":
+        return f"{mean}, the same for everyone"
+    said = f"{mean}, varying between people as a {d.dist} distribution with a standard deviation of {days(d.sd_days)}"
+    if compartmental and (d.mean_days / d.sd_days) ** 2 > MAX_STAGES:
+        said += (f" (a compartmental run lays a period out as at most {MAX_STAGES} stages, so the standard deviation it runs is "
+                 f"{d.mean_days / MAX_STAGES ** 0.5:.3g} days)")
+    return said
+
+
+def _r0(p: SimParamsV2) -> float | None:
+    """EpiChat's R0 for the scenario, for a comment: None where its formula gives none."""
+    try:
+        r0 = float(approx_r0(p))
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return None
+    return r0 if math.isfinite(r0) and r0 > 0 else None
 
 
 def _seeding(p: SimParamsV2, state: str) -> tuple[dict, dict, float]:
@@ -122,6 +153,22 @@ def _seeding(p: SimParamsV2, state: str) -> tuple[dict, dict, float]:
     return init, init_n, seeded
 
 
+def _start(p: SimParamsV2, state: str, init: dict, init_n: dict, by_age: bool = False) -> list[tuple[str, str]]:
+    """The arguments that say who is in which state on day 0, each with what it is."""
+    d = p.disease
+    out = []
+    if init:
+        said = []
+        if state in init:
+            said.append(f"{state}: the share of people infectious" if d.seed.day == 0 else f"{state}: nobody is infected yet (the first infections come on day {d.seed.day}, below)")
+        if "R" in init:
+            said.append("R: the share of people immune" + (", in each age group" if by_age else ""))
+        out.append((f"init={_keywords(init)}", "on day 0, " + "; ".join(said)))
+    if init_n:
+        out.append((f"init_n={_keywords(init_n)}", f"on day 0, {state}: the simulated people infectious"))
+    return out
+
+
 def _keywords(pairs: dict) -> str:
     return "dict(" + ", ".join(f"{k}={v}" for k, v in pairs.items()) + ")"
 
@@ -134,51 +181,72 @@ def _disease(p: SimParamsV2) -> list[str]:
     immune_sis = model == "sis" and (d.sis_imm_boost > 0 or d.immune_at_start > 0)
     has_a, has_r = model == "seiar", model != "sis" or immune_sis
     compartmental = not runs_as_agents(p)
-    out = ["# The disease: its states, and the transitions between them", 'S, I = ss.states("S I")']
+    out = [f"# The disease, an {MODEL_NAMES[model]} model. Each person is in one of its states.",
+           f'S, I = ss.states("S I")        # susceptible, and infectious{" with symptoms" if has_a else ""}']
     if latent:
-        out.append('E = ss.State(name="E", label="Exposed")')
+        out.append('E = ss.State(name="E", label="Exposed")        # infected, not yet infectious')
     if has_a:
-        out.append('A = ss.State(name="A", label="Asymptomatic")')
+        out.append('A = ss.State(name="A", label="Asymptomatic")        # infectious without symptoms')
     if has_r:
-        out.append('R = ss.State(name="R", label="Recovered")')
+        out.append('R = ss.State(name="R", label="Recovered")        # recovered and immune')
 
     contacts_per_day = p.network.n_contacts if well_mixed(p) else 1.0
-    parts = [f"beta {num(d.beta)}"] + ([f"network_beta {num(p.network.network_beta)}"] if p.network.network_beta != 1 else [])
-    parts += [f"{num(p.network.n_contacts)} contacts a day"] if well_mixed(p) else []
-    out.append(f'beta = ss.par(ss.peryear({num(d.beta * p.network.network_beta * contacts_per_day)}), name="beta")'
-               f'    # transmission for each contact, a year{": " + " x ".join(parts) if len(parts) > 1 else ""}')
+    value = d.beta * p.network.network_beta * contacts_per_day
+    scaled = f" x network_beta {num(p.network.network_beta)}" if p.network.network_beta != 1 else ""
+    if well_mixed(p):
+        said = (f"# Transmission (beta): the rate at which one infectious person infects others when everyone else is susceptible, by the year "
+                f"({value / 365:.4g} a day). It is EpiChat's rate for each contact, {num(d.beta)} a year, x {num(p.network.n_contacts)} contacts a day{scaled}. "
+                "There is no network of contacts: everyone mixes with everyone.")
+    else:
+        said = (f"# Transmission (beta): the rate at which the infection passes along one contact between an infectious and a susceptible person, "
+                f"by the year ({value / 365:.4g} a day)" + (f". It is EpiChat's rate {num(d.beta)} a year{scaled}" if scaled else "") + ".")
+    r0 = _r0(p)
+    if r0 is not None:
+        said += f" By EpiChat's formula it gives this scenario an R0 of about {r0:.3g}, before any intervention or immunity."
+    out += ["", said, f'beta = ss.par(ss.peryear({num(value)}), name="beta")']
+
     force = "I"
+    passers = ["the infectious (I)"]
     if has_a and d.rel_trans_asymp > 0:
         force += f" + {num(d.rel_trans_asymp)} * A"
+        passers.append(f"people without symptoms (A) at {share(d.rel_trans_asymp)} of that")
     if latent and d.rel_trans_exposed > 0:
         force += f" + {num(d.rel_trans_exposed)} * E"
+        passers.append(f"the exposed (E) at {share(d.rel_trans_exposed)} of that")
     rate = "beta"
+    factors = []
     if p.network.network_type == "hybrid":                  # each layer's transmissibility relative to beta
         lb = p.network.layer_beta
         rate += f" * dict(h={num(lb.household)}, s={num(lb.school)}, w={num(lb.work)}, c={num(lb.community)})"
+        factors.append("how easily a contact transmits in each layer, relative to beta (h household, s school, w work, c community)")
     rel_sus = d.rel_sus_age.as_tuple()
     if needs_ages(p) and rel_sus != (1.0, 1.0, 1.0):
         rate += f" * ss.by(age={seq([rel_sus[band_of(a)] for a in age_edges(p)])})"
+        factors.append("the susceptibility of each age group, where 1 leaves it as it is (the age groups are set below)")
     if d.rel_sus_cv > 0:
         rate += f" * ss.by(susceptibility={seq(susceptibility_levels(d.rel_sus_cv))})"
+        factors.append(f"the susceptibility of each of {SUS_LEVELS} equal classes of people, some more and some less susceptible (a coefficient of variation of {num(d.rel_sus_cv)})")
     if force != "I":
-        out.append(f"force = {force}    # who passes the infection on, and how much")
+        out += [f"# Who passes the infection on: {', '.join(passers)}.", f"force = {force}"]
         force = "force"
     if rate != "beta":
-        out.append(f"rate = {rate}    # by network layer, age group or class of susceptibility")
+        out += [f"# The rate of infection: beta times {'; times '.join(factors)}.", f"rate = {rate}"]
         rate = "rate"
-    transitions = {"infection": f"S >> {'E' if latent else 'I'} @ {rate} * {force}"}
+    by_age = d.p_death_age.any_set()
+    steps = {"infection": (f"S >> {'E' if latent else 'I'} @ {rate} * {force}",
+                           f"a susceptible person is infected at this rate, and becomes {'exposed' if latent else 'infectious'}")}
 
     if latent:
         onset = f"{{A: {num(d.p_asymp)}, I: None}}" if has_a else "I"
-        transitions["onset"] = f"E >> {onset} @ {_dist(d.dur_exp, compartmental)}"
-        note = _narrowed(d.dur_exp, compartmental)
-        if note:
-            out.append(note.strip())
-    out.append(f"dur_inf = {_dist(d.dur_inf, compartmental)}    # the infectious period{_narrowed(d.dur_inf, compartmental)}")
+        steps["onset"] = (f"E >> {onset} @ {_dist(d.dur_exp, compartmental)}",
+                          f"the latent period, from infection to infectious: {_period(d.dur_exp, compartmental)}"
+                          + (f"; {share(d.p_asymp)} of infections never show symptoms (A), the rest do (I)" if has_a else ""))
+    out += ["", f"# The infectious period: {_period(d.dur_inf, compartmental)}.", f"dur_inf = {_dist(d.dur_inf, compartmental)}"]
     if model == "sis":
         recovered = f"{{R: {num(d.sis_imm_boost)}, S: None}}" if immune_sis and d.sis_imm_boost > 0 else "S"
-        transitions["recovery"] = f"I >> {recovered} @ dur_inf"
+        steps["recovery"] = (f"I >> {recovered} @ dur_inf",
+                             f"at the end of the infectious period {share(d.sis_imm_boost)} become immune (R), the rest are susceptible again"
+                             if recovered != "S" else "at the end of the infectious period a person is susceptible again")
     elif deadly and (d.p_death > 0 or d.p_death_age.any_set()):
         if d.p_death_age.any_set():
             groups = [band_of(a) for a in age_edges(p)]
@@ -186,21 +254,20 @@ def _disease(p: SimParamsV2) -> list[str]:
             survive = f"ss.by(age={seq([1 - d.death_probabilities()[g] for g in groups])})"
         else:
             death, survive = num(d.p_death), num(1 - d.p_death)
-        transitions["recovery"] = f"ss.Transition(I, R, dur=dur_inf, p={survive})"
-        transitions["death"] = f"ss.Transition(I, ss.dead, dur=dur_inf, p={death})"
+        where = ", in each age group" if by_age else ""
+        steps["recovery"] = (f"ss.Transition(I, R, dur=dur_inf, p={survive})", f"p: the share of cases who recover at the end of the infectious period{where}")
+        steps["death"] = (f"ss.Transition(I, ss.dead, dur=dur_inf, p={death})", f"p: the share of cases who die of the disease at its end{where}")
     else:
-        transitions["recovery"] = "I >> R @ dur_inf"
+        steps["recovery"] = ("I >> R @ dur_inf", "at the end of the infectious period a person recovers, immune")
     if has_a:
-        transitions["asymp_recovery"] = "A >> R @ dur_inf"
+        steps["asymp_recovery"] = ("A >> R @ dur_inf", "people without symptoms recover after the same period, and do not die of the disease")
     if waning:
-        transitions["waning"] = f"R >> S @ {_dist(d.dur_immune, compartmental)}"
-        note = _narrowed(d.dur_immune, compartmental)
-        if note:
-            out.append(note.strip())
+        steps["waning"] = (f"R >> S @ {_dist(d.dur_immune, compartmental)}", f"immunity is lost after {_period(d.dur_immune, compartmental)}")
     elif immune_sis and d.sis_waning > 0:
-        transitions["waning"] = f"R >> S @ ss.peryear({num(d.sis_waning)})"
+        steps["waning"] = (f"R >> S @ ss.peryear({num(d.sis_waning)})", "the rate, a year, at which immunity is lost")
 
     init, init_n, seeded = _seeding(p, "I")
+    immune_by_age = False
     if d.immune_at_start > 0 and has_r:
         if d.immune_ages():             # by age group
             edges = age_edges(p)
@@ -208,27 +275,24 @@ def _disease(p: SimParamsV2) -> list[str]:
             shares = [d.immune_share(lo, hi) if people[lo] > 0 else 0.0 for lo, hi in zip(edges, edges[1:] + [float("inf")])]
             if any(shares):
                 init["R"] = f"ss.by(age={seq([share * (1 - seeded) for share in shares])})"
+                immune_by_age = True
         else:
             init["R"] = num(float(d.immune_at_start) * (1 - seeded))
 
     states = ["S"] + (["E"] if latent else []) + ["I"] + (["A"] if has_a else []) + (["R"] if has_r else [])
-    out.append("disease = ss.Disease(")
-    out.append(f"    {', '.join(states)},")
-    out += [f"    {name}={text}," for name, text in transitions.items()]
-    if init:
-        out.append(f"    init={_keywords(init)},        # the share of people in each state on day 0")
-    if init_n:
-        out.append(f"    init_n={_keywords(init_n)},        # the people in each state on day 0")
-    out.append(f'    name="{model}",')
-    out.append(")")
+    args = [(", ".join(states), "its states")]
+    args += [(f"{name}={text}", note) for name, (text, note) in steps.items()]
+    args += _start(p, "I", init, init_n, immune_by_age)
+    args.append((f'name="{model}"', f'its results are sim.results["{model}"]'))
+    out += [""] + explained("disease = ss.Disease(", args)
     if needs_ages(p):
         shares = age_group_shares(p, age_edges(p))
         body = ", ".join(f"{num(lo)}: {num(share)}" for lo, share in shares.items())
-        out.append("# Age groups, each from its lowest age (in years), and the share of people in each")
+        out.append("# Age groups, each from its lowest age (in years), with the share of people in it: the model counts people by these groups")
         out.append(f"disease.stratify(age={{{body}}})")
     if d.rel_sus_cv > 0:
         body = ", ".join(f'"q{i + 1}": {num(1 / SUS_LEVELS)}' for i in range(SUS_LEVELS))
-        out.append("# Classes of people who are more or less susceptible")
+        out.append(f"# The {SUS_LEVELS} classes of susceptibility (q1 to q{SUS_LEVELS}, with the values above in that order), with the share of people in each")
         out.append(f"disease.stratify(susceptibility={{{body}}})")
     return out
 
@@ -240,19 +304,16 @@ def _library_disease(p: SimParamsV2) -> list[str]:
     base = library_base_r0(p)
     if not base > 0:
         raise ValueError("Starsim gives no R0 for this library disease, so its transmission rate cannot be set")
-    init, init_n, seeded = _seeding(p, spec["seed_state"])
+    state = spec["seed_state"]
+    init, init_n, seeded = _seeding(p, state)
     if d.immune_at_start > 0:
         init["R"] = num(float(d.immune_at_start) * (1 - seeded))
-    out = [f"# The disease: Starsim's library model, at the transmission rate that gives it an R0 of {num(d.r0_target)} here",
-           f"disease = ssl.{spec['cls']}("]
-    out.append(f"    beta=ss.perday({num(d.r0_target / base)}),")
-    if init:
-        out.append(f"    init={_keywords(init)},        # the share of people in each state on day 0")
-    if init_n:
-        out.append(f"    init_n={_keywords(init_n)},        # the people in each state on day 0")
-    out.append(f'    name="{spec["name"]}",')
-    out.append(")")
-    return out
+    args = [(f"beta=ss.perday({num(d.r0_target / base)})",
+             f"the transmission rate, a day, that gives the model an R0 of {num(d.r0_target)} here: Starsim's R0 for it with these people is {base:.4g} at a rate of 1 a day, and is proportional to the rate")]
+    args += _start(p, state, init, init_n)
+    args.append((f'name="{spec["name"]}"', f'its results are sim.results["{spec["name"]}"]'))
+    return [f"# The disease: Starsim's library model (ssl.{spec['cls']}), with its own states, durations and severity by age. EpiChat sets its transmission "
+            "rate and who is infectious or immune at the start."] + explained(f"disease = ssl.{spec['cls']}(", args)
 
 
 def _network(p: SimParamsV2) -> list[str]:
@@ -260,30 +321,34 @@ def _network(p: SimParamsV2) -> list[str]:
     n = p.network
     ages = seq(list(AGE_EDGES))
     if n.network_type == "age_structured":
-        head = "# Contacts by age group (children, adults, elderly): row i, column j is the contacts a day of a person in group i with people in group j"
+        head = ("# Contacts by age group (children, adults, elderly; ages gives the lowest age of each). In a matrix, row i, column j is the "
+                "contacts a day of a person in group i with people in group j")
         if any(i.type == "contact_reduction" and i.layer != "all" for i in p.interventions):
             layers = tables.source_layers(n.contacts_source, n.contacts.as_rows())
             named = [layer for layer in tables.CONTACT_LAYERS
                      if any(i.type == "contact_reduction" and i.layer != "all" and SETTINGS[i.layer] == layer for i in p.interventions)]
             rest = sum(layers[layer] for layer in tables.CONTACT_LAYERS if layer not in named)
-            out = [head + ", in each setting a measure names and in the others together", "network = ["]
+            out = [head + ". There is a matrix for each setting a measure below names, and one for the other settings together.", "network = ["]
             out += [f'    ss.contacts(ages={ages}, matrix={matrix(layers[layer].T)}, name="{layer}"),' for layer in named]
             if len(named) < len(tables.CONTACT_LAYERS):
                 out.append(f'    ss.contacts(ages={ages}, matrix={matrix(rest.T)}, name="other"),')
             return out + ["]"]
-        return [head, f'network = ss.contacts(ages={ages}, matrix={matrix(np.array(n.contacts.as_rows()).T)}, name="contacts")']
+        return [head + ".", f'network = ss.contacts(ages={ages}, matrix={matrix(np.array(n.contacts.as_rows()).T)}, name="contacts")']
     if n.network_type == "hybrid":
         contacts = dict(s=n.school_contacts, w=n.work_contacts, c=n.community_contacts)
-        return ["# Households, schools, workplaces and the community: each a layer of contacts",
-                "network = ssl.HybridNet(",
-                f"    household_size=ss.poisson(mean={num(n.household_size)}), clustered=True,",
-                f"    n_contacts=dict({', '.join(f'{k}=ss.poisson(mean={num(v)})' for k, v in contacts.items())}),",
-                f"    school_ages={seq([n.school_age_min, n.school_age_max])}, work_ages={seq([n.work_age_min, n.work_age_max])},",
-                ")"]
+        return ["# Contacts in four layers: households (h), schools (s), workplaces (w) and the community (c)"] + explained("network = ssl.HybridNet(", [
+            (f"household_size=ss.poisson(mean={num(n.household_size)}), clustered=True",
+             "the mean size of a household; clustered: a school or a workplace is a group whose members all meet"),
+            (f"n_contacts=dict({', '.join(f'{k}=ss.poisson(mean={num(v)})' for k, v in contacts.items())})",
+             "the mean contacts a day of a person at school, at work and in the community"),
+            (f"school_ages={seq([n.school_age_min, n.school_age_max])}, work_ages={seq([n.work_age_min, n.work_age_max])}",
+             "who is at school and at work: from the first age, to below the second")])
     if well_mixed(p):
         return []
     contacts = f"ss.poisson(mean={num(n.n_contacts)})" if n.contacts_dist == "poisson" else f"ss.constant({num(n.n_contacts)})"
-    return ["# A random network: each person's contacts, and the days a contact lasts",
+    varies = "varying from day to day around this mean" if n.contacts_dist == "poisson" else "the same for everyone"
+    return [f"# A random network. n_contacts: each person's contacts a day ({varies}); dur: the days a contact lasts before it is replaced "
+            "(0: new contacts every day)",
             f'network = ss.RandomNet(n_contacts={contacts}, dur=ss.days({num(n.contact_duration_days)}), name="random")']
 
 
@@ -303,7 +368,7 @@ def _people(p: SimParamsV2, n: str) -> list[str]:
             ages += years
             weights += [share / len(years)] * len(years)
         span = f"list(range({ages[0]}, {ages[-1] + 1}))" if ages == list(range(ages[0], ages[-1] + 1)) else seq(ages)
-        return ["# People in the scenario's shares of children, adults and elderly, evenly over the ages of each",
+        return ["# People in the scenario's shares of children, adults and elderly, evenly over the ages of each: the weight of each single age",
                 f"age_weights = {repeated(weights)}",
                 f'people = ss.People({n}, age_data=pd.DataFrame({{"age": {span}, "value": age_weights}}))']
     return []
@@ -314,13 +379,14 @@ def _deaths(p: SimParamsV2, agents: bool, edges) -> list[str]:
     g = p.demographics
     mx = death_by_age(p)
     if mx is None or (not agents and not edges):
-        return [f"deaths = ss.death(rate=ss.peryear({num(g.death_rate / 1000)}))    # deaths from other causes, a person a year"]
+        return [f"# Deaths from other causes: {g.death_rate:g} a year for each 1,000 people, written for one person",
+                f"deaths = ss.death(rate=ss.peryear({num(g.death_rate / 1000)}))"]
     if agents:
         return [f"# Deaths from other causes by age: of the people born, the share who die at each single age 0 to {LIFETABLE_LAST_AGE}",
                 f"dying_at_age = {seq(lifetable_deaths(mx))}",
                 f"deaths = ss.death(lifetable=ss.lifetable(ages=list(range({LIFETABLE_LAST_AGE + 1})), deaths=dying_at_age))"]
     rates = group_death_rates(mx, tables.age_histogram(g.country, g.demographics_year), edges)
-    return ["# Deaths from other causes, a person a year, in each age group",
+    return ["# Deaths from other causes in each age group: the deaths a year for one person",
             f"deaths = ss.death(rate=ss.by(age=[{', '.join(f'ss.peryear({num(r)})' for r in rates)}]))"]
 
 
@@ -335,18 +401,20 @@ def _demographics(p: SimParamsV2, agents: bool, edges) -> list[str]:
         if series:
             rates += series[1:]
     if len(rates) == 1:
-        out = [f"births = ss.birth(rate=ss.peryear({num(rates[0] / 1000)}))    # births, a person a year"]
+        out = [f"# Births: {rates[0]:g} a year for each 1,000 people, written for one person",
+               f"births = ss.birth(rate=ss.peryear({num(rates[0] / 1000)}))"]
     else:
         steps = ", ".join(f"ss.days({365 * y}): ss.peryear({num(r / 1000)})" for y, r in enumerate(rates))
-        out = ["# Births, a person a year, from the start of each year of the run", f"births = ss.birth(rate=ss.timeseries({{{steps}}}))"]
+        out = ["# Births: the births a year for one person, from the day each year of the run starts",
+               f"births = ss.birth(rate=ss.timeseries({{{steps}}}))"]
     return out + _deaths(p, agents, edges) + ["demographics = [births, deaths]"]
 
 
-def _window(i, run_days: int) -> list[str]:
-    """builder.window, as keyword arguments."""
-    out = [f"start=ss.days({num(i.start_day)})"]
+def _window(i, run_days: int) -> list[tuple[str, str]]:
+    """builder.window, as keyword arguments, each with what it is."""
+    out = [(f"start=ss.days({num(i.start_day)})", f"from day {i.start_day}")]
     if i.end_day is not None and i.end_day < run_days:
-        out.append(f"stop=ss.days({num(i.end_day + 1)})")
+        out.append((f"stop=ss.days({num(i.end_day + 1)})", f"through day {i.end_day}: stop is the first day without it"))
     return out
 
 
@@ -382,52 +450,68 @@ def _interventions(p: SimParamsV2, agents: bool) -> tuple[list[str], list[str]]:
             raise ValueError(f"the start of {what} is outside the sim (day 0 to {run_days})")
     out, names = [], []
     if d.seed.day > 0:
-        how = f"capacity={num(int(d.seed.value))}" if d.seed.mode == "count" else f"coverage={num(float(d.seed.value))}"
-        out += [f"# The first infections, on day {d.seed.day}",
-                call("seed", "ss.Delivery", [f"disease.S >> {i_state}", f"when=ss.days({num(d.seed.day)})", 'name="seed"', how])]
+        how = ((f"capacity={num(int(d.seed.value))}", "this many simulated people") if d.seed.mode == "count"
+               else (f"coverage={num(float(d.seed.value))}", "this share of them"))
+        out += [f"# The first infections, on day {d.seed.day}"] + explained("seed = ss.Delivery(", [
+            (f"disease.S >> {i_state}", "susceptible people become infectious"), (f"when=ss.days({num(d.seed.day)})", "on this day"), ('name="seed"', ""), how])
         names.append("seed")
     for k, i in enumerate(p.interventions):
         name = f"{i.type}_{k}"
-        named = f'name="{name}"'
+        named = (f'name="{name}"', "its name in the sim")
         window = _window(i, run_days)
         infectious = [i_state] if (i.symptomatic_only or a_state is None) else [i_state, a_state]
-        after = f", from {num(i.delay_days)} days after they become infectious" if i.delay_days > 0 else ""
+        cases = "infectious people" + ("" if a_state is None else " with symptoms" if i.symptomatic_only else ", with or without symptoms")
+        cases += f", from {days(i.delay_days)} after they become infectious" if i.delay_days > 0 else ""
+        cured = "they are susceptible again" if split or d.model == "sis" else "their infection ends at once"
+        if out:
+            out.append("")
         if i.type == "vaccine":
             waning = [f"waning=ss.boxcar(plateau=ss.days({num(i.protection_days)}))"] if i.protection_days else []
             vaccine = [f"efficacy={num(i.efficacy)}", f"leaky={i.leaky}"] + waning + [f'name="{name}_vaccine"']
-            product = f"ss.Vaccine({', '.join(vaccine)})"
+            protects = (f"leaky: every vaccinated person keeps {share(1 - i.efficacy)} of their susceptibility" if i.leaky
+                        else f"not leaky: {share(i.efficacy)} of the people vaccinated are fully protected, the rest not at all")
+            lasts = f"waning: the protection lasts {days(i.protection_days)}, then ends" if i.protection_days else "the protection does not wane"
+            product = (f"ss.Vaccine({', '.join(vaccine)})", f"the vaccine. efficacy: its protection against infection (1 is full); {protects}; {lasts}")
             who = _age_condition(i.age_min, i.age_max)
-            who = [f"who={who}"] if who else []
+            who = [(f"who={who}", "the ages vaccinated")] if who else []
             coverage = i.coverage or 0.0
             if i.kind == "routine":
                 months = round(routine_age_years(i) * 12)
                 at = f"ss.at_age(ss.months({months}))" if months % 12 else f"ss.at_age(ss.years({months // 12}))"
-                out += [f"# Routine vaccination: {share(coverage)} of each birth cohort, on reaching the age",
-                        call(name, "ss.vaccinate", [product, f"coverage={num(coverage)}", f"who={at}", named] + window)]
+                out += ["# Routine vaccination"] + explained(f"{name} = ss.vaccinate(", [
+                    product, (f"coverage={num(coverage)}", "the share of each birth cohort vaccinated"), (f"who={at}", "on reaching this age"), named] + window)
             elif i.end_day is not None and i.end_day <= i.start_day:
-                out += [f"# A vaccination on one day: {share(coverage)} of the people eligible",
-                        call(name, "ss.vaccinate", [product, f"coverage={num(coverage)}", f"when=ss.days({num(i.start_day)})"] + who + [named])]
+                out += ["# A vaccination on one day"] + explained(f"{name} = ss.vaccinate(", [
+                    product, (f"coverage={num(coverage)}", "the share of the people eligible who are vaccinated"), (f"when=ss.days({num(i.start_day)})", "on this day")] + who + [named])
             else:
                 end = run_days if i.end_day is None else min(i.end_day, run_days)
-                out += [f"# A vaccination campaign: the daily rate that reaches {share(coverage)} of the people eligible over its days",
-                        call(name, "ss.vaccinate", [product, f"rate=ss.perday({num(per_day(coverage, end - i.start_day + 1).value)})"] + who + [named] + window)]
+                out += ["# A vaccination campaign"] + explained(f"{name} = ss.vaccinate(", [
+                    product, (f"rate=ss.perday({num(per_day(coverage, end - i.start_day + 1).value)})",
+                              f"the share of the people eligible vaccinated each day: over the campaign's {end - i.start_day + 1} days it reaches {share(coverage)} of them")]
+                    + who + [named] + window)
         elif i.type == "treatment":
             treated = i.coverage if i.coverage is not None else 1.0
-            capacity = [f"capacity=ss.perday({num(i.capacity)})"] if i.capacity is not None else []
+            capacity = [(f"capacity=ss.perday({num(i.capacity)})", "at most this many simulated people treated a day")] if i.capacity is not None else []
             states = infectious
             if i.delay_days > 0:
                 states = [f"{s} & ({s}.time_in >= ss.days({num(i.delay_days)}))" for s in states]
             eligible = _any_of(states)
             cure = _cure([i_state] if a_state is None else [i_state, a_state], i.efficacy, split)
             rate = treatment_rate(treated, d.dur_inf, i.delay_days, offers_extra_day(p, i.delay_days, agents)).value
-            out.append(f"# Treatment: offered each day while a person is infectious{after}, at the daily rate that treats {share(treated)} of them before they recover")
+            out.append("# Treatment")
             if i.rel_trans_treated < 1:
-                out.append(f"{name}_who = {eligible}")
+                out += [f"# who is offered it: {cases}", f"{name}_who = {eligible}"]
                 eligible = f"{name}_who"
-            out.append(call(name, "ss.treat", [f'ss.Treatment(cure={cure}, name="{name}_product")', f"who={eligible}", f"rate=ss.perday({num(rate)})"] + capacity + [named] + window))
+            out += explained(f"{name} = ss.treat(", [
+                (f'ss.Treatment(cure={cure}, name="{name}_product")', f"cure: the share of the people treated who are cured ({cured})"),
+                (f"who={eligible}", f"who is offered it: {cases}" if i.rel_trans_treated >= 1 else "who is offered it (above)"),
+                (f"rate=ss.perday({num(rate)})", f"the share of them treated each day: the rate that treats {share(treated)} of cases before they recover")]
+                + capacity + [named] + window)
             if i.rel_trans_treated < 1:
-                out += ["# and from then until treated or recovered they pass on less",
-                        call(f"{name}_isolation", "ss.modify", ["disease.rel_trans", f"multiply={num(i.rel_trans_treated)}", f"who={eligible}", f'name="{name}_isolation"'] + window)]
+                out += ["# and from when treatment is offered until treated or recovered, a person passes on less, as if isolated"]
+                out += explained(f"{name}_isolation = ss.modify(", [
+                    ("disease.rel_trans", "how much a person passes on"), (f"multiply={num(i.rel_trans_treated)}", "is multiplied by this"),
+                    (f"who={eligible}", "for the same people"), (f'name="{name}_isolation"', "")] + window)
                 names += [name, f"{name}_isolation"]
                 continue
         elif i.type == "isolation":
@@ -436,33 +520,51 @@ def _interventions(p: SimParamsV2, agents: bool) -> tuple[list[str], list[str]]:
             if i.delay_days > 0:
                 states = [f"{s} & ({s}.time_in >= ss.days({num(i.delay_days)}))" for s in states]
             rate = treatment_rate(i.coverage, d.dur_inf, i.delay_days, offers_extra_day(p, i.delay_days, agents)).value
-            out += [f"# Isolation: {share(i.coverage)} of cases, each once{after}; while infectious they pass on {share(i.efficacy)} less",
-                    call(f"{name}_product", "ss.Treatment", [f"efficacy=dict(transmission={num(i.efficacy)})", f"during={during}", f'name="{name}_product"']),
-                    call(name, "ss.treat", [f"{name}_product", f"who={_any_of(states)}", f"rate=ss.perday({num(rate)})", named] + window)]
+            out += ["# Isolation"] + explained(f"{name}_product = ss.Treatment(", [
+                (f"efficacy=dict(transmission={num(i.efficacy)})", f"an isolated person passes on {share(i.efficacy)} less"),
+                (f"during={during}", "for as long as they are infectious"), (f'name="{name}_product"', "")])
+            out += explained(f"{name} = ss.treat(", [
+                (f"{name}_product", ""), (f"who={_any_of(states)}", f"who is isolated: {cases}"),
+                (f"rate=ss.perday({num(rate)})", f"the share of them isolated each day: the rate that isolates {share(i.coverage)} of cases before they recover"),
+                named] + window)
         elif i.type == "seasonality":
-            out += ["# Seasonality: transmission rises and falls over the year",
-                    call(name, "ss.modify", ["disease.pars.beta", f"multiply=ss.seasonal(amplitude={num(i.scale)}, peak={num(i.shift)})", named])]
+            out += ["# Seasonality: transmission rises and falls over the year"] + explained(f"{name} = ss.modify(", [
+                ("disease.pars.beta", "transmission (beta)"),
+                (f"multiply=ss.seasonal(amplitude={num(i.scale)}, peak={num(i.shift)})",
+                 f"is multiplied by a yearly cycle. amplitude: its size around 1, so between {num(round(1 - i.scale, 6))} and {num(round(1 + i.scale, 6))}; "
+                 "peak: the fraction of a year, from day 0, at which it is highest"),
+                named])
         elif i.type == "testing":
             detected = [i_state] if a_state is None else [i_state, a_state]
             detects = "{" + ", ".join(f"{s}: {num(i.sensitivity)}" for s in detected) + "}"
-            out += [f"# Testing: a round every {num(i.every_days)} days of {share(i.coverage)} of everyone; the positives are treated at once",
-                    call(f"{name}_test", "ss.Diagnostic", [f"sensitivity={detects}", f"specificity={num(i.specificity)}", f'name="{name}_test"']),
-                    call(name, "ss.screen", [f"{name}_test", f"coverage={num(i.coverage)}", f"when=ss.schedule(every=ss.days({num(i.every_days)}))", named] + window),
-                    call(f"{name}_treatment", "ss.treat", [f'ss.Treatment(cure={_cure(detected, i.efficacy, split)}, name="{name}_cure")', f"when={name}.positive", f'name="{name}_treatment"'])]
+            out += ["# Testing, and treatment of those who test positive"] + explained(f"{name}_test = ss.Diagnostic(", [
+                (f"sensitivity={detects}", "the chance that an infectious person tests positive"),
+                (f"specificity={num(i.specificity)}", "the chance that a person who is not infectious tests negative"), (f'name="{name}_test"', "")])
+            out += explained(f"{name} = ss.screen(", [
+                (f"{name}_test", ""), (f"coverage={num(i.coverage)}", "the share of everyone tested in each round"),
+                (f"when=ss.schedule(every=ss.days({num(i.every_days)}))", f"a round of tests every {days(i.every_days)}"), named] + window)
+            out += explained(f"{name}_treatment = ss.treat(", [
+                (f'ss.Treatment(cure={_cure(detected, i.efficacy, split)}, name="{name}_cure")', f"cure: the share of the people treated who are cured ({cured})"),
+                (f"when={name}.positive", "given at once to everyone who tests positive"), (f'name="{name}_treatment"', "")])
             names += [name, f"{name}_treatment"]
             continue
         elif i.type == "transmission_reduction":
-            out += [f"# {share(i.scale)} less transmission for each contact",
-                    call(name, "ss.modify", ["disease.pars.beta", f"multiply={num(1 - i.scale)}", named] + window)]
+            out += ["# Less transmission for each contact"] + explained(f"{name} = ss.modify(", [
+                ("disease.pars.beta", "transmission (beta)"), (f"multiply={num(1 - i.scale)}", f"is multiplied by this: {share(i.scale)} less"), named] + window)
         elif i.type == "contact_reduction":
             layers = LAYERS if p.network.network_type == "hybrid" else SETTINGS
-            network = [f'network="{layers[i.layer]}"'] if i.layer != "all" else []
-            out += [f"# {share(i.scale)} fewer contacts" + (f" in one setting ({i.layer})" if i.layer != "all" else ""),
-                    call(name, "ss.modify", ["disease.pars.beta", f"multiply={num(1 - i.scale)}", named] + network + window)]
+            network = [(f'network="{layers[i.layer]}"', f"in one layer of the contacts only: {i.layer}")] if i.layer != "all" else []
+            out += ["# Fewer contacts"] + explained(f"{name} = ss.modify(", [
+                ("disease.pars.beta", "transmission (beta), which counts the contacts"),
+                (f"multiply={num(1 - i.scale)}", f"is multiplied by this: {share(i.scale)} fewer contacts"), named] + network + window)
         elif i.type == "behavior_response":
             disease_name = library["name"] if library else d.model
-            out += ["# People cut their contacts as more of them are infectious (behavior_multiplier, above)",
-                    call(name, "ss.modify", ["disease.pars.beta", f'multiply=behavior_multiplier("{disease_name}", {num(i.scale)}, {num(i.half_prevalence)}, {num(i.memory_days)})', named] + window)]
+            out += ["# People cut their contacts as more of them are infectious (behavior_multiplier, above)"] + explained(f"{name} = ss.modify(", [
+                ("disease.pars.beta", "transmission (beta), which counts the contacts"),
+                (f'multiply=behavior_multiplier("{disease_name}", {num(i.scale)}, {num(i.half_prevalence)}, {num(i.memory_days)})',
+                 f"is multiplied each day by 1 - {num(i.scale)} x P / ({num(i.half_prevalence)} + P), where P is the share of people infectious, averaged over the last "
+                 f"{days(i.memory_days)}: the largest cut is {share(i.scale)}, and half of it applies when P is {share(i.half_prevalence)}"),
+                named] + window)
         names.append(name)
     return out, names
 
@@ -605,32 +707,37 @@ def starsim_script(params, seed: int | None = None, about: dict | None = None) -
     if library or p.network.network_type == "hybrid":
         lines.append("import starsim.library as ssl")
     lines += ["",
-              f"POPULATION = {n:_}        # simulated people",
-              f"DAYS = {days}",
-              f"SEED = {seed}        # the random seed" + ("" if agents else " (a compartmental model has no chance in it: every seed gives the same run)")]
+              f"POPULATION = {n:_}        # the simulated people" + (" (agents)" if agents else ""),
+              f"DAYS = {days}        # the days the run covers, from day 0",
+              f"SEED = {seed}        # the random seed: another seed gives another run of the same scenario" if agents
+              else f"SEED = {seed}        # the random seed (a compartmental model has no chance in it: every seed gives the same run)"]
     if scale != 1:
-        lines.append(f"SCALE = {num(scale)}        # the people each simulated person stands for")
+        lines.append(f"SCALE = {num(scale)}        # the people each simulated person stands for: multiply a result by it for people")
     if behavior:
         lines += ["", ""] + textwrap.dedent(inspect.getsource(behavior_multiplier)).rstrip().splitlines()
-    lines += ["", "", "def make_sim(rand_seed=SEED):", '    """The simulation, ready to run."""']
+    lines += ["", "", "def make_sim(rand_seed=SEED):", '    """The simulation, ready to run. Durations are in days; a rate says its own unit (ss.perday, ss.peryear)."""']
     body = disease
     for block in (network, people, demographics, interventions):
         if block:
             body = body + [""] + block
-    body += ["", "return ss.Sim(", "    disease,"]
+    args = [("disease", "")]
     if network:
-        body.append("    networks=network,")
+        args.append(("networks=network", "the contacts"))
     if demographics:
-        body.append("    demographics=demographics,")
+        args.append(("demographics=demographics", "births, and deaths from other causes"))
     if names:
-        body.append(f"    interventions=[{', '.join(names)}],")
-    body.append("    start=ss.days(0), stop=ss.days(DAYS), dt=ss.days(1),")
+        args.append((f"interventions=[{', '.join(names)}]", "in the order they act each day"))
+    args.append(("start=ss.days(0), stop=ss.days(DAYS), dt=ss.days(1)", "from day 0 to day DAYS, a day at a time"))
+    with_people = ", people=people" if people else ""
     if agents:
-        body.append('    solver="abm", n_agents=POPULATION,' + (" people=people," if people else ""))
+        args.append((f'solver="abm", n_agents=POPULATION{with_people}', "as agents: each simulated person is followed, and chance plays its part"))
     else:
-        body.append('    solver="ode", total_pop=POPULATION,' + (" people=people," if people else ""))
-    body.append(f"    aging={p.demographics.use_demographics}, rand_seed=rand_seed, verbose=0, cross_deliveries={CROSS_DELIVERIES},")
-    body.append(")")
+        args.append((f'solver="ode", total_pop=POPULATION{with_people}', "as a compartmental model: the people in each state are counted, with no chance"))
+    args += [(f"aging={p.demographics.use_demographics}", "people grow older during the run" if p.demographics.use_demographics else "ages stay as they are on day 0"),
+             ("rand_seed=rand_seed", "the random seed: SEED, unless make_sim is given another"),
+             ("verbose=0", "print no progress"),
+             (f"cross_deliveries={CROSS_DELIVERIES}", "keep the results by every group the model has, a vaccine's included")]
+    body += [""] + explained("return ss.Sim(", args)
     lines += [("    " + line if line else "") for block in body for part in block.split("\n") for line in comment(part)]
     lines += ["", ""] + _summary(p)
 
