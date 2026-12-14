@@ -57,7 +57,7 @@ describe("system prompt", () => {
     // every source of data, by name
     for (const source of ["World Population Prospects", "WHO/UNICEF estimates", "Data360", "Prem et al.", "WorldPop", "its population and ages from the US Census Bureau", "National Immunization Survey-Child", "Household Size and Composition", "MEmilio", "illustrative assumption"]) expect(about).toContain(source);
     // (review) no more than the app does: the interval can be left out, and a default is not called an assumption
-    for (const phrase of ["unless the model is too slow for one", "a default or an illustrative assumption", "read-only link", "variation between people in susceptibility"]) expect(about).toContain(phrase);
+    for (const phrase of ["where the counts allow one", "a default or an illustrative assumption", "read-only link", "variation between people in susceptibility"]) expect(about).toContain(phrase);
     // both ways of running, not agents alone
     for (const phrase of ["A compartmental model follows the average of the whole population", "A run as agents simulates individual people", "not forecasts"]) expect(about).toContain(phrase);
   });

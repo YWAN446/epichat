@@ -187,6 +187,7 @@ describe("the words for a calibration", () => {
     expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, near_curve: ["cases"], interval_method: undefined })).join("\n")).not.toContain("lie almost on");
     // no interval, each by its cause
     expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "at_bound", at_bound: ["r0"] })).join("\n")).toContain("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
+    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "too_few" }))).toEqual(["No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by."]);
     expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "flat" }))).toEqual(["No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit."]);
     // what the assistant is told carries the method and the flag
     expect(calibrationTold(found({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] }))).toMatchObject({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] });

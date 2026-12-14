@@ -13,7 +13,7 @@ export type CalibrationResult = {
   interval_method?: "curvature";
   interval_df?: number;
   /** The interval was asked for and none was made: the curve does not follow the counts ("no_fit": see no_fit below), a fitted value ended at an edge of the range searched ("at_bound"), or the likelihood has no curvature to read at the best fit ("flat"). On a run stored before 2026-12-13: the model was slow for the sampler, which took fewer draws ("fewer_draws") or was left out ("skipped"). */
-  interval_note?: "no_fit" | "at_bound" | "flat" | "fewer_draws" | "skipped";
+  interval_note?: "no_fit" | "at_bound" | "too_few" | "flat" | "fewer_draws" | "skipped";
   /** The series whose counts lie on the fitted curve (a negative binomial size of 100 or more): the interval is narrow, and chance in the epidemic itself, which is not in it, is the larger part. */
   near_curve?: ("cases" | "deaths")[];
   /** Of a run stored before 2026-12-13: whether the sampler's chains had settled, and whether it held the scatter of the counts (the dispersion) at its fitted value. */
@@ -229,6 +229,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   if (c.start_search_cut) notes.push(`The search for the start day was stopped for time after ${c.start_searches ?? "some"} tries, so day ${c.start_day} may be a few days off.`);
   if (c.interval_note === "skipped") notes.push("No interval: each run of this scenario's model is slow, and the interval needs thousands of runs.");
   if (c.interval_note === "at_bound") notes.push("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
+  if (c.interval_note === "too_few") notes.push("No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by.");
   if (c.interval_note === "flat") notes.push("No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit.");
   if (c.fitted.includes("reporting_rate")) {
     const range = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? ` (95% interval ${pct(c.reporting_rate_low)} to ${pct(c.reporting_rate_high)})` : "";

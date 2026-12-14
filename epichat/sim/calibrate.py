@@ -42,7 +42,10 @@ LEVEL = 0.95                        # the interval's level
 STEP = dict(first=0.02, least=0.002, most=0.1)     # the steps the curvature is read with, on the log scale of each value: the first, and the range its own standard deviation is kept in for the second (_covariance)
 POSTERIOR_RUNS = 200                # the draws of the fitted values for the band of a compartmental run (the range of 200 holds about 94% of them)
 BAND = dict(runs=100, least=50, seconds=20.0)      # the band of the fit: the draws it is made of, the fewest a range is drawn from, and the time they may take (_band)
-NEAR_CURVE = 100.0                  # a negative binomial size from which the counts lie on the curve (they scatter less than a tenth of their mean around it): the interval is then narrow and leaves out more than it holds (near_curve)
+# counts that lie on the curve: a negative binomial size from which they scatter less than a tenth of their mean around it, at a
+# level (as _lost takes it) from which the chance in counting does too. The interval is then narrow and leaves out more than it
+# holds (near_curve). Small counts reach that size as well, since nothing in them shows a scatter beyond chance, and are not meant.
+NEAR_CURVE = dict(size=100.0, level=100.0)
 
 
 def stand_in(p: SimParamsV2) -> SimParamsV2:
@@ -368,7 +371,7 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     run has no replicates, but the fit's uncertainty gives its curve a band): each the transmission rate, and the share infected
     on day 0 when it was fitted, to run the scenario with. POSTERIOR_RUNS of them, from the same approximation as the interval.
     None without an interval (none asked for, a curve that does not follow the counts, a fitted value at an edge of the range
-    searched, a likelihood with no curvature to read), and for a scenario that runs as agents, whose replicates show chance at
+    searched, no more counts than values fitted, a likelihood with no curvature to read), and for a scenario that runs as agents, whose replicates show chance at
     the fitted values."""
     c = p.run.calibration
     if c is None:
@@ -409,7 +412,12 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
         # the values the interval is of, as _problem takes them and as Starsim's table names them; the rest are held where the
         # fit ended: the dispersions (the interval is given the scatter as fitted), the start day, and a fitted death delay
         free = [(key, par) for key, par, on in (("scale", "beta", True), ("seed", "seed", c.fit_seed), ("rate", "reporting_rate", c.fit_reporting_rate)) if on]
-        if any(edge(rows[par]) for _, par in free):
+        skipped = c.model_copy(update={"start_day": int(start_day)}).skipped
+        counts = sum(c.points() - skipped(name, q.disease.seed.day) for name in SERIES if getattr(c, name) is not None)
+        df = counts - len(free) - int(c.fit_start) - int(c.fit_death_delay)       # the counts beyond the values fitted to them
+        if df < 1:
+            interval_note = "too_few"       # as many values as counts: the curve goes through them, and nothing is left to judge it by
+        elif any(edge(rows[par]) for _, par in free):
             interval_note = "at_bound"      # no curvature to read at an edge: the likelihood still slopes there
         else:
             keys = [key for key, _ in free]
@@ -424,9 +432,6 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
             if cov is None:
                 interval_note = "flat"
             else:
-                skipped = c.model_copy(update={"start_day": int(start_day)}).skipped
-                counts = sum(c.points() - skipped(name, q.disease.seed.day) for name in SERIES if getattr(c, name) is not None)
-                df = max(1, counts - len(free) - int(c.fit_start) - int(c.fit_death_delay))
                 reach = float(stats.t.ppf(0.5 + LEVEL / 2, df)) * np.sqrt(np.diag(cov))
                 for i, (_, par) in enumerate(free):
                     interval[par] = tuple(float(np.exp(np.clip(z0[i] + side * reach[i], lows[i], highs[i])) * unit[i]) for side in (-1, 1))
@@ -462,7 +467,9 @@ def calibrate_with_draws(p: SimParamsV2) -> tuple[SimParamsV2, dict | None, list
     if "beta" in interval:
         info["r0_low"], info["r0_high"] = (round(r0_before * v / base, 4) for v in interval["beta"])
         info["interval_method"], info["interval_df"] = "curvature", int(df)
-        near = [name for name, size in (("cases", "dispersion"), ("deaths", "deaths_dispersion")) if best.get(size, 0.0) >= NEAR_CURVE]
+        level = lambda observed: float(np.sum(np.square(observed)) / max(np.sum(observed), 1e-9))
+        near = [name for name, size in (("cases", "dispersion"), ("deaths", "deaths_dispersion"))
+                if best.get(size, 0.0) >= NEAR_CURVE["size"] and level(np.asarray(compared[OUTCOME[name]][0], dtype=float)) >= NEAR_CURVE["level"]]
         if near:
             info["near_curve"] = near       # the counts lie on the curve: the interval is narrow, and chance in the epidemic is not in it
     if interval_note:

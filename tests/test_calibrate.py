@@ -97,6 +97,8 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_interval_
         return real(q, c, start_day, start, method=method, **kw)
 
     monkeypatch.setattr(module, "_fit", recorded)
+    loglik, read_on = module._minus_loglik, []
+    monkeypatch.setattr(module, "_minus_loglik", lambda q, c, start_day, at: (read_on.append(start_day), loglik(q, c, start_day, at))[1])
     p = scenario(3.0, run={"calibration": {"cases": weekly_cases(skip=21, weeks=16), "reporting_rate": 0.3, "fit_start": True}})
     _, info = calibrate(p)
     assert info["start_day"] == 21 and info["r0"] == pytest.approx(1.8, abs=0.02) and "start_search_cut" not in info
@@ -117,6 +119,7 @@ def test_the_start_day_search_ranks_the_days_with_lighter_fits_and_the_interval_
     assert full[:3] == ("nelder-mead", 21, {}) and full[3]["scale"] == pytest.approx(1.8 / 3.0, rel=0.02)
     # the interval is made on that day, and the start day counts among the values fitted to the 16 counts
     assert info["converged"] and info["r0_low"] < info["r0"] < info["r0_high"] and info["interval_df"] == 14
+    assert read_on == [21] * 5                      # one value: the best fit, and twice the 2 runs of its second derivative
 
 
 def test_the_interval_is_read_from_the_curvature_of_the_likelihood_with_the_rest_held(monkeypatch):
@@ -202,6 +205,10 @@ def test_the_covariance_is_the_inverse_of_the_curvature_and_none_where_there_is_
     assert _covariance(lambda z: 0.5 * 100.0 * (z[0] - 0.3) ** 2, z0, far) is None
     assert _covariance(lambda z: (z[0] - 0.3) ** 2 - (z[1] + 2.0) ** 2, z0, far) is None
     assert _covariance(lambda z: float("inf") if z[0] > 0.3 else 0.0, z0, far) is None
+    # (review, 2026-12-13) a real ridge is not an exact zero: bending down by a hair it has no interval, and bending up by a
+    # hair it has one as wide as that says, which the range searched then cuts
+    assert _covariance(lambda z: 50.0 * (z[0] - 0.3) ** 2 - 5e-5 * (z[1] + 2.0) ** 2, z0, far) is None
+    assert np.diag(_covariance(lambda z: 50.0 * (z[0] - 0.3) ** 2 + 5e-5 * (z[1] + 2.0) ** 2, z0, far)) == pytest.approx([0.01, 1e4], rel=1e-3)
 
 
 def test_no_interval_when_the_likelihood_has_no_curvature_to_read(monkeypatch):
@@ -219,12 +226,60 @@ def test_counts_that_lie_on_the_curve_are_flagged_beside_their_interval():
     in 85 to 88%."""
     from epichat.sim import calibrate as module
 
-    assert module.NEAR_CURVE == 100.0
+    assert module.NEAR_CURVE == dict(size=100.0, level=100.0)
     _, info = calibrate(scenario(3.0, run={"calibration": {"cases": weekly_cases(), "reporting_rate": 0.3}}))
     assert info["dispersion"] > 990 and info["near_curve"] == ["cases"]
     assert info["r0_low"] < info["r0"] < info["r0_high"] and info["r0_high"] - info["r0_low"] < 0.02 and info["r0"] == pytest.approx(1.8, abs=0.02)
     # without an interval there is nothing to flag
     assert "near_curve" not in calibrate(scenario(3.0, run={"calibration": cal()}))[1]
+    # (review, 2026-12-13) small counts reach that size too, since nothing in them shows a scatter beyond the chance in
+    # counting, but they do not lie on the curve (at 5 a week that chance alone is 45% of the count): not flagged
+    few = [float(round(v)) for v in weekly_cases(rate=0.0005)]
+    _, info = calibrate(scenario(3.0, run={"calibration": {"cases": few, "reporting_rate": 0.0005}}))
+    assert max(few) < 40 and info["dispersion"] >= 100 and "r0_low" in info and "near_curve" not in info
+
+
+def test_no_interval_when_there_are_no_more_counts_than_values_fitted_to_them():
+    """Review of 2026-12-13: 4 counts of which a delay leaves 3, with the R0, the seed and the reporting rate fitted to them, got
+    an interval with one count to spare that it did not have."""
+    three = {"cases": weekly_cases(weeks=4), "reporting_rate": 0.3, "case_delay_days": 7, "fit_seed": True, "fit_reporting_rate": True}
+    from epichat.sim.calibrate import calibrate_with_draws
+
+    out, info, draws = calibrate_with_draws(scenario(3.0, run={"calibration": three}))
+    assert info["skipped"] == 1 and info["interval_note"] == "too_few" and "r0_low" not in info and "interval_df" not in info and draws is None
+    # one count more and there is one
+    _, info = calibrate(scenario(3.0, run={"calibration": {**three, "cases": weekly_cases(weeks=5)}}))
+    assert info.get("interval_note") in (None, "at_bound", "flat") and info.get("interval_df", 1) == 1
+
+
+@pytest.mark.parametrize("immune", [{"past_infection_frac": 0.9}, {"past_infection_frac": 0.95, "past_infection_min_age": 5}])
+def test_the_immune_share_follows_the_seed_the_fit_moves(monkeypatch, immune):
+    """Review of 2026-12-13: the immune are a share of the people not seeded, and that share stayed at the seed the fit started
+    from while the search moved the seed, so the search fitted another model than the one run at the fitted seed, and than the
+    one the interval is read on: with 90% immune and the seed fitted from 0.05% to 0.7%, an R0 of 17.0 (15.3 to 18.9) for a
+    true 15."""
+    from epichat.sim import calibrate as module
+
+    def measles_like(target, seed, calibration=None):
+        p = scenario(target, seed={"mode": "fraction", "value": seed, "day": 0}, run={"calibration": calibration} if calibration else None)
+        return r0.with_r0(p.model_copy(update={"disease": p.disease.model_copy(update=immune)}), target)
+
+    truth = measles_like(15.0, 0.008, {"cases": [1.0] * 16, "reporting_rate": 0.3})
+    at = dict(scale=1.0, rate=0.3, dispersion=10.0, deaths_dispersion=10.0, seed=0.008, death_delay=1.0, hold=("dispersion", "deaths_dispersion"))
+    curve = module._by_period(module._run_at(stand_in(truth), truth.run.calibration, 0, at), truth.run.calibration, 0, "cases")
+    counts = [float(v) for v in np.random.default_rng(2).negative_binomial(10, 10 / (10 + np.maximum(curve, 1e-9)))]
+    fit, loglik, found, read = module._fit, module._minus_loglik, [], []
+
+    def fitted(*args, **kw):
+        found.append(fit(*args, **kw))
+        return found[-1]
+
+    monkeypatch.setattr(module, "_fit", fitted)
+    monkeypatch.setattr(module, "_minus_loglik", lambda *args: (read.append(loglik(*args)), read[-1])[1])
+    _, info = calibrate(measles_like(12.0, 0.0005, {"cases": counts, "reporting_rate": 0.3, "fit_seed": True}))
+    # the model rebuilt at the fitted values is the one the search ended on: the same likelihood, to the last digits
+    assert read[0] == pytest.approx(float(found[-1][0].objective), abs=1e-4)
+    assert info["r0_low"] < 15.0 < info["r0_high"] and info["seed"] == pytest.approx(0.008, rel=0.3)
 
 
 def test_a_fit_whose_curve_does_not_follow_the_counts_is_flagged_by_its_dispersion():
