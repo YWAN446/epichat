@@ -3,6 +3,8 @@
   const NAV_LINKS = [
     { href: "index.html", label: "OVERVIEW" },
     { href: "docs.html", label: "DOCS" },
+    { href: "privacy.html", label: "PRIVACY" },
+    { href: "terms.html", label: "TERMS" },
   ];
 
   const CURRENT = (document.body.dataset.page || "index") + ".html";
@@ -79,6 +81,8 @@
               <ul>
                 <li><a href="index.html">Overview</a></li>
                 <li><a href="docs.html">Docs</a></li>
+                <li><a href="privacy.html">Privacy notice</a></li>
+                <li><a href="terms.html">Terms of use</a></li>
                 <li><a href="https://epichat-ai.vercel.app" target="_blank" rel="noopener">The app (pilot) ↗</a></li>
                 <li><a href="https://github.com/YWAN446/epichat/blob/main/docs/data-review-requests.md" target="_blank" rel="noopener">Data review list ↗</a></li>
               </ul>
