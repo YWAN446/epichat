@@ -181,7 +181,7 @@ def test_the_interval_uses_students_t_for_the_counts_less_the_values_fitted(monk
 
 
 def test_the_covariance_is_the_inverse_of_the_curvature_and_none_where_there_is_no_minimum():
-    from epichat.sim.calibrate import STEP, _covariance
+    from epichat.sim.calibrate import STEP, _covariance, _hessian as module_hessian
 
     assert STEP == dict(first=0.02, least=0.002, most=0.1)
     z0, far = np.array([0.3, -2.0]), np.array([5.0, 5.0])
@@ -194,9 +194,21 @@ def test_the_covariance_is_the_inverse_of_the_curvature_and_none_where_there_is_
 
     assert _covariance(parabola, z0, far) == pytest.approx(np.linalg.inv(bowl), rel=1e-6)
     assert len(calls) == 17
-    # the first step is 0.02; the second is each value's own standard deviation, kept between the least and the most
-    moved = np.abs(np.array(calls[1:]) - z0)
-    assert moved[:8].max(axis=0) == pytest.approx([0.02, 0.02]) and moved[8:].max(axis=0) == pytest.approx(np.clip(np.sqrt(np.diag(np.linalg.inv(bowl))), 0.002, 0.1))
+    # the first step is 0.02 along each value; the second is along the directions of the curvature, each by its own standard
+    # deviation, kept between the least and the most (coverage rerun, 2026-12-13: along the values themselves, two that the
+    # counts tie together were stepped out of their valley, and a quarter of very noisy fits lost their interval)
+    moved = np.array(calls[1:]) - z0
+    curved, directions = np.linalg.eigh(bowl)
+    assert np.abs(moved[:8]).max(axis=0) == pytest.approx([0.02, 0.02])
+    assert np.abs(moved[8:] @ directions).max(axis=0) == pytest.approx(np.clip(1 / np.sqrt(curved), 0.002, 0.1))
+    # a narrow slanted valley whose walls steepen away from the floor: read along the values by their whole spread it is no
+    # minimum (the second derivative across the floor comes out too large for the others), read along its directions it is one
+    valley = np.array([[650.0, -80.0], [-80.0, 10.7]])
+    across = np.linalg.eigh(valley)[1][:, 1]
+    steep = lambda z: 0.5 * (z - z0) @ valley @ (z - z0) + 2e4 * ((z - z0) @ across) ** 4
+    spread = np.clip(np.sqrt(np.diag(np.linalg.inv(valley))), 0.002, 0.1)
+    assert np.linalg.eigvalsh(module_hessian(steep, z0, 0.0, spread)).min() < 0
+    assert np.sqrt(np.diag(_covariance(steep, z0, far))) == pytest.approx(np.sqrt(np.diag(np.linalg.inv(valley))), rel=0.25)
     # no step goes past the room a value has before its bound
     calls.clear()
     _covariance(parabola, z0, np.array([0.004, 5.0]))

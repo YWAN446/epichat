@@ -312,9 +312,13 @@ def _covariance(f, z0: np.ndarray, room: np.ndarray) -> np.ndarray | None:
     move before a bound. None when the curvature gives no interval: not finite, or not that of a minimum (a value the counts do
     not pin down at all, or a search that stopped short).
 
-    Twice: with a first step, and then with each value's own standard deviation from that as its step, so that the curve is
-    read over the reach of the interval it gives: counts that pin a value to a thousandth are not read over 2%, where the
-    likelihood is no longer a parabola, nor a loosely pinned one over a step its likelihood hardly changes in.
+    Twice: with a first step along each value, and then along the directions of that curvature (its eigenvectors), each by
+    its own standard deviation, so that the curve is read over the reach of the interval it gives: counts that pin a value to
+    a thousandth are not read over 2%, where the likelihood is no longer a parabola, nor a loosely pinned one over a step its
+    likelihood hardly changes in. Along the directions and not the values themselves, because two values the counts tie
+    together (the R0 and the seed: an earlier start for a slower rise) lie in a narrow slanted valley, and a step of one
+    value's whole spread leaves it: on counts with a size of 1 and the seed fitted, a quarter of the fits lost their interval
+    to that, with a curvature that was a minimum's at every small step (coverage rerun, 2026-12-13).
 
     Why this and not a sampler (study of 2026-12-13, test-report-2026-12.md): Starsim's MCMC took 6,000 to 8,000 runs of the
     model for the interval this gives in 9 (two values) or 19 (three), so a model of 29 ms a run had none that settled in a
@@ -322,20 +326,25 @@ def _covariance(f, z0: np.ndarray, room: np.ndarray) -> np.ndarray | None:
     Guinea's Ebola counts of 2014 on a plain and an age-structured model) this interval, the sampler's, a chain of 24,000
     draws and Starsim's likelihood profile agreed to a tenth of the width, and over 900 series made by the model it held the
     true R0 as often as the sampler's did."""
-    steps = np.minimum(STEP["first"], room)
     f0 = f(z0)
-    for last in (False, True):
-        hessian = _hessian(f, z0, f0, steps)
-        if not np.isfinite(hessian).all() or np.linalg.eigvalsh(hessian).min() <= 0:
-            return None
-        try:
-            cov = np.linalg.inv(hessian)
-            cov = (cov + cov.T) / 2
-            np.linalg.cholesky(cov)             # the draws need its root: a curvature too close to none has no interval either
-        except np.linalg.LinAlgError:
-            return None
-        if not last:
-            steps = np.minimum(np.clip(np.sqrt(np.diag(cov)), STEP["least"], STEP["most"]), room)
+    first = _hessian(f, z0, f0, np.minimum(STEP["first"], room))
+    if not np.isfinite(first).all():
+        return None
+    curved, directions = np.linalg.eigh(first)
+    if curved.min() <= 0:
+        return None
+    steps = np.clip(1 / np.sqrt(curved), STEP["least"], STEP["most"])
+    steps = steps * min(1.0, float(np.min(room / (np.abs(directions) @ steps))))       # no point past the room a value has
+    turned = _hessian(lambda u: f(z0 + directions @ u), np.zeros(len(z0)), f0, steps)
+    hessian = directions @ turned @ directions.T
+    if not np.isfinite(hessian).all() or np.linalg.eigvalsh(hessian).min() <= 0:
+        return None
+    try:
+        cov = np.linalg.inv(hessian)
+        cov = (cov + cov.T) / 2
+        np.linalg.cholesky(cov)             # the draws need its root: a curvature too close to none has no interval either
+    except np.linalg.LinAlgError:
+        return None
     return cov
 
 
