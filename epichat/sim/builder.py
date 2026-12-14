@@ -99,6 +99,18 @@ def group_death_rates(mx: np.ndarray, hist: np.ndarray, edges: list[float]) -> l
     return [rate(lo, hi) for lo, hi in zip(edges, list(edges[1:]) + [tables.MAX_AGE + 1])]
 
 
+def lifetable_deaths(mx: np.ndarray) -> np.ndarray:
+    """The share of a birth cohort that dies at each single age 0 to LIFETABLE_LAST_AGE, from the death rates at ages 0 to 100.
+    One-year age groups. Starsim gives a life table's last, open group a rate of 2 a year whatever the deaths in it, so the
+    table goes on past 100 at the rate of the 100 and over, to an age almost nobody reaches (review)."""
+    mx = np.concatenate([mx, np.full(LIFETABLE_LAST_AGE - tables.MAX_AGE, mx[-1])])
+    q = 1 - np.exp(-mx)
+    alive = np.concatenate([[1.0], np.cumprod(1 - q)[:-1]])
+    deaths = alive * q
+    deaths[-1] = alive[-1]                                          # everyone left dies in the last group
+    return deaths
+
+
 def build_deaths(params: SimParamsV2, agents: bool, edges: list[int] | None):
     """Deaths from other causes. By age where the scenario has the country's rates (death_by_age): as agents each person's age at
     death is drawn from them; a compartmental run takes one rate for each of its age groups. Otherwise the crude rate for everyone."""
@@ -107,14 +119,7 @@ def build_deaths(params: SimParamsV2, agents: bool, edges: list[int] | None):
     if mx is None or (not agents and not edges):
         return ss.death(rate=ss.peryear(g.death_rate / 1000))
     if agents:
-        # One-year age groups. Starsim gives a life table's last, open group a rate of 2 a year whatever the deaths in it, so the
-        # table goes on past 100 at the rate of the 100 and over, to an age almost nobody reaches (review).
-        mx = np.concatenate([mx, np.full(LIFETABLE_LAST_AGE - tables.MAX_AGE, mx[-1])])
-        q = 1 - np.exp(-mx)
-        alive = np.concatenate([[1.0], np.cumprod(1 - q)[:-1]])
-        deaths = alive * q
-        deaths[-1] = alive[-1]                                          # everyone left dies in the last group
-        return ss.death(lifetable=ss.lifetable(ages=list(range(LIFETABLE_LAST_AGE + 1)), deaths=deaths))
+        return ss.death(lifetable=ss.lifetable(ages=list(range(LIFETABLE_LAST_AGE + 1)), deaths=lifetable_deaths(mx)))
     hist = tables.age_histogram(g.country, g.demographics_year)
     return ss.death(rate=ss.by(age=[ss.peryear(r) for r in group_death_rates(mx, hist, edges)]))
 

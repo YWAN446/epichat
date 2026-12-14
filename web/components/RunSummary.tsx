@@ -11,6 +11,7 @@ import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
 import { interventionSpans } from "@/lib/client/spans";
 import { coerceParams } from "@/lib/sim/params";
+import { RunCode } from "./RunCode";
 
 /** The run's series: the payload's own, or fetched once for a replayed run. */
 export function useRunSeries(payload: RunPayload): Series | null | "loading" {
@@ -77,6 +78,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
         </p>
       )}
       {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
+      <RunCode runId={payload.run_id} />
       {options && options.length > 0 && onPick && (
         <div aria-label="Try next" className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-ink-faint">Try next</span>

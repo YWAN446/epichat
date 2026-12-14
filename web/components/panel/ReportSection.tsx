@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchReport, orderFormats } from "@/lib/client/download";
+import { fetchReport, orderFormats, saveFile } from "@/lib/client/download";
 import type { ExportFormat } from "@/lib/enums";
 import type { ReportPayload } from "@/lib/report/document";
 
@@ -54,14 +54,7 @@ export function ReportDownloads({ reportId, onExport, preferredFormat }: Downloa
       timer.current = window.setTimeout(() => setMessage(null), MESSAGE_MS);
       return;
     }
-    const url = URL.createObjectURL(result.blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveFile(result);
   }
 
   return (

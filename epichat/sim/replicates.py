@@ -146,6 +146,8 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
         results[rep]["series"]["rt"] = rt
     lap("rt")
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
+    if len(results) > 1:        # the random seed of the replicate shown: its Starsim script (script.py) runs that one
+        payload["stats"] = {**payload["stats"], "rand_seed": seeds[rep]}
     if fitted is not None:
         payload["stats"] = {**payload["stats"], "fit": fitted}
     if calibrated is not None:

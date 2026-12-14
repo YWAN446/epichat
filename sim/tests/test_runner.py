@@ -11,7 +11,7 @@ import pytest
 from epichat.params.migrate import coerce_params
 from epichat.params.schema_v2 import SimParamsV2
 import runner
-from runner import RunResult, child_environment, run_params
+from runner import RunResult, ScriptResult, child_environment, run_params, write_script
 
 
 def _out() -> Path:
@@ -144,3 +144,20 @@ def test_a_child_that_fails_before_running_reports_why(monkeypatch):
     with pytest.raises(ImportError):
         runner._child({}, "unused.json", SimpleNamespace(send=sent.append))
     assert sent and "epichat.sim.run_params" in sent[0]
+
+
+
+def test_a_script_is_written_in_a_child_and_its_files_are_removed():
+    out = _out()
+    before = _temp_params_files()
+    result = write_script(_params(), {"run": 3, "pop_scale": 50.0}, out, timeout=120)
+    assert isinstance(result, ScriptResult) and result.ok and not result.timed_out and result.error is None, result.error
+    assert result.text.startswith('"""EpiChat run 3 as a Starsim script.') and "def make_sim(" in result.text and "SCALE = 50.0" in result.text
+    compile(result.text, "epichat-run-3.py", "exec")
+    assert not out.exists() and _temp_params_files() == before
+
+
+def test_a_script_that_cannot_be_written_says_why():
+    params = _params(interventions=[{"type": "vaccine", "coverage": 0.5, "start_day": 400}])       # starts after the run ends: the builder refuses it too
+    result = write_script(params, {}, _out(), timeout=120)
+    assert not result.ok and not result.timed_out and result.text == "" and "is outside the sim" in result.error

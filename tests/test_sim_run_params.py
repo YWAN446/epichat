@@ -79,3 +79,20 @@ def test_run_in_process_matches_the_child(tmp_path):
     completed, out_path = run_child(SMALL, tmp_path)
     assert completed.returncode == 0, completed.stderr
     assert untimed(json.loads(out_path.read_text(encoding="utf-8"))) == untimed(payload)
+
+
+
+def test_the_script_task_writes_the_run_as_a_starsim_script(tmp_path):
+    """The service's second task for a child: {"params", "about"} in, {"script"} out."""
+    params_path, out_path = tmp_path / "job.json", tmp_path / "out.json"
+    params_path.write_text(json.dumps({"params": SMALL, "about": {"run": 2, "pop_scale": 10.0}}), encoding="utf-8")
+    completed = subprocess.run([sys.executable, "-m", "epichat.sim.run_params", str(params_path), str(out_path), "script"],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=300)
+    assert completed.returncode == 0, completed.stderr
+    payload = json.loads(out_path.read_text(encoding="utf-8"))
+    assert set(payload) == {"script"} and payload["script"].startswith('"""EpiChat run 2 as a Starsim script.')
+    assert "POPULATION = 300 " in payload["script"] and "SCALE = 10.0" in payload["script"]
+    compile(payload["script"], "epichat-run-2.py", "exec")
+    unknown = subprocess.run([sys.executable, "-m", "epichat.sim.run_params", str(params_path), str(out_path), "another"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=300)
+    assert unknown.returncode == 2 and "usage" in unknown.stderr.lower()

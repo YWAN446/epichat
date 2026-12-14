@@ -8,7 +8,10 @@ a child is told about the service's __main__ (_plain_main), so neither runs it: 
 starts a whole second service when it runs. SIM_RUNNER=subprocess switches to the command-line child below anywhere.
 
 Elsewhere (Windows) the child is `python -m epichat.sim.run_params <params.json> <out.json>`, given the parent's import path, the
-cache directories and the same timeout; stdout is ignored and stderr's tail is the error."""
+cache directories and the same timeout; stdout is ignored and stderr's tail is the error.
+
+A child does one of two tasks (epichat/sim/run_params.py): "run", a simulation, or "script", the run of some parameters written
+as a Starsim script (write_script)."""
 from __future__ import annotations
 
 import json
@@ -31,6 +34,14 @@ STDERR_TAIL = 2000
 
 
 @dataclass
+class ScriptResult:
+    ok: bool
+    text: str
+    error: str | None
+    timed_out: bool
+
+
+@dataclass
 class RunResult:
     ok: bool
     stats: dict
@@ -40,6 +51,7 @@ class RunResult:
     duration_ms: int
     replicates: dict | None = None
     effective_params: dict | None = None      # the child's parameters as run (a fitted lever)
+    script: str | None = None                 # the task "script": the run as a Starsim script
 
 
 def forkserver_allowed(env=os.environ) -> bool:
@@ -112,13 +124,13 @@ def warm() -> None:
             forkserver.ensure_running()
 
 
-def _child(params: dict, output_path: str, conn) -> None:
+def _child(params: dict, output_path: str, conn, task: str = "run") -> None:
     try:
         from epichat.sim.run_params import child     # already imported in the forkserver, so this costs nothing
     except BaseException:
         conn.send(traceback.format_exc()[-STDERR_TAIL:])   # a child that cannot start says why instead of a bare exit code 1
         raise
-    child(params, output_path, conn)
+    child(params, output_path, conn, task)
 
 
 def _read(output_path: Path, elapsed) -> RunResult:
@@ -127,10 +139,23 @@ def _read(output_path: Path, elapsed) -> RunResult:
     with open(output_path, encoding="utf-8") as f:
         payload = json.load(f)
     return RunResult(True, payload.get("stats", {}), payload.get("series", {}), None, False, elapsed(), payload.get("replicates"),
-                     payload.get("effective_params"))
+                     payload.get("effective_params"), payload.get("script"))
 
 
 def run_params(params: SimParamsV2, output_path: Path, timeout: float) -> RunResult:
+    return _run_task(params.model_dump(mode="json"), output_path, timeout, "run")
+
+
+def write_script(params: SimParamsV2, about: dict, output_path: Path, timeout: float) -> ScriptResult:
+    """The run of these parameters as a Starsim script (epichat/sim/script.py), written in a child as a run is: the script
+    reads Starsim, which this process never imports."""
+    result = _run_task({"params": params.model_dump(mode="json"), "about": about}, output_path, timeout, "script")
+    if result.ok and not result.script:
+        return ScriptResult(False, "", "The script was not written.", False)
+    return ScriptResult(result.ok, result.script or "", result.error, result.timed_out)
+
+
+def _run_task(job: dict, output_path: Path, timeout: float, task: str) -> RunResult:
     output_path = Path(output_path)
     started = time.perf_counter()
 
@@ -138,15 +163,15 @@ def run_params(params: SimParamsV2, output_path: Path, timeout: float) -> RunRes
         return int((time.perf_counter() - started) * 1000)
 
     try:
-        return (_run_forked if FORKS else _run_subprocess)(params, output_path, timeout, elapsed)
+        return (_run_forked if FORKS else _run_subprocess)(job, output_path, timeout, elapsed, task)
     finally:
         output_path.unlink(missing_ok=True)
 
 
-def _run_forked(params: SimParamsV2, output_path: Path, timeout: float, elapsed) -> RunResult:
+def _run_forked(job: dict, output_path: Path, timeout: float, elapsed, task: str = "run") -> RunResult:
     context = _forkserver()
     receive, send = context.Pipe(duplex=False)
-    proc = context.Process(target=_child, args=(params.model_dump(mode="json"), str(output_path), send), daemon=True)
+    proc = context.Process(target=_child, args=(job, str(output_path), send, task), daemon=True)
     with _plain_main():
         proc.start()
     send.close()
@@ -169,14 +194,14 @@ def _run_forked(params: SimParamsV2, output_path: Path, timeout: float, elapsed)
         proc.close()
 
 
-def _run_subprocess(params: SimParamsV2, output_path: Path, timeout: float, elapsed) -> RunResult:
+def _run_subprocess(job: dict, output_path: Path, timeout: float, elapsed, task: str = "run") -> RunResult:
     with tempfile.NamedTemporaryFile("w", prefix="epichat-params-", suffix=".json", delete=False, encoding="utf-8") as f:
-        json.dump(params.model_dump(mode="json"), f)
+        json.dump(job, f)
         params_path = Path(f.name)
 
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", "epichat.sim.run_params", str(params_path), str(output_path)],
+            [sys.executable, "-m", "epichat.sim.run_params", str(params_path), str(output_path)] + ([task] if task != "run" else []),
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             timeout=timeout, env=child_environment(),
         )

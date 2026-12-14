@@ -26,6 +26,7 @@ import { DetailsPanel } from "./panel/DetailsPanel";
 import { PanelTabs, type PanelTab } from "./panel/PanelTabs";
 import { ProfilePanel } from "./panel/ProfilePanel";
 import { RecapBar } from "./RecapBar";
+import { OwnRunsProvider } from "./RunCode";
 import { useSessionId } from "./SessionProvider";
 import { ShareDialog } from "./ShareDialog";
 import { StageStrip } from "./StageStrip";
@@ -319,6 +320,8 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   }
 
   return (
+    // the runs here are the reader's own: each offers its Starsim code (RunCode)
+    <OwnRunsProvider value={true}>
     <WorkspaceShell
       header={
         <ChatHeader
@@ -410,5 +413,6 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       )}
       {conversationId && <ShareDialog open={shareOpen} conversationId={conversationId} share={share} onChange={setShare} onClose={() => setShareOpen(false)} />}
     </WorkspaceShell>
+    </OwnRunsProvider>
   );
 }
