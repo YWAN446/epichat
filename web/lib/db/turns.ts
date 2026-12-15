@@ -78,12 +78,10 @@ export interface TurnStore {
    * when what it had done was kept (it then ends with one of KEPT_NOTICES).
    */
   listForReplay(conversationId: string): Promise<ReplayTurn[]>;
-  /**
-   * What became of a turn, for the participant whose conversation it is in: null while it is not stored yet; then its
-   * display blocks as /chat/[id] would show them, or blocks null when it is not shown (it was dropped). The page asks
-   * after it stopped a reply, since the turn is stored a moment after the page stopped listening.
-   */
-  settled(turnId: string, userId: string): Promise<{ stop: string; blocks: Block[] | null } | null>;
+  /** Record that the participant asked for this reply to be stopped (the Stop button). Asking twice is one request. */
+  requestStop(turnId: string, userId: string): Promise<void>;
+  /** Whether the participant has asked for this reply of theirs to be stopped: the reply's own function asks while it works. */
+  stopRequested(turnId: string, userId: string): Promise<boolean>;
   /** The recap block of the latest finished turn, or [] (the report's Decisions section). */
   lastRecap(conversationId: string): Promise<string[]>;
 }
@@ -137,16 +135,15 @@ export function supabaseTurnStore(admin: SupabaseClient): TurnStore {
       });
     },
 
-    async settled(turnId, userId) {
-      const { data, error } = await admin
-        .from("turns")
-        .select("stop, turn_events(seq, kind, payload), conversations!inner(user_id)")
-        .eq("id", turnId)
-        .eq("conversations.user_id", userId)
-        .maybeSingle();
-      if (error) throw new Error(`turns read failed: ${error.message}`);
-      const row = data as { stop: string; turn_events: EventRow[] | null } | null;
-      return row ? { stop: row.stop, blocks: shownBlocks(row.stop, row.turn_events) } : null;
+    async requestStop(turnId, userId) {
+      const { error } = await admin.from("turn_stops").upsert({ turn_id: turnId, user_id: userId }, { onConflict: "turn_id", ignoreDuplicates: true });
+      if (error) throw new Error(`turn_stops write failed: ${error.message}`);
+    },
+
+    async stopRequested(turnId, userId) {
+      const { data, error } = await admin.from("turn_stops").select("turn_id").eq("turn_id", turnId).eq("user_id", userId).maybeSingle();
+      if (error) throw new Error(`turn_stops read failed: ${error.message}`);
+      return data !== null;
     },
 
     async lastRecap(conversationId) {

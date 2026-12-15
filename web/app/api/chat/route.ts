@@ -23,6 +23,8 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 /** A reply is cut off here, with what it had done kept: early enough before maxDuration to store the turn. */
 const TURN_TIME_LIMIT_MS = 285_000;
+/** How often a reply in progress looks for the participant's request to stop it. */
+const STOP_POLL_MS = 1_500;
 
 let anthropic: Anthropic | null = null;
 
@@ -35,8 +37,10 @@ export async function POST(request: Request): Promise<Response> {
   const rawBody = await request.text();
   anthropic ??= new Anthropic();
   const admin = adminClient();
-  // Stops the turn: the participant pressed Stop or closed the page, or the reply ran out of time.
+  // Stops the turn: the participant pressed Stop, or the reply ran out of time.
   const stopped = new AbortController();
+  // The turn's id is made here: the page learns it from the stream's first event and names it when it asks to stop.
+  const turnId = crypto.randomUUID();
   const deps: ChatDeps = {
     settings,
     client: anthropic,
@@ -56,19 +60,30 @@ export async function POST(request: Request): Promise<Response> {
       wbData360: (query) => fetchWbData360(query),
     },
     now: () => new Date(),
-    newId: () => crypto.randomUUID(),
+    newId: () => turnId,
   };
 
-  // When the participant presses Stop or closes the page, stop writing and stop the model call; what the reply had done is
-  // kept. The same shortly before the function's own limit (maxDuration), which would end the turn with nothing stored,
-  // a finished simulation included (manual testing, 2026-12-15).
+  // Stop is a request the page makes to another function (POST /api/turns/[id]/stop): on Vercel this one is not told when
+  // the page stops listening (tried on production, 2026-12-15), so it looks for the request while it works. Stopped, the
+  // model call ends and what the reply had done is kept. The same shortly before the function's own limit (maxDuration),
+  // which would end the turn with nothing stored, a finished simulation included (manual testing, 2026-12-15).
+  // A page that is closed or left does not stop the reply: it is finished and stored, and is there on return.
   const timer = setTimeout(() => stopped.abort(TIME_LIMIT), TURN_TIME_LIMIT_MS);
-  // A stopped turn is stored after the response has gone: keep the function alive until then.
+  let working = true;
+  const watchForStop = async () => {
+    while (working && !stopped.signal.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, STOP_POLL_MS));
+      // a failed read (the table not there yet) is no request
+      if (working && (await deps.turns.stopRequested(turnId, user.id).catch(() => false))) stopped.abort();
+    }
+  };
+  // The page may leave while the reply is written: keep the function alive until the turn is stored.
   let finished = () => {};
   after(new Promise<void>((resolve) => { finished = resolve; }));
   let open = true;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      void watchForStop();
       try {
         await handleChat(
           deps,
@@ -84,6 +99,7 @@ export async function POST(request: Request): Promise<Response> {
         if (open) controller.error(error);
         open = false;
       } finally {
+        working = false;
         clearTimeout(timer);
         if (open) controller.close();
         finished();
@@ -91,7 +107,6 @@ export async function POST(request: Request): Promise<Response> {
     },
     cancel() {
       open = false;
-      stopped.abort();
     },
   });
 

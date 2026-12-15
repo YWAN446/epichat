@@ -347,7 +347,6 @@ describe("the welcome", () => {
     expect(first).toContain('kind: "suggestion_used"');
     expect(first).toContain("conversationId: id");
     expect(chat).toContain("if (!startedWith) opened(id, turnId);");
-    expect(chat).toContain("if (!startedWith) opened(started.conversationId, started.turnId);");      // a first reply that was stopped opened one too
   });
 });
 

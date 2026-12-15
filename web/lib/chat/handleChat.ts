@@ -26,7 +26,7 @@ import { easternDay, easternMonthStart } from "@/lib/time";
 import { TOOLS, executeTool } from "@/lib/tools";
 import { emptyScenario, type Scenario, type ToolDeps } from "@/lib/tools/types";
 import { capMessage, type TurnReservation, type UsageStore } from "@/lib/usage";
-import { STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, blockOf, createEventSink, type ChatStreamEvent, type TurnEvent } from "./events";
+import { STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, blockOf, createEventSink, type ChatStreamEvent, type TurnEvent } from "./events";
 import { parseNext, parseRecap } from "./next";
 import { firstUserMessage, systemBlocks } from "./prompt";
 import { parseChatRequest } from "./request";
@@ -349,15 +349,15 @@ export async function handleChat(
     firstTokenAt = result.firstTokenAt;
     if (result.stop === "refusal") step("refusal", { meta: { category: result.refusalCategory ?? "unknown" } });
     if (result.stop === "aborted") {
-      // Stopped by the participant (Stop, or the page closed) or by the time limit. What the reply had done is kept, with a
-      // notice under it; a reply that had done nothing is dropped. Only the time limit leaves someone to tell.
+      // Stopped by the participant (the Stop button) or by the time limit. What the reply had done is kept, with a
+      // notice under it; a reply that had done nothing is dropped, and the page is told so.
       const timedOut = signal?.reason === TIME_LIMIT;
       if (result.appended.length > 0) {
         messages = [userMessage, ...result.appended];
         sink.block({ kind: "notice", message: timedOut ? TIME_LIMIT_NOTICE : STOPPED_NOTICE });
         outcome = { type: "done", turnId, conversationId, notice: null };
-      } else if (timedOut) {
-        outcome = { type: "discard", message: TIME_LIMIT_NOTHING };
+      } else {
+        outcome = { type: "discard", message: timedOut ? TIME_LIMIT_NOTHING : STOPPED_NOTHING };
       }
     } else if (result.appended.length > 0) {
       messages = [userMessage, ...result.appended];

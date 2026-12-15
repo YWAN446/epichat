@@ -11,6 +11,8 @@ import { POST } from "@/app/api/chat/route";
 import { handleChat, type ChatDeps } from "@/lib/chat/handleChat";
 import { loadSettings } from "@/lib/config";
 import { requireParticipant } from "@/lib/participant.server";
+import { adminClient } from "@/lib/supabase/admin";
+import { fakeAdmin } from "../helpers/fakeAdmin";
 import { TIME_LIMIT } from "@/lib/chat/runTurn";
 
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "student@emory.edu" };
@@ -57,7 +59,7 @@ describe("POST /api/chat", () => {
     for (const key of ["usage", "conversations", "messages", "scenarios", "turns", "runs", "sim", "adapters", "client"] as const) expect(deps[key]).toBeTruthy();
   });
 
-  it("stops the turn when the page stops listening, and keeps the function alive until the turn is stored", async () => {
+  it("goes on when the page stops listening, and keeps the function alive until the turn is stored", async () => {
     vi.mocked(requireParticipant).mockResolvedValue({ ok: true, user: USER, settings: SETTINGS });
     let signal: AbortSignal | undefined;
     let store = () => {};
@@ -65,7 +67,7 @@ describe("POST /api/chat", () => {
     vi.mocked(handleChat).mockImplementation(async (_deps, _user, _body, emit, given) => {
       signal = given;
       emit({ type: "text", delta: "Hi" });
-      await new Promise<void>((resolve) => { store = resolve; });     // the handler is still storing the turn
+      await new Promise<void>((resolve) => { store = resolve; });     // the reply is still being written
       emit({ type: "notice", message: "late" });                        // nobody is listening: this must not throw
       written.push("stored");
     });
@@ -75,14 +77,46 @@ describe("POST /api/chat", () => {
     void kept.then(() => { alive = false; });
     const reader = response.body!.getReader();
     await reader.read();
-    await reader.cancel();                                              // Stop, or the page closed
-    expect(signal?.aborted).toBe(true);
-    expect(signal?.reason).not.toBe(TIME_LIMIT);
+    await reader.cancel();                                              // the page was closed or left
+    expect(signal?.aborted).toBe(false);                                // the reply is finished and stored all the same
     await Promise.resolve();
     expect(alive).toBe(true);
     store();
     await kept;
     expect(written).toEqual(["stored"]);
+  });
+
+  it("looks for the participant's request to stop while it works, and stops the turn when it finds one", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(requireParticipant).mockResolvedValue({ ok: true, user: USER, settings: SETTINGS });
+      // two looks find nothing, the third finds the request
+      const admin = fakeAdmin({ turn_stops: [{ data: null }, { error: { message: "down" } }, { data: { turn_id: "x" } }] });
+      vi.mocked(adminClient).mockReturnValue(admin.client);
+      let signal: AbortSignal | undefined;
+      let turnId = "";
+      vi.mocked(handleChat).mockImplementation(async (deps, _user, _body, _emit, given) => {
+        signal = given;
+        turnId = deps.newId();
+        await new Promise<void>((resolve) => given!.addEventListener("abort", () => resolve()));
+      });
+      const response = await post();
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(signal?.aborted).toBe(true);
+      expect(signal?.reason).not.toBe(TIME_LIMIT);
+      await response.text();
+      const looks = admin.recorded.filter((entry) => entry.table === "turn_stops");
+      expect(looks).toHaveLength(3);
+      expect(looks[0].calls.filter(([method]) => method === "eq").map(([, args]) => args)).toEqual([["turn_id", turnId], ["user_id", USER.id]]);
+      // the turn has ended: no further looks
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(admin.recorded.filter((entry) => entry.table === "turn_stops")).toHaveLength(3);
+    } finally {
+      vi.mocked(adminClient).mockReturnValue({} as never);
+      vi.useRealTimers();
+    }
   });
 
   it("cuts the turn off shortly before the function's own limit, and not when the turn has finished", async () => {
