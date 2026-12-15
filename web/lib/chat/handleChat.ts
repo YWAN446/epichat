@@ -26,11 +26,11 @@ import { easternDay, easternMonthStart } from "@/lib/time";
 import { TOOLS, executeTool } from "@/lib/tools";
 import { emptyScenario, type Scenario, type ToolDeps } from "@/lib/tools/types";
 import { capMessage, type TurnReservation, type UsageStore } from "@/lib/usage";
-import { blockOf, createEventSink, type ChatStreamEvent, type TurnEvent } from "./events";
+import { STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, blockOf, createEventSink, type ChatStreamEvent, type TurnEvent } from "./events";
 import { parseNext, parseRecap } from "./next";
 import { firstUserMessage, systemBlocks } from "./prompt";
 import { parseChatRequest } from "./request";
-import { WEB_TOOLS, runTurn, type TurnStop } from "./runTurn";
+import { TIME_LIMIT, WEB_TOOLS, runTurn, type TurnStop } from "./runTurn";
 import { advanceStage } from "./stages";
 
 export type ChatDeps = {
@@ -57,7 +57,7 @@ export const UNAVAILABLE = "Something went wrong while processing that (a techni
 export const CONVERSATION_INVALID = "This conversation can no longer be continued. Please start a new one.";
 export const CONVERSATION_NOT_FOUND = "That conversation is no longer available. Please start a new one.";
 export const CUT_OFF_NOTICE = "This reply reached the length limit and was cut off. Ask me to continue.";
-export const DISCARD_MESSAGES: Record<Exclude<TurnStop, "end_turn">, string> = {
+export const DISCARD_MESSAGES: Record<Exclude<TurnStop, "end_turn" | "aborted">, string> = {
   refusal: "I'm unable to help with that request. Let's get back to epidemic simulations — what would you like to model?",
   paused: "That search ran longer than I can continue in one turn. Ask me again and I'll pick it up.",
   tool_limit: "That needed more steps than one message allows. Try a narrower question.",
@@ -167,6 +167,8 @@ export async function handleChat(
   const about = fields && history.length === 0 ? aboutBlock(fields, memories) : null;
 
   const turnId = deps.newId();
+  // First of all: with these the page can find a reply it stopped (the turn is stored after the page has gone).
+  send({ type: "start", turnId, conversationId });
   const stageBefore = scenario.stage;
   const contextText = [...earlierTexts, request.text].join(" ").trim();
   const userMessage: Message = { role: "user", content: history.length === 0 ? firstUserMessage(day, request.text, about) : request.text };
@@ -188,6 +190,8 @@ export async function handleChat(
     contextText,
     turnId,
     async onRun(record) {
+      // A simulation dropped because the reply was stopped is not a failed run.
+      if (signal?.aborted && !record.result.ok) return null;
       // A run is a fact: counted and inserted as soon as it finishes, whatever the turn does later.
       for (const repair of record.result.repairs) if (repair.usage) repairCost += repairCostUsd(repair.usage);
       if (record.result.ok) {
@@ -341,7 +345,18 @@ export async function handleChat(
     refusalCategory = result.refusalCategory;
     firstTokenAt = result.firstTokenAt;
     if (result.stop === "refusal") step("refusal", { meta: { category: result.refusalCategory ?? "unknown" } });
-    if (result.appended.length > 0) {
+    if (result.stop === "aborted") {
+      // Stopped by the participant (Stop, or the page closed) or by the time limit. What the reply had done is kept, with a
+      // notice under it; a reply that had done nothing is dropped. Only the time limit leaves someone to tell.
+      const timedOut = signal?.reason === TIME_LIMIT;
+      if (result.appended.length > 0) {
+        messages = [userMessage, ...result.appended];
+        sink.block({ kind: "notice", message: timedOut ? TIME_LIMIT_NOTICE : STOPPED_NOTICE });
+        outcome = { type: "done", turnId, conversationId, notice: null };
+      } else if (timedOut) {
+        outcome = { type: "discard", message: TIME_LIMIT_NOTHING };
+      }
+    } else if (result.appended.length > 0) {
       messages = [userMessage, ...result.appended];
       // Read the final text once: storing a block clears the sink's buffer.
       const finalText = sink.lastText();
@@ -373,7 +388,7 @@ export async function handleChat(
   // Priced at the configured model, web searches included; a rerouted call is recorded by served_by for the researcher.
   const modelCost = apiCalls.reduce((sum, call) => sum + callCostUsd(deps.settings.model, call), 0);
   const cost = modelCost + repairCost;
-  step("turn", { meta: { stop, api_calls: apiCalls.length, tool_calls: events.filter((event) => event.kind === "tool_use").length } });
+  step("turn", { meta: { stop, ...(stop === "aborted" ? { kept: messages !== null, why: signal?.reason === TIME_LIMIT ? "time" : "stopped" } : {}), api_calls: apiCalls.length, tool_calls: events.filter((event) => event.kind === "tool_use").length } });
 
   const payload: FinishTurnPayload = {
     user_id: user.id,

@@ -13,7 +13,7 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { INTERRUPTED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { INTERRUPTED, STOPPED_EARLY, STOPPING, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, stoppedBlocks, waitStored, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -73,6 +73,9 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const [live, setLive] = useState<{ userText: string; progress: TurnProgress } | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Stop was pressed: the reply's request is dropped, and the page waits for the server to store what the reply had done. */
+  const [stopping, setStopping] = useState(false);
+  const stopAsked = useRef(false);
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
   const [readingPicture, setReadingPicture] = useState(false);
@@ -225,6 +228,29 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     };
     const request = new AbortController();
     inFlight.current = request;
+    /** The first turn opened the conversation: show its address and its row without reloading the page. */
+    const opened = (id: string, turnId: string) => {
+      setConversationId(id);
+      setConversations((list) => [summaryFor(id, userText, new Date()), ...list]);
+      window.history.replaceState(null, "", `/chat/${id}`);
+      // A chip pressed on the welcome had no conversation to attach to; record it now that one exists.
+      if (source !== undefined) track({ kind: "suggestion_used", sessionId: session, conversationId: id, turnId, stage, source });
+    };
+    /** After Stop: keep what the reply had done, as the server does, or give the message back when it had done nothing. */
+    const settleStopped = async () => {
+      setLive({ userText, progress: { ...progress, status: STOPPING } });
+      const started = progress.started;
+      // the server stores the turn a moment after the request is dropped; the next message must not be sent before
+      if (started) await waitStored(started.turnId, async (id) => ((await (await fetch(`/api/turns/${id}`, { cache: "no-store" })).json()) as { stored?: boolean }).stored === true);
+      const blocks = started ? stoppedBlocks(progress.blocks) : null;
+      if (started && blocks) {
+        setTurns((list) => [...list, { id: started.turnId, userText, blocks, notice: null }]);
+        if (!startedWith) opened(started.conversationId, started.turnId);
+      } else {
+        if (!suggested) setInput(text);
+        setAttachNote(STOPPED_EARLY);
+      }
+    };
 
     try {
       const response = await fetch("/api/chat", {
@@ -256,28 +282,35 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         progress = applyEvent(progress, event);
         setLive({ userText, progress });
       }
-      if (request.signal.aborted) return;
+      if (request.signal.aborted) {
+        if (stopAsked.current) await settleStopped();
+        return;
+      }
       if (progress.result?.ok) {
         const { turnId, conversationId: id, notice } = progress.result;
         setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice }]);
-        if (!startedWith) {
-          // The first turn opened the conversation: show its address and its row without reloading the page.
-          setConversationId(id);
-          setConversations((list) => [summaryFor(id, userText, new Date()), ...list]);
-          window.history.replaceState(null, "", `/chat/${id}`);
-          // A chip pressed on the welcome had no conversation to attach to; record it now that one exists.
-          if (source !== undefined) track({ kind: "suggestion_used", sessionId: session, conversationId: id, turnId, stage, source });
-        }
+        if (!startedWith) opened(id, turnId);
       } else {
         fail(progress.result?.message ?? INTERRUPTED);
       }
     } catch {
       if (!request.signal.aborted) fail(INTERRUPTED);
+      else if (stopAsked.current) await settleStopped().catch(() => fail(INTERRUPTED));
     } finally {
       if (inFlight.current === request) inFlight.current = null;
+      stopAsked.current = false;
+      setStopping(false);
       setLive(null);
       inputBox.current?.focus();
     }
+  }
+
+  /** Stop the reply in progress. What it had done is kept (lib/client/turn.ts stoppedBlocks). */
+  function stop() {
+    if (!live || stopAsked.current) return;
+    stopAsked.current = true;
+    setStopping(true);
+    inFlight.current?.abort();
   }
 
   /**
@@ -431,7 +464,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
                 : undefined
             }
           >
-            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} />
+            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} onStop={live ? stop : undefined} stopping={stopping} />
           </Welcome>
         </div>
       ) : (
@@ -455,7 +488,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
             <StageStrip stage={stage} />
             <Suggestions items={chips.items} disabled={live !== null} onPick={(reply) => void send(reply, chips.source)} />
           </div>
-          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} />
+          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} onStop={live ? stop : undefined} stopping={stopping} />
         </footer>
       )}
       {conversationId && <ShareDialog open={shareOpen} conversationId={conversationId} share={share} onChange={setShare} onClose={() => setShareOpen(false)} />}

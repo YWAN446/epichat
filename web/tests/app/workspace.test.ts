@@ -343,9 +343,11 @@ describe("the welcome", () => {
 
   it("records a pressed chip on the first turn too, once the conversation exists", () => {
     const chat = read("components/Chat.tsx");
-    const first = /if \(!startedWith\) \{[\s\S]*?\n        \}/.exec(chat)?.[0] ?? "";
+    const first = /const opened = \(id: string, turnId: string\) => \{[\s\S]*?\n    \};/.exec(chat)?.[0] ?? "";
     expect(first).toContain('kind: "suggestion_used"');
     expect(first).toContain("conversationId: id");
+    expect(chat).toContain("if (!startedWith) opened(id, turnId);");
+    expect(chat).toContain("if (!startedWith) opened(started.conversationId, started.turnId);");      // a first reply that was stopped opened one too
   });
 });
 

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { handleChat, type ChatDeps } from "@/lib/chat/handleChat";
+import { TIME_LIMIT } from "@/lib/chat/runTurn";
 import { encodeEvent } from "@/lib/chat/sse";
 import { fetchUnWpp } from "@/lib/data/unWpp";
 import { fetchWbData360 } from "@/lib/data/wbData360";
@@ -19,6 +20,8 @@ import { supabaseUsageStore } from "@/lib/usage";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
+/** A reply is cut off here, with what it had done kept: early enough before maxDuration to store the turn. */
+const TURN_TIME_LIMIT_MS = 285_000;
 
 let anthropic: Anthropic | null = null;
 
@@ -31,6 +34,8 @@ export async function POST(request: Request): Promise<Response> {
   const rawBody = await request.text();
   anthropic ??= new Anthropic();
   const admin = adminClient();
+  // Stops the turn: the participant pressed Stop or closed the page, or the reply ran out of time.
+  const stopped = new AbortController();
   const deps: ChatDeps = {
     settings,
     client: anthropic,
@@ -43,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
     reports: supabaseReportStore(admin),
     profiles: supabaseProfileStore(admin),
     memories: supabaseMemoryStore(admin),
-    sim: createSimClient({ baseUrl: settings.simInternalUrl, secret: settings.simSharedSecret }),
+    sim: createSimClient({ baseUrl: settings.simInternalUrl, secret: settings.simSharedSecret, signal: stopped.signal }),
     adapters: {
       unWpp: (query) => fetchUnWpp(query, { apiKey: settings.unApiKey }),
       unicef: (query) => fetchUnicef(query),
@@ -53,8 +58,10 @@ export async function POST(request: Request): Promise<Response> {
     newId: () => crypto.randomUUID(),
   };
 
-  // When the participant closes the page, stop writing and stop the model call.
-  const disconnected = new AbortController();
+  // When the participant presses Stop or closes the page, stop writing and stop the model call; what the reply had done is
+  // kept. The same shortly before the function's own limit (maxDuration), which would end the turn with nothing stored,
+  // a finished simulation included (manual testing, 2026-12-15).
+  const timer = setTimeout(() => stopped.abort(TIME_LIMIT), TURN_TIME_LIMIT_MS);
   let open = true;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -66,19 +73,20 @@ export async function POST(request: Request): Promise<Response> {
           (event) => {
             if (open) controller.enqueue(encodeEvent(event));
           },
-          disconnected.signal,
+          stopped.signal,
         );
       } catch (error) {
         // handleChat never throws by contract; if it ever does, the reader sees the failure instead of a hung stream.
         if (open) controller.error(error);
         open = false;
       } finally {
+        clearTimeout(timer);
         if (open) controller.close();
       }
     },
     cancel() {
       open = false;
-      disconnected.abort();
+      stopped.abort();
     },
   });
 

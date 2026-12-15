@@ -11,7 +11,7 @@ const CONFIG = { kind: "config" as const, applied: {}, approx_r0: 12, config: { 
 
 describe("applyEvent", () => {
   it("starts with a status and no result", () => {
-    expect(startTurn()).toEqual({ blocks: [], status: "Thinking…", stage: null, suggestions: [], recap: [], result: null });
+    expect(startTurn()).toEqual({ blocks: [], status: "Thinking…", stage: null, suggestions: [], recap: [], result: null, started: null });
     expect(INTERRUPTED).toBe("The reply was interrupted. Please try again.");
   });
 

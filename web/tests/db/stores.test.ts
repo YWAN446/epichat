@@ -113,7 +113,7 @@ describe("turn store", () => {
       ],
     }]);
     expect(callOn(recorded, "turns", "select")).toEqual(["id, seq, user_text, stop, turn_events(seq, kind, payload)"]);
-    expect(callOn(recorded, "turns", "in")).toEqual(["stop", ["end_turn", "max_tokens"]]);
+    expect(callOn(recorded, "turns", "in")).toEqual(["stop", ["end_turn", "max_tokens", "aborted"]]);
     expect(JSON.stringify(turns)).not.toContain("secret");
   });
 });

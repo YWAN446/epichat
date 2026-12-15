@@ -36,7 +36,7 @@ export function message(content: unknown[], stopReason = "end_turn", extra: Reco
   } as unknown as Anthropic.Beta.BetaMessage;
 }
 
-export type Step = { message?: Anthropic.Beta.BetaMessage; text?: string[]; error?: Error };
+export type Step = { message?: Anthropic.Beta.BetaMessage; text?: string[]; error?: Error; /** Text that streams before the call ends in `error`. */ partial?: string[]; /** Runs once that text has streamed: a test stops the turn here. */ before?: () => void };
 
 /**
  * A stand-in for the Anthropic client. Each call to beta.messages.stream()
@@ -62,6 +62,8 @@ export function fakeClient(script: Step[]) {
               return this;
             },
             async finalMessage() {
+              for (const delta of step.partial ?? []) for (const listener of listeners.text ?? []) listener(delta);
+              step.before?.();
               if (step.error) throw step.error;
               for (const delta of step.text ?? []) for (const listener of listeners.text ?? []) listener(delta);
               for (const block of (step.message?.content ?? []) as unknown[]) for (const listener of listeners.contentBlock ?? []) listener(block);

@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Block, StoredEvent } from "@/lib/chat/events";
+import { KEPT_NOTICES, type Block, type StoredEvent } from "@/lib/chat/events";
 import type { Stage, StepEventKind } from "@/lib/enums";
 import type { ScenarioJson } from "./scenarios";
 
@@ -66,15 +66,20 @@ export type FinishTurnPayload = {
   step_events: StepEventJson[];
 };
 
-export type ReplayTurn = { id: string; seq: number; userText: string; stop: "end_turn" | "max_tokens"; blocks: Block[] };
+export type ReplayTurn = { id: string; seq: number; userText: string; stop: "end_turn" | "max_tokens" | "aborted"; blocks: Block[] };
 
 export interface TurnStore {
   /** Write the whole turn in one transaction; returns the scenario id. Throws when the database refuses. */
   finishTurn(payload: FinishTurnPayload): Promise<string | null>;
   /** Every turn's typed text, in order: the Python agent's context_text. */
   userTexts(conversationId: string): Promise<string[]>;
-  /** The finished turns with their display blocks (thinking left out), for /chat/[id]. */
+  /**
+   * The finished turns with their display blocks (thinking left out), for /chat/[id]. A reply that was stopped is among them
+   * when what it had done was kept (it then ends with one of KEPT_NOTICES).
+   */
   listForReplay(conversationId: string): Promise<ReplayTurn[]>;
+  /** Whether the turn has been stored, for the participant whose conversation it is in: the page asks after it stopped a reply. */
+  stored(turnId: string, userId: string): Promise<boolean>;
   /** The recap block of the latest finished turn, or [] (the report's Decisions section). */
   lastRecap(conversationId: string): Promise<string[]>;
 }
@@ -83,7 +88,7 @@ type ReplayRow = {
   id: string;
   seq: number;
   user_text: string;
-  stop: "end_turn" | "max_tokens";
+  stop: "end_turn" | "max_tokens" | "aborted";
   turn_events: { seq: number; kind: string; payload: Record<string, unknown> }[] | null;
 };
 
@@ -106,10 +111,11 @@ export function supabaseTurnStore(admin: SupabaseClient): TurnStore {
         .from("turns")
         .select("id, seq, user_text, stop, turn_events(seq, kind, payload)")
         .eq("conversation_id", conversationId)
-        .in("stop", ["end_turn", "max_tokens"])
+        .in("stop", ["end_turn", "max_tokens", "aborted"])
         .order("seq", { ascending: true });
       if (error) throw new Error(`turns read failed: ${error.message}`);
-      return ((data ?? []) as ReplayRow[]).map((row) => ({
+      const kept = (row: ReplayRow) => row.stop !== "aborted" || (row.turn_events ?? []).some((event) => event.kind === "notice" && KEPT_NOTICES.includes(String(event.payload.message)));
+      return ((data ?? []) as ReplayRow[]).filter(kept).map((row) => ({
         id: row.id,
         seq: row.seq,
         userText: row.user_text,
@@ -119,6 +125,12 @@ export function supabaseTurnStore(admin: SupabaseClient): TurnStore {
           .filter((event) => event.kind !== "thinking")
           .map((event) => ({ kind: event.kind, ...event.payload }) as Block),
       }));
+    },
+
+    async stored(turnId, userId) {
+      const { data, error } = await admin.from("turns").select("id, conversations!inner(user_id)").eq("id", turnId).eq("conversations.user_id", userId).maybeSingle();
+      if (error) throw new Error(`turns read failed: ${error.message}`);
+      return data !== null;
     },
 
     async lastRecap(conversationId) {
