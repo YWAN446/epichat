@@ -10,17 +10,18 @@ vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn() }));
 
 import { GET } from "@/app/api/turns/[id]/route";
 import { Composer } from "@/components/Composer";
-import { KEPT_NOTICES, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type Block, type TurnEvent } from "@/lib/chat/events";
+import { KEPT_NOTICES, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
+import { CUT_OFF_NOTICE } from "@/lib/chat/handleChat";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT, WEB_TOOLS, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
-import { STOPPED_EARLY, STOPPING, applyEvent, startTurn, stoppedBlocks, waitStored } from "@/lib/client/turn";
+import { STOPPED_EARLY, STOPPED_EARLY_TYPED, STOPPING, STOP_UNCONFIRMED, applyEvent, startTurn, waitSettled } from "@/lib/client/turn";
 import { loadSettings } from "@/lib/config";
 import { supabaseTurnStore, type ApiCall } from "@/lib/db/turns";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
 import { adminClient } from "@/lib/supabase/admin";
 import { callOn, fakeAdmin } from "../helpers/fakeAdmin";
-import { fakeClient, message, textBlock, thinkingBlock, toolUse, type Step } from "./helpers";
+import { USAGE, fakeClient, message, searchResult, serverSearch, textBlock, thinkingBlock, toolUse, type Step } from "./helpers";
 
 const HISTORY: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: "Model measles in Kenya" }];
 const TOOLS = [{ name: "configure_simulation", input_schema: { type: "object" } }, ...WEB_TOOLS] as unknown as Anthropic.Beta.BetaToolUnion[];
@@ -92,14 +93,54 @@ describe("a turn that is stopped", () => {
     expect(events.filter((event) => event.type === "tool_result").map((event) => event.type === "tool_result" && event.ok)).toEqual([true, false]);
   });
 
-  it("marks a reply that ran out of time differently, and leaves a paused message as the last word", async () => {
+  it("marks a reply that ran out of time differently", async () => {
     const stop = new AbortController();
     const timed = setup([{ partial: ["So far"], before: () => stop.abort(TIME_LIMIT), error: ABORT() }], stop.signal);
     expect((await timed.run()).appended).toEqual([{ role: "assistant", content: [{ type: "text", text: `So far\n\n${TIMED_OUT_MARK}` }] }]);
-    const later = new AbortController();
-    const paused = message([textBlock("Searching")], "pause_turn");
-    const resumed = setup([{ message: paused }, { before: () => later.abort(), error: ABORT() }], later.signal);
-    expect((await resumed.run()).appended).toEqual([{ role: "assistant", content: paused.content }]);     // two assistant messages in a row would not be a conversation
+  });
+
+  it("stopped while a paused search is continued: ends with the line all the same, and keeps no search without its result", async () => {
+    const closing = (text: string) => ({ role: "assistant", content: [{ type: "text", text }] });
+    // a paused message that is whole stays as it is; what the continuation had written follows with the line
+    const whole = message([thinkingBlock(), serverSearch("s1", "measles"), searchResult("s1", 2), textBlock("Found two.")], "pause_turn");
+    const one = new AbortController();
+    const kept = setup([{ message: whole }, { partial: ["And then "], before: () => one.abort(), error: ABORT() }], one.signal);
+    expect((await kept.run()).appended).toEqual([{ role: "assistant", content: whole.content }, closing(`And then\n\n${STOPPED_MARK}`)]);
+    // one that paused in the middle of a search is kept as its text: the next message could not follow an unanswered search
+    const open = message([textBlock("Searching for it."), serverSearch("s2", "measles kenya")], "pause_turn");
+    const two = new AbortController();
+    const flat = setup([{ message: open }, { before: () => two.abort(), error: ABORT() }], two.signal);
+    expect((await flat.run()).appended).toEqual([closing(`Searching for it.\n\n${STOPPED_MARK}`)]);
+    // the result may open the next paused message: read together they are whole, and both stay
+    const answer = message([searchResult("s2", 1), textBlock("One hit.")], "pause_turn");
+    const three = new AbortController();
+    const joined = setup([{ message: open }, { message: answer }, { before: () => three.abort(), error: ABORT() }], three.signal);
+    expect((await joined.run()).appended).toEqual([{ role: "assistant", content: open.content }, { role: "assistant", content: answer.content }, closing(STOPPED_MARK)]);
+    // after a tool round, an open search is dropped back to the round that finished
+    const four = new AbortController();
+    const silent = message([serverSearch("s3", "x")], "pause_turn");
+    const after = setup([{ message: TWO_CALLS }, { message: silent }, { before: () => four.abort(), error: ABORT() }], four.signal);
+    const result = await after.run();
+    expect(result.appended.map((m) => m.role)).toEqual(["assistant", "user", "assistant"]);
+    expect(result.appended.at(-1)).toEqual(closing(STOPPED_MARK));
+    // and with nothing else done, nothing is kept
+    const five = new AbortController();
+    const nothing = setup([{ message: silent }, { before: () => five.abort(), error: ABORT() }], five.signal);
+    expect((await nothing.run()).appended).toEqual([]);
+  });
+
+  it("bills the call that was stopped: its input as the stream reported it, its output from the text written", async () => {
+    const stop = new AbortController();
+    const snapshot = message([], null as never, { usage: { ...USAGE, input_tokens: 900, output_tokens: 1, cache_read_input_tokens: 5000 } });
+    const { run, apiCalls } = setup([{ partial: ["x".repeat(400)], snapshot, before: () => stop.abort(), error: ABORT() }], stop.signal);
+    await run();
+    expect(apiCalls).toHaveLength(1);
+    expect(apiCalls[0]).toMatchObject({ input_tokens: 900, cache_read_tokens: 5000, output_tokens: 100, stop_reason: "aborted" });
+    // a stream that broke off before it reported anything bills nothing
+    const early = new AbortController();
+    const none = setup([{ before: () => early.abort(), error: ABORT() }], early.signal);
+    await none.run();
+    expect(none.apiCalls).toEqual([]);
   });
 
   it("is explained to the assistant in the words the conversation carries", () => {
@@ -123,8 +164,6 @@ describe("a turn that is stopped", () => {
 });
 
 describe("what the page does with a stopped reply", () => {
-  const run: Block = { kind: "tool_result", id: "tu_1", name: "run_simulation", ok: true, payload: { kind: "tool_error", message: "x" } };
-
   it("learns the turn's id from the stream's first event", () => {
     const progress = applyEvent(startTurn(), { type: "start", turnId: "t1", conversationId: "c1" });
     expect(progress.started).toEqual({ turnId: "t1", conversationId: "c1" });
@@ -132,23 +171,12 @@ describe("what the page does with a stopped reply", () => {
     expect(startTurn().started).toBeNull();
   });
 
-  it("keeps a reply that wrote something or finished a tool call, with the notice the server stores, and gives back one that had done nothing", () => {
-    expect(stoppedBlocks([])).toBeNull();
-    expect(stoppedBlocks([{ kind: "tool_use", id: "tu_1", name: "run_simulation", input: {} }, { kind: "stage", stage: "run" }])).toBeNull();
-    expect(stoppedBlocks([{ kind: "text", text: "  " }])).toBeNull();
-    expect(stoppedBlocks([{ kind: "text", text: "So far" }])).toEqual([{ kind: "text", text: "So far" }, { kind: "notice", message: STOPPED_NOTICE }]);
-    // a tool call still running is left out; a finished one stays
-    const blocks: Block[] = [{ kind: "tool_use", id: "tu_1", name: "run_simulation", input: {} }, run, { kind: "tool_use", id: "tu_2", name: "export_report", input: {} }];
-    expect(stoppedBlocks(blocks)).toEqual([blocks[0], run, { kind: "notice", message: STOPPED_NOTICE }]);
-    expect(KEPT_NOTICES).toEqual([STOPPED_NOTICE, TIME_LIMIT_NOTICE]);
-  });
-
-  it("waits until the server has stored the turn, and gives up after its tries", async () => {
+  it("asks until the server has stored the turn and takes its answer, and gives up after its tries", async () => {
     let asked = 0;
-    expect(await waitStored("t1", async () => ++asked >= 3, 10, 1)).toBe(true);
+    expect(await waitSettled("t1", async () => (++asked >= 3 ? { blocks: null } : null), 10, 1)).toEqual({ blocks: null });
     expect(asked).toBe(3);
-    expect(await waitStored("t1", async () => false, 3, 1)).toBe(false);
-    expect(await waitStored("t1", async () => { throw new Error("offline"); }, 2, 1)).toBe(false);
+    expect(await waitSettled("t1", async () => null, 3, 1)).toBeNull();
+    expect(await waitSettled("t1", async () => { throw new Error("offline"); }, 2, 1)).toBeNull();
   });
 
   it("shows Stop in place of Send while a reply is in progress", () => {
@@ -159,11 +187,30 @@ describe("what the page does with a stopped reply", () => {
     expect(box({ onStop: () => {}, stopping: true })).toMatch(/<button type="button" disabled=""[^>]*aria-label="Stopping the reply"/);
     expect(box({})).toContain("Send");
     expect(box({})).not.toContain("Stop");
-    const chat = readFileSync("components/Chat.tsx", "utf8");
-    for (const piece of ["onStop={live ? stop : undefined}", "stopAsked.current = true", "inFlight.current?.abort()", "await waitStored(started.turnId", "stoppedBlocks(progress.blocks)", "setAttachNote(STOPPED_EARLY)", "status: STOPPING"]) expect(chat).toContain(piece);
-    expect(chat.match(/onStop=\{live \? stop : undefined\}/g)).toHaveLength(2);       // the welcome's box and the footer's
     expect(STOPPING).toBe("Stopping…");
-    expect(STOPPED_EARLY).toContain("Your message is back in the box");
+  });
+
+  it("settles a stopped reply by what the server kept, in the conversation it was sent in", () => {
+    const chat = readFileSync("components/Chat.tsx", "utf8");
+    const settle = /const settleStopped = async \(\) => \{[\s\S]*?\n    \};/.exec(chat)?.[0] ?? "";
+    // the server's answer decides, never what the page had seen of the reply
+    expect(settle).toContain("await waitSettled<Kept>(started.turnId");
+    expect(settle).toContain("blocks: answer.blocks ?? null");
+    expect(settle).toContain("{ id: started.turnId, userText, blocks, notice: kept.notice }");
+    expect(settle).not.toContain("progress.blocks");
+    // not into another conversation: the wait ends and nothing is shown once the participant has left this one
+    expect(settle).toContain("if (left()) return { blocks: null, notice: null };");
+    expect(settle.indexOf("if (left()) return;")).toBeLessThan(settle.indexOf("setTurns("));
+    expect(chat).toContain("const left = () => shown.current !== sentIn;");
+    expect(chat.match(/shown\.current\+\+/g)).toHaveLength(2);                     // a new or deleted conversation, and leaving the page
+    // the wait gave up: say so; nothing kept: the typed message goes back, a pressed suggestion has none to give back
+    expect(settle).toContain("fail(STOP_UNCONFIRMED)");
+    expect(settle).toContain("setAttachNote(suggested ? STOPPED_EARLY : STOPPED_EARLY_TYPED)");
+    expect(STOPPED_EARLY).not.toContain("box");
+    expect(STOPPED_EARLY_TYPED).toContain("Your message is back in the box");
+    expect(STOP_UNCONFIRMED).toContain("Reload the page");
+    for (const piece of ["stopAsked.current = true", "inFlight.current?.abort()", "status: STOPPING"]) expect(chat).toContain(piece);
+    expect(chat.match(/onStop=\{live \? stop : undefined\}/g)).toHaveLength(2);       // the welcome's box and the footer's
   });
 });
 
@@ -183,20 +230,34 @@ describe("a stopped reply, stored", () => {
     const turns = await supabaseTurnStore(client).listForReplay(CONVERSATION);
     expect(turns.map((turn) => turn.id)).toEqual(["t1", "t2", "t5"]);
     expect(turns[1].blocks.at(-1)).toEqual({ kind: "notice", message: STOPPED_NOTICE });
+    expect(KEPT_NOTICES).toEqual([STOPPED_NOTICE, TIME_LIMIT_NOTICE]);
   });
 
-  it("can be asked after, by the participant whose turn it is", async () => {
+  it("can be asked after, by the participant whose turn it is: not stored yet, kept with its blocks, or dropped", async () => {
     const USER = { id: "22222222-2222-4222-8222-222222222222", email: "a@example.org" };
     const TURN = "33333333-3333-4333-8333-333333333333";
     vi.mocked(requireParticipant).mockResolvedValue({ ok: true, user: USER, settings: loadSettings({}) });
-    const found = fakeAdmin({ turns: [{ data: { id: TURN } }, { data: null }] });
+    const events = (list: { kind: string; payload: Record<string, unknown> }[]) => list.map((event, seq) => ({ seq, ...event }));
+    const found = fakeAdmin({ turns: [
+      { data: null },
+      { data: { stop: "aborted", turn_events: events([{ kind: "thinking", payload: { summary: "secret" } }, { kind: "text", payload: { text: "So far" } }, { kind: "notice", payload: { message: STOPPED_NOTICE } }]) } },
+      { data: { stop: "aborted", turn_events: events([{ kind: "tool_use", payload: { id: "tu", name: "run_simulation", input: {} } }]) } },
+      { data: { stop: "max_tokens", turn_events: events([{ kind: "text", payload: { text: "Long" } }]) } },
+      { data: { stop: "refusal", turn_events: [] } },
+    ] });
     vi.mocked(adminClient).mockReturnValue(found.client);
     const ask = async (id: string) => GET(new Request(`http://localhost/api/turns/${id}`), { params: Promise.resolve({ id }) });
-    const yes = await ask(TURN);
-    expect([yes.status, await yes.json()]).toEqual([200, { stored: true }]);
-    expect(callOn(found.recorded, "turns", "select")).toEqual(["id, conversations!inner(user_id)"]);
+    const first = await ask(TURN);
+    expect([first.status, first.headers.get("cache-control"), await first.json()]).toEqual([200, "no-store", { stored: false }]);
+    expect(callOn(found.recorded, "turns", "select")).toEqual(["stop, turn_events(seq, kind, payload), conversations!inner(user_id)"]);
     expect(found.recorded[0].calls.filter(([method]) => method === "eq").map(([, args]) => args)).toEqual([["id", TURN], ["conversations.user_id", USER.id]]);
-    expect(await (await ask(TURN)).json()).toEqual({ stored: false });
+    // kept: the blocks the conversation's page would show, the thinking left out
+    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: [{ kind: "text", text: "So far" }, { kind: "notice", message: STOPPED_NOTICE }], notice: null });
+    // stopped with nothing kept, and a turn that was dropped: stored, nothing to show
+    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: null, notice: null });
+    // Stop pressed as the reply ended: the turn stands as it ended
+    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: [{ kind: "text", text: "Long" }], notice: CUT_OFF_NOTICE });
+    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: null, notice: null });
     expect((await ask("not-an-id")).status).toBe(404);
     vi.mocked(adminClient).mockReturnValue(fakeAdmin({ turns: [{ error: { message: "down" } }] }).client);
     expect((await ask(TURN)).status).toBe(500);

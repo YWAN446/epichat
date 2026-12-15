@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { ChatStreamEvent } from "@/lib/chat/events";
+import type { Block, ChatStreamEvent } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
@@ -13,7 +13,7 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { INTERRUPTED, STOPPED_EARLY, STOPPING, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, stoppedBlocks, waitStored, type TurnProgress } from "@/lib/client/turn";
+import { INTERRUPTED, STOPPED_EARLY, STOPPED_EARLY_TYPED, STOPPING, STOP_UNCONFIRMED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, waitSettled, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -76,6 +76,8 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   /** Stop was pressed: the reply's request is dropped, and the page waits for the server to store what the reply had done. */
   const [stopping, setStopping] = useState(false);
   const stopAsked = useRef(false);
+  /** Counts the conversations this page has shown: a reply settles only into the conversation it was sent in. */
+  const shown = useRef(0);
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
   const [readingPicture, setReadingPicture] = useState(false);
@@ -96,7 +98,10 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const following = useRef(true);
   const resumedReported = useRef(false);
 
-  useEffect(() => () => inFlight.current?.abort(), []);
+  useEffect(() => () => {
+    shown.current++;
+    inFlight.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (!initial || !sessionId || resumedReported.current) return;
@@ -228,6 +233,9 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     };
     const request = new AbortController();
     inFlight.current = request;
+    const sentIn = shown.current;
+    /** The participant has left the conversation this was sent in (opened another, started a new one, deleted it). */
+    const left = () => shown.current !== sentIn;
     /** The first turn opened the conversation: show its address and its row without reloading the page. */
     const opened = (id: string, turnId: string) => {
       setConversationId(id);
@@ -236,19 +244,31 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       // A chip pressed on the welcome had no conversation to attach to; record it now that one exists.
       if (source !== undefined) track({ kind: "suggestion_used", sessionId: session, conversationId: id, turnId, stage, source });
     };
-    /** After Stop: keep what the reply had done, as the server does, or give the message back when it had done nothing. */
+    /**
+     * After Stop: show what the server kept of the reply, or give the message back when it kept nothing. The server stores
+     * the turn a moment after the request is dropped (later when a tool was running); the next message is not sent before.
+     */
     const settleStopped = async () => {
       setLive({ userText, progress: { ...progress, status: STOPPING } });
       const started = progress.started;
-      // the server stores the turn a moment after the request is dropped; the next message must not be sent before
-      if (started) await waitStored(started.turnId, async (id) => ((await (await fetch(`/api/turns/${id}`, { cache: "no-store" })).json()) as { stored?: boolean }).stored === true);
-      const blocks = started ? stoppedBlocks(progress.blocks) : null;
-      if (started && blocks) {
-        setTurns((list) => [...list, { id: started.turnId, userText, blocks, notice: null }]);
+      type Kept = { blocks: Block[] | null; notice: string | null };
+      const kept = started
+        ? await waitSettled<Kept>(started.turnId, async (id) => {
+            if (left()) return { blocks: null, notice: null };
+            const answer = (await (await fetch(`/api/turns/${id}`, { cache: "no-store" })).json()) as { stored?: boolean; blocks?: Block[] | null; notice?: string | null };
+            return answer.stored === true ? { blocks: answer.blocks ?? null, notice: answer.notice ?? null } : null;
+          })
+        : { blocks: null, notice: null };
+      if (left()) return;
+      if (kept === null) {
+        fail(STOP_UNCONFIRMED);
+      } else if (started && kept.blocks) {
+        const blocks = kept.blocks;
+        setTurns((list) => [...list, { id: started.turnId, userText, blocks, notice: kept.notice }]);
         if (!startedWith) opened(started.conversationId, started.turnId);
       } else {
         if (!suggested) setInput(text);
-        setAttachNote(STOPPED_EARLY);
+        setAttachNote(suggested ? STOPPED_EARLY : STOPPED_EARLY_TYPED);
       }
     };
 
@@ -326,6 +346,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
 
   /** Forget the conversation on screen: abort a reply in flight and clear every piece of its state. */
   function resetConversation() {
+    shown.current++;
     inFlight.current?.abort();
     inFlight.current = null;
     following.current = true;

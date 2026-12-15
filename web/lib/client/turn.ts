@@ -1,4 +1,4 @@
-import { STOPPED_NOTICE, type Block, type ChatStreamEvent } from "@/lib/chat/events";
+import type { Block, ChatStreamEvent } from "@/lib/chat/events";
 import type { Stage } from "@/lib/enums";
 import { THINKING, statusLabel } from "./toolLine";
 
@@ -23,7 +23,10 @@ export const INTERRUPTED = "The reply was interrupted. Please try again.";
 /** Shown while a stopped reply is being stored. */
 export const STOPPING = "Stopping…";
 /** Said under the message box when a reply was stopped before it had done anything. */
-export const STOPPED_EARLY = "Stopped before anything was done. Your message is back in the box.";
+export const STOPPED_EARLY = "Stopped before anything was done.";
+/** The same, for a message that was typed (a pressed suggestion has no text to give back). */
+export const STOPPED_EARLY_TYPED = `${STOPPED_EARLY} Your message is back in the box.`;
+export const STOP_UNCONFIRMED = "The reply was stopped, but the page could not find out what was kept of it. Reload the page before you go on.";
 
 export function startTurn(): TurnProgress {
   return { blocks: [], status: THINKING, stage: null, suggestions: [], recap: [], result: null, started: null };
@@ -71,24 +74,17 @@ export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): Turn
 }
 
 /**
- * What is shown of a reply the participant stopped, or null when it had done nothing (the server keeps a stopped reply by
- * the same rule: some text written, or a tool call finished). The notice is the one the server stores under it.
+ * Ask until the server has stored the turn, and return what it says became of it; null after `tries` askings (a minute).
+ * The server stores a stopped turn a moment after the page stopped listening, or once a tool that was running has ended,
+ * and it alone knows what was kept: the page shows what it answers, not what it had seen of the reply.
  */
-export function stoppedBlocks(blocks: Block[]): Block[] | null {
-  const done = blocks.some((block) => (block.kind === "text" && block.text.trim() !== "") || block.kind === "tool_result");
-  if (!done) return null;
-  // a tool call left without its result did not finish: as stored, it reads as not done
-  const answered = new Set(blocks.flatMap((block) => (block.kind === "tool_result" ? [block.id] : [])));
-  return [...blocks.filter((block) => block.kind !== "tool_use" || answered.has(block.id)), { kind: "notice", message: STOPPED_NOTICE }];
-}
-
-/** Wait until the server has stored the turn (it does so a moment after the page stopped listening), or for `tries` askings. */
-export async function waitStored(turnId: string, ask: (turnId: string) => Promise<boolean>, tries = 25, pauseMs = 400): Promise<boolean> {
+export async function waitSettled<T>(turnId: string, ask: (turnId: string) => Promise<T | null>, tries = 150, pauseMs = 400): Promise<T | null> {
   for (let i = 0; i < tries; i++) {
-    if (await ask(turnId).catch(() => false)) return true;
+    const answer = await ask(turnId).catch(() => null);
+    if (answer !== null) return answer;
     await new Promise((resolve) => setTimeout(resolve, pauseMs));
   }
-  return false;
+  return null;
 }
 
 /** The conversation's stage: the last stage block anywhere, or the first stage before any turn. */

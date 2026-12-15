@@ -121,6 +121,7 @@ export async function handleChat(
   let conversationTitle = "";
   let history: Message[] = [];
   let earlierTexts: string[] = [];
+  let created = false;
   try {
     if (request.conversationId) {
       const found = await deps.conversations.get(request.conversationId, user.id);
@@ -137,6 +138,7 @@ export async function handleChat(
       title = titleFrom(request.text);
       conversationId = await deps.conversations.create(user.id, title);
       conversationTitle = title;
+      created = true;
       step("conversation_started");
     }
   } catch (error) {
@@ -275,7 +277,8 @@ export async function handleChat(
 
   const runTool = async (name: string, input: unknown) => {
     const outcome = await executeTool(name, input, toolDeps, () => deps.now().getTime());
-    step(outcome.isError ? "tool_failed" : "tool_called", { tool: name, meta: { duration_ms: outcome.payload?.duration_ms ?? 0 } });
+    // a call that failed because the reply was stopped (a simulation whose request was dropped) is not a failure of the tool
+    if (!(outcome.isError && signal?.aborted)) step(outcome.isError ? "tool_failed" : "tool_called", { tool: name, meta: { duration_ms: outcome.payload?.duration_ms ?? 0 } });
     if (outcome.payload?.kind === "memory") {
       step("memory_added", { tool: name, meta: { memory_id: outcome.payload.memory_id, kind: outcome.payload.memory_kind, replaced: outcome.payload.replaced } });
     }
@@ -427,6 +430,11 @@ export async function handleChat(
     console.error("finish_turn failed", failureText(error));
     send({ type: "error", code: "service_unavailable", message: UNAVAILABLE });
   } finally {
+    // A first message whose reply was stopped before it had done anything leaves a conversation with nothing in it:
+    // take it off the list (the page gives the message back, and sending it again opens a new one).
+    if (created && stop === "aborted" && messages === null) {
+      await deps.conversations.softDelete(conversationId, user.id, deps.now()).catch(() => console.error("empty conversation not removed"));
+    }
     // The turn was counted when it was reserved. Add what the model calls and any repair cost.
     await deps.usage
       .record(user.id, day, { turns: 0, inputTokens: tokens.input + tokens.cacheRead + tokens.cacheWrite, outputTokens: tokens.output, costUsd: cost })

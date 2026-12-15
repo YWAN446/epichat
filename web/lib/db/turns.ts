@@ -78,19 +78,36 @@ export interface TurnStore {
    * when what it had done was kept (it then ends with one of KEPT_NOTICES).
    */
   listForReplay(conversationId: string): Promise<ReplayTurn[]>;
-  /** Whether the turn has been stored, for the participant whose conversation it is in: the page asks after it stopped a reply. */
-  stored(turnId: string, userId: string): Promise<boolean>;
+  /**
+   * What became of a turn, for the participant whose conversation it is in: null while it is not stored yet; then its
+   * display blocks as /chat/[id] would show them, or blocks null when it is not shown (it was dropped). The page asks
+   * after it stopped a reply, since the turn is stored a moment after the page stopped listening.
+   */
+  settled(turnId: string, userId: string): Promise<{ stop: string; blocks: Block[] | null } | null>;
   /** The recap block of the latest finished turn, or [] (the report's Decisions section). */
   lastRecap(conversationId: string): Promise<string[]>;
 }
 
+type EventRow = { seq: number; kind: string; payload: Record<string, unknown> };
 type ReplayRow = {
   id: string;
   seq: number;
   user_text: string;
   stop: "end_turn" | "max_tokens" | "aborted";
-  turn_events: { seq: number; kind: string; payload: Record<string, unknown> }[] | null;
+  turn_events: EventRow[] | null;
 };
+const SHOWN = ["end_turn", "max_tokens", "aborted"];
+
+/** The display blocks of a stored turn, or null when it is not shown: it was dropped, or stopped with nothing kept. */
+function shownBlocks(stop: string, events: EventRow[] | null): Block[] | null {
+  const rows = events ?? [];
+  if (!SHOWN.includes(stop)) return null;
+  if (stop === "aborted" && !rows.some((event) => event.kind === "notice" && KEPT_NOTICES.includes(String(event.payload.message)))) return null;
+  return [...rows]
+    .sort((a, b) => a.seq - b.seq)
+    .filter((event) => event.kind !== "thinking")
+    .map((event) => ({ kind: event.kind, ...event.payload }) as Block);
+}
 
 export function supabaseTurnStore(admin: SupabaseClient): TurnStore {
   return {
@@ -111,26 +128,25 @@ export function supabaseTurnStore(admin: SupabaseClient): TurnStore {
         .from("turns")
         .select("id, seq, user_text, stop, turn_events(seq, kind, payload)")
         .eq("conversation_id", conversationId)
-        .in("stop", ["end_turn", "max_tokens", "aborted"])
+        .in("stop", SHOWN)
         .order("seq", { ascending: true });
       if (error) throw new Error(`turns read failed: ${error.message}`);
-      const kept = (row: ReplayRow) => row.stop !== "aborted" || (row.turn_events ?? []).some((event) => event.kind === "notice" && KEPT_NOTICES.includes(String(event.payload.message)));
-      return ((data ?? []) as ReplayRow[]).filter(kept).map((row) => ({
-        id: row.id,
-        seq: row.seq,
-        userText: row.user_text,
-        stop: row.stop,
-        blocks: [...(row.turn_events ?? [])]
-          .sort((a, b) => a.seq - b.seq)
-          .filter((event) => event.kind !== "thinking")
-          .map((event) => ({ kind: event.kind, ...event.payload }) as Block),
-      }));
+      return ((data ?? []) as ReplayRow[]).flatMap((row) => {
+        const blocks = shownBlocks(row.stop, row.turn_events);
+        return blocks ? [{ id: row.id, seq: row.seq, userText: row.user_text, stop: row.stop, blocks }] : [];
+      });
     },
 
-    async stored(turnId, userId) {
-      const { data, error } = await admin.from("turns").select("id, conversations!inner(user_id)").eq("id", turnId).eq("conversations.user_id", userId).maybeSingle();
+    async settled(turnId, userId) {
+      const { data, error } = await admin
+        .from("turns")
+        .select("stop, turn_events(seq, kind, payload), conversations!inner(user_id)")
+        .eq("id", turnId)
+        .eq("conversations.user_id", userId)
+        .maybeSingle();
       if (error) throw new Error(`turns read failed: ${error.message}`);
-      return data !== null;
+      const row = data as { stop: string; turn_events: EventRow[] | null } | null;
+      return row ? { stop: row.stop, blocks: shownBlocks(row.stop, row.turn_events) } : null;
     },
 
     async lastRecap(conversationId) {

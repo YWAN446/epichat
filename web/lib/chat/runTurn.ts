@@ -93,6 +93,24 @@ export function eventOfBlock(block: Anthropic.Beta.BetaContentBlock): TurnEvent 
   }
 }
 
+type Content = Anthropic.Beta.BetaMessageParam["content"];
+const blocksOf = (content: Content) => (typeof content === "string" ? [] : content) as { type: string; id?: string; tool_use_id?: string; text?: string }[];
+
+/** The text blocks of a message, joined. */
+function textOf(message: Anthropic.Beta.BetaMessageParam): string {
+  if (typeof message.content === "string") return message.content;
+  return blocksOf(message.content).flatMap((block) => (block.type === "text" && block.text ? [block.text] : [])).join("\n\n");
+}
+
+/** Whether the assistant messages at the end (read as one, as the API reads them) hold a server tool call with no result. */
+function searchLeftOpen(messages: Anthropic.Beta.BetaMessageParam[]): boolean {
+  let from = messages.length;
+  while (from > 0 && messages[from - 1].role === "assistant") from--;
+  const blocks = messages.slice(from).flatMap((message) => blocksOf(message.content));
+  const answered = new Set(blocks.flatMap((block) => (block.tool_use_id ? [block.tool_use_id] : [])));
+  return blocks.some((block) => block.type === "server_tool_use" && !answered.has(block.id ?? ""));
+}
+
 function apiCallOf(model: string, message: Anthropic.Beta.BetaMessage, latency_ms: number): ApiCall {
   const usage = message.usage;
   const searches = usage.server_tool_use?.web_search_requests ?? 0;
@@ -128,12 +146,18 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
   // The text of the model call in flight: what is kept of it when the reply is stopped (thinking and unfinished blocks are not).
   let openText = "";
   const stopped = (): TurnResult => {
-    const text = openText.trim();
-    const last = appended.at(-1);
-    // Nothing done: the turn is dropped. Otherwise the conversation must end on the assistant's side, and says why it ends here.
+    // Stopped while a paused message (a long web search) was being continued: a search left without its result cannot be
+    // followed by the participant's next message, so such messages are kept as their text alone.
+    const kept: string[] = [];
+    while (appended.at(-1)?.role === "assistant" && searchLeftOpen(appended)) {
+      kept.unshift(textOf(appended.pop()!));
+      working.pop();
+    }
+    const text = [...kept, openText].map((part) => part.trim()).filter(Boolean).join("\n\n");
+    // Nothing done: the turn is dropped. Otherwise the conversation ends on the assistant's side, with a line saying why it ends here.
     if (appended.length > 0 || text) {
       const mark = args.signal?.reason === TIME_LIMIT ? TIMED_OUT_MARK : STOPPED_MARK;
-      if (last?.role !== "assistant") push({ role: "assistant", content: [{ type: "text", text: text ? `${text}\n\n${mark}` : mark }] });
+      push({ role: "assistant", content: [{ type: "text", text: text ? `${text}\n\n${mark}` : mark }] });
     }
     return { appended, stop: "aborted", refusalCategory: null, firstTokenAt };
   };
@@ -193,7 +217,16 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
       // API errors, including an abort, always propagate. What is left is a
       // broken stream, such as an eager tool input that is not valid JSON;
       // that is worth re-issuing a couple of times.
-      if (args.signal?.aborted) return stopped();
+      if (args.signal?.aborted) {
+        // The call that was stopped is billed too. Its input is known from the start of the stream; its output is reported
+        // only at the end, so the text written so far stands in for it (about four characters a token; thinking is not counted).
+        const partial = stream.currentMessage;
+        if (partial?.usage) {
+          const call = apiCallOf(args.model, partial, Math.max(0, now().getTime() - startedAt.getTime()));
+          args.apiCalls.push({ ...call, output_tokens: Math.max(call.output_tokens, Math.ceil(openText.length / 4)), stop_reason: "aborted" });
+        }
+        return stopped();
+      }
       if (error instanceof Anthropic.APIError || streamRetries >= MAX_STREAM_RETRIES) throw error;
       streamRetries++;
       continue;

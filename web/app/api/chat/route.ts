@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { after } from "next/server";
 import { handleChat, type ChatDeps } from "@/lib/chat/handleChat";
 import { TIME_LIMIT } from "@/lib/chat/runTurn";
 import { encodeEvent } from "@/lib/chat/sse";
@@ -62,6 +63,9 @@ export async function POST(request: Request): Promise<Response> {
   // kept. The same shortly before the function's own limit (maxDuration), which would end the turn with nothing stored,
   // a finished simulation included (manual testing, 2026-12-15).
   const timer = setTimeout(() => stopped.abort(TIME_LIMIT), TURN_TIME_LIMIT_MS);
+  // A stopped turn is stored after the response has gone: keep the function alive until then.
+  let finished = () => {};
+  after(new Promise<void>((resolve) => { finished = resolve; }));
   let open = true;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -82,6 +86,7 @@ export async function POST(request: Request): Promise<Response> {
       } finally {
         clearTimeout(timer);
         if (open) controller.close();
+        finished();
       }
     },
     cancel() {
