@@ -4,11 +4,17 @@
  * code here; a picture is transcribed by the model (lib/counts/readImage.ts) and comes back as the same table. Nothing is
  * interpreted: every column of numbers is written out as it stands, and the assistant settles with the person which column is
  * the cases, the period and the rest (lib/chat/prompt.ts, the calibration rules).
+ *
+ * The rule of the parser (review, 2026-12-14): a number must never move to another column or another row without anyone
+ * noticing. So a table whose rows do not line up is refused, with the row named, and nothing is guessed.
  */
 
 export type Column = { name: string; values: string[] };
-/** values[i] of every column is row i; a cell is "" when the table had none. */
-export type Table = { columns: Column[]; rows: number };
+/**
+ * values[i] of every column is row i; a cell is "" when the table had none. decimalComma: the table was separated by semicolons,
+ * tabs or spaces, so a comma inside a number can be a decimal comma ("12,5"); in a comma-separated table it never is.
+ */
+export type Table = { columns: Column[]; rows: number; decimalComma: boolean };
 
 /** The most counts a fit takes (lib/sim/params.ts CALIBRATION_POINTS; a test holds the two together). */
 export const MAX_ROWS = 400;
@@ -17,19 +23,39 @@ export const MAX_COLUMNS = 12;
 export const MAX_TABLE_CHARS = 200_000;
 const MAX_CELL_CHARS = 40;
 const MAX_NAME_CHARS = 60;
+/** What a picture may put into a message beside numbers: shorter names and labels than a person's own file. */
+const PICTURE_NAME_CHARS = 30;
+const PICTURE_LABEL_CHARS = 24;
+const PICTURE_ODD_CHARS = 12;
 
 const MISSING = new Set(["", "na", "n/a", "nan", "null", "none", "-", "--", ".", "?"]);
+const isMissing = (cell: string): boolean => MISSING.has(cell.trim().toLowerCase());
 
-/** A cell as a plain number ("1,234" and "1 234" are 1234; "12,5" is 12.5), or null when it is not one. */
+const PLAIN = /^[+-]?\d+(\.\d+)?$/;
+/** 1,234 or 12 345: groups of three after a first group that does not start with 0. */
+const GROUPED = /^[+-]?[1-9]\d{0,2}([,  ]\d{3})+(\.\d+)?$/;
+const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
+
+/** A cell as a plain number ("1,234" and "1 234" are 1234), or null when it is not one. A decimal comma is a column's matter: numbersOf. */
 export function numberOf(cell: string): string | null {
   const text = cell.trim();
-  if (/^[+-]?\d+(\.\d+)?$/.test(text)) return text.replace(/^\+/, "");
-  if (/^[+-]?\d{1,3}([,  ]\d{3})+(\.\d+)?$/.test(text)) return text.replace(/[,  +]/g, "");
-  if (/^[+-]?\d+,\d+$/.test(text)) return text.replace(",", ".").replace(/^\+/, "");
+  if (PLAIN.test(text)) return text.replace(/^\+/, "");
+  if (GROUPED.test(text)) return text.replace(/[,  +]/g, "");
   return null;
 }
 
-const isMissing = (cell: string): boolean => MISSING.has(cell.trim().toLowerCase());
+/**
+ * A column's cells as numbers, null where a cell is not one. A comma is read one way for the whole column: as a decimal comma
+ * when the table allows it and some cell can be nothing else ("12,5", "0,125"), otherwise as a thousands separator.
+ */
+export function numbersOf(values: string[], decimalComma: boolean): (string | null)[] {
+  const decimal = decimalComma && values.some((v) => DECIMAL_COMMA.test(v.trim()) && !GROUPED.test(v.trim()));
+  return values.map((v) => {
+    const text = v.trim();
+    if (decimal && text.includes(",")) return DECIMAL_COMMA.test(text) ? text.replace(",", ".").replace(/^\+/, "") : null;
+    return numberOf(text);
+  });
+}
 
 /** One line into its cells; a quoted cell may hold the delimiter, and "" inside quotes is a quote. */
 function splitLine(line: string, delimiter: string): string[] {
@@ -54,13 +80,15 @@ function splitLine(line: string, delimiter: string): string[] {
   return cells.map((c) => c.trim());
 }
 
-/** Tab, semicolon or comma when every line has one; otherwise the cells are separated by spaces. */
+/** The separator most of the lines have: tab, semicolon or comma, in that order when they tie; null when the cells are separated by spaces. */
 function delimiterOf(lines: string[]): string | null {
-  const sample = lines.slice(0, 25);
+  const filled = lines.filter((line) => line.trim() !== "");
+  let best: { delimiter: string; count: number } | null = null;
   for (const delimiter of ["\t", ";", ","]) {
-    if (sample.every((line) => splitLine(line, delimiter).length > 1)) return delimiter;
+    const count = filled.filter((line) => splitLine(line, delimiter).length > 1).length;
+    if (count * 2 > filled.length && (best === null || count > best.count)) best = { delimiter, count };
   }
-  return null;
+  return best?.delimiter ?? null;
 }
 
 /** Control characters out, runs of spaces to one, and no longer than the limit. */
@@ -69,30 +97,86 @@ function clean(text: string, limit: number): string {
   return plain.length > limit ? `${plain.slice(0, limit - 1)}…` : plain;
 }
 
+export type ParsedTable = { ok: true; table: Table } | { ok: false; reason: "empty" | "too_long" | "too_wide" } | { ok: false; reason: "ragged"; line: number };
+
 /**
- * A table from text: comma-, semicolon- or tab-separated, or columns separated by spaces. The first line is a header when none
- * of its cells is a number. Null when there is nothing to read or the text is too long or too wide to be a table of counts.
+ * A table from text: comma-, semicolon- or tab-separated, or columns separated by spaces. The first line is a header when it
+ * names a column of numbers (a word above numbers). A line with more cells than the others is refused, and so is any uneven
+ * line of a table separated by spaces, where a missing cell cannot be told from a shift.
  */
-export function parseTable(raw: string): Table | null {
-  if (raw.length > MAX_TABLE_CHARS) return null;
-  const lines = raw.replace(/^﻿/, "").split(/\r\n|\r|\n/).map((line) => line.trimEnd()).filter((line) => line.trim() !== "");
-  if (lines.length === 0) return null;
-  const delimiter = delimiterOf(lines);
-  const grid = lines.map((line) => (delimiter ? splitLine(line, delimiter) : line.trim().split(/\s+/)));
-  const width = Math.max(...grid.map((row) => row.length));
-  if (width > MAX_COLUMNS) return null;
-  const header = grid.length > 1 && grid[0].some((cell) => cell !== "") && grid[0].every((cell) => numberOf(cell) === null);
+export function readTable(raw: string): ParsedTable {
+  if (raw.length > MAX_TABLE_CHARS) return { ok: false, reason: "too_long" };
+  // spaces at a line's end mean nothing, but a tab there is an empty last cell
+  const all = raw.replace(/^﻿/, "").split(/\r\n|\r|\n/).map((line) => line.replace(/[  ]+$/, ""));
+  const first = all.findIndex((line) => line.trim() !== "");
+  if (first === -1) return { ok: false, reason: "empty" };
+  const last = all.findLastIndex((line) => line.trim() !== "");
+  const delimiter = delimiterOf(all);
+  // Between the first and the last line, an empty line of a one-column list is a row without a count; elsewhere it is spacing.
+  const numbered = all.map((text, index) => ({ text, line: index + 1 })).slice(first, last + 1);
+  const single = delimiter === null && numbered.every(({ text }) => text.trim() === "" || text.trim().split(/\s+/).length === 1);
+  const lines = single ? numbered : numbered.filter(({ text }) => text.trim() !== "");
+  const grid = lines.map(({ text }) => (delimiter ? splitLine(text, delimiter) : text.trim() === "" ? [""] : text.trim().split(/\s+/)));
+
+  // the width most rows have; a wider row holds a cell that belongs to no column
+  const widths = new Map<number, number>();
+  for (const row of grid) widths.set(row.length, (widths.get(row.length) ?? 0) + 1);
+  const width = [...widths.entries()].sort((a, b) => b[1] - a[1] || Number(b[0] === grid[0].length) - Number(a[0] === grid[0].length) || a[0] - b[0])[0][0];
+  if (width > MAX_COLUMNS) return { ok: false, reason: "too_wide" };
+  const uneven = grid.findIndex((row) => (delimiter ? row.length > width : row.length !== width));
+  if (uneven !== -1) return { ok: false, reason: "ragged", line: lines[uneven].line };
+
+  const cell = (row: string[], c: number) => row[c] ?? "";
+  // A header names a column of counts: its first cell is a word (with a letter, so "<5" is a count and not a name), and most
+  // of the filled cells under it are numbers.
+  const header = grid.length > 1 && Array.from({ length: width }, (_, c) => c).some((c) => {
+    const top = cell(grid[0], c);
+    const rest = grid.slice(1).map((row) => cell(row, c)).filter((v) => !isMissing(v));
+    const counted = rest.filter((v) => numberOf(v) !== null || DECIMAL_COMMA.test(v)).length;
+    return /\p{L}/u.test(top) && !isMissing(top) && numberOf(top) === null && counted > 0 && counted * 5 >= rest.length * 3;
+  });
   const body = header ? grid.slice(1) : grid;
   const columns: Column[] = Array.from({ length: width }, (_, c) => ({
-    name: (header && clean(grid[0][c] ?? "", MAX_NAME_CHARS)) || `column ${c + 1}`,
-    values: body.map((row) => clean(row[c] ?? "", MAX_CELL_CHARS)),
+    name: (header && clean(cell(grid[0], c), MAX_NAME_CHARS)) || `column ${c + 1}`,
+    values: body.map((row) => clean(cell(row, c), MAX_CELL_CHARS)),
   }));
-  return { columns, rows: body.length };
+  return { ok: true, table: { columns, rows: body.length, decimalComma: delimiter !== "," } };
+}
+
+/** The table, or null when the text is not one (readTable says why). */
+export function parseTable(raw: string): Table | null {
+  const parsed = readTable(raw);
+  return parsed.ok ? parsed.table : null;
+}
+
+/** Why a file gave no table, for the person. */
+export function tableProblem(parsed: Exclude<ParsedTable, { ok: true }>, name: string): string {
+  if (parsed.reason === "ragged") {
+    return `Line ${parsed.line} of ${name} does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma).`;
+  }
+  if (parsed.reason === "too_wide") return `${name} has more than ${MAX_COLUMNS} columns. Keep the date and the counts, and attach it again.`;
+  if (parsed.reason === "too_long") return `${name} is too large to be a table of counts. A fit takes at most ${MAX_ROWS} counts.`;
+  return `${name} could not be read as a table. Use a CSV file with one row for each day or week.`;
+}
+
+type Kind = "numbers" | "mostly" | "labels";
+
+/** A column of counts (every filled cell a number), one that is mostly counts (a few cells such as "<5"), or labels. */
+function kindOf(numbers: (string | null)[], values: string[]): Kind {
+  const filled = values.map((v, i) => ({ v, n: numbers[i] })).filter(({ v }) => !isMissing(v));
+  const counted = filled.filter(({ n }) => n !== null).length;
+  if (counted > 0 && counted === filled.length) return "numbers";
+  return counted >= 2 && counted * 5 >= filled.length * 3 ? "mostly" : "labels";
 }
 
 /** A column of counts: at least one number, and nothing else but empty cells. */
-export function isNumeric(column: Column): boolean {
-  return column.values.some((v) => numberOf(v) !== null) && column.values.every((v) => isMissing(v) || numberOf(v) !== null);
+export function isNumeric(column: Column, decimalComma = false): boolean {
+  return kindOf(numbersOf(column.values, decimalComma), column.values) === "numbers";
+}
+
+/** Whether the table has a column that is counts, or mostly counts. */
+export function hasCounts(table: Table): boolean {
+  return table.columns.some((column) => kindOf(numbersOf(column.values, table.decimalComma), column.values) !== "labels");
 }
 
 export type CountsBlock = { ok: true; text: string; rows: number } | { ok: false; message: string };
@@ -102,30 +186,47 @@ export type CountsSource = "file" | "picture";
 
 /**
  * The table as the lines added to a message: every column of numbers in full, every other column (dates, weeks, a place) by
- * its first and last value. An empty cell among the numbers is written "?", never as 0: the assistant asks.
+ * its first and last value. An empty cell among the numbers is written "?", never as 0, and a cell that is not a plain number
+ * ("<5") as it stands: the assistant asks. A picture's names and labels are cut shorter than a file's: they are the one
+ * place where words from a picture reach a message.
  */
 export function countsBlock(table: Table, from: { name: string; source: CountsSource }): CountsBlock {
-  const name = clean(from.name, 80).replace(/"/g, "'") || (from.source === "file" ? "file" : "picture");
-  const numeric = table.columns.filter(isNumeric);
-  if (numeric.length === 0) return { ok: false, message: `No column of numbers was found in ${name}.` };
+  const picture = from.source === "picture";
+  const name = clean(from.name, 80).replace(/"/g, "'") || (picture ? "picture" : "file");
+  const short = (text: string, limit: number) => (picture ? clean(text, limit) : text);
+  const read = table.columns.map((column) => {
+    const numbers = numbersOf(column.values, table.decimalComma);
+    return { column, numbers, kind: kindOf(numbers, column.values) };
+  });
+  if (!read.some(({ kind }) => kind !== "labels")) return { ok: false, message: `No column of numbers was found in ${name}.` };
   if (table.rows > MAX_ROWS) {
     return { ok: false, message: `${name} has ${table.rows} rows. A fit takes at most ${MAX_ROWS} counts: shorten the table, or add the days up into weeks, and attach it again.` };
   }
   let gaps = false;
-  const lines = table.columns.map((column) => {
-    if (numeric.includes(column)) {
-      const values = column.values.map((v) => numberOf(v) ?? "?");
-      gaps ||= values.includes("?");
-      return `${column.name}: ${values.join(", ")}`;
+  let odd = false;
+  const lines = read.map(({ column, numbers, kind }) => {
+    const title = short(column.name, PICTURE_NAME_CHARS);
+    if (kind !== "labels") {
+      const values = column.values.map((v, i) => {
+        if (numbers[i] !== null) return numbers[i];
+        if (isMissing(v)) {
+          gaps = true;
+          return "?";
+        }
+        odd = true;
+        return short(v, PICTURE_ODD_CHARS);
+      });
+      return `${title}: ${values.join(", ")}`;
     }
     const filled = column.values.filter((v) => v !== "");
     if (filled.length === 0) return null;
-    const [first, last] = [filled[0], filled[filled.length - 1]];
-    return `${column.name}: ${first === last ? first : `${first} to ${last}`}`;
+    const [first, last] = [short(filled[0], PICTURE_LABEL_CHARS), short(filled[filled.length - 1], PICTURE_LABEL_CHARS)];
+    return `${title}: ${first === last ? first : `${first} to ${last}`}`;
   }).filter((line): line is string => line !== null);
   const rows = `${table.rows} ${table.rows === 1 ? "row" : "rows"}`;
-  const head = from.source === "file" ? `Counts from the file "${name}" (${rows}):` : `Counts read from the picture "${name}" (${rows}):`;
-  return { ok: true, text: [head, ...lines, ...(gaps ? ['("?" is an empty cell.)'] : [])].join("\n"), rows: table.rows };
+  const head = picture ? `Counts read from the picture "${name}" (${rows}):` : `Counts from the file "${name}" (${rows}):`;
+  const notes = [...(gaps ? ['("?" is an empty cell.)'] : []), ...(odd ? ["(A cell that is not a plain number is written as it stands.)"] : [])];
+  return { ok: true, text: [head, ...lines, ...notes].join("\n"), rows: table.rows };
 }
 
 /** The message box with the counts added under what is typed, or why they do not fit. */

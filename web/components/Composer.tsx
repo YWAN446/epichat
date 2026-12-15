@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ACCEPT, ATTACH_LABEL, kindOf } from "@/lib/client/attachCounts";
 
 type Props = {
@@ -17,9 +17,9 @@ type Props = {
   placeholder?: string;
   /** A file or a picture of counts was chosen or pasted (lib/client/attachCounts.ts); without it there is no attach button. */
   onAttach?: (file: File) => void;
-  /** A picture is being read. */
+  /** An attachment is being read: the button and Send wait. */
   attaching?: boolean;
-  /** What the last attachment added, said under the box. */
+  /** Said under the box: that a picture is being read, or what the last attachment added. */
   note?: string | null;
 };
 
@@ -31,7 +31,7 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
   const picker = useRef<HTMLInputElement>(null);
 
   // The box grows with what is in it, so attached counts can be read and checked before sending.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = inputRef.current;
     if (!box) return;
     box.style.height = "auto";
@@ -69,7 +69,7 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
               type="button"
               disabled={disabled || attaching}
               onClick={() => picker.current?.click()}
-              aria-label={attaching ? "Reading the picture" : ATTACH_LABEL}
+              aria-label={attaching ? "Reading what was attached" : ATTACH_LABEL}
               title={ATTACH_LABEL}
               className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:border-accent hover:text-accent disabled:text-ink-faint disabled:hover:border-line"
             >
@@ -100,9 +100,10 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
           Send
         </button>
       </form>
-      {(attaching || note) && (
-        <p role="status" className="mt-1.5 px-1 text-xs text-ink-soft">
-          {attaching ? "Reading the picture. This can take half a minute." : note}
+      {/* always there, so a screen reader hears the text when it comes */}
+      {onAttach && (
+        <p role="status" className={note ? "mt-1.5 px-1 text-xs text-ink-soft" : "sr-only"}>
+          {note ?? ""}
         </p>
       )}
     </div>

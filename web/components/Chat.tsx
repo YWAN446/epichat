@@ -15,7 +15,7 @@ import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
 import { INTERRUPTED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
-import { attachCounts, attachedNote } from "@/lib/client/attachCounts";
+import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
 import type { ExportFormat, PanelSection } from "@/lib/enums";
 import type { DiseaseOption } from "@/lib/profile/options";
@@ -61,6 +61,8 @@ type Props = {
 };
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
+const READING_PICTURE = "Reading the picture. This can take half a minute.";
+
 export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
@@ -73,6 +75,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const [error, setError] = useState<string | null>(null);
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
+  const [readingPicture, setReadingPicture] = useState(false);
   const [attachNote, setAttachNote] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -197,7 +200,8 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   /** Send what is in the message box, or a chip the participant pressed (with where it came from). */
   async function send(text: string, source?: ChipSource) {
     const userText = text.trim();
-    if (!userText || live) return;
+    // not while a picture is being read: its counts would land in the box after the message had gone
+    if (!userText || live || attaching) return;
     if (userText.length > maxMessageChars) {
       setError(`That message is too long. Keep it under ${maxMessageChars} characters.`);
       return;
@@ -325,8 +329,16 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     setError(null);
     setAttachNote(null);
     setAttaching(true);
-    const attached = await attachCounts(file);
-    setAttaching(false);
+    setReadingPicture(kindOf(file) === "picture");
+    let attached: Awaited<ReturnType<typeof attachCounts>>;
+    try {
+      attached = await attachCounts(file);
+    } catch {
+      attached = { ok: false, message: `${file.name || "The file"} could not be read. Try again, or type or paste the counts.` };
+    } finally {
+      setAttaching(false);
+      setReadingPicture(false);
+    }
     if (!attached.ok) {
       setError(attached.message);
       return;
@@ -419,7 +431,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
                 : undefined
             }
           >
-            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={attachNote} />
+            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} />
           </Welcome>
         </div>
       ) : (
@@ -443,7 +455,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
             <StageStrip stage={stage} />
             <Suggestions items={chips.items} disabled={live !== null} onPick={(reply) => void send(reply, chips.source)} />
           </div>
-          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={attachNote} />
+          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} />
         </footer>
       )}
       {conversationId && <ShareDialog open={shareOpen} conversationId={conversationId} share={share} onChange={setShare} onClose={() => setShareOpen(false)} />}

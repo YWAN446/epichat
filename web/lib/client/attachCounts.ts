@@ -3,7 +3,7 @@
  * browser, and never leaves it except as the text of the message the person sends. A picture is made smaller, sent to
  * /api/counts/read for the model to transcribe, and comes back as a table; it is not stored.
  */
-import { MAX_TABLE_CHARS, countsBlock, parseTable, type Table } from "@/lib/counts/table";
+import { MAX_TABLE_CHARS, countsBlock, readTable, tableProblem, type Table } from "@/lib/counts/table";
 
 /** What the file picker offers. */
 export const ACCEPT = ".csv,.tsv,.tab,.txt,text/csv,text/plain,text/tab-separated-values,image/png,image/jpeg,image/webp,image/gif";
@@ -13,7 +13,9 @@ const TABLE_EXTENSIONS = /\.(csv|tsv|tab|txt)$/i;
 const TABLE_TYPES = ["text/csv", "text/plain", "text/tab-separated-values"];
 const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 /** A table is read at its printed size; a longer side than this is scaled down before it is sent. */
-const MAX_PICTURE_SIDE = 2000;
+const MAX_PICTURE_SIDE = 2400;
+/** Scaled down, a long and narrow picture (a screenshot of hundreds of rows) is too small to read: it is refused instead. */
+const MIN_SHORT_SIDE = 320;
 const MAX_PICTURE_BYTES = 12_000_000;
 
 export type AttachKind = "table" | "picture";
@@ -29,14 +31,27 @@ export type Attached = { ok: true; kind: AttachKind; text: string; rows: number 
 
 const UNSUPPORTED = "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first.";
 const PICTURE_FAILED = "The picture could not be read just now. Try again in a moment, or type or paste the counts.";
+const TOO_NARROW = "The picture is too long and narrow to read at once. Cut it into parts of about 50 rows and attach them one at a time.";
+const SIGNED_OUT = "Your sign-in has ended. Reload the page and sign in again.";
+
+/** The size a picture is sent at, or null when it would be too small to read once its long side fits. */
+export function sentSize(width: number, height: number): { width: number; height: number } | null {
+  const scale = Math.min(1, MAX_PICTURE_SIDE / Math.max(width, height));
+  if (scale < 1 && Math.min(width, height) * scale < MIN_SHORT_SIDE) return null;
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
 
 /** The picture as a JPEG no larger than the model reads well, in base64. */
-async function shrink(file: File): Promise<{ mediaType: string; data: string }> {
+async function shrink(file: File): Promise<{ mediaType: string; data: string } | null> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_PICTURE_SIDE / Math.max(bitmap.width, bitmap.height));
+  const size = sentSize(bitmap.width, bitmap.height);
+  if (!size) {
+    bitmap.close();
+    return null;
+  }
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.width = size.width;
+  canvas.height = size.height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("no canvas");
   // a screenshot with a transparent background would turn black as a JPEG
@@ -49,16 +64,18 @@ async function shrink(file: File): Promise<{ mediaType: string; data: string }> 
 
 /** The browser's way: shrink the picture and ask the app's route to read it. */
 export async function readPicture(file: File): Promise<PictureRead> {
-  let body: { mediaType: string; data: string };
+  let body: { mediaType: string; data: string } | null;
   try {
     body = await shrink(file);
   } catch {
     return { ok: false, message: "The picture could not be opened. Try a PNG or JPEG file." };
   }
+  if (!body) return { ok: false, message: TOO_NARROW };
   try {
     const response = await fetch("/api/counts/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const answer = (await response.json().catch(() => null)) as { table?: Table; message?: string } | null;
     if (response.ok && answer?.table) return { ok: true, table: answer.table };
+    if (response.status === 401) return { ok: false, message: SIGNED_OUT };
     return { ok: false, message: answer?.message ?? PICTURE_FAILED };
   } catch {
     return { ok: false, message: PICTURE_FAILED };
@@ -70,10 +87,16 @@ export async function attachCounts(file: File, deps: { readPicture: (file: File)
   const kind = kindOf(file);
   if (kind === null) return { ok: false, message: UNSUPPORTED };
   if (kind === "table") {
-    if (file.size > MAX_TABLE_CHARS) return { ok: false, message: `${file.name} is too large to be a table of counts. A fit takes at most 400 counts.` };
-    const table = parseTable(await file.text());
-    if (!table) return { ok: false, message: `${file.name} could not be read as a table. Use a CSV file with one row for each day or week.` };
-    const block = countsBlock(table, { name: file.name, source: "file" });
+    if (file.size > MAX_TABLE_CHARS) return { ok: false, message: tableProblem({ ok: false, reason: "too_long" }, file.name) };
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      return { ok: false, message: `${file.name} could not be opened. Choose the file again.` };
+    }
+    const parsed = readTable(text);
+    if (!parsed.ok) return { ok: false, message: tableProblem(parsed, file.name) };
+    const block = countsBlock(parsed.table, { name: file.name, source: "file" });
     return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : block;
   }
   if (file.size > MAX_PICTURE_BYTES) return { ok: false, message: `${file.name} is too large. Use a picture under 12 MB.` };

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { Composer } from "@/components/Composer";
-import { ATTACH_LABEL, attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
+import { ATTACH_LABEL, attachCounts, attachedNote, kindOf, sentSize } from "@/lib/client/attachCounts";
 
 const file = (text: string, name: string, type = "") => new File([text], name, { type });
 
@@ -28,7 +28,7 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
   });
 
   it("has a picture read, and writes that the counts came from a picture", async () => {
-    const readPicture = vi.fn(async () => ({ ok: true as const, table: { rows: 2, columns: [{ name: "cases", values: ["4", "9"] }] } }));
+    const readPicture = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "cases", values: ["4", "9"] }] } }));
     const attached = await attachCounts(file("…", "table.png", "image/png"), { readPicture });
     expect(attached).toEqual({ ok: true, kind: "picture", rows: 2, text: 'Counts read from the picture "table.png" (2 rows):\ncases: 4, 9' });
   });
@@ -40,6 +40,18 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(refused).toEqual({ ok: false, message: "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first." });
     expect(await attachCounts(file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, message: "No column of numbers was found in notes.txt." });
     expect(await attachCounts(file("", "empty.csv"), { readPicture })).toEqual({ ok: false, message: "empty.csv could not be read as a table. Use a CSV file with one row for each day or week." });
+    const ragged = await attachCounts(file("date,cases\n2024-01-01,1,234\n2024-01-08,987\n2024-01-15,45\n", "raw.csv"), { readPicture });
+    expect(ragged).toEqual({ ok: false, message: "Line 2 of raw.csv does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma)." });
+    const gone = Object.assign(file("x", "gone.csv"), { text: async () => Promise.reject(new Error("NotFoundError")) });
+    expect(await attachCounts(gone, { readPicture })).toEqual({ ok: false, message: "gone.csv could not be opened. Choose the file again." });
+  });
+
+  it("sends a picture no larger than 2,400 on its long side, and refuses one too long and narrow to read once it fits", () => {
+    expect(sentSize(520, 640)).toEqual({ width: 520, height: 640 });
+    expect(sentSize(4800, 3600)).toEqual({ width: 2400, height: 1800 });
+    expect(sentSize(900, 2000)).toEqual({ width: 900, height: 2000 });
+    expect(sentSize(900, 9000)).toBeNull();
+    expect(sentSize(1300, 9000)).toEqual({ width: 347, height: 2400 });
   });
 
   it("says under the box what was added, and for a picture to check the numbers", () => {
@@ -62,9 +74,11 @@ describe("the message box", () => {
   });
 
   it("says a picture is being read, and holds Send meanwhile", () => {
-    const html = renderToStaticMarkup(createElement(Composer, { ...props, value: "typed", onAttach: () => {}, attaching: true }));
-    expect(html).toContain("Reading the picture. This can take half a minute.");
+    const html = renderToStaticMarkup(createElement(Composer, { ...props, value: "typed", onAttach: () => {}, attaching: true, note: null }));
+    expect(html).toContain('aria-label="Reading what was attached"');
     expect(html.match(/disabled=""/g)).toHaveLength(2);
+    // the status line is there before it has anything to say, so a screen reader hears the text when it comes
+    expect(html).toContain('<p role="status" class="sr-only"></p>');
   });
 
   it("has no attach button where nothing can be attached (the tutorial)", () => {

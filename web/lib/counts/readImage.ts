@@ -6,7 +6,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { ModelId } from "@/lib/enums";
 import { callCostUsd } from "@/lib/models";
-import { MAX_ROWS, isNumeric, parseTable, type Table } from "./table";
+import { MAX_ROWS, hasCounts, readTable, type Table } from "./table";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
@@ -15,6 +15,7 @@ export type ImageType = (typeof IMAGE_TYPES)[number];
 export const MAX_IMAGE_BASE64_CHARS = 4_000_000;
 
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+export const READ_TIMEOUT_MS = 50_000;
 
 export const READ_SYSTEM = [
   "You transcribe a table of epidemic counts (reported cases, deaths or the like, by day, week or month) from a picture.",
@@ -43,7 +44,6 @@ export type ReadImageArgs = {
   mediaType: ImageType;
   /** The picture's bytes in base64, without a data: prefix. */
   data: string;
-  signal?: AbortSignal;
 };
 
 function readingOf(message: Anthropic.Beta.BetaMessage): ImageReading {
@@ -51,9 +51,11 @@ function readingOf(message: Anthropic.Beta.BetaMessage): ImageReading {
   const text = message.content.map((block) => (block.type === "text" ? block.text : "")).join("").trim();
   const csv = text.replace(/^```[a-z]*\s*\n/i, "").replace(/\n```\s*$/, "").trim();
   if (/^none\b/i.test(csv) || csv === "") return { kind: "none" };
-  const table = parseTable(csv);
-  if (!table || !table.columns.some(isNumeric)) return { kind: "unreadable" };
-  return { kind: "table", table };
+  // a reply whose rows do not line up (a thousands separator left in, say) is not passed on: its numbers cannot be placed
+  const parsed = readTable(csv);
+  if (!parsed.ok || !hasCounts(parsed.table)) return { kind: "unreadable" };
+  // the model was asked for comma-separated digits, so a comma in a number is never a decimal comma here
+  return { kind: "table", table: { ...parsed.table, decimalComma: false } };
 }
 
 /** One model call. Throws what the SDK throws (the route answers 502); a reply that is not a table is a reading, not an error. */
@@ -76,7 +78,9 @@ export async function readCountsImage(args: ReadImageArgs): Promise<ImageReadRes
       ],
       ...(args.refusalFallback ? { fallbacks: "default" as const, betas: [FALLBACK_BETA] } : {}),
     },
-    args.signal ? { signal: args.signal } : undefined,
+    // One retry and 50 seconds a try, inside the route's two minutes: a call the platform cut off would answer nothing and
+    // record no cost. No abort signal either: a closed tab must not lose the cost of a call already made.
+    { timeout: READ_TIMEOUT_MS, maxRetries: 1 },
   );
   const usage = message.usage;
   const call = {

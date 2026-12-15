@@ -57,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     anthropic ??= new Anthropic();
-    const result = await readCountsImage({ client: anthropic, model: settings.model, refusalFallback: settings.refusalFallback, mediaType: body.mediaType, data: body.data, signal: request.signal });
+    const result = await readCountsImage({ client: anthropic, model: settings.model, refusalFallback: settings.refusalFallback, mediaType: body.mediaType, data: body.data });
     // the message was counted when it was reserved; a failure to record the cost must not lose the person their reading
     await usage.record(user.id, day, { turns: 0, inputTokens: result.inputTokens, outputTokens: result.outputTokens, costUsd: result.costUsd }).catch((error: unknown) => {
       console.error("counts read could not record its cost", error instanceof Error ? error.message : error);
@@ -65,8 +65,11 @@ export async function POST(request: Request): Promise<Response> {
     if (result.reading.kind === "table") return answer(200, { table: result.reading.table });
     return answer(422, { message: result.reading.kind === "none" ? NO_TABLE : NOT_READ });
   } catch (error) {
-    // no request content in the log line
-    console.error("counts read failed", error instanceof Error ? error.name : "error");
+    // no request content in the log line: the kind of failure and its HTTP status
+    const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : null;
+    console.error("counts read failed", error instanceof Error ? error.name : "error", status ?? "");
+    // the API refused this picture itself (its format or its size): trying again would not help
+    if (status === 400 || status === 413) return answer(422, { message: NOT_READ });
     return answer(502, { message: UNAVAILABLE });
   }
 }

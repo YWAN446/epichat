@@ -13,7 +13,7 @@ import { requireParticipant } from "@/lib/participant.server";
 import { supabaseUsageStore } from "@/lib/usage";
 
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "student@emory.edu" };
-const TABLE = { rows: 2, columns: [{ name: "cases", values: ["4", "9"] }] };
+const TABLE = { rows: 2, decimalComma: false, columns: [{ name: "cases", values: ["4", "9"] }] };
 const BODY = { mediaType: "image/jpeg", data: "AAAA" };
 let reserveTurn: ReturnType<typeof vi.fn>;
 let record: ReturnType<typeof vi.fn>;
@@ -39,6 +39,7 @@ describe("POST /api/counts/read (the owner, 2026-12-14)", () => {
     expect(reserveTurn.mock.calls[0][3]).toEqual({ dailyTurns: 40, monthlyBudgetUsd: 50 });
     expect(record.mock.calls[0][2]).toEqual({ turns: 0, inputTokens: 1500, outputTokens: 200, costUsd: 0.01 });
     expect(vi.mocked(readCountsImage).mock.calls[0][0]).toMatchObject({ model: "claude-opus-5-5", refusalFallback: true, mediaType: "image/jpeg", data: "AAAA" });
+    expect(vi.mocked(readCountsImage).mock.calls[0][0]).not.toHaveProperty("signal");
   });
 
   it("is only for a signed-in person", async () => {
@@ -85,6 +86,11 @@ describe("POST /api/counts/read (the owner, 2026-12-14)", () => {
     const failed = await post(BODY);
     expect(failed.status).toBe(502);
     expect((await failed.json()).message).toBe("The picture could not be read just now. Try again in a moment, or type or paste the counts.");
+    // the API refused the picture itself: trying again would not help, and the person is not told to
+    vi.mocked(readCountsImage).mockRejectedValue(Object.assign(new Error("image too large"), { status: 400 }));
+    const refused = await post(BODY);
+    expect(refused.status).toBe(422);
+    expect((await refused.json()).message).toContain("The picture could not be read into a table.");
     reserveTurn.mockRejectedValue(new Error("db down"));
     expect((await post(BODY)).status).toBe(503);
   });
