@@ -629,6 +629,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
 
   if (given(input.advanced) && Object.keys(input.advanced).length > 0) {
+    // Found on 2026-12-15: a seeding day (or mode) set on its own in a scenario's first call made a seed without its size, and the
+    // call was refused: the schema fills the default seed only when there is none at all. Such a setting is of the default seed.
+    if ((disease.seed ?? null) === null && Object.keys(input.advanced).some((path) => path.startsWith("disease.seed."))) {
+      disease.seed = { mode: "fraction", value: defaultOf<number>("disease.seed.value"), day: defaultOf<number>("disease.seed.day") };
+    }
     // After the core fields, so a path given both ways takes the patch's value (spec 19); checked whole before anything is written.
     const problem = applyAdvanced(base, input.advanced);
     if (problem) return errorOutcome(`CONFIG ERROR: ${problem}`);

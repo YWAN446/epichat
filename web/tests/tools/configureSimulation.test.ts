@@ -282,6 +282,25 @@ describe("configure_simulation: the spec's field names, advanced and changed", (
     expect(both.isError).toBe(true);
   });
 
+  it("takes a seeding day on its own in a scenario's first call: the day of the default seed (found 2026-12-15, it was refused)", async () => {
+    const deps = makeDeps();
+    const first = await run(deps, { disease: "measles", model: "sir", advanced: { "disease.seed.day": 20 } });
+    expect(first.isError).toBeFalsy();
+    expect(deps.scenario.params?.disease.seed).toEqual({ mode: "fraction", value: 0.0005, day: 20 });
+    expect(JSON.parse(first.content).applied).toMatchObject({ "disease.seed.day": 20 });
+    // with a size in the same call, in either form, the size is the one given
+    const counted = makeDeps();
+    await run(counted, { seed_count: 30, advanced: { "disease.seed.day": 5 } });
+    expect(counted.scenario.params?.disease.seed).toEqual({ mode: "count", value: 30, day: 5 });
+    const patched = makeDeps();
+    await run(patched, { advanced: { "disease.seed.mode": "count", "disease.seed.value": 12, "disease.seed.day": 3 } });
+    expect(patched.scenario.params?.disease.seed).toEqual({ mode: "count", value: 12, day: 3 });
+    // a count with no number is still refused, and now says why
+    const bare = await run(makeDeps(), { advanced: { "disease.seed.mode": "count" } });
+    expect(bare.isError).toBe(true);
+    expect(bare.content).toContain("value must be an integer count of at least 1 when mode is 'count'");
+  });
+
   it("applies a multi-path advanced patch with the core fields, validates once, and reports changed", async () => {
     const deps = makeDeps();
     await run(deps, { disease: "measles", model: "sir", n_agents: 50000 });

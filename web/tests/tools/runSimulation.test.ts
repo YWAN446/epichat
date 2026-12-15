@@ -376,8 +376,7 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
     expect(deps.runs[0].params.disease.seed).toEqual({ mode: "count", value: 10, day: 0 });           // the run is stored as it ran
     expect(deps.scenario.params?.disease.seed).toEqual({ mode: "fraction", value: 0.0005, day: 0 });  // a later run as agents starts from 0.05%, as before
     // a later day keeps its day
-    const late = await setUp(500_000, { solver: "ode" });
-    expect((await configureSimulation({ advanced: { "disease.seed.day": 20 } } as never, late)).isError).toBeFalsy();
+    const late = await setUp(500_000, { solver: "ode", advanced: { "disease.seed.day": 20 } });
     expect(JSON.parse((await runSimulation({}, late)).content).count_notes[0]).toMatch(/^The run has its first 10 infected people on day 20, the default for a compartmental run,/);
     expect((late.sent[0] as Sent).disease.seed).toEqual({ mode: "count", value: 10, day: 20 });
     // as agents: the share, drawn per agent
