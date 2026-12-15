@@ -29,7 +29,7 @@ def test_agent_runs_seed_in_order_report_the_lower_median_and_bands():
         totals = [s["total_infected"] for s in rep["stats"]]
         assert out["stats"]["total_infected"] == sorted(totals)[1]
         # (the list leaves out the model's diagram and the age groups, which the shown run's own stats carry; the timing is of all the runs)
-        assert rep["stats"][rep["seeds"].index(rep["representative"])] == {k: v for k, v in out["stats"].items() if k not in ("diagram", "by_age", "timing", "rand_seed", "model_code")}
+        assert rep["stats"][rep["seeds"].index(rep["representative"])] == {k: v for k, v in out["stats"].items() if k not in ("diagram", "by_age", "timing", "rand_seed", "model_code", "rt_missing")}
         assert out["stats"]["rand_seed"] == rep["representative"]          # the seed of the run shown, which its Starsim script runs
         for key in ("n_infectious", "cum_infections"):
             band = rep["bands"][key]

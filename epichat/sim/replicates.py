@@ -144,10 +144,10 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     rt, why = rt_or_reason(shown, params)
     if rt is not None:
         results[rep]["series"]["rt"] = rt
-    else:                       # why the run has no Rt view (outputs.RT_MISSING): the web app says so beside the runs compared
-        results[rep]["stats"] = {**results[rep]["stats"], "rt_missing": why}
     lap("rt")
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
+    if rt is None:              # why the run has no Rt view (outputs.RT_MISSING), which the web app words: of the run, not of one replicate
+        payload["stats"] = {**payload["stats"], "rt_missing": why}
     if len(results) > 1:        # the random seed of the replicate shown: its Starsim script (script.py) runs that one
         payload["stats"] = {**payload["stats"], "rand_seed": seeds[rep]}
     if fitted is not None:

@@ -13,6 +13,7 @@ import { ByAgeTable } from "../ByAgeTable";
 import { Chart } from "../Chart";
 import { ModelDiagram } from "../ModelDiagram";
 import { CompareRuns } from "./CompareRuns";
+import { rtNote } from "@/lib/client/compare";
 import { interventionSpans } from "@/lib/client/spans";
 import { StatTiles, useRunSeries } from "../RunSummary";
 import { RunCode } from "../RunCode";
@@ -90,6 +91,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
               <p className="text-ink-faint">Series unavailable.</p>
             )}
           </div>
+          {rtNote(p.stats.rt_missing) && <p className="text-xs text-ink-faint">{rtNote(p.stats.rt_missing)}</p>}
           {view === "age" && p.stats.by_age && <ByAgeTable ages={p.stats.by_age} repeats={Boolean(p.stats.repeat_infections)} shownRun={(p.replicates?.n ?? 1) > 1} />}
           {p.stats.calibration && <FitChart calibration={p.stats.calibration} width={320} />}
           {p.stats.diagram && (

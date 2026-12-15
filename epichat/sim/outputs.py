@@ -121,19 +121,30 @@ def rt_step(days: int, groups: int, params) -> int | None:
     return max(1, step) if step <= RT_LONG_STEP else None
 
 
-def rt_days(days: int, step: int, params, susceptible=None) -> np.ndarray:
+def _path(series, days: int) -> np.ndarray | None:
+    """How far a series (by day, or by day and group) has moved by each day, as a share of all it moves over the run; None for
+    one that does not move, is shorter than the run, or is not finite."""
+    values = np.asarray(series, dtype=float)
+    if values.ndim not in (1, 2) or len(values) < days or days < 2:
+        return None
+    steps = np.abs(np.diff(values[:days], axis=0))
+    moved = np.concatenate([[0.0], np.cumsum(steps.sum(axis=1) if steps.ndim == 2 else steps)])
+    return moved / moved[-1] if np.isfinite(moved[-1]) and moved[-1] > 0 else None
+
+
+def rt_days(days: int, step: int, params, moves=None) -> np.ndarray:
     """The days Rt is worked out on: every step-th and the last, and each day around the start and the end of a measure and
-    around the days a vaccine's protection ends. Beyond RT_MAX_STEP, given the susceptible on each day, the same number of
-    days is spread instead: half evenly (every 2 x step days, which a yearly cycle needs: 44 days at most, 7% of its
-    amplitude between two of them), half where the susceptible move, since Rt moves with them. Measured 2026-12-15 on ten
-    years of nine age groups against Rt day by day: influenza (R0 1.28) within 0.001 either way; a measles-like epidemic
-    (R0 15, births), whose Rt falls from 17 to under 1 in a week, within 0.03 spread and 1.4 evenly, with the day it
-    crosses 1 five days late."""
-    if step > RT_MAX_STEP and susceptible is not None and len(susceptible) >= days:
+    around the days a vaccine's protection ends. Beyond RT_MAX_STEP, given what Rt moves with (moves: series by day, or by
+    day and group; rt_moves), the same number of days is spread instead: half evenly (every 2 x step days, which a yearly
+    cycle needs: 44 days at most, 7% of its amplitude between two of them), half where those series move. Measured
+    2026-12-15 on ten years of nine age groups against Rt day by day: influenza (R0 1.28) within 0.001 either way; a
+    measles-like epidemic (R0 15, births), whose Rt falls from 17 to under 1 in a week, within 0.03 spread and 1.4 evenly,
+    with the day it crosses 1 five days late."""
+    paths = [path for path in (_path(series, days) for series in (moves or [])) if path is not None] if step > RT_MAX_STEP else []
+    if paths:
         keep = set(range(0, days, 2 * step)) | {days - 1}
-        moved = np.concatenate([[0.0], np.cumsum(np.abs(np.diff(np.asarray(susceptible, dtype=float)[:days])))])
-        if np.isfinite(moved[-1]) and moved[-1] > 0:
-            keep.update(int(d) for d in np.searchsorted(moved, np.linspace(0.0, moved[-1], max(2, days // (2 * step)))))
+        moved = np.sum(paths, axis=0)
+        keep.update(int(d) for d in np.searchsorted(moved, np.linspace(0.0, moved[-1], max(2, days // (2 * step)))))
     else:
         keep = set(range(0, days, step)) | {days - 1}
     for i in params.interventions:
@@ -172,6 +183,23 @@ def group_count(sim: ss.Sim) -> int:
     return 1
 
 
+def rt_moves(sim: ss.Sim, params) -> list[np.ndarray]:
+    """What Rt moves with, for rt_days: the susceptible of each group (a vaccine moves people from one group to another
+    while their total stays, and age groups empty at their own pace; the total where the groups are not kept for every
+    day), and the multiplier of a behavior response, which moves with the infectious while the susceptible have barely
+    moved (review, 2026-12-15)."""
+    res = sim.results[sim.diseases[0].name]
+    n = len(res.S)
+    strata = getattr(res.S, "strata", None)
+    by_group = strata is not None and np.ndim(strata) == 2 and getattr(res.S, "group_ti", None) is None and len(strata) >= n
+    moves = [np.asarray(strata, dtype=float) if by_group else _values(res.S)]
+    for i in params.interventions:
+        if i.type == "behavior_response" and "I" in res and "alive" in sim.results:
+            infectious = _values(res.I) + (_values(res.A) if "A" in res else 0.0)
+            moves.append(behavior_factors(infectious, _values(sim.results.alive), i))
+    return moves
+
+
 RT_MISSING = ("agents", "measures", "long", "starsim")     # why a run has no Rt (stats "rt_missing"); the web app words each
 
 
@@ -192,12 +220,11 @@ def rt_or_reason(sim: ss.Sim, params) -> tuple[list[float] | None, str | None]:
     by what the isolated pass on while they hold the isolation, which Rt() does not count, so its line would stay at R0 times the
     susceptible share while the epidemic falls (review, 2026-12-08; isolation measured 2026-12-11: 1.35 at the peak, and 1.8 all
     along with 99% isolated)."""
+    if any(i.type in ("treatment", "testing", "isolation") for i in params.interventions):      # before the next: one with a delay runs as agents too, and the measure is the reason
+        return None, "measures"
     if needs_agents(params):
         return None, "agents"
-    if any(i.type in ("treatment", "testing", "isolation") for i in params.interventions):
-        return None, "measures"
-    susceptible = sim.results[sim.diseases[0].name].S
-    n = len(susceptible)
+    n = len(sim.results[sim.diseases[0].name].S)
     step = rt_step(n, group_count(sim), params)
     if step is None:
         return None, "long"
@@ -205,7 +232,7 @@ def rt_or_reason(sim: ss.Sim, params) -> tuple[list[float] | None, str | None]:
         if step == 1:
             values = np.asarray(sim.diseases[0].Rt().values, dtype=float)
         else:
-            days = rt_days(n, step, params, _values(susceptible))
+            days = rt_days(n, step, params, rt_moves(sim, params))
             on = _rt_on(sim, days)
             if len(on) != len(days):
                 return None, "starsim"

@@ -32,11 +32,11 @@ export function comparable(run: ComparedRun, baseline: ComparedRun): boolean {
   return run.whole !== false && baseline.whole !== false && kind(run) === kind(baseline) && Math.abs(run.population - baseline.population) <= 0.01 * baseline.population && run.series.day.length === baseline.series.day.length && run.series.day.at(-1) === baseline.series.day.at(-1);
 }
 
-/** The views these runs can show: Rt when at least one carries it, the averted view when a second run is comparable with the baseline. */
+/** The views these runs can show: Rt when at least one carries it or says why it has none (the view then says so), the averted view when a second run is comparable with the baseline. */
 export function compareViews(runs: ComparedRun[]): CompareView[] {
   const baseline = baselineOf(runs);
   return COMPARE_VIEWS.filter((view) => {
-    if (view === "rt") return runs.some((run) => values(run.series, "rt") !== null);
+    if (view === "rt") return runs.some((run) => values(run.series, "rt") !== null || Boolean(run.rtMissing));
     if (view === "averted") return baseline !== null && runs.some((run) => run !== baseline && comparable(run, baseline));
     return true;
   });
@@ -59,9 +59,14 @@ export function compareLines(view: CompareView, runs: ComparedRun[]): CompareLin
   });
 }
 
-/** The last day of the longest run compared: every view is drawn over it, so a line that stops early is seen to stop (manual testing, 2026-12-15). */
-export function compareDays(runs: ComparedRun[]): number {
-  return Math.max(0, ...runs.map((run) => run.series.day.at(-1) ?? 0));
+/**
+ * The last day a view is drawn to: that of the longest run compared, so a line that stops early is seen to stop (manual testing,
+ * 2026-12-15). The averted view draws only runs of the baseline's length, so it is drawn to that length (review).
+ */
+export function compareDays(runs: ComparedRun[], view: CompareView = "infected"): number {
+  const baseline = baselineOf(runs);
+  const drawn = view === "averted" && baseline ? runs.filter((run) => run === baseline || comparable(run, baseline)) : runs;
+  return Math.max(0, ...drawn.map((run) => run.series.day.at(-1) ?? 0));
 }
 
 /** Why a run has no reproduction number, by the service's word for it (epichat/sim/outputs.py RT_MISSING). */
@@ -77,6 +82,13 @@ export function rtNotes(runs: ComparedRun[]): string[] {
     const why = run.rtMissing ? RT_MISSING_WORDS[run.rtMissing] : undefined;
     return `Run ${run.index} has no reproduction number${why ? `: ${why}` : ""}.`;
   });
+}
+
+/** The same for one run's own card, from its stats (undefined: the run has an Rt view, or was made before the reason was kept). */
+export function rtNote(rtMissing: string | undefined): string | undefined {
+  if (!rtMissing) return undefined;
+  const why = RT_MISSING_WORDS[rtMissing];
+  return `This run has no reproduction number (Rt) view${why ? `: ${why}` : ""}.`;
 }
 
 export type Averted ={ index: number; baseline: number; averted: number; share: number | null };

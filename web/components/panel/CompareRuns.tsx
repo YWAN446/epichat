@@ -34,9 +34,9 @@ function useSeriesOf(runs: RunArtifact[]): Map<number, Series | null> {
 }
 
 /** The runs on one chart (the latest ones to start with), their measures shaded, and each against the baseline. */
-export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
+export function CompareRuns({ runs, initialView = "infected" }: { runs: RunArtifact[]; /** The view it opens on. */ initialView?: CompareView }) {
   const [picked, setPicked] = useState<number[] | null>(null);
-  const [view, setView] = useState<CompareView>("infected");
+  const [view, setView] = useState<CompareView>(initialView);
   const [log, setLog] = useState(false);
   const series = useSeriesOf(runs);
   if (runs.length < 2) return null;
@@ -58,7 +58,7 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
   const byChance = runs.some((run) => totals.some((row) => row.index === run.index || row.baseline === run.index) && (typeof run.payload.replicates === "object" ? run.payload.replicates.n : (run.payload.replicates ?? 1)) > 1);
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
-  const xMax = Math.max(1, compareDays(compared));        // the longest run compared, in every view: a line that stops early is seen to stop
+  const xMax = Math.max(1, compareDays(compared, shown)); // the longest run drawn: a line that stops early is seen to stop
   const notes = shown === "rt" ? rtNotes(compared) : [];
   const all = lines.flatMap((line) => line.values);
   const floor = Math.min(0, ...all);                      // the averted view can go below zero
@@ -90,7 +90,7 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
         )}
       </div>
       {lines.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-faint">{compared.length === 0 ? "Pick runs to compare." : "These runs have nothing to draw in this view."}</p>
+        <p className="mt-2 text-sm text-ink-faint">{compared.length === 0 ? "Pick runs to compare." : shown === "rt" ? "None of these runs has a reproduction number." : "These runs have nothing to draw in this view."}</p>
       ) : (
         <figure className="mt-2">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={`${COMPARE_LABELS[shown]}: ${lines.map((line) => line.label).join(", ")}`}>

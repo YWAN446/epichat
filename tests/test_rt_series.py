@@ -89,6 +89,8 @@ def test_a_model_split_by_age_carries_rt_with_a_vaccine_too(parts):
     ({"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 10},
       "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]}, "long"),                    # ten age groups, each in four by the vaccine, over ten years
     ({"interventions": [{"type": "testing", "coverage": 0.5, "start_day": 0}]}, "measures"),
+    # isolation after a delay runs as agents too, on contacts that are well mixed: the measure is the reason (review, 2026-12-15)
+    ({"interventions": [{"type": "isolation", "coverage": 0.5, "start_day": 0, "delay_days": 2}], "n": 3000, "solver": "abm"}, "measures"),
 ])
 def test_no_rt_where_starsim_gives_none_or_takes_long(parts, why):
     """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none,
@@ -125,7 +127,7 @@ def test_the_days_of_a_long_run_follow_the_susceptible(monkeypatch):
     step = outputs.rt_step(n, groups, p)
     assert outputs.RT_MAX_STEP < step <= outputs.RT_LONG_STEP
     susceptible = np.asarray(results.S.values, dtype=float)
-    days = outputs.rt_days(n, step, p, susceptible)
+    days = outputs.rt_days(n, step, p, outputs.rt_moves(sim, p))
     assert len(days) <= n / step + 2 and {0, n - 1} <= set(days.tolist()) and np.diff(days).max() <= 2 * step
     fall = int(np.argmin(np.diff(susceptible)))                         # the day the susceptible fall fastest
     assert np.sum(np.abs(days - fall) <= step) >= 5                     # where evenly there would be two or three
@@ -135,6 +137,40 @@ def test_the_days_of_a_long_run_follow_the_susceptible(monkeypatch):
     evenly = outputs.rt_days(n, step, p)
     line = np.interp(np.arange(n), evenly, outputs._rt_on(sim, evenly))
     assert np.abs(line - every_day).max() > 3 * np.abs(np.array(rt) - every_day).max()
+
+
+@pytest.mark.parametrize("parts", [
+    {"interventions": [{"type": "vaccine", "kind": "campaign", "coverage": 0.8, "start_day": 20, "end_day": 100}]},       # the susceptible pass to the vaccine's group while their total stays
+    {"network": {"network_type": "age_structured"}, "interventions": [{"type": "behavior_response", "scale": 0.6, "half_prevalence": 0.002, "start_day": 0}]},     # moves with the infectious, in the growth, before the susceptible have
+])
+def test_the_days_of_a_long_run_follow_a_vaccine_and_a_behavior_response_too(monkeypatch, parts):
+    """Review, 2026-12-15: placed by the susceptible as one total, the days missed what moves Rt while that total barely does:
+    a campaign's people passing to the vaccine's group, and a behavior response in the growth of an epidemic. Measured on a
+    year at the widest spacing against Rt day by day: the campaign 0.14 by the total and 0.05 by each group; the response
+    0.19 and 0.07."""
+    from epichat.sim import outputs
+    from epichat.sim.builder import build_sim
+
+    p = scenario(run={"sim_dur_years": 1}, **parts)
+    sim = build_sim(p).run()
+    results = sim.results[sim.diseases[0].name]
+    n, groups = len(results.S), outputs.group_count(sim)
+    monkeypatch.setattr(outputs, "RT_SPLIT_SECONDS", outputs.rt_seconds(n, groups, p) / (outputs.RT_LONG_STEP - 0.5))
+    assert outputs.rt_step(n, groups, p) == outputs.RT_LONG_STEP
+    every_day = np.asarray(sim.diseases[0].Rt().values, dtype=float)
+    rt, why = outputs.rt_or_reason(sim, p)
+    assert why is None and len(rt) == n
+    error = np.abs(np.array(rt) - every_day).max()
+    total = outputs.rt_days(n, outputs.RT_LONG_STEP, p, [np.asarray(results.S.values, dtype=float)])        # as before: by the total alone
+    by_total = np.abs(np.interp(np.arange(n), total, outputs._rt_on(sim, total)) - every_day).max()
+    assert error < 0.1 and error < 0.6 * by_total, (error, by_total)
+
+
+def test_why_a_run_has_no_rt_is_said_of_the_run_and_not_of_one_replicate():
+    """Review, 2026-12-15: the reason was put in the shown replicate's own stats, so one row of the replicates' list carried it."""
+    payload = run_replicates(scenario(n=3000, solver="abm", run={"n_replicates": 3}, network={"network_type": "hybrid"}))
+    assert payload["stats"]["rt_missing"] == "agents" and "rt" not in payload["series"]
+    assert len(payload["replicates"]["stats"]) == 3 and not any("rt_missing" in row for row in payload["replicates"]["stats"])
 
 
 ROUTINE = {"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}
@@ -198,9 +234,17 @@ def test_rt_is_worked_out_each_day_where_that_is_quick():
     assert rt_days(10, 4, p).tolist() == [0, 4, 8, 9]
     # beyond four days apart, and given the susceptible: half the days evenly, half where the susceptible move (here days 40 to 49)
     susceptible = [100.0] * 40 + [100.0 - 10 * k for k in range(1, 11)] + [0.0] * 50
-    assert rt_days(100, 10, p, susceptible).tolist() == [0, 20, 40, 42, 44, 47, 49, 60, 80, 99]
-    assert rt_days(100, 10, p).tolist() == list(range(0, 100, 10)) + [99] and rt_days(100, 4, p, susceptible).tolist() == list(range(0, 100, 4)) + [99]
-    assert rt_days(100, 10, p, [50.0] * 100).tolist() == [0, 20, 40, 60, 80, 99]                     # nobody moves: the even half alone
+    assert rt_days(100, 10, p, [susceptible]).tolist() == [0, 20, 40, 42, 44, 47, 49, 60, 80, 99]
+    assert rt_days(100, 10, p).tolist() == list(range(0, 100, 10)) + [99] and rt_days(100, 4, p, [susceptible]).tolist() == list(range(0, 100, 4)) + [99]
+    assert rt_days(100, 10, p, [[50.0] * 100]).tolist() == list(range(0, 100, 10)) + [99]            # nobody moves: every tenth day, as without
+    # by group: people who pass from one group to another on days 70 to 79 (a vaccine) move Rt though their total stays
+    groups = [[100.0, 0.0]] * 70 + [[100.0 - 10 * k, 10.0 * k] for k in range(1, 11)] + [[0.0, 100.0]] * 20
+    assert rt_days(100, 10, p, [groups]).tolist() == [0, 20, 40, 60, 72, 74, 77, 79, 80, 99]
+    assert rt_days(100, 10, p, [np.sum(groups, axis=1)]).tolist() == list(range(0, 100, 10)) + [99]
+    # two series: each weighs the same, however large its numbers (the second moves on day 20 alone, and takes half the days placed)
+    small, large = ([v] * 20 + [0.0] * 80 for v in (1e-3, 1e6))
+    assert rt_days(100, 10, p, [susceptible, small]).tolist() == rt_days(100, 10, p, [susceptible, large]).tolist()
+    assert len([d for d in rt_days(100, 10, p, [susceptible, small]) if 40 < d < 50]) < len([d for d in rt_days(100, 10, p, [susceptible]) if 40 < d < 50])
     late = scenario(interventions=[{"type": "transmission_reduction", "scale": 0.5, "start_day": 145, "end_day": None}])
     assert rt_days(147, 50, late).tolist() == [0, 50, 100, 144, 145, 146]                            # no day past the run
     # a vaccine's protection ends at once, so many days after the campaign's days: those days are worked out too
