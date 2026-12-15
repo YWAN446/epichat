@@ -124,6 +124,12 @@ export type RunCompare = {
 export type RunPayload = {
   kind: "run";
   run_id: string | null;
+  /**
+   * The run's number in the conversation, as the assistant names it: every successful run counts, in order, whether or not
+   * the reply it belongs to was kept. Absent on payloads stored before 2026-12-15, which the conversation's page numbers
+   * from the runs table (lib/client/artifacts.ts numberRuns).
+   */
+  run_number?: number;
   stats: SimStats;
   stats_agents: SimStats;
   attack_rate_pct: number;

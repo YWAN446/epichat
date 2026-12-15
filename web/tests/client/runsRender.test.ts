@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { RunsSection } from "@/components/panel/RunsSection";
+import { RUN_NUMBERS_SKIP, RunsSection } from "@/components/panel/RunsSection";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { params } from "../tools/helpers";
@@ -13,6 +13,24 @@ const run = (effective_params: unknown): Block => ({
   payload: { kind: "run", run_id: "run-1", stats: STATS, stats_agents: STATS, attack_rate_pct: 40, pop_scale: 1, population: 10000, effective_params, warnings: [], repairs: [], data_sources: [], duration_ms: 1000, cold_start: false, series: { day: [0, 1], n_infectious: [1, 2], n_susceptible: [9, 8], cum_infections: [1, 2], new_infections: [1, 1], n_recovered: [0, 0], new_deaths: [0, 0], cum_deaths: [0, 0] } },
 } as unknown as Block);
 const render = (blocks: Block[]) => renderToStaticMarkup(createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks }]).runs, onChartView: () => {} }));
+
+describe("the runs panel's numbers (manual testing, 2026-12-15)", () => {
+  const numbered = (n: number): Block => ({ ...run(params({ schema_version: 2 })), payload: { ...(run(params({ schema_version: 2 })) as Extract<Block, { kind: "tool_result" }>).payload, run_number: n } } as Block);
+
+  it("names each run by its number in the conversation and says why one is missing", () => {
+    const html = render([numbered(1), numbered(3)]);
+    expect(html).toContain("<span>Run 3</span>");
+    expect(html).toContain("<span>Run 1</span>");
+    expect(html).not.toContain("<span>Run 2</span>");
+    expect(html).toContain(RUN_NUMBERS_SKIP);
+    expect(RUN_NUMBERS_SKIP).toBe("Runs are numbered in the order they were made. A number missing here belongs to a reply that was not kept.");
+  });
+
+  it("says nothing when no number is missing", () => {
+    expect(render([numbered(1), numbered(2)])).not.toContain(RUN_NUMBERS_SKIP);
+    expect(render([run(params({ schema_version: 2 }))])).not.toContain(RUN_NUMBERS_SKIP);
+  });
+});
 
 describe("the runs panel as it renders (review of phase C)", () => {
   it("opens the chart on Currently infected, first of five views (round-1 UI cleanup)", () => {

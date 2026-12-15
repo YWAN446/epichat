@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { numberRuns } from "@/lib/client/artifacts";
 import { supabaseConversationStore } from "@/lib/db/conversations";
 import { supabaseReportStore } from "@/lib/db/reports";
 import { supabaseRunStore } from "@/lib/db/runs";
@@ -37,7 +38,12 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const conversation = await supabaseConversationStore(admin).get(body.conversationId, gate.user.id);
     if (!conversation) return Response.json(NOT_FOUND, { status: 404 });
-    const replay = await supabaseTurnStore(admin).listForReplay(conversation.id);
+    // the shared page shows the runs under the numbers the conversation's own page shows
+    const numbers = (await supabaseRunStore(admin).numbers?.(conversation.id).catch((error: unknown) => {
+      console.error("share: the runs' numbers could not be read; the shared page numbers the runs it shows", error);
+      return null;
+    })) ?? new Map<string, number>();
+    const replay = numberRuns(await supabaseTurnStore(admin).listForReplay(conversation.id), numbers);
     if (replay.length === 0) return Response.json(NOTHING, { status: 400 });
     const runIds = replay.flatMap((turn) => turn.blocks.flatMap((block) => (block.kind === "tool_result" && block.ok && block.payload.kind === "run" && block.payload.run_id ? [block.payload.run_id] : [])));
     const [series, report] = await Promise.all([supabaseRunStore(admin).seriesFor(runIds), supabaseReportStore(admin).latest(conversation.id)]);

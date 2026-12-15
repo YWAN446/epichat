@@ -26,7 +26,8 @@ function setup(over: Partial<Record<string, Outcome[]>> = {}) {
   const admin = fakeAdmin({
     conversations: [{ data: CONV_ROW }],
     turns: [{ data: [REPLAY_ROW] }],
-    runs: [{ data: [{ id: "run-1", series: { day: [0, 1], n_infected: [1, 2] } }] }],
+    // the runs' numbers in the conversation (an older run's reply was not kept), then the series of the runs shown
+    runs: [{ data: [{ id: "run-0" }, { id: "run-1" }] }, { data: [{ id: "run-1", series: { day: [0, 1], n_infected: [1, 2] } }] }],
     reports: [{ data: null }],
     shares: [{ data: null }, { data: SHARE_ROW }],
     step_events: [{ data: null }],
@@ -56,9 +57,25 @@ describe("POST /api/shares", () => {
     expect(inserted.token).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(inserted.turn_count).toBe(1);
     expect(inserted.snapshot.turns[0].blocks[1].payload?.series).toEqual({ day: [0, 1], n_infected: [1, 2] });
-    expect(callOn(admin.recorded, "runs", "in")).toEqual(["id", ["run-1"]]);
+    // the shared page names the run as the conversation does: Run 2, though it is the only one shown
+    expect((inserted.snapshot.turns[0].blocks[1].payload as { run_number?: number }).run_number).toBe(2);
+    const runReads = admin.recorded.filter((r) => r.table === "runs");
+    expect(runReads[0].calls.find(([m]) => m === "is")?.[1]).toEqual(["error", null]);
+    expect(runReads[1].calls.find(([m]) => m === "in")?.[1]).toEqual(["id", ["run-1"]]);
     const event = (callOn(admin.recorded, "step_events", "insert")?.[0] as { kind: string; meta: Record<string, unknown> }[])[0];
     expect(event).toMatchObject({ kind: "share_created", conversation_id: CONVERSATION, meta: { share_id: "sh1", turn_count: 1, has_report: false } });
+  });
+
+  it("still shares when the runs' numbers cannot be read: the shared page numbers the runs it shows", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const admin = setup({ runs: [{ data: null, error: { message: "down" } }, { data: [{ id: "run-1", series: { day: [0, 1], n_infected: [1, 2] } }] }] });
+    const response = await post({ conversationId: CONVERSATION });
+    expect(response.status).toBe(200);
+    const inserted = admin.recorded.filter((r) => r.table === "shares")[1].calls.find(([m]) => m === "insert")?.[1][0] as { snapshot: { turns: { blocks: { payload?: { run_number?: number; series?: unknown } }[] }[] } };
+    expect(inserted.snapshot.turns[0].blocks[1].payload?.run_number).toBeUndefined();
+    expect(inserted.snapshot.turns[0].blocks[1].payload?.series).toEqual({ day: [0, 1], n_infected: [1, 2] });
+    expect(quiet).toHaveBeenCalledOnce();
+    quiet.mockRestore();
   });
 
   it("refreshes the snapshot under the same token when a share is active, with a share_updated event", async () => {

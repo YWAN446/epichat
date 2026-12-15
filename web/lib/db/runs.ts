@@ -35,6 +35,8 @@ export interface RunStore {
   listForReport(conversationId: string, scenarioId: string | null, turnId: string, scenarioSeq?: number): Promise<ReportRun[]>;
   /** The conversation's successful runs so far: the Runs section's number of the latest one. */
   countSuccessful?(conversationId: string): Promise<number>;
+  /** The number of each successful run of the conversation, by id: 1 for the oldest (the numbering of countSuccessful and of the report). */
+  numbers?(conversationId: string): Promise<Map<string, number>>;
   /** The stored series of the given runs, by id; runs without one are left out (the share's snapshot). */
   seriesFor(ids: string[]): Promise<Map<string, Record<string, number[]>>>;
   /** The newest successful run of the scenario (this turn's unlinked ones included), or null. Throws when the database refuses. */
@@ -112,6 +114,11 @@ export function supabaseRunStore(admin: SupabaseClient): RunStore {
       const { count, error } = await admin.from("runs").select("id", { count: "exact", head: true }).eq("conversation_id", conversationId).is("error", null);
       if (error || count === null) throw new Error(`runs read failed: ${error?.message ?? "no count"}`);
       return count;
+    },
+    async numbers(conversationId) {
+      const { data, error } = await admin.from("runs").select("id").eq("conversation_id", conversationId).is("error", null).order("created_at", { ascending: true });
+      if (error) throw new Error(`runs read failed: ${error.message}`);
+      return new Map(((data ?? []) as { id: string }[]).map((row, i) => [row.id, i + 1]));
     },
     async listForReport(conversationId, scenarioId, turnId, scenarioSeq) {
       const { data, error } = await admin

@@ -191,6 +191,17 @@ describe("report store and the report reads", () => {
     expect(await store.get("r1")).toMatchObject({ id: "r1", version: 2 });
   });
 
+  it("numbers the conversation's successful runs, oldest first, as the assistant counts them", async () => {
+    const admin = fakeAdmin({ runs: [{ data: [{ id: "run-a" }, { id: "run-b" }, { id: "run-c" }] }, { data: null, error: { message: "down" } }] });
+    const store = supabaseRunStore(admin.client);
+    expect([...(await store.numbers!("c1"))]).toEqual([["run-a", 1], ["run-b", 2], ["run-c", 3]]);
+    const calls = admin.recorded.filter((r) => r.table === "runs")[0].calls;
+    expect(calls.find(([m]) => m === "eq")?.[1]).toEqual(["conversation_id", "c1"]);
+    expect(calls.find(([m]) => m === "is")?.[1]).toEqual(["error", null]);          // failed runs have no number
+    expect(calls.find(([m]) => m === "order")?.[1]).toEqual(["created_at", { ascending: true }]);
+    await expect(store.numbers!("c1")).rejects.toThrow("runs read failed: down");
+  });
+
   it("lists the scenario's successful runs plus this turn's unlinked ones, oldest first", async () => {
     const row = (id: string, scenario_id: string | null, turn_id: string) => ({ id, created_at: `2026-10-09T0${id.at(-1)}:00:00Z`, scenario_id, turn_id, effective_params: {}, stats: {}, stats_agents: {}, pop_scale: 2, series: { day: [0] }, repairs: [], warnings: [], data_sources: [] });
     const admin = fakeAdmin({ runs: [{ data: [row("run-1", "s1", "t1"), row("run-2", "s0", "t0"), row("run-3", null, "t9"), row("run-4", null, "t2")] }] });

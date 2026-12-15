@@ -54,11 +54,12 @@ describe("event sink", () => {
   it("stores thinking without streaming it, and streams a run payload with its series but stores it without", () => {
     const { s, emitted } = sink();
     s.block({ kind: "thinking", summary: "Plan the model" });
-    s.block({ kind: "tool_result", id: "tu_2", name: "run_simulation", ok: true, payload: RUN });
+    s.block({ kind: "tool_result", id: "tu_2", name: "run_simulation", ok: true, payload: { ...RUN, run_number: 4 } });
     const stored = s.finish();
     expect(stored.map((e) => e.kind)).toEqual(["thinking", "tool_result"]);
     expect(stored[0]).toMatchObject({ summary: "Plan the model" });
     expect("series" in (stored[1] as { payload: object }).payload).toBe(false);
+    expect((stored[1] as { payload: { run_number?: number } }).payload.run_number).toBe(4);       // the run's number in the conversation is kept with it
     expect(emitted).toHaveLength(1);
     expect(emitted[0]).toMatchObject({ type: "tool_result", payload: { series: { day: [0, 1] } } });
   });

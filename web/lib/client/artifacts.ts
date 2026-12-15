@@ -57,6 +57,27 @@ export function emptyArtifacts(): Artifacts {
   return { disease: null, config: null, data: [], params: null, sources: null, references: null, chosen: [], runs: [], activity: [], report: null, memoryWrites: 0, population: null };
 }
 
+/**
+ * Give each stored run its number in the conversation (lib/db/runs.ts numbers), where its payload has none: runs stored
+ * before 2026-12-15. Without it the Runs section numbered the runs it shows, and disagreed with the assistant, which counts
+ * every successful run, once a reply with a run had not been kept (manual testing, 2026-12-15: Run 6 to 8 shown as 3 to 5).
+ */
+export function numberRuns<T extends { blocks: Block[] }>(turns: T[], numbers: Map<string, number>): T[] {
+  return turns.map((turn) => ({
+    ...turn,
+    blocks: turn.blocks.map((block) => {
+      if (block.kind !== "tool_result" || block.payload.kind !== "run" || block.payload.run_number !== undefined || !block.payload.run_id) return block;
+      const number = numbers.get(block.payload.run_id);
+      return number === undefined ? block : { ...block, payload: { ...block.payload, run_number: number } };
+    }),
+  }));
+}
+
+/** Whether the runs' numbers skip one: a run whose reply was not kept is counted and not shown. */
+export function runNumbersSkip(runs: { index: number }[]): boolean {
+  return runs.some((run, i) => run.index !== i + 1);
+}
+
 export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artifacts {
   const out = emptyArtifacts();
   for (const turn of turns) {
@@ -99,7 +120,10 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
         }
       } else if (payload.kind === "run") {
         const effective = coerceParams(payload.effective_params);
-        out.runs.push({ turnId: turn.id, index: out.runs.length + 1, payload: effective ? { ...payload, effective_params: effective } : payload, effective });
+        // the conversation's own number when the run carries it; a run without one (stored before 2026-12-15, or never
+        // stored) takes the next number. Never a number already shown: the Runs section tells runs apart by it.
+        const next = (out.runs.at(-1)?.index ?? 0) + 1;
+        out.runs.push({ turnId: turn.id, index: Math.max(payload.run_number ?? next, next), payload: effective ? { ...payload, effective_params: effective } : payload, effective });
         if (effective) {
           out.params = effective;
           out.sources = payload.sources ?? null;

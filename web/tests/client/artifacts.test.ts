@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Block } from "@/lib/chat/events";
-import { deriveArtifacts, emptyArtifacts } from "@/lib/client/artifacts";
+import { deriveArtifacts, emptyArtifacts, numberRuns, runNumbersSkip } from "@/lib/client/artifacts";
 import type { ReportPayload } from "@/lib/report/document";
 import type { CardPayload, ConfigPayload, DataPayload, DiseasePayload, MemoryPayload, RunPayload } from "@/lib/tools/types";
 import { params } from "../tools/helpers";
@@ -28,6 +28,36 @@ describe("deriveArtifacts", () => {
     expect(a.population).toEqual(population);
     const reset = deriveArtifacts([{ id: "t1", blocks: [result("fetch_demographics", DATA), result("configure_simulation", { ...CONFIG(true), population })] }]);
     expect(reset.data).toEqual([]);
+  });
+
+  it("numbers a run by the conversation's count, not by its place among the runs shown (manual testing, 2026-12-15)", () => {
+    const run = (run_id: string, run_number?: number): Block => result("run_simulation", { ...RUN, run_id, ...(run_number ? { run_number } : {}) });
+    // three runs are shown; two more belonged to replies that were not kept (runs 2 and 3)
+    const shown = deriveArtifacts([{ id: "t1", blocks: [run("a", 1)] }, { id: "t2", blocks: [run("d", 4), run("e", 5)] }]).runs;
+    expect(shown.map((r) => r.index)).toEqual([1, 4, 5]);
+    expect(runNumbersSkip(shown)).toBe(true);
+    // a run stored before the number was kept: its place, as before
+    const old = deriveArtifacts([{ id: "t1", blocks: [run("a"), run("b")] }]).runs;
+    expect(old.map((r) => r.index)).toEqual([1, 2]);
+    expect(runNumbersSkip(old)).toBe(false);
+    expect(runNumbersSkip([])).toBe(false);
+    // a run that was never stored has no number of its own: it takes the next one, and no two runs share a number
+    const mixed = deriveArtifacts([{ id: "t1", blocks: [run("a", 1), run("x"), run("b", 2), run("c", 5)] }]).runs;
+    expect(mixed.map((r) => r.index)).toEqual([1, 2, 3, 5]);
+  });
+
+  it("gives stored runs their numbers from the runs table, and leaves the rest alone", () => {
+    const run = (run_id: string | null, run_number?: number): Block => result("run_simulation", { ...RUN, run_id, ...(run_number ? { run_number } : {}) });
+    const text: Block = { kind: "text", text: "Done." };
+    const failed = result("run_simulation", { kind: "error", message: "no" } as unknown as CardPayload, false);
+    const turns = [{ id: "t1", userText: "go", blocks: [text, run("a"), run("c"), run("gone"), run(null), run("b", 9), failed] }];
+    const numbered = numberRuns(turns, new Map([["a", 1], ["b", 2], ["c", 3]]));
+    const numbers = numbered[0].blocks.map((block) => (block.kind === "tool_result" && block.payload.kind === "run" ? block.payload.run_number ?? null : "other"));
+    // a: 1; c: 3 (b was made between them); a run the table no longer has and a run never stored keep no number; a number already there stays
+    expect(numbers).toEqual(["other", 1, 3, null, null, 9, "other"]);
+    expect(numbered[0].userText).toBe("go");
+    expect(turns[0].blocks[1]).toEqual(run("a"));                 // the stored turns are not changed
+    expect(numberRuns(turns, new Map())).toEqual(turns);
   });
 
   it("starts empty", () => {

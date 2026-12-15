@@ -232,6 +232,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const payload: RunPayload = {
     kind: "run",
     run_id: runId,
+    ...(run_number ? { run_number } : {}),
     stats: result.stats,
     stats_agents: agents,
     attack_rate_pct,
