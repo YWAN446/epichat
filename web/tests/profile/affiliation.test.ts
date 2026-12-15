@@ -44,6 +44,13 @@ describe("the question", () => {
     expect(SetupInput.safeParse({ ...ANSWERS, affiliation: "x".repeat(121) }).success).toBe(false);
     expect(ProfilePatch.safeParse({ affiliation: "Emory University" }).success).toBe(true);
     expect(ProfilePatch.safeParse({ affiliation: null }).success).toBe(true);
+    // one line of text: a tab, a line break or a NUL (which the database refuses with an error) becomes a space (review)
+    for (const [typed, kept] of [["Emory\nUniversity", "Emory University"], ["a\u0000b", "a b"], ["a\t\tb  c", "a b c"], ["\u0000", null]] as const) {
+      const parsed = ProfilePatch.safeParse({ affiliation: typed });
+      expect(parsed.success && parsed.data.affiliation).toBe(kept);
+    }
+    expect(SetupInput.safeParse({ ...ANSWERS, affiliation: `${"x".repeat(120)}\n\n` }).success).toBe(true);
+    expect(ProfilePatch.safeParse({ affiliation: "Université de Genève · Institut de santé globale" }).success).toBe(true);
     expect(EMPTY_PROFILE.affiliation).toBeNull();
   });
 
@@ -62,7 +69,7 @@ describe("the question", () => {
 
   it("can be changed in the Profile tab, and shows in the practice run's profile", () => {
     const panel = read("components/panel/ProfilePanel.tsx");
-    for (const piece of ["Institution or organization", 'set("affiliation", e.target.value)', "maxLength={AFFILIATION_MAX}", "{AFFILIATION_NOTE}", "patch.affiliation = draft.affiliation.trim() || null"]) expect(panel).toContain(piece);
+    for (const piece of ["Institution or organization", 'set("affiliation", e.target.value)', "maxLength={AFFILIATION_MAX}", "{AFFILIATION_NOTE}", "patch.affiliation = draft.affiliation.trim() || null", 'aria-describedby="panel-affiliation-note"', 'id="panel-affiliation-note"']) expect(panel).toContain(piece);
     const summary = (profile: ProfileFields) => renderToStaticMarkup(createElement(ProfileSummary, { profile, diseases: [] }));
     expect(summary({ ...EMPTY_PROFILE, affiliation: "Emory University" })).toContain("Emory University");
     expect(summary(EMPTY_PROFILE)).toMatch(/Institution or organization<\/dt><dd[^>]*>Not set/);
@@ -157,8 +164,8 @@ describe("the researcher page's list", () => {
       ],
       new Set(["r"]),
     );
-    expect(summary).toEqual({ asked: 7, named: 5, rows: [{ name: "Emory University", people: 3 }, { name: "CDC", people: 1 }, { name: "Ministry of Health", people: 1 }] });
-    expect(summarizeAffiliations([])).toEqual({ asked: 0, named: 0, rows: [] });
+    expect(summary).toEqual({ saved: 7, named: 5, rows: [{ name: "Emory University", people: 3 }, { name: "CDC", people: 1 }, { name: "Ministry of Health", people: 1 }] });
+    expect(summarizeAffiliations([])).toEqual({ saved: 0, named: 0, rows: [] });
   });
 
   it("reads every profile, page after page", async () => {
@@ -180,14 +187,17 @@ describe("the researcher page's list", () => {
   });
 
   it("shows the totals and one row per answer, behind the researcher check, and stands when the answers cannot be read", () => {
-    const html = renderToStaticMarkup(createElement(AffiliationTable, { summary: { asked: 4, named: 3, rows: [{ name: "Emory University", people: 2 }, { name: "CDC", people: 1 }] } }));
-    for (const piece of ["Answered the questionnaire", "Named one", "Left it empty", "Emory University", "CDC", "People"]) expect(html).toContain(piece);
+    const html = renderToStaticMarkup(createElement(AffiliationTable, { summary: { saved: 4, named: 3, rows: [{ name: "Emory University", people: 2 }, { name: "CDC", people: 1 }] } }));
+    for (const piece of ["Saved the questionnaire", "Named an institution or organization", "Emory University", "CDC", "People"]) expect(html).toContain(piece);
+    // people who saved the questionnaire before the question existed have no answer either: not counted as having left it empty (review)
+    expect(html).not.toMatch(/Left it empty|Answered/);
     expect(html.match(/<tr/g)).toHaveLength(3);
-    expect(renderToStaticMarkup(createElement(AffiliationTable, { summary: { asked: 2, named: 0, rows: [] } }))).toContain("Nobody has named an institution or organization yet.");
+    expect(renderToStaticMarkup(createElement(AffiliationTable, { summary: { saved: 2, named: 0, rows: [] } }))).toContain("Nobody has named an institution or organization yet.");
     const page = read("app/admin/page.tsx");
     expect(page.indexOf("notFound()")).toBeLessThan(page.indexOf("loadAffiliations(admin)"));
     expect(page).toContain("summarizeAffiliations(affiliationRows, researchers)");
     expect(page).toContain("The answers could not be read just now.");
+    expect(page).toContain("people who saved the questionnaire before then were not asked");
   });
 });
 

@@ -70,7 +70,7 @@ export default async function AdminPage() {
       <TutorialTable summary={summarizeTutorial(tutorialEvents, researchers)} />
       <h3 className="mt-10 text-lg font-semibold">Institutions and organizations</h3>
       <p className="mt-1 mb-3 text-sm text-ink-soft">
-        What people answered to the questionnaire&apos;s optional question, every account included except researcher accounts. Answers that differ only in capitals or spacing are counted together; different names for one place are not.
+        What people answered to the questionnaire&apos;s optional question, every account included except researcher accounts. Answers that differ only in capitals or spacing are counted together; different names for one place are not. The question was added in December 2026: people who saved the questionnaire before then were not asked, and can answer in the Profile tab, so the people without an answer are not all people who chose to give none.
       </p>
       {affiliationRows ? <AffiliationTable summary={summarizeAffiliations(affiliationRows, researchers)} /> : <p className="text-sm font-semibold">The answers could not be read just now. Reload the page to try again.</p>}
     </main>

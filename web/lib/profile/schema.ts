@@ -67,11 +67,21 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
+/** As optionalText, for a name on one line: a control character (a tab, a line break, a NUL the database would refuse with an error) and any run of spaces become one space. */
+const oneLine = (max: number) =>
+  z
+    .string()
+    .transform((s) => s.replace(/[\p{Cc}\s]+/gu, " ").trim())
+    .pipe(z.string().max(max))
+    .transform((s) => (s.length === 0 ? null : s))
+    .nullable()
+    .optional();
+
 const OPTIONAL = {
   diseaseInterest: optionalText(60),
   countryInterest: country.nullable().optional(),
   decisions: optionalText(200),
-  affiliation: optionalText(AFFILIATION_MAX),
+  affiliation: oneLine(AFFILIATION_MAX),
   resultsPref: z.enum(RESULTS_PREFS).optional(),
   reportFormat: z.enum(EXPORT_FORMATS).optional(),
 };

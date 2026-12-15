@@ -212,11 +212,15 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
         <span className={LABEL}>Decisions you can influence</span>
         <input value={draft.decisions} onChange={(e) => set("decisions", e.target.value)} maxLength={200} className={`${INPUT} mt-1`} />
       </label>
-      <label className="block">
-        <span className={LABEL}>Institution or organization</span>
-        <input value={draft.affiliation} onChange={(e) => set("affiliation", e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" className={`${INPUT} mt-1`} />
-        <span className="mt-1 block text-xs text-ink-faint">{AFFILIATION_NOTE}</span>
-      </label>
+      <div>
+        <label className="block">
+          <span className={LABEL}>Institution or organization</span>
+          <input value={draft.affiliation} onChange={(e) => set("affiliation", e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" aria-describedby="panel-affiliation-note" className={`${INPUT} mt-1`} />
+        </label>
+        <p id="panel-affiliation-note" className="mt-1 text-xs text-ink-faint">
+          {AFFILIATION_NOTE}
+        </p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={busy} className={PRIMARY}>
           Save

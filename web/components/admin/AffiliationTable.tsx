@@ -10,9 +10,8 @@ export function AffiliationTable({ summary }: { summary: AffiliationSummary }) {
       <dl className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
         {(
           [
-            ["Answered the questionnaire", summary.asked],
-            ["Named one", summary.named],
-            ["Left it empty", summary.asked - summary.named],
+            ["Saved the questionnaire", summary.saved],
+            ["Named an institution or organization", summary.named],
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="flex gap-2">

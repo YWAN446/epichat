@@ -6,8 +6,8 @@ const PAGE = 1000;
 export type AffiliationRow = { userId: string; affiliation: string | null; /** Whether the questionnaire was saved. */ completed: boolean };
 
 export type AffiliationSummary = {
-  /** People who saved the questionnaire: the others were never asked. */
-  asked: number;
+  /** People who saved the questionnaire. Not all of them saw the question: those who saved it before the question was added have no answer either. */
+  saved: number;
   /** Of those, how many named an institution or organization. */
   named: number;
   /** Each answer with the people who gave it, the most named first and then by name; answers that differ only in case or spacing are one. */
@@ -19,11 +19,11 @@ const same = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 /** Researcher accounts are left out. An answer is shown as its most common spelling (the first seen, on a tie). */
 export function summarizeAffiliations(profiles: AffiliationRow[], excludeUserIds: ReadonlySet<string> = new Set()): AffiliationSummary {
   const groups = new Map<string, Map<string, number>>();
-  let asked = 0;
+  let saved = 0;
   let named = 0;
   for (const profile of profiles) {
     if (excludeUserIds.has(profile.userId) || !profile.completed) continue;
-    asked += 1;
+    saved += 1;
     const typed = profile.affiliation?.trim().replace(/\s+/g, " ") ?? "";
     if (typed.length === 0) continue;
     named += 1;
@@ -42,7 +42,7 @@ export function summarizeAffiliations(profiles: AffiliationRow[], excludeUserIds
     return { name, people };
   });
   rows.sort((a, b) => b.people - a.people || a.name.localeCompare(b.name));
-  return { asked, named, rows };
+  return { saved, named, rows };
 }
 
 type Row = { user_id: string; affiliation: string | null; profile_completed_at: string | null };
