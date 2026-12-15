@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateParams, type SimParams } from "@/lib/sim/params";
 import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, seedRanAs, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
+import { IMPORTS_SHARE_NOTED, countNotes } from "@/lib/tools/runSimulation";
 import type { Area } from "@/lib/tools/types";
 
 function v2(body: Record<string, unknown>): SimParams {
@@ -65,6 +66,16 @@ describe("imported cases a day (manual testing, 2026-12-15)", () => {
     expect(toPeopleUnits(sent, 200, p).disease.imports_per_day).toBe(3);
     expect(toPeopleUnits(sent, 200).disease.imports_per_day).toBeCloseTo(3, 9);
     expect(toAgentUnits(v2({ disease: { model: "sir" } }), 200).disease.imports_per_day).toBe(0);
+  });
+
+  it("are said with a run when an agent stands for more than a day of them, and when they are a visible share of the people", () => {
+    const agents = v2({ disease: { model: "sir", imports_per_day: 1 }, network: { network_type: "hybrid" }, run: { n_agents: 10_000, sim_dur_years: 1 } });
+    expect(countNotes(agents, 200)).toEqual(["1 imported case a day is less than one agent a day at this run size; the run brings in 1 agent, about 200 people, every 200 days."]);
+    expect(countNotes(v2({ disease: { model: "sir", imports_per_day: 1 }, run: { n_agents: 2_000_000, sim_dur_years: 1, solver: "ode" } }), 1)).toEqual([]);   // a compartmental run of the people themselves
+    const many = countNotes(v2({ disease: { model: "sir", imports_per_day: 3 }, run: { n_agents: 10_000, sim_dur_years: 1, solver: "ode" } }), 1);
+    expect(many).toEqual(["The imported cases add up to about 1,095 people over the run, 10.9% of the population. Each one is a susceptible person of the population turned infectious, so at this number they are a visible part of the people infected."]);
+    expect(countNotes(v2({ disease: { model: "sir" }, run: { n_agents: 10_000 } }), 200)).toEqual([]);
+    expect(IMPORTS_SHARE_NOTED).toBe(0.01);
   });
 
   it("are a number from 0 up, none by default", () => {

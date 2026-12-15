@@ -374,4 +374,20 @@ def test_imported_cases_take_a_run_out_of_the_closed_epidemic_checks():
     p = params(**{"disease.imports_per_day": 5})
     assert "final_size_gap" not in ids(run(p, NORMAL, total=3000, seeds=100))
     assert "unfinished" not in ids(run(p, curve(500, 60, 200, tail=100), total=8600, seeds=100))
-    assert "unfinished" in ids(run(p, NORMAL, total=8600, seeds=100, new=[1.0] * 300 + [5.0] * 66))
+    assert "unfinished" in ids(run(p, NORMAL, total=8600, seeds=100, new=[1.0] * 300 + [50.0] * 66))
+    # review, 2026-12-15: a level the imported cases hold is not a rise, though it creeps up (39.0000 after 38.9999) or wobbles
+    flat = [100.0] * 100 + [5.0 + 1e-9 * k for k in range(266)]
+    assert "unfinished" not in ids(run(p, NORMAL, total=8600, seeds=100, new=flat))
+    wobble = [100.0] * 100 + [5.0] * 200 + [6.0] * 66
+    assert "unfinished" not in ids(run(p, NORMAL, total=8600, seeds=100, new=wobble))
+    assert "unfinished" in ids(run(params(), NORMAL, total=8600, seeds=100, new=wobble))              # without them, a rise is a rise
+
+
+def test_a_compartmental_run_with_imported_cases_has_a_real_start_for_its_next_wave():
+    """Review, 2026-12-15: the infected fall below one person and come back, which without imported cases only a compartmental
+    model does; with them the next arrival starts the wave in either mode."""
+    low = [100.0 * math.exp(-k / 10) for k in range(200)] + [1e-3 * math.exp(k / 12) for k in range(166)]
+    sirs = {"disease.model": "sirs", "disease.dur_immune": {"mean_days": 120}}
+    closed = diagnose(params(**sirs), {"n_infectious": low, "n_infected": low, "new_infections": [0.0] * 366}, {"total_infected": 9000, "seeds": 100, "solver": "ode"}, None, None)
+    opened = diagnose(params(**sirs, **{"disease.imports_per_day": 0.1}), {"n_infectious": low, "n_infected": low, "new_infections": [0.0] * 366}, {"total_infected": 9000, "seeds": 100, "solver": "ode"}, None, None)
+    assert "sub_person_rebound" in ids(closed) and "sub_person_rebound" not in ids(opened)

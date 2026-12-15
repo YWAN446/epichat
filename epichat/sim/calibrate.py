@@ -22,6 +22,7 @@ import sciris as sc
 import starsim as ss
 from scipy import stats
 
+from epichat.params.registry import REGISTRY_BY_PATH
 from epichat.params.r0 import BETA_MAX, R0Unreachable, approx_r0, clamp_beta, generation_days, r_start, with_r0
 from epichat.params.schema_v2 import CALIBRATION_DELAY_DAYS, DELAY_FIT_DAYS, SimParamsV2, sim_days
 from epichat.params.solver import needs_agents
@@ -50,7 +51,7 @@ NEAR_CURVE = dict(size=100.0, level=100.0)
 
 def stand_in(p: SimParamsV2) -> SimParamsV2:
     """The compartmental model the fit is made on: the scenario on the people the counts are of, with its seed as a share and its
-    treatment capacities in those people; a network only agents can run becomes well-mixed contact at the same R0."""
+    treatment capacities and imported cases in those people; a network only agents can run becomes well-mixed contact at the same R0."""
     c = p.run.calibration
     people = int(c.population or p.run.n_agents)
     body = p.model_dump()
@@ -61,6 +62,8 @@ def stand_in(p: SimParamsV2) -> SimParamsV2:
     for i in body["interventions"]:
         if i["type"] == "treatment" and i.get("capacity") is not None:
             i["capacity"] = max(1, round(i["capacity"] * people / p.run.n_agents))
+    # the imported cases a day are the run's, in its agents: the same share of the people the fit is made on (review, 2026-12-15)
+    body["disease"]["imports_per_day"] = min(p.disease.imports_per_day * people / p.run.n_agents, REGISTRY_BY_PATH["disease.imports_per_day"].bounds[1])
     body["run"].update(calibration=None, fit=None, solver="ode", n_replicates=1, n_agents=people)
     if not needs_agents(p):
         return SimParamsV2.model_validate(body)

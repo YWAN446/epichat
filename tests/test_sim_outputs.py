@@ -209,3 +209,15 @@ def test_imported_cases_start_a_second_wave_once_immunity_has_waned():
     # as agents the first wave burns out and nothing can start another; with a case a day from outside the infection returns
     assert max(closed[400:]) == 0
     assert max(open_[400:]) > 100
+
+
+def test_a_compartmental_run_with_imported_cases_keeps_coming_back_too():
+    from epichat.params import r0
+    body = {"disease": {"model": "sirs", "dur_inf": {"mean_days": 7}, "dur_immune": {"mean_days": 200}, "seed": {"mode": "count", "value": 20}, "imports_per_day": 0.3},
+            "run": {"n_agents": 20000, "sim_dur_years": 3.0, "solver": "ode"}}
+    p = r0.with_r0(SimParamsV2.model_validate(body), 3.0)
+    sim = build_sim(p)
+    sim.run()
+    out = extract(sim, p)
+    assert out["stats"]["imported"] == pytest.approx(0.3 * out["stats"]["sim_days"], abs=1)
+    assert max(out["series"]["n_infectious"][400:]) > 100

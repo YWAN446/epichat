@@ -247,9 +247,11 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
         how = dict(capacity=int(d.seed.value)) if d.seed.mode == "count" else dict(coverage=float(d.seed.value))
         out.append(ss.Delivery(S >> I, when=ss.days(d.seed.day), name="seed", **how))
     if d.imports_per_day > 0:
-        # infections from outside, every day of the run: susceptible people become infectious with no source in the population.
-        # Starsim's own form for importations (ss.Event's examples); the people stay the same number, as with the seeding.
-        out.append(ss.Event(S >> I, n=ss.perday(d.imports_per_day), name=IMPORTS))
+        # infections from outside, every day of the run: susceptible people become infectious with no source in the population;
+        # the people stay the same number, as with the seeding. A round every day, not Starsim's routine form
+        # (n=ss.perday(k) with no when=): that one remembers who was offered it, which doubles a compartmental model's groups
+        # and took a three-year SIRS run from 0.06 s to 4 s and a fit from 2 s to 36 s, for the same numbers (review, 2026-12-15).
+        out.append(ss.Event(S >> I, n=float(d.imports_per_day), when=ss.schedule(every=ss.days(1)), name=IMPORTS))
     for k, i in enumerate(params.interventions):
         name = f"{i.type}_{k}"
         if i.type == "vaccine":

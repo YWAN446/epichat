@@ -285,6 +285,10 @@ def _years_needed(run: _Run) -> float | None:
     return math.ceil(days / 365 * 2) / 2            # to the half year above
 
 
+IMPORTS_RISE = 1.1          # with imported cases, "still rising" needs the last window this many times the one before,
+IMPORTS_OWN = 2.0           # and this many times the imported cases themselves
+
+
 def _unfinished(run: _Run) -> Diagnostic | None:
     p = run.params
     if (p.disease.library is None and (p.disease.model == "sis" or p.disease.model in WANING_MODELS)) or run.stats.get("repeat_infections"):
@@ -296,7 +300,12 @@ def _unfinished(run: _Run) -> Diagnostic | None:
     window = math.ceil(UNFINISHED_WINDOW_SHARE * run.days)
     rising = False
     if window and len(new) >= 2 * window:
-        rising = sum(new[-window:]) / window > sum(new[-2 * window:-window]) / window and sum(new[-window:]) >= UNFINISHED_MIN_AGENTS
+        last, before = sum(new[-window:]) / window, sum(new[-2 * window:-window]) / window
+        rising = last > before and sum(new[-window:]) >= UNFINISHED_MIN_AGENTS
+        if p.disease.imports_per_day > 0:
+            # a level the cases from outside hold is not an epidemic still growing (it creeps up to its plateau, and as agents it
+            # wobbles): the last weeks must be clearly above the weeks before, and above what the imported cases alone would give
+            rising = rising and last > IMPORTS_RISE * before and last > IMPORTS_OWN * p.disease.imports_per_day
     if not (tail or rising):
         return None
     years = p.run.sim_dur_years
@@ -352,7 +361,7 @@ def _sub_person_rebound(run: _Run) -> Diagnostic | None:
     """A compartmental run never reaches zero: after a wave the infected can fall to a fraction of one person and the next wave
     grows from that fraction, where real infections (and a run as agents) would have ended (run audit, 2026-12-07: SIRS, R0 2.5,
     falls to 6e-15 of the population, then 3.5 infections per person in three years; agents stop at 0.9)."""
-    if run.stats.get("solver") != "ode":
+    if run.stats.get("solver") != "ode" or run.params.disease.imports_per_day > 0:      # with cases from outside the next wave has a real start, in either mode
         return None
     infected = [float(v) for v in (run.series.get("n_infected") or run.infectious)]
     if len(infected) < 3:

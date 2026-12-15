@@ -486,7 +486,8 @@ def _interventions(p: SimParamsV2, agents: bool) -> tuple[list[str], list[str]]:
     if d.imports_per_day > 0:
         out += ["# Infections brought in from outside, every day of the run"] + explained("imports = ss.Event(", [
             (f"disease.S >> {i_state}", "susceptible people become infectious, with no source in the population"),
-            (f"n=ss.perday({num(float(d.imports_per_day))})", "this many simulated people a day (below 1: one every so many days)"), (f'name="{IMPORTS}"', "")])
+            (f"n={num(float(d.imports_per_day))}", "this many simulated people each time (below 1: one every so many times)"),
+            ("when=ss.schedule(every=ss.days(1))", "every day of the run"), (f'name="{IMPORTS}"', "")])
         names.append("imports")        # the variable; the sim knows it as IMPORTS
     for k, i in enumerate(p.interventions):
         name = f"{i.type}_{k}"

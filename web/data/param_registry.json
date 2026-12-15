@@ -774,7 +774,7 @@
    "path": "disease.imports_per_day",
    "module": "disease",
    "label": "Imported cases",
-   "description": "People a day who bring the infection in from outside (travel, a neighbouring area), for the whole run: each day this many susceptible people become infectious without being infected by anyone in the population. 0 means none: the infection then comes only from the starting cases. A number below 1 is one case every so many days (0.1: one every ten days). They count among the infections; a fit to reported counts (run.calibration) takes as reported only the infections passed on within the population. For a run as agents the web app converts the people to agents at the run's scale.",
+   "description": "People a day who bring the infection in from outside (travel, a neighbouring area), for the whole run: each day this many susceptible people of the population (those a vaccine entry protects included) become infectious without being infected by anyone in it, so the population stays the same size. 0 means none: the infection then comes only from the starting cases. A number below 1 is one case every so many days (0.1: one every ten days). They count among the infections; a fit to reported counts (run.calibration) takes as reported only the infections passed on within the population. For a run as agents the web app converts the people to agents at the run's scale.",
    "kind": "number",
    "unit": "people per day",
    "default": 0.0,
