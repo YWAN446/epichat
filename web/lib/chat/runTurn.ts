@@ -43,7 +43,7 @@ export type TurnArgs = {
   /** Filled in as each model call completes, so a turn that later throws is still billed. */
   apiCalls: ApiCall[];
   /**
-   * Stops the turn: the participant pressed Stop or closed the page, or the reply ran out of time (reason TIME_LIMIT).
+   * Stops the turn: the participant pressed Stop, or the reply ran out of time (reason TIME_LIMIT).
    * The model call in flight is aborted and no further tool runs; what was done is returned with stop "aborted".
    */
   signal?: AbortSignal;

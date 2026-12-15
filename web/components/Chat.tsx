@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { Block, ChatStreamEvent } from "@/lib/chat/events";
+import { STOPPED_NOTHING, type ChatStreamEvent } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
@@ -13,7 +13,7 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { INTERRUPTED, STOPPED_EARLY, STOPPED_EARLY_TYPED, STOPPING, STOP_UNCONFIRMED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, waitSettled, type TurnProgress } from "@/lib/client/turn";
+import { INTERRUPTED, STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -73,11 +73,13 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const [live, setLive] = useState<{ userText: string; progress: TurnProgress } | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
-  /** Stop was pressed: the reply's request is dropped, and the page waits for the server to store what the reply had done. */
+  /** Stop was pressed: the server has been asked to stop the reply, which then ends as any reply does, with what was kept. */
   const [stopping, setStopping] = useState(false);
   const stopAsked = useRef(false);
-  /** Counts the conversations this page has shown: a reply settles only into the conversation it was sent in. */
-  const shown = useRef(0);
+  /** The id of the reply in progress, once the stream has named it: what a request to stop names. */
+  const liveTurn = useRef<string | null>(null);
+  /** Runs out when a reply that was asked to stop does not end: the page then lets go of it (STOP_SLOW). */
+  const stopWait = useRef<{ timer: ReturnType<typeof setTimeout> | null; ranOut: boolean }>({ timer: null, ranOut: false });
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
   const [readingPicture, setReadingPicture] = useState(false);
@@ -98,10 +100,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const following = useRef(true);
   const resumedReported = useRef(false);
 
-  useEffect(() => () => {
-    shown.current++;
-    inFlight.current?.abort();
-  }, []);
+  useEffect(() => () => inFlight.current?.abort(), []);
 
   useEffect(() => {
     if (!initial || !sessionId || resumedReported.current) return;
@@ -233,9 +232,6 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     };
     const request = new AbortController();
     inFlight.current = request;
-    const sentIn = shown.current;
-    /** The participant has left the conversation this was sent in (opened another, started a new one, deleted it). */
-    const left = () => shown.current !== sentIn;
     /** The first turn opened the conversation: show its address and its row without reloading the page. */
     const opened = (id: string, turnId: string) => {
       setConversationId(id);
@@ -244,34 +240,6 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       // A chip pressed on the welcome had no conversation to attach to; record it now that one exists.
       if (source !== undefined) track({ kind: "suggestion_used", sessionId: session, conversationId: id, turnId, stage, source });
     };
-    /**
-     * After Stop: show what the server kept of the reply, or give the message back when it kept nothing. The server stores
-     * the turn a moment after the request is dropped (later when a tool was running); the next message is not sent before.
-     */
-    const settleStopped = async () => {
-      setLive({ userText, progress: { ...progress, status: STOPPING } });
-      const started = progress.started;
-      type Kept = { blocks: Block[] | null; notice: string | null };
-      const kept = started
-        ? await waitSettled<Kept>(started.turnId, async (id) => {
-            if (left()) return { blocks: null, notice: null };
-            const answer = (await (await fetch(`/api/turns/${id}`, { cache: "no-store" })).json()) as { stored?: boolean; blocks?: Block[] | null; notice?: string | null };
-            return answer.stored === true ? { blocks: answer.blocks ?? null, notice: answer.notice ?? null } : null;
-          })
-        : { blocks: null, notice: null };
-      if (left()) return;
-      if (kept === null) {
-        fail(STOP_UNCONFIRMED);
-      } else if (started && kept.blocks) {
-        const blocks = kept.blocks;
-        setTurns((list) => [...list, { id: started.turnId, userText, blocks, notice: kept.notice }]);
-        if (!startedWith) opened(started.conversationId, started.turnId);
-      } else {
-        if (!suggested) setInput(text);
-        setAttachNote(suggested ? STOPPED_EARLY : STOPPED_EARLY_TYPED);
-      }
-    };
-
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -301,23 +269,37 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       for await (const event of readEvents<ChatStreamEvent>(response.body)) {
         progress = applyEvent(progress, event);
         setLive({ userText, progress });
+        if (event.type === "start") {
+          liveTurn.current = event.turnId;
+          // Stop was pressed before the reply had a name
+          if (stopAsked.current) void askToStop(event.turnId);
+        }
       }
       if (request.signal.aborted) {
-        if (stopAsked.current) await settleStopped();
+        if (stopWait.current.ranOut) fail(STOP_SLOW);
         return;
       }
       if (progress.result?.ok) {
         const { turnId, conversationId: id, notice } = progress.result;
         setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice }]);
         if (!startedWith) opened(id, turnId);
+      } else if (progress.result?.message === STOPPED_NOTHING) {
+        // stopped before anything was done: not a failure; a typed message goes back into the box
+        if (!suggested) setInput(text);
+        setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`);
       } else {
         fail(progress.result?.message ?? INTERRUPTED);
       }
     } catch {
       if (!request.signal.aborted) fail(INTERRUPTED);
-      else if (stopAsked.current) await settleStopped().catch(() => fail(INTERRUPTED));
+      else if (stopWait.current.ranOut) fail(STOP_SLOW);
     } finally {
       if (inFlight.current === request) inFlight.current = null;
+      if (stopWait.current.timer) clearTimeout(stopWait.current.timer);
+      stopWait.current = { timer: null, ranOut: false };
+      // a note about a Stop that did not get through belongs to this reply only
+      setAttachNote((note) => (note === STOP_FAILED ? null : note));
+      liveTurn.current = null;
       stopAsked.current = false;
       setStopping(false);
       setLive(null);
@@ -325,12 +307,33 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     }
   }
 
-  /** Stop the reply in progress. What it had done is kept (lib/client/turn.ts stoppedBlocks). */
+  /**
+   * Ask the server to stop the reply. The reply's own function hears of it within a second or two, stops, and ends the
+   * stream as any reply ends: with what it had done kept and a notice under it, or with nothing when it had done nothing.
+   */
+  async function askToStop(turnId: string) {
+    const asked = await fetch(`/api/turns/${turnId}/stop`, { method: "POST" }).then((response) => response.ok, () => false);
+    if (liveTurn.current !== turnId) return;
+    if (asked) {
+      // The reply ends its own stream within seconds. If it does not (the connection stalled), the page lets go of it.
+      stopWait.current.timer ??= setTimeout(() => {
+        stopWait.current.ranOut = true;
+        inFlight.current?.abort();
+      }, STOP_WAIT_MS);
+      return;
+    }
+    stopAsked.current = false;
+    setStopping(false);
+    setAttachNote(STOP_FAILED);
+  }
+
+  /** Stop the reply in progress (the Stop button). Before the stream has named the reply, the request waits for the name. */
   function stop() {
     if (!live || stopAsked.current) return;
     stopAsked.current = true;
     setStopping(true);
-    inFlight.current?.abort();
+    setAttachNote((note) => (note === STOP_FAILED ? null : note));
+    if (liveTurn.current) void askToStop(liveTurn.current);
   }
 
   /**
@@ -346,7 +349,6 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
 
   /** Forget the conversation on screen: abort a reply in flight and clear every piece of its state. */
   function resetConversation() {
-    shown.current++;
     inFlight.current?.abort();
     inFlight.current = null;
     following.current = true;

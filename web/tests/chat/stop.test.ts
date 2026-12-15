@@ -8,19 +8,19 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/participant.server", () => ({ requireParticipant: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn() }));
 
-import { GET } from "@/app/api/turns/[id]/route";
+import { POST } from "@/app/api/turns/[id]/stop/route";
 import { Composer } from "@/components/Composer";
-import { KEPT_NOTICES, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
-import { CUT_OFF_NOTICE } from "@/lib/chat/handleChat";
+import { KEPT_NOTICES, STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT, WEB_TOOLS, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
-import { STOPPED_EARLY, STOPPED_EARLY_TYPED, STOPPING, STOP_UNCONFIRMED, applyEvent, startTurn, waitSettled } from "@/lib/client/turn";
+import { STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, startTurn } from "@/lib/client/turn";
 import { loadSettings } from "@/lib/config";
 import { supabaseTurnStore, type ApiCall } from "@/lib/db/turns";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
 import { adminClient } from "@/lib/supabase/admin";
-import { callOn, fakeAdmin } from "../helpers/fakeAdmin";
+import { createTestDb } from "../db/helpers";
+import { fakeAdmin } from "../helpers/fakeAdmin";
 import { USAGE, fakeClient, message, searchResult, serverSearch, textBlock, thinkingBlock, toolUse, type Step } from "./helpers";
 
 const HISTORY: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: "Model measles in Kenya" }];
@@ -164,19 +164,9 @@ describe("a turn that is stopped", () => {
 });
 
 describe("what the page does with a stopped reply", () => {
-  it("learns the turn's id from the stream's first event", () => {
-    const progress = applyEvent(startTurn(), { type: "start", turnId: "t1", conversationId: "c1" });
-    expect(progress.started).toEqual({ turnId: "t1", conversationId: "c1" });
-    expect(progress.blocks).toEqual([]);
-    expect(startTurn().started).toBeNull();
-  });
-
-  it("asks until the server has stored the turn and takes its answer, and gives up after its tries", async () => {
-    let asked = 0;
-    expect(await waitSettled("t1", async () => (++asked >= 3 ? { blocks: null } : null), 10, 1)).toEqual({ blocks: null });
-    expect(asked).toBe(3);
-    expect(await waitSettled("t1", async () => null, 3, 1)).toBeNull();
-    expect(await waitSettled("t1", async () => { throw new Error("offline"); }, 2, 1)).toBeNull();
+  it("shows nothing for the stream's first event, which only names the turn", () => {
+    const before = startTurn();
+    expect(applyEvent(before, { type: "start", turnId: "t1", conversationId: "c1" })).toEqual(before);
   });
 
   it("shows Stop in place of Send while a reply is in progress", () => {
@@ -187,29 +177,36 @@ describe("what the page does with a stopped reply", () => {
     expect(box({ onStop: () => {}, stopping: true })).toMatch(/<button type="button" disabled=""[^>]*aria-label="Stopping the reply"/);
     expect(box({})).toContain("Send");
     expect(box({})).not.toContain("Stop");
-    expect(STOPPING).toBe("Stopping…");
   });
 
-  it("settles a stopped reply by what the server kept, in the conversation it was sent in", () => {
+  it("asks the server to stop, and lets the reply end through its own stream", () => {
     const chat = readFileSync("components/Chat.tsx", "utf8");
-    const settle = /const settleStopped = async \(\) => \{[\s\S]*?\n    \};/.exec(chat)?.[0] ?? "";
-    // the server's answer decides, never what the page had seen of the reply
-    expect(settle).toContain("await waitSettled<Kept>(started.turnId");
-    expect(settle).toContain("blocks: answer.blocks ?? null");
-    expect(settle).toContain("{ id: started.turnId, userText, blocks, notice: kept.notice }");
-    expect(settle).not.toContain("progress.blocks");
-    // not into another conversation: the wait ends and nothing is shown once the participant has left this one
-    expect(settle).toContain("if (left()) return { blocks: null, notice: null };");
-    expect(settle.indexOf("if (left()) return;")).toBeLessThan(settle.indexOf("setTurns("));
-    expect(chat).toContain("const left = () => shown.current !== sentIn;");
-    expect(chat.match(/shown\.current\+\+/g)).toHaveLength(2);                     // a new or deleted conversation, and leaving the page
-    // the wait gave up: say so; nothing kept: the typed message goes back, a pressed suggestion has none to give back
-    expect(settle).toContain("fail(STOP_UNCONFIRMED)");
-    expect(settle).toContain("setAttachNote(suggested ? STOPPED_EARLY : STOPPED_EARLY_TYPED)");
-    expect(STOPPED_EARLY).not.toContain("box");
-    expect(STOPPED_EARLY_TYPED).toContain("Your message is back in the box");
-    expect(STOP_UNCONFIRMED).toContain("Reload the page");
-    for (const piece of ["stopAsked.current = true", "inFlight.current?.abort()", "status: STOPPING"]) expect(chat).toContain(piece);
+    const stop = /function stop\(\) \{[\s\S]*?\n  \}/.exec(chat)?.[0] ?? "";
+    const ask = /async function askToStop\(turnId: string\) \{[\s\S]*?\n  \}/.exec(chat)?.[0] ?? "";
+    // the request names the reply; pressed before the stream has named it, it is made when the name comes
+    expect(stop).toContain("if (liveTurn.current) void askToStop(liveTurn.current);");
+    expect(chat).toContain("if (stopAsked.current) void askToStop(event.turnId);");
+    expect(ask).toContain("fetch(`/api/turns/${turnId}/stop`, { method: \"POST\" })");
+    // the page does not drop the reply's stream: on Vercel the server would not notice, and the reply would run to its end
+    expect(stop).not.toContain("abort");
+    expect(ask.replace(/setTimeout\(\(\) => \{[\s\S]*?\}, STOP_WAIT_MS\);/, "")).not.toContain("abort");      // only the fallback below lets go of it
+    // a request that did not get through says so, and Stop can be pressed again
+    expect(ask).toContain("setAttachNote(STOP_FAILED)");
+    expect(ask).toContain("setStopping(false)");
+    expect(STOP_FAILED).toContain("could not be stopped");
+    // that note belongs to one reply: gone when Stop is pressed again, and when the reply ends
+    expect(stop).toContain("setAttachNote((note) => (note === STOP_FAILED ? null : note));");
+    expect(chat.match(/setAttachNote\(\(note\) => \(note === STOP_FAILED \? null : note\)\);/g)).toHaveLength(2);
+    // a reply that was asked to stop and does not end (a stalled connection) is let go of, and the page says so
+    expect(ask).toContain("stopWait.current.timer ??= setTimeout(");
+    expect(ask).toContain("}, STOP_WAIT_MS);");
+    expect(chat.match(/if \(stopWait\.current\.ranOut\) fail\(STOP_SLOW\);/g)).toHaveLength(2);     // the stream ended, or broke
+    expect(chat).toContain("if (stopWait.current.timer) clearTimeout(stopWait.current.timer);");
+    expect(STOP_WAIT_MS).toBe(45_000);
+    expect(STOP_SLOW).toContain("Reload the page");
+    // nothing kept: not shown as a failure; a typed message goes back, a pressed suggestion has none to give back
+    expect(chat).toContain("progress.result?.message === STOPPED_NOTHING");
+    expect(chat).toContain("setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`)");
     expect(chat.match(/onStop=\{live \? stop : undefined\}/g)).toHaveLength(2);       // the welcome's box and the footer's
   });
 });
@@ -233,33 +230,46 @@ describe("a stopped reply, stored", () => {
     expect(KEPT_NOTICES).toEqual([STOPPED_NOTICE, TIME_LIMIT_NOTICE]);
   });
 
-  it("can be asked after, by the participant whose turn it is: not stored yet, kept with its blocks, or dropped", async () => {
+  it("is asked for by its participant, and heeded only for them", async () => {
     const USER = { id: "22222222-2222-4222-8222-222222222222", email: "a@example.org" };
     const TURN = "33333333-3333-4333-8333-333333333333";
     vi.mocked(requireParticipant).mockResolvedValue({ ok: true, user: USER, settings: loadSettings({}) });
-    const events = (list: { kind: string; payload: Record<string, unknown> }[]) => list.map((event, seq) => ({ seq, ...event }));
-    const found = fakeAdmin({ turns: [
-      { data: null },
-      { data: { stop: "aborted", turn_events: events([{ kind: "thinking", payload: { summary: "secret" } }, { kind: "text", payload: { text: "So far" } }, { kind: "notice", payload: { message: STOPPED_NOTICE } }]) } },
-      { data: { stop: "aborted", turn_events: events([{ kind: "tool_use", payload: { id: "tu", name: "run_simulation", input: {} } }]) } },
-      { data: { stop: "max_tokens", turn_events: events([{ kind: "text", payload: { text: "Long" } }]) } },
-      { data: { stop: "refusal", turn_events: [] } },
-    ] });
-    vi.mocked(adminClient).mockReturnValue(found.client);
-    const ask = async (id: string) => GET(new Request(`http://localhost/api/turns/${id}`), { params: Promise.resolve({ id }) });
-    const first = await ask(TURN);
-    expect([first.status, first.headers.get("cache-control"), await first.json()]).toEqual([200, "no-store", { stored: false }]);
-    expect(callOn(found.recorded, "turns", "select")).toEqual(["stop, turn_events(seq, kind, payload), conversations!inner(user_id)"]);
-    expect(found.recorded[0].calls.filter(([method]) => method === "eq").map(([, args]) => args)).toEqual([["id", TURN], ["conversations.user_id", USER.id]]);
-    // kept: the blocks the conversation's page would show, the thinking left out
-    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: [{ kind: "text", text: "So far" }, { kind: "notice", message: STOPPED_NOTICE }], notice: null });
-    // stopped with nothing kept, and a turn that was dropped: stored, nothing to show
-    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: null, notice: null });
-    // Stop pressed as the reply ended: the turn stands as it ended
-    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: [{ kind: "text", text: "Long" }], notice: CUT_OFF_NOTICE });
-    expect(await (await ask(TURN)).json()).toEqual({ stored: true, blocks: null, notice: null });
+    const admin = fakeAdmin({ turn_stops: [{ data: null }, { error: { message: "relation \"turn_stops\" does not exist" } }, { data: { turn_id: TURN } }, { data: null }] });
+    vi.mocked(adminClient).mockReturnValue(admin.client);
+    const ask = async (id: string) => POST(new Request(`http://localhost/api/turns/${id}/stop`, { method: "POST" }), { params: Promise.resolve({ id }) });
+    expect((await ask(TURN)).status).toBe(204);
+    expect(admin.recorded[0].calls).toEqual([["upsert", [{ turn_id: TURN, user_id: USER.id }, { onConflict: "turn_id", ignoreDuplicates: true }]]]);
+    // the table is not there yet (the migration was not run): the page is told the reply could not be stopped
+    const failed = await ask(TURN);
+    expect([failed.status, (await failed.json()).message]).toEqual([503, "The reply could not be stopped."]);
     expect((await ask("not-an-id")).status).toBe(404);
-    vi.mocked(adminClient).mockReturnValue(fakeAdmin({ turns: [{ error: { message: "down" } }] }).client);
-    expect((await ask(TURN)).status).toBe(500);
+    // the reply's function reads the request by the turn and the participant
+    const store = supabaseTurnStore(admin.client);
+    expect(await store.stopRequested(TURN, USER.id)).toBe(true);
+    expect(admin.recorded.at(-1)!.calls.filter(([method]) => method === "eq").map(([, args]) => args)).toEqual([["turn_id", TURN], ["user_id", USER.id]]);
+    expect(await store.stopRequested(TURN, "someone-else")).toBe(false);
+    // signed out, or not a participant: the gate answers
+    vi.mocked(requireParticipant).mockResolvedValue({ ok: false, response: new Response(null, { status: 401 }) });
+    expect((await ask(TURN)).status).toBe(401);
+  });
+
+  it("is asked for in a table of its own (0012), which the deploy notes name", async () => {
+    const db = await createTestDb();
+    const TURN = "33333333-3333-4333-8333-333333333333";
+    const USER = "22222222-2222-4222-8222-222222222222";
+    await db.query("insert into turn_stops (turn_id, user_id) values ($1, $2)", [TURN, USER]);
+    await db.query("insert into turn_stops (turn_id, user_id) values ($1, $2) on conflict (turn_id) do nothing", [TURN, USER]);     // asked twice: one request
+    const { rows } = await db.query<{ n: number; at: string | null }>("select count(*)::int as n, min(at)::text as at from turn_stops where turn_id = $1 and user_id = $2", [TURN, USER]);
+    expect(rows[0].n).toBe(1);
+    expect(rows[0].at).not.toBeNull();
+    await db.exec(readFileSync("supabase/migrations/0012_turn_stops.sql", "utf8"));        // can be applied twice
+    expect((await db.query<{ n: number }>("select count(*)::int as n from turn_stops")).rows[0].n).toBe(1);
+    expect(readFileSync("docs/DEPLOY.md", "utf8")).toContain("0012_turn_stops.sql");
+    // the reply's function does not stop a turn that has ended while it was looking
+    expect(readFileSync("app/api/chat/route.ts", "utf8")).toContain("stopRequested(turnId, user.id).catch(() => false)) && working) stopped.abort();");
+  });
+
+  it("is told to the page when nothing was kept", () => {
+    expect(STOPPED_NOTHING).toBe("Stopped before anything was done.");
   });
 });

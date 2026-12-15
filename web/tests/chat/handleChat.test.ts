@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, type ChatStreamEvent } from "@/lib/chat/events";
+import { STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, type ChatStreamEvent } from "@/lib/chat/events";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT } from "@/lib/chat/runTurn";
 import { CONVERSATION_INVALID, CUT_OFF_NOTICE, DISCARD_MESSAGES, UNAVAILABLE, handleChat, type ChatDeps } from "@/lib/chat/handleChat";
 import type { ReportStore } from "@/lib/db/reports";
@@ -83,7 +83,8 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
   const turns: TurnStore = {
     async finishTurn(payload) { if (over.finishError) throw over.finishError; calls.finished.push(structuredClone(payload)); return "s1"; },
     async userTexts() { return over.texts ?? []; },
-    async settled() { return null; },
+    async requestStop() {},
+    async stopRequested() { return false; },
     async listForReplay() { return []; },
     async lastRecap() { return []; },
   };
@@ -475,14 +476,14 @@ describe("handleChat", () => {
     expect(records[0][2].inputTokens).toBe(100);
   });
 
-  it("drops a reply stopped before it had done anything, and says nothing to a page that has gone", async () => {
+  it("drops a reply stopped before it had done anything, and tells the page so", async () => {
     const controller = new AbortController();
     const early = setup([{ before: () => controller.abort(), error: new Anthropic.APIUserAbortError() }], { history: HISTORY, scenario: configured() });
     await early.run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
     expect(early.finished[0].turn.stop).toBe("aborted");
     expect(early.finished[0].messages).toBeNull();
     expect(early.finished[0].events).toEqual([]);
-    expect(early.emitted).toEqual([]);
+    expect(early.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING }]);
     expect(early.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: false });
     expect(early.removed).toEqual([]);                                  // the conversation was there before: it stays
     // stopped before the turn began: no model call at all
@@ -492,6 +493,7 @@ describe("handleChat", () => {
     await before.run({ conversationId: CONVERSATION, text: "Hello" }, gone.signal);
     expect(before.requests).toHaveLength(0);
     expect(before.finished[0].messages).toBeNull();
+    expect(before.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING }]);
   });
 
   it("takes a conversation off the list when its first reply was stopped before anything was done, and only then", async () => {
