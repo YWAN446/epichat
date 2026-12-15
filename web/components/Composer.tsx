@@ -1,6 +1,7 @@
 "use client";
 
-import type { FormEvent, KeyboardEvent, RefObject } from "react";
+import { useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { ACCEPT, ATTACH_LABEL, kindOf } from "@/lib/client/attachCounts";
 
 type Props = {
   value: string;
@@ -14,27 +15,97 @@ type Props = {
   large?: boolean;
   /** What the empty box says; by default "Message EpiChat", or "Working…" while disabled. */
   placeholder?: string;
+  /** A file or a picture of counts was chosen or pasted (lib/client/attachCounts.ts); without it there is no attach button. */
+  onAttach?: (file: File) => void;
+  /** An attachment is being read: the button and Send wait. */
+  attaching?: boolean;
+  /** Said under the box: that a picture is being read, or what the last attachment added. */
+  note?: string | null;
 };
 
+/** The tallest the box grows with its text before it scrolls. */
+const MAX_BOX_PX = 220;
+
 /** The message box and Send, shared by the welcome and the footer. */
-export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLength, inputRef, large = false, placeholder }: Props) {
+export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLength, inputRef, large = false, placeholder, onAttach, attaching = false, note }: Props) {
+  const picker = useRef<HTMLInputElement>(null);
+
+  // The box grows with what is in it, so attached counts can be read and checked before sending.
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    if (value.includes("\n") || box.scrollHeight > box.clientHeight + 2) box.style.height = `${Math.min(box.scrollHeight + 2, MAX_BOX_PX)}px`;
+  }, [value, inputRef]);
+
+  function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    // Cells copied from a spreadsheet come as text and as a picture of themselves: the text is the counts, so it is pasted as it is.
+    if (event.clipboardData.getData("text/plain") !== "") return;
+    const file = Array.from(event.clipboardData.files).find((candidate) => kindOf(candidate) !== null);
+    if (!file || !onAttach || disabled || attaching) return;
+    event.preventDefault();
+    onAttach(file);
+  }
+
   return (
-    <form className={`mx-auto flex w-full max-w-[46rem] items-end gap-2 ${large ? "" : "px-4 pb-3"}`} onSubmit={onSubmit}>
-      <textarea
-        ref={inputRef}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={onKeyDown}
-        disabled={disabled}
-        rows={large ? 2 : 1}
-        maxLength={maxLength}
-        placeholder={placeholder ?? (disabled ? "Working…" : "Message EpiChat")}
-        aria-label="Message"
-        className={`flex-1 resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 disabled:text-ink-faint ${large ? "min-h-16 text-base shadow-sm" : "min-h-11"}`}
-      />
-      <button type="submit" disabled={disabled || !value.trim()} className="rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint">
-        Send
-      </button>
-    </form>
+    <div className={`mx-auto w-full max-w-[46rem] ${large ? "" : "px-4 pb-3"}`}>
+      <form className="flex w-full items-end gap-2" onSubmit={onSubmit}>
+        {onAttach && (
+          <>
+            <input
+              ref={picker}
+              type="file"
+              accept={ACCEPT}
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) onAttach(file);
+              }}
+            />
+            <button
+              type="button"
+              disabled={disabled || attaching}
+              onClick={() => picker.current?.click()}
+              aria-label={attaching ? "Reading what was attached" : ATTACH_LABEL}
+              title={ATTACH_LABEL}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:border-accent hover:text-accent disabled:text-ink-faint disabled:hover:border-line"
+            >
+              {attaching ? (
+                <span aria-hidden="true" className="text-sm">…</span>
+              ) : (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 11.5 12.4 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.8a3.7 3.7 0 0 1 5.2 5.2l-8.8 8.8a1.8 1.8 0 0 1-2.6-2.6l8-8" />
+                </svg>
+              )}
+            </button>
+          </>
+        )}
+        <textarea
+          ref={inputRef}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          disabled={disabled}
+          rows={large ? 2 : 1}
+          maxLength={maxLength}
+          placeholder={placeholder ?? (disabled ? "Working…" : "Message EpiChat")}
+          aria-label="Message"
+          className={`flex-1 resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 disabled:text-ink-faint ${large ? "min-h-16 text-base shadow-sm" : "min-h-11"}`}
+        />
+        <button type="submit" disabled={disabled || attaching || !value.trim()} className="rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint">
+          Send
+        </button>
+      </form>
+      {/* always there, so a screen reader hears the text when it comes */}
+      {onAttach && (
+        <p role="status" className={note ? "mt-1.5 px-1 text-xs text-ink-soft" : "sr-only"}>
+          {note ?? ""}
+        </p>
+      )}
+    </div>
   );
 }

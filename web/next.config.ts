@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
     "/api/profile/setup": ["./content/**/*.md"],
     "/api/memories": ["./content/**/*.md"],
     "/api/memories/[id]": ["./content/**/*.md"],
+    "/api/counts/read": ["./content/**/*.md"],
   },
 };
 

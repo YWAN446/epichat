@@ -313,7 +313,7 @@
           <h3>A fit to reported counts</h3>
           <p>
             Give the cases or the deaths counted by day, by week, or over any
-            period of 1 to 31 days: from 4 to 400 counts. EpiChat fits the R₀
+            period of 1 to 31 days: from 4 to 400 counts. Type or paste them, or attach them with the paperclip beside the message box: a CSV or text file is read in your browser, and a picture of a table is read by the model. Either way the numbers are written into your message, for you to check before you send it. EpiChat fits the R₀
             with Starsim's own fit (<code>sim.fit()</code>) and a negative
             binomial likelihood, so the counts may scatter more than chance
             alone would allow. On request it also fits the share of cases
@@ -432,11 +432,10 @@
   what the assistant remembers about you, and how often a link you share is
   opened, and the team uses them to improve EpiChat. Joining the study
   adds research use: studying them, publishing what is found, and quoting
-  without identifying you. Your messages go to Anthropic's Claude API to
-  produce replies; simulation settings, with the text you typed in that conversation, go to the project's own simulation service. The data is kept on servers in the United States, and deleting a
+  without identifying you. Your messages go to Anthropic's Claude API to produce replies; simulation settings, with the text you typed in that conversation, go to the project's own simulation service. The data is kept on servers in the United States, and deleting a
   conversation hides it from you but keeps it. Each person has a daily
   turn limit, and the project has a monthly spending cap. The
-  <a href="privacy.html">privacy notice</a> says all of this in full.
+  <a href="privacy.html">privacy notice</a> says all of this in full. A picture of counts you attach is also sent to Anthropic's Claude API, to be read into your message; EpiChat does not keep the picture.
 </p>
 
 <h2 id="nl-tips">Query tips</h2>
@@ -453,7 +452,7 @@
     <tr><td>"people get careful as cases rise"</td><td>A behaviour response</td></tr>
     <tr><td>"we saw about 30% infected"</td><td>A fit to that attack rate</td></tr>
     <tr><td>"run it as agents, five times"</td><td>Five replicates as agents, with a 10–90% band</td></tr>
-              <tr><td>Weekly case counts pasted into a message</td><td>A fit of the R₀ to them, with a 95% interval</td></tr>
+              <tr><td>Weekly case counts pasted into a message, or attached as a CSV file or a picture of a table</td><td>A fit of the R₀ to them, with a 95% interval</td></tr>
               <tr><td>"measles in Texas"</td><td>The state's population and ages, and its childhood vaccination coverage</td></tr>
               <tr><td>The "Download Starsim code" button on a run</td><td>The run as a Python script</td></tr>
     <tr><td>"what can I change?"</td><td><code>describe_parameters</code>: every parameter with its value, bounds and source</td></tr>
