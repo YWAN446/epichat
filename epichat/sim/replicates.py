@@ -14,7 +14,7 @@ from epichat.params.schema_v2 import SimParamsV2
 from .builder import build_sim, model_code
 from .calibrate import calibrate_with_draws
 from .fit import fit_lever
-from .outputs import extract, reproduction_number
+from .outputs import extract, rt_or_reason
 
 BAND_KEYS = ("n_infected", "n_infectious", "cum_infections", "new_infections", "cum_deaths")   # the chart views that draw a band (round-1 spec 5)
 
@@ -141,11 +141,13 @@ def run_replicates(params: SimParamsV2, n: int | None = None) -> dict:
     if seeds[rep] != seeds[-1]:
         shown = build_sim(params, seed=seeds[rep])
         shown.run()
-    rt = reproduction_number(shown, params)
+    rt, why = rt_or_reason(shown, params)
     if rt is not None:
         results[rep]["series"]["rt"] = rt
     lap("rt")
     payload = {"stats": results[rep]["stats"], "series": results[rep]["series"], "effective_params": params.model_dump(mode="json")}
+    if rt is None:              # why the run has no Rt view (outputs.RT_MISSING), which the web app words: of the run, not of one replicate
+        payload["stats"] = {**payload["stats"], "rt_missing": why}
     if len(results) > 1:        # the random seed of the replicate shown: its Starsim script (script.py) runs that one
         payload["stats"] = {**payload["stats"], "rand_seed": seeds[rep]}
     if fitted is not None:
