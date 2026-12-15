@@ -12,7 +12,7 @@ describe("duration defaults for new scenarios (spec 7.3)", () => {
   });
 
   it("caps the sd at the mean so the gamma stays valid", () => {
-    expect(illustrativeSd("dur_inf", 20, "tuberculosis")).toBe(20); // 14–365 days would give 87.75
+    expect(illustrativeSd("dur_inf", 20, "tuberculosis")).toBe(20); // 73–365 days would give 73
   });
 
   it("creates gamma, keeps an existing distribution, recomputes a non-constant sd", () => {

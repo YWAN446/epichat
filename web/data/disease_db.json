@@ -3008,7 +3008,7 @@
      "max": 365,
      "typical": 180,
      "source": "https://www.who.int/publications/m/item/methods-used-by-who-to-estimate-the-global-burden-of-tb-disease",
-     "notes": "How long a case stays infectious depends on how soon it is found and treated. WHO's burden estimates assume a disease duration of 0.2 to 2 years for treated cases, and about three years (1 to 4) for untreated ones. 180 days is a working value inside the treated range; EpiChat's infectious period goes up to one year."
+     "notes": "How long a case stays infectious depends on how soon it is found and treated. WHO's burden estimates assume, for people without HIV, a disease duration of 0.2 to 2 years for treated cases, and about three years (1 to 4) for untreated ones. 180 days is a working value inside the treated range; EpiChat's infectious period goes up to one year."
     },
     "fatality_rate": null,
     "average_contacts_daily": null,
@@ -3040,7 +3040,7 @@
      "typical": 180,
      "source": "https://www.who.int/publications/m/item/methods-used-by-who-to-estimate-the-global-burden-of-tb-disease",
      "unit": "days",
-     "note": "How long a case stays infectious depends on how soon it is found and treated. WHO's burden estimates assume a disease duration of 0.2 to 2 years for treated cases, and about three years (1 to 4) for untreated ones. 180 days is a working value inside the treated range; EpiChat's infectious period goes up to one year.",
+     "note": "How long a case stays infectious depends on how soon it is found and treated. WHO's burden estimates assume, for people without HIV, a disease duration of 0.2 to 2 years for treated cases, and about three years (1 to 4) for untreated ones. 180 days is a working value inside the treated range; EpiChat's infectious period goes up to one year.",
      "range_text": "73–365"
     },
     "fatality_rate": null,
