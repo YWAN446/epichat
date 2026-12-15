@@ -219,7 +219,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (rt.length > 0) {
     blocks.push({
       kind: "figure", id: "rt", xLabel: "Day", yLabel: "Reproduction number (Rt)", lines: rt, ...withSpans, level: { value: 1, label: "Rt = 1" },
-      caption: `The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it.${rt.length < lines.length ? " Not available for every run: not for a run as agents on a network of households, schools and workplaces, a model split by age or with births and deaths, varying susceptibility, treatment or testing, or a run made before this figure was added." : ""}${shaded}`,
+      caption: `The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it.${rt.length < lines.length ? " Not available for every run: not for a run on contacts that only agents can run (households, schools and workplaces among them), with treatment, testing or isolation, a long run of a model split into many groups, or a run made before this figure was added." : ""}${shaded}`,
     });
   }
   // a calibration: the counts against the fitted model, and what to keep in mind about the fit (the latest calibrated run's)

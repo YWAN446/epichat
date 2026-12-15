@@ -81,7 +81,8 @@ RT_DAY_MS = (1.5, 0.6, 0.02)
 RT_LIBRARY = 2.5
 LIBRARY_COMPARTMENTS = 7     # the COVID-19 library model's states
 RT_SPLIT_SECONDS = 6.0   # the most a model split into groups may be expected to take for its Rt: a year of 9 age groups takes 4
-RT_MAX_STEP = 4          # the most days between the days Rt is worked out on, the rest joined by straight lines
+RT_MAX_STEP = 4          # the most days between the days Rt is worked out on evenly, the rest joined by straight lines
+RT_LONG_STEP = 22        # beyond RT_MAX_STEP the days are spread (rt_days): one in so many, at most; more and the run has no Rt
 RT_EDGE_DAYS = (-1, 0, 1, 2)   # around the day a measure starts or ends Rt is worked out on each day, so its jump stays a jump
 
 
@@ -109,19 +110,32 @@ def rt_seconds(days: int, groups: int, params) -> float:
 
 
 def rt_step(days: int, groups: int, params) -> int | None:
-    """Every how many days Rt is worked out so that it takes about RT_SPLIT_SECONDS at most: 1 (each day) for a model with no
-    groups or one that is quick enough, up to RT_MAX_STEP; None where even that takes longer (test run of 2026-12-11: a
-    campaign for the under-fives on nine age groups is 18 groups, 8 seconds a year, and had no Rt view)."""
+    """One day in how many Rt is worked out on so that it takes about RT_SPLIT_SECONDS at most: 1 (each day) for a model with no
+    groups or one that is quick enough; up to RT_MAX_STEP, every so many days (test run of 2026-12-11: a campaign for the
+    under-fives on nine age groups is 18 groups, 8 seconds a year, and had no Rt view); up to RT_LONG_STEP, as many days as
+    that leaves, spread over the run (rt_days; manual testing, 2026-12-15: ten years of influenza in nine age groups would
+    take a minute day by day and had no Rt view); None where even that takes longer."""
     if groups <= 1 or days <= 0:
         return 1
     step = math.ceil(rt_seconds(days, groups, params) / RT_SPLIT_SECONDS)
-    return max(1, step) if step <= RT_MAX_STEP else None
+    return max(1, step) if step <= RT_LONG_STEP else None
 
 
-def rt_days(days: int, step: int, params) -> np.ndarray:
+def rt_days(days: int, step: int, params, susceptible=None) -> np.ndarray:
     """The days Rt is worked out on: every step-th and the last, and each day around the start and the end of a measure and
-    around the days a vaccine's protection ends."""
-    keep = set(range(0, days, step)) | {days - 1}
+    around the days a vaccine's protection ends. Beyond RT_MAX_STEP, given the susceptible on each day, the same number of
+    days is spread instead: half evenly (every 2 x step days, which a yearly cycle needs: 44 days at most, 7% of its
+    amplitude between two of them), half where the susceptible move, since Rt moves with them. Measured 2026-12-15 on ten
+    years of nine age groups against Rt day by day: influenza (R0 1.28) within 0.001 either way; a measles-like epidemic
+    (R0 15, births), whose Rt falls from 17 to under 1 in a week, within 0.03 spread and 1.4 evenly, with the day it
+    crosses 1 five days late."""
+    if step > RT_MAX_STEP and susceptible is not None and len(susceptible) >= days:
+        keep = set(range(0, days, 2 * step)) | {days - 1}
+        moved = np.concatenate([[0.0], np.cumsum(np.abs(np.diff(np.asarray(susceptible, dtype=float)[:days])))])
+        if np.isfinite(moved[-1]) and moved[-1] > 0:
+            keep.update(int(d) for d in np.searchsorted(moved, np.linspace(0.0, moved[-1], max(2, days // (2 * step)))))
+    else:
+        keep = set(range(0, days, step)) | {days - 1}
     for i in params.interventions:
         lasts = getattr(i, "protection_days", None)           # a vaccine's protection ends at once (builder: ss.boxcar)
         for edge in (i.start_day, i.end_day):
@@ -158,40 +172,50 @@ def group_count(sim: ss.Sim) -> int:
     return 1
 
 
+RT_MISSING = ("agents", "measures", "long", "starsim")     # why a run has no Rt (stats "rt_missing"); the web app words each
+
+
 def reproduction_number(sim: ss.Sim, params) -> list[float] | None:
-    """The effective reproduction number on each day, from Starsim's own Rt() (the model laid out as compartments beside the run:
+    """rt_or_reason()'s values alone."""
+    return rt_or_reason(sim, params)[0]
+
+
+def rt_or_reason(sim: ss.Sim, params) -> tuple[list[float] | None, str | None]:
+    """The effective reproduction number on each day, or None with why there is none (one of RT_MISSING).
+    From Starsim's own Rt() (the model laid out as compartments beside the run:
     transmission as the measures leave it, times the share still susceptible), or None where Starsim gives none or takes long:
     the hybrid network and other contacts only agents can run (no compartmental form). A model split into groups (by age, by
     susceptibility, by a vaccine beside either) has one while Rt() is quick enough: since Starsim 4.0.0 it takes milliseconds a
     day there (half a minute a year before; starsim issue 1641), more with more groups. Where every day would take long it is
-    worked out every few days (rt_step, rt_days) and joined by straight lines; a long run of many groups, where even that
+    worked out on some of the days (rt_step, rt_days) and joined by straight lines; a long run of many groups, where even that
     takes long, has none. None too with treatment, testing or isolation: they cut infections by shortening the infectious period, or
     by what the isolated pass on while they hold the isolation, which Rt() does not count, so its line would stay at R0 times the
     susceptible share while the epidemic falls (review, 2026-12-08; isolation measured 2026-12-11: 1.35 at the peak, and 1.8 all
     along with 99% isolated)."""
     if needs_agents(params):
-        return None
+        return None, "agents"
     if any(i.type in ("treatment", "testing", "isolation") for i in params.interventions):
-        return None
-    n = len(sim.results[sim.diseases[0].name].S)
+        return None, "measures"
+    susceptible = sim.results[sim.diseases[0].name].S
+    n = len(susceptible)
     step = rt_step(n, group_count(sim), params)
     if step is None:
-        return None
+        return None, "long"
     try:
         if step == 1:
             values = np.asarray(sim.diseases[0].Rt().values, dtype=float)
         else:
-            days = rt_days(n, step, params)
+            days = rt_days(n, step, params, _values(susceptible))
             on = _rt_on(sim, days)
             if len(on) != len(days):
-                return None
+                return None, "starsim"
             known = np.isfinite(on)                   # a day Starsim gives no value on takes its neighbors' line, not 0
             values = np.interp(np.arange(n), days[known], on[known]) if known.any() else np.full(n, np.nan)
     except Exception:
-        return None
+        return None, "starsim"
     if len(values) != n or not np.isfinite(values).any():
-        return None
-    return [round(float(v), 4) if np.isfinite(v) else 0.0 for v in values]
+        return None, "starsim"
+    return [round(float(v), 4) if np.isfinite(v) else 0.0 for v in values], None
 
 
 NODE = re.compile(r'^\s+(\w+)\(\["(.*)"\]\)\s*$')
@@ -339,9 +363,11 @@ def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
         factors = behavior_factors(infectious, _values(sim.results.alive), response)
         stats["behavior"] = {"min_factor": round(float(factors.min()), 4), "min_day": int(factors.argmin())}
     if rt:
-        values = reproduction_number(sim, params)
+        values, why = rt_or_reason(sim, params)
         if values is not None:
             series["rt"] = values
+        else:
+            stats["rt_missing"] = why
     diagram = model_diagram(sim)
     if diagram is not None:
         stats["diagram"] = diagram

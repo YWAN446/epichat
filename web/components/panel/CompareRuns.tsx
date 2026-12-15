@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RunArtifact } from "@/lib/client/artifacts";
 import { compact, linePath, niceTicks, thinPoints, yScale, type Series } from "@/lib/client/chart";
-import { COMPARE_LABELS, MAX_COMPARED, avertedTotals, baselineOf, compareLines, compareSpans, compareViews, type CompareView, type ComparedRun } from "@/lib/client/compare";
+import { COMPARE_LABELS, MAX_COMPARED, avertedTotals, baselineOf, compareDays, compareLines, compareSpans, compareViews, rtNotes, type CompareView, type ComparedRun } from "@/lib/client/compare";
 import { loadSeries } from "@/lib/client/series";
 import { isUnfinished } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
@@ -46,6 +46,7 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
     return chosen.includes(run.index) && own && Array.isArray(own.day) && own.day.length > 0 ? [{
       index: run.index, series: own, params: run.effective, population: run.payload.population, repeats: Boolean(run.payload.stats.repeat_infections),
       whole: !isUnfinished(run.payload.diagnostics) && !(run.payload.stats.replicate_summary && run.payload.stats.replicate_summary.died_out === run.payload.stats.replicate_summary.n),
+      rtMissing: run.payload.stats.rt_missing,
     }] : [];
   });
   const views = compareViews(compared);
@@ -57,7 +58,8 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
   const byChance = runs.some((run) => totals.some((row) => row.index === run.index || row.baseline === run.index) && (typeof run.payload.replicates === "object" ? run.payload.replicates.n : (run.payload.replicates ?? 1)) > 1);
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
-  const xMax = Math.max(1, ...lines.map((line) => line.days.at(-1) ?? 0));
+  const xMax = Math.max(1, compareDays(compared));        // the longest run compared, in every view: a line that stops early is seen to stop
+  const notes = shown === "rt" ? rtNotes(compared) : [];
   const all = lines.flatMap((line) => line.values);
   const floor = Math.min(0, ...all);                      // the averted view can go below zero
   const scale = yScale(Math.max(1e-9, ...all) - floor, log && shown !== "rt" && shown !== "averted");
@@ -128,6 +130,13 @@ export function CompareRuns({ runs }: { runs: RunArtifact[] }) {
             <span>Days</span>
           </figcaption>
         </figure>
+      )}
+      {notes.length > 0 && (
+        <ul className="mt-2 text-xs text-ink-soft">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
       )}
       {totals.length > 0 && baseline && (
         <ul className="mt-2 text-xs text-ink-soft">

@@ -84,16 +84,57 @@ def test_a_model_split_by_age_carries_rt_with_a_vaccine_too(parts):
     assert rt[0] == pytest.approx(2.5, abs=0.06) and rt[31] < rt[9] - 0.2 and rt[-1] < 1
 
 
+@pytest.mark.parametrize("parts, why", [
+    ({"network": {"network_type": "hybrid"}, "n": 3000, "solver": "abm"}, "agents"),
+    ({"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 10},
+      "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]}, "long"),                    # ten age groups, each in four by the vaccine, over ten years
+    ({"interventions": [{"type": "testing", "coverage": 0.5, "start_day": 0}]}, "measures"),
+])
+def test_no_rt_where_starsim_gives_none_or_takes_long(parts, why):
+    """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none,
+    even worked out on some of the days. The run says why it has none (manual testing, 2026-12-15: the runs compared drew
+    one run's Rt with no word about the other)."""
+    out = run_replicates(scenario(**parts))
+    assert "rt" not in out["series"] and out["stats"]["rt_missing"] == why
+
+
 @pytest.mark.parametrize("parts", [
-    {"network": {"network_type": "hybrid"}, "n": 3000, "solver": "abm"},
     {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 10}},             # 9 age groups over ten years
     {"demographics": {**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, "run": {"sim_dur_years": 3},
      "interventions": [{"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}]},                              # ten age groups, each in four by the vaccine
 ])
-def test_no_rt_where_starsim_gives_none_or_takes_long(parts):
-    """The hybrid network has no compartmental form; and Rt() takes longer with more groups, so a long run of many has none,
-    even worked out every few days."""
-    assert "rt" not in run_replicates(scenario(**parts))["series"]
+def test_a_long_run_of_many_groups_carries_rt(parts):
+    """Manual testing, 2026-12-15: ten years of influenza in Brazil (nine age groups) had no Rt view, and the runs compared
+    drew the one-year run's alone. Rt is worked out on some of the days there, spread over the run."""
+    out = run_replicates(scenario(**parts))
+    rt = out["series"]["rt"]
+    assert len(rt) == len(out["series"]["day"]) and rt[0] == pytest.approx(2.5, abs=0.06) and "rt_missing" not in out["stats"]
+
+
+def test_the_days_of_a_long_run_follow_the_susceptible(monkeypatch):
+    """Spread over the run, half of the days are where the susceptible move: a sharp epidemic's Rt falls within days, and
+    days set evenly would draw that fall as a slope (measured 2026-12-15: off by 1.4 on a measles-like run of ten years)."""
+    from epichat.sim import outputs
+    from epichat.sim.builder import build_sim
+
+    p = r0.with_r0(scenario(demographics={**KENYA, "age_source": "un_wpp", "demographics_year": 2024}, run={"sim_dur_years": 2}), 12)
+    sim = build_sim(p).run()
+    results = sim.results[sim.diseases[0].name]
+    n, groups = len(results.S), outputs.group_count(sim)
+    monkeypatch.setattr(outputs, "RT_SPLIT_SECONDS", outputs.rt_seconds(n, groups, p) / 12)          # as if it took twelve times the time allowed
+    step = outputs.rt_step(n, groups, p)
+    assert outputs.RT_MAX_STEP < step <= outputs.RT_LONG_STEP
+    susceptible = np.asarray(results.S.values, dtype=float)
+    days = outputs.rt_days(n, step, p, susceptible)
+    assert len(days) <= n / step + 2 and {0, n - 1} <= set(days.tolist()) and np.diff(days).max() <= 2 * step
+    fall = int(np.argmin(np.diff(susceptible)))                         # the day the susceptible fall fastest
+    assert np.sum(np.abs(days - fall) <= step) >= 5                     # where evenly there would be two or three
+    rt, why = outputs.rt_or_reason(sim, p)
+    every_day = np.asarray(sim.diseases[0].Rt().values, dtype=float)
+    assert why is None and len(rt) == n and np.abs(np.array(rt) - every_day).max() < 0.25       # 2% of R0, on a twelfth of the days
+    evenly = outputs.rt_days(n, step, p)
+    line = np.interp(np.arange(n), evenly, outputs._rt_on(sim, evenly))
+    assert np.abs(line - every_day).max() > 3 * np.abs(np.array(rt) - every_day).max()
 
 
 ROUTINE = {"type": "vaccine", "coverage": 0.8, "start_day": 1, "at_age_months": 9}
@@ -152,8 +193,14 @@ def test_rt_is_worked_out_each_day_where_that_is_quick():
     p = scenario()
     assert rt_step(366, 1, p) == 1 and rt_step(3660, 1, p) == 1 and rt_step(366, 9, p) == 1          # no groups, or quick enough
     assert rt_step(366, 18, p) == 2 and rt_step(1096, 9, p) == 3 and rt_step(366, 40, p) == 3
-    assert rt_step(3651, 9, p) is None and rt_step(1096, 40, p) is None                              # ten years; three with routine vaccination
+    assert rt_step(3651, 9, p) == 7 and rt_step(1096, 40, p) == 9                                    # ten years; three with routine vaccination: spread
+    assert rt_step(3651, 40, p) is None and rt_step(7301, 18, p) is None                             # ten years with routine vaccination; twenty of 18 groups
     assert rt_days(10, 4, p).tolist() == [0, 4, 8, 9]
+    # beyond four days apart, and given the susceptible: half the days evenly, half where the susceptible move (here days 40 to 49)
+    susceptible = [100.0] * 40 + [100.0 - 10 * k for k in range(1, 11)] + [0.0] * 50
+    assert rt_days(100, 10, p, susceptible).tolist() == [0, 20, 40, 42, 44, 47, 49, 60, 80, 99]
+    assert rt_days(100, 10, p).tolist() == list(range(0, 100, 10)) + [99] and rt_days(100, 4, p, susceptible).tolist() == list(range(0, 100, 4)) + [99]
+    assert rt_days(100, 10, p, [50.0] * 100).tolist() == [0, 20, 40, 60, 80, 99]                     # nobody moves: the even half alone
     late = scenario(interventions=[{"type": "transmission_reduction", "scale": 0.5, "start_day": 145, "end_day": None}])
     assert rt_days(147, 50, late).tolist() == [0, 50, 100, 144, 145, 146]                            # no day past the run
     # a vaccine's protection ends at once, so many days after the campaign's days: those days are worked out too

@@ -7,7 +7,7 @@ import { CompareRuns } from "@/components/panel/CompareRuns";
 import { bedsReference } from "@/components/panel/RunsSection";
 import type { RunArtifact } from "@/lib/client/artifacts";
 import { seriesFor, stackLines, viewsFor, yScale } from "@/lib/client/chart";
-import { avertedTotals, baselineOf, compareLines, compareSpans, compareViews, type ComparedRun } from "@/lib/client/compare";
+import { avertedTotals, baselineOf, compareDays, compareLines, compareSpans, compareViews, rtNotes, type ComparedRun } from "@/lib/client/compare";
 import { interventionSpans } from "@/lib/client/spans";
 import { CHART_VIEWS } from "@/lib/enums";
 import { composeReport } from "@/lib/report/compose";
@@ -131,6 +131,17 @@ describe("runs compared", () => {
     expect(compareViews([base, closed])).toEqual(["infected", "incidence", "cumulative", "averted", "rt"]);
     expect(compareViews([closed, other])).toEqual(["infected", "incidence", "cumulative"]);
     expect(compareLines("rt", [base, closed]).map((line) => line.index)).toEqual([1]);
+  });
+  it("draws every view over the longest run, and says which runs have no Rt and why (manual testing, 2026-12-15)", () => {
+    const long: ComparedRun = { ...closed, index: 4, series: { ...closed.series, day: [0, 100, 200, 300, 3650] }, rtMissing: "long" };
+    expect(compareDays([base, long])).toBe(3650);
+    expect(compareDays([])).toBe(0);
+    expect(rtNotes([base, long, other])).toEqual([
+      "Run 4 has no reproduction number: its model has many groups over a long run, and Rt would take too long to work out.",
+      "Run 3 has no reproduction number.",
+    ]);
+    expect(rtNotes([base])).toEqual([]);
+    expect(rtNotes([{ ...other, rtMissing: "starsim" }])).toEqual(["Run 3 has no reproduction number."]);
   });
   it("names each measure with its run, once", () => {
     expect(compareSpans([base, closed, other]).map((span) => span.label)).toEqual(["Run 2: contact reduction, days 1 to 3"]);

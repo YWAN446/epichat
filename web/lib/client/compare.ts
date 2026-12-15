@@ -11,7 +11,7 @@ export const RUN_COLORS = ["#8c3b2a", "#2b5f8a", "#3b7d4f", "#b8860b", "#6a4c93"
 export const MAX_COMPARED = RUN_COLORS.length;
 
 /** `whole`: false for a run that ended before its epidemic did or whose replicates all died out; `repeats`: people can be infected again. */
-export type ComparedRun = { index: number; series: Series; params: SimParams | null; population: number; whole?: boolean; repeats?: boolean };
+export type ComparedRun = { index: number; series: Series; params: SimParams | null; population: number; whole?: boolean; repeats?: boolean; /** Why the run has no Rt (stats.rt_missing), when the service said. */ rtMissing?: string };
 export type CompareLine = { index: number; label: string; color: string; days: number[]; values: number[] };
 
 const KEYS: Record<Exclude<CompareView, "averted">, [string, string?]> = { infected: ["n_infected", "n_infectious"], incidence: ["new_infections"], cumulative: ["cum_infections"], rt: ["rt"] };
@@ -59,7 +59,27 @@ export function compareLines(view: CompareView, runs: ComparedRun[]): CompareLin
   });
 }
 
-export type Averted = { index: number; baseline: number; averted: number; share: number | null };
+/** The last day of the longest run compared: every view is drawn over it, so a line that stops early is seen to stop (manual testing, 2026-12-15). */
+export function compareDays(runs: ComparedRun[]): number {
+  return Math.max(0, ...runs.map((run) => run.series.day.at(-1) ?? 0));
+}
+
+/** Why a run has no reproduction number, by the service's word for it (epichat/sim/outputs.py RT_MISSING). */
+export const RT_MISSING_WORDS: Record<string, string> = {
+  agents: "its contacts can only be run as agents, and Rt is worked out from the model as compartments",
+  measures: "treatment, testing and isolation cut infections in a way Rt does not count",
+  long: "its model has many groups over a long run, and Rt would take too long to work out",
+};
+
+/** One sentence for each compared run that has no Rt line, with the reason when the run carries it (manual testing, 2026-12-15: the chart drew one run's Rt and said nothing of the other). */
+export function rtNotes(runs: ComparedRun[]): string[] {
+  return runs.filter((run) => values(run.series, "rt") === null).map((run) => {
+    const why = run.rtMissing ? RT_MISSING_WORDS[run.rtMissing] : undefined;
+    return `Run ${run.index} has no reproduction number${why ? `: ${why}` : ""}.`;
+  });
+}
+
+export type Averted ={ index: number; baseline: number; averted: number; share: number | null };
 
 /** Each comparable run's infections averted by the end against the baseline (negative: more infections), and as a share of the baseline's. */
 export function avertedTotals(runs: ComparedRun[]): Averted[] {
