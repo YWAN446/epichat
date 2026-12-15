@@ -64,7 +64,8 @@ describe("protected pages", () => {
     expect(source).toContain("notFound()");
     expect(source).toContain("listForReplay(id)");
     // stored runs get their numbers in the conversation; the page opens without them when that read fails
-    expect(source).toContain("supabaseRunStore(admin).numbers?.(id).catch(() => new Map<string, number>())");
+    expect(source).toContain("supabaseRunStore(admin).numbers?.(id).catch((error: unknown) => {");
+    expect(source).toContain("return new Map<string, number>();");
     expect(source).toContain("const replay = numberRuns(stored, numbers);");
     expect(source).toContain("z.uuid().safeParse(id)");
   });

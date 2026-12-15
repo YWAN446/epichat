@@ -33,7 +33,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     supabaseTurnStore(admin).listForReplay(id),
     supabaseShareStore(admin).active(id, participant.user.id),
     // the runs' numbers are a nicety: without them the page still opens, numbering the runs it shows
-    supabaseRunStore(admin).numbers?.(id).catch(() => new Map<string, number>()) ?? new Map<string, number>(),
+    supabaseRunStore(admin).numbers?.(id).catch((error: unknown) => {
+      console.error("conversation page: the runs' numbers could not be read", error);
+      return new Map<string, number>();
+    }) ?? new Map<string, number>(),
   ]);
   const replay = numberRuns(stored, numbers);
   const turns: DisplayTurn[] = replay.map((turn) => ({ id: turn.id, userText: turn.userText, blocks: turn.blocks, notice: turn.stop === "max_tokens" ? CUT_OFF_NOTICE : null }));

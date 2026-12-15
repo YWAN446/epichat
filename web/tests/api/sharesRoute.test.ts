@@ -66,6 +66,18 @@ describe("POST /api/shares", () => {
     expect(event).toMatchObject({ kind: "share_created", conversation_id: CONVERSATION, meta: { share_id: "sh1", turn_count: 1, has_report: false } });
   });
 
+  it("still shares when the runs' numbers cannot be read: the shared page numbers the runs it shows", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const admin = setup({ runs: [{ data: null, error: { message: "down" } }, { data: [{ id: "run-1", series: { day: [0, 1], n_infected: [1, 2] } }] }] });
+    const response = await post({ conversationId: CONVERSATION });
+    expect(response.status).toBe(200);
+    const inserted = admin.recorded.filter((r) => r.table === "shares")[1].calls.find(([m]) => m === "insert")?.[1][0] as { snapshot: { turns: { blocks: { payload?: { run_number?: number; series?: unknown } }[] }[] } };
+    expect(inserted.snapshot.turns[0].blocks[1].payload?.run_number).toBeUndefined();
+    expect(inserted.snapshot.turns[0].blocks[1].payload?.series).toEqual({ day: [0, 1], n_infected: [1, 2] });
+    expect(quiet).toHaveBeenCalledOnce();
+    quiet.mockRestore();
+  });
+
   it("refreshes the snapshot under the same token when a share is active, with a share_updated event", async () => {
     const admin = setup({ shares: [{ data: SHARE_ROW }, { data: null }], reports: [{ data: { id: "r1", version: 1, document: { version: 1, title: "R", subtitle: "", generatedAt: "", language: "en", sections: [] } } }] });
     const response = await post({ conversationId: CONVERSATION });
