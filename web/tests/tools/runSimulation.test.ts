@@ -242,8 +242,11 @@ describe("run_simulation and an ODE run", () => {
     const deps = makeDeps({ simulate: success(), runId: "run-9" });
     deps.scenario.params = params({});
     expect(JSON.parse((await runSimulation({}, deps)).content)).not.toHaveProperty("run_number");      // no store to ask
+    expect((await runSimulation({}, deps)).payload).not.toHaveProperty("run_number");
     deps.runNumber = async () => 5;
-    expect(JSON.parse((await runSimulation({}, deps)).content).run_number).toBe(5);
+    const told = await runSimulation({}, deps);
+    expect(JSON.parse(told.content).run_number).toBe(5);
+    expect((told.payload as { run_number?: number }).run_number).toBe(5);      // and the Runs section shows the same number
   });
 
   it("passes the solver and Starsim's R0 through, and has no replicates or notes for a run that ran once", async () => {

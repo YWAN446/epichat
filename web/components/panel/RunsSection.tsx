@@ -5,7 +5,7 @@ import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
 import { bandRuns } from "@/lib/sim/headline";
 import { defaultRows } from "@/lib/client/parameters";
-import type { RunArtifact } from "@/lib/client/artifacts";
+import { runNumbersSkip, type RunArtifact } from "@/lib/client/artifacts";
 import { VIEW_LABELS, viewsFor, type ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { fmtValue } from "@/lib/sim/pyformat";
@@ -163,6 +163,8 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
   );
 }
 
+export const RUN_NUMBERS_SKIP = "Runs are numbered in the order they were made. A number missing here belongs to a reply that was not kept.";
+
 /** Every run of the conversation, newest first and open. */
 export function RunsSection({ runs, onChartView, view }: Props) {
   if (runs.length === 0) return <p className="text-ink-faint">Each simulation you run appears here with its key numbers and chart.</p>;
@@ -170,6 +172,7 @@ export function RunsSection({ runs, onChartView, view }: Props) {
   return (
     <div className="space-y-2">
       <CompareRuns runs={runs} />
+      {runNumbersSkip(runs) && <p className="text-xs text-ink-faint">{RUN_NUMBERS_SKIP}</p>}
       <ul className="space-y-2">
         {[...runs].reverse().map((run) => (
           <RunEntry key={run.turnId + run.index} run={run} open={run === newest} onChartView={onChartView} view={view} />

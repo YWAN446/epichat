@@ -4,7 +4,9 @@ import { z } from "zod";
 import { Chat, type DisplayTurn } from "@/components/Chat";
 import { SessionProvider } from "@/components/SessionProvider";
 import { CUT_OFF_NOTICE } from "@/lib/chat/handleChat";
+import { numberRuns } from "@/lib/client/artifacts";
 import { listConversations, supabaseConversationStore } from "@/lib/db/conversations";
+import { supabaseRunStore } from "@/lib/db/runs";
 import { supabaseShareStore } from "@/lib/db/shares";
 import { supabaseTurnStore } from "@/lib/db/turns";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
@@ -26,11 +28,14 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const conversation = await supabaseConversationStore(admin).get(id, participant.user.id);
   if (!conversation) notFound();
 
-  const [conversations, replay, share] = await Promise.all([
+  const [conversations, stored, share, numbers] = await Promise.all([
     listConversations(admin, participant.user.id),
     supabaseTurnStore(admin).listForReplay(id),
     supabaseShareStore(admin).active(id, participant.user.id),
+    // the runs' numbers are a nicety: without them the page still opens, numbering the runs it shows
+    supabaseRunStore(admin).numbers?.(id).catch(() => new Map<string, number>()) ?? new Map<string, number>(),
   ]);
+  const replay = numberRuns(stored, numbers);
   const turns: DisplayTurn[] = replay.map((turn) => ({ id: turn.id, userText: turn.userText, blocks: turn.blocks, notice: turn.stop === "max_tokens" ? CUT_OFF_NOTICE : null }));
 
   return (
