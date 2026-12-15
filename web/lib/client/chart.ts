@@ -198,12 +198,13 @@ export function niceTicks(max: number, count: number): number[] {
   return ticks;
 }
 
-/** 999, 1.2k, 20k, 3.4M. */
+/** 0.37, 2.5, 999, 1.2k, 20k, 3.4M. Under ten a count keeps its decimals: a compartmental model's counts are not whole people. */
 export function compact(n: number): string {
   const abs = Math.abs(n);
   const trim = (s: string) => s.replace(/\.0$/, "");
   if (abs >= 1_000_000) return `${trim((n / 1_000_000).toFixed(1))}M`;
   if (abs >= 1_000) return `${trim((n / 1_000).toFixed(1))}k`;
+  if (abs < 10) return Number(n.toFixed(2)).toString();
   return Math.round(n).toString();
 }
 
