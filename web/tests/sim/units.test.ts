@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateParams, type SimParams } from "@/lib/sim/params";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, seedRanAs, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
+import { COMPARTMENTAL_START_PEOPLE, capacityAgents, compartmentalStart, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, seedRanAs, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
 import type { Area } from "@/lib/tools/types";
 
 function v2(body: Record<string, unknown>): SimParams {
@@ -52,6 +52,22 @@ describe("toAgentUnits", () => {
     const b = toAgentUnits(other, 200);
     expect(b.disease.seed).toEqual(other.disease.seed);
     expect(b.run.fit).toEqual(other.run.fit);
+  });
+});
+
+describe("compartmentalStart (the owner's decision, 2026-12-15)", () => {
+  it("is 10 people in place of the untouched default share, when that share is more people", () => {
+    const base = v2({ disease: { model: "sir" } });
+    expect(COMPARTMENTAL_START_PEOPLE).toBe(10);
+    expect(compartmentalStart(base, 500_000)).toBe(10);
+    expect(compartmentalStart(base, 20_001)).toBe(10);
+    expect(compartmentalStart(base, 20_000)).toBeNull();              // 0.05% is 10 people: the share stands
+    expect(compartmentalStart(base, 10_000)).toBeNull();
+    expect(compartmentalStart(v2({ disease: { model: "sir", seed: { mode: "fraction", value: 0.001 } } }), 500_000)).toBeNull();
+    expect(compartmentalStart(v2({ disease: { model: "sir", seed: { mode: "count", value: 250 } } }), 500_000)).toBeNull();
+    // a fit to reported counts has its own rules for the seed
+    const fitted = v2({ disease: { model: "sir" }, run: { calibration: { cases: [1, 3, 9, 20], period: "week" } } });
+    expect(compartmentalStart(fitted, 500_000)).toBeNull();
   });
 });
 

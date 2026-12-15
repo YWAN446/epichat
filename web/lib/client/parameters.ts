@@ -7,12 +7,13 @@
  * the report's appendix.
  */
 import { NO_AGENTS } from "@/lib/client/format";
-import { agentsRequired } from "@/lib/sim/solver";
+import { agentsRequired, runsAsAgents } from "@/lib/sim/solver";
 import { AGE_GROUPS, approxR0, immuneAtStart, deathProbabilities, type SimParams } from "@/lib/sim/params";
 import { flattenParams, getPath } from "@/lib/sim/paths";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { calibrationSetting } from "@/lib/sim/calibration";
-import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
+import { appliesOn, appliesTo, defaultOf, specFor } from "@/lib/sim/registry";
+import { COMPARTMENTAL_START_PEOPLE } from "@/lib/sim/units";
 import { libraryModel, libraryValueText } from "@/lib/sim/library";
 import { AGE_SOURCE_LABELS, LEVER_LABELS, SOLVER_LABELS, ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, interventionLines, networkLabel, seedText } from "./format";
 
@@ -93,7 +94,11 @@ const DISEASE: RowSpec[] = [
   { label: "Susceptibility by age", paths: three("disease.rel_sus_age"), text: (p) => `children ${times(p.disease.rel_sus_age.children)}, adults ${times(p.disease.rel_sus_age.adults)}, elderly ${times(p.disease.rel_sus_age.elderly)}` },
   { label: "Immunity waning", paths: ["disease.sis_waning"], text: (p) => `${fmtValue(p.disease.sis_waning)} per year` },
   { label: "Immunity boost", paths: ["disease.sis_imm_boost"], text: (p) => fmtValue(p.disease.sis_imm_boost) },
-  { label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(p.disease.seed) },
+  {
+    label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"],
+    // the default share is a compartmental run's only up to a number of people (units.ts compartmentalStart); after such a run the row shows the people
+    text: (p) => seedText(p.disease.seed) + (p.disease.seed.mode === "fraction" && p.disease.seed.value === defaultOf<number>("disease.seed.value") && !p.run.calibration && !runsAsAgents(p) ? `, at most ${COMPARTMENTAL_START_PEOPLE} people in a compartmental run` : ""),
+  },
   { label: "Initially immune", paths: ["disease.initial_immune_frac", "disease.vaccinated_under_age"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") + (p.disease.vaccinated_under_age !== null && p.disease.initial_immune_frac > 0 ? ` of people under ${p.disease.vaccinated_under_age}` : "") },
   {
     label: "Immune from past infection", paths: ["disease.past_infection_frac", "disease.past_infection_min_age"],

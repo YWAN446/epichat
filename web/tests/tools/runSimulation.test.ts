@@ -361,6 +361,58 @@ describe("run_simulation: counts in people (round-1 spec 3)", () => {
     expect(deps.scenario.params?.run.n_agents).toBe(10000);                         // the scenario keeps its agents for a run as agents
   });
 
+  it("a compartmental run with the default seeding starts from 10 people, and the scenario keeps the default share (the owner's decision, 2026-12-15)", async () => {
+    type Sent = { run: { n_agents: number }; disease: { seed: { mode: string; value: number; day: number } } };
+    const deps = await setUp(500_000, { solver: "ode" });
+    const configured = JSON.parse((await configureSimulation({ sim_dur_years: 2 } as never, deps)).content);
+    expect(configured.default_start).toEqual({ people: 10, default_share_would_be: 250 });            // said before the run
+    const out = await runSimulation({}, deps);
+    const sent = deps.sent[0] as Sent;
+    expect(sent.run.n_agents).toBe(500_000);
+    expect(sent.disease.seed).toEqual({ mode: "count", value: 10, day: 0 });
+    expect(JSON.parse(out.content).count_notes).toEqual([
+      "The run starts with 10 people, the default for a compartmental run: the default share, 0.05% of the population, would be 250 people, an epidemic already under way. A number or a share of initial cases replaces it.",
+    ]);
+    expect(deps.runs[0].params.disease.seed).toEqual({ mode: "count", value: 10, day: 0 });           // the run is stored as it ran
+    expect(deps.scenario.params?.disease.seed).toEqual({ mode: "fraction", value: 0.0005, day: 0 });  // a later run as agents starts from 0.05%, as before
+    // a later day keeps its day
+    const late = await setUp(500_000, { solver: "ode" });
+    expect((await configureSimulation({ advanced: { "disease.seed.day": 20 } } as never, late)).isError).toBeFalsy();
+    await runSimulation({}, late);
+    expect((late.sent[0] as Sent).disease.seed).toEqual({ mode: "count", value: 10, day: 20 });
+    // as agents: the share, drawn per agent
+    const agents = await setUp(500_000, { solver: "abm" });
+    expect(JSON.parse((await configureSimulation({ sim_dur_years: 2 } as never, agents)).content).default_start).toBeUndefined();
+    const ran = JSON.parse((await runSimulation({}, agents)).content);
+    expect((agents.sent[0] as Sent).disease.seed).toEqual({ mode: "fraction", value: 0.0005, day: 0 });
+    expect(ran.count_notes).toEqual([]);
+    // a seeding the user gave stands, a share too
+    const share = await setUp(500_000, { solver: "ode", seed_fraction: 0.002 });
+    await runSimulation({}, share);
+    expect((share.sent[0] as Sent).disease.seed).toMatchObject({ mode: "fraction", value: 0.002 });
+    const count = await setUp(500_000, { solver: "ode", seed_count: 300 });
+    await runSimulation({}, count);
+    expect((count.sent[0] as Sent).disease.seed).toMatchObject({ mode: "count", value: 300 });
+    // a population whose default share is no more than 10 people starts from the share
+    const town = await setUp(18_000, { solver: "ode" });
+    await runSimulation({}, town);
+    expect((town.sent[0] as Sent).disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    // more people than the schema counts: the run is scaled, where 10 people would not be exact, so the share stands
+    const world = await setUp(8_200_000_000, { solver: "ode" });
+    expect(JSON.parse((await configureSimulation({ sim_dur_years: 2 } as never, world)).content).default_start).toBeUndefined();
+    await runSimulation({}, world);
+    expect((world.sent[0] as Sent).disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    // a scenario that needs agents runs as agents whatever was chosen
+    const needs = await setUp(500_000, { solver: "ode", network_type: "hybrid" });
+    await runSimulation({}, needs);
+    expect((needs.sent[0] as Sent).disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+    // and with no population at all the 10,000 are the people: five of them
+    const none = makeDeps({ simulate: success() });
+    await configureSimulation({ solver: "ode" } as never, none);
+    await runSimulation({}, none);
+    expect((none.sent[0] as Sent).disease.seed).toMatchObject({ mode: "fraction", value: 0.0005 });
+  });
+
   it("runs what the run-mode rule calls compartmental, and nothing else, on the whole population (review)", async () => {
     // lasting contacts need agents only on the random network: on the age-structured one this is a compartmental run
     // (the setting is the random network's, left over from before the switch: it is refused on the age-structured one itself)

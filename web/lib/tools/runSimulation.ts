@@ -6,9 +6,10 @@ import { CHART_VIEWS } from "@/lib/enums";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import { MAX_PEOPLE, type SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
+import { defaultOf } from "@/lib/sim/registry";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
+import { capacityAgents, compartmentalStart, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
 import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt } from "@/lib/sim/pyformat";
@@ -107,6 +108,12 @@ function inPeople(result: SimResult, popScale: number, configured: SimParams): S
   return { ...result, stats, series, effective_params: effective, ...(diagnostics ? { diagnostics } : {}) };
 }
 
+/** Said with a compartmental run that started from the default number of people in place of the default share. */
+export function defaultStartNote(people: number, population: number): string {
+  const share = defaultOf<number>("disease.seed.value");
+  return `The run starts with ${commaInt(people)} people, the default for a compartmental run: the default share, ${pyRound(share * 100, 4)}% of the population, would be ${commaInt(Math.round(share * population))} people, an epidemic already under way. A number or a share of initial cases replaces it.`;
+}
+
 /** What a count in people became at this run's scale, when that is not what was asked (round-1 spec 3). */
 export function countNotes(params: SimParams, popScale: number): string[] {
   const notes: string[] = [];
@@ -150,8 +157,13 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // a later run as agents. From here on `params` and `scale` are the run's.
   const population = scalingPopulation(scenario);
   const whole = population !== null && popScale > 1 && population <= MAX_PEOPLE && !willRunAsAgents(scenario.params, popScale);
-  const params = whole ? { ...scenario.params, run: { ...scenario.params.run, n_agents: population } } : scenario.params;
+  const sized = whole ? { ...scenario.params, run: { ...scenario.params.run, n_agents: population } } : scenario.params;
   const scale = whole ? 1 : popScale;
+  // The owner's decision of 2026-12-15: a compartmental run with the default seeding starts from 10 people, not from 0.05% of a
+  // real population (units.ts compartmentalStart). Like the size above it is the run's: the scenario keeps the default share.
+  // (only where the 10 are exact: a run of the people themselves, not one scaled because they are more than the schema counts)
+  const startPeople = scale !== 1 || willRunAsAgents(scenario.params, popScale) ? null : compartmentalStart(sized, sized.run.n_agents);
+  const params = startPeople === null ? sized : { ...sized, disease: { ...sized.disease, seed: { ...sized.disease.seed, mode: "count" as const, value: startPeople } } };
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
   const previous = scenario.hasRun ? await deps.previousRun() : null;
@@ -208,6 +220,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // (a repair can move a compartmental scenario to agents: the mode that ran decides)
   const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
+  if (startPeople !== null) count_notes.push(defaultStartNote(startPeople, sized.run.n_agents));
   // no band over a single take-off; a compartmental run fitted to counts has the band of its fit (2026-12-09)
   const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0 || Boolean(result.stats.posterior);
   // manual testing, 2026-12-09: what the Dashboard draws for this run, so the assistant points to a view the run has

@@ -4,6 +4,7 @@
  * at the boundary: toAgentUnits on the way to the service and the solver rule, toPeopleUnits and leverToPeople on the way back.
  */
 import { validateParams, type SimParams } from "@/lib/sim/params";
+import { defaultOf } from "@/lib/sim/registry";
 import { agentsRequired, runsAsAgents } from "@/lib/sim/solver";
 import type { Scenario } from "@/lib/tools/types";
 
@@ -15,6 +16,27 @@ export function scalingPopulation(s: Pick<Scenario, "area" | "totalPopulation">)
 /** People per agent; 1 when there is no population to scale to. */
 export function popScaleFor(population: number | null, nAgents: number): number {
   return population && population > 0 && nAgents > 0 ? population / nAgents : 1;
+}
+
+/**
+ * The owner's decision of 2026-12-15 (manual testing: tuberculosis in a city of half a million started from 250 infectious
+ * people): a compartmental run with the default seeding starts from this many people when the default share of its population
+ * is more. The share, 0.05%, was chosen for runs as agents, where it is five of the default 10,000 agents; of a real population
+ * it is hundreds or thousands of people, an epidemic already under way.
+ */
+export const COMPARTMENTAL_START_PEOPLE = 10;
+
+/**
+ * The people a compartmental run of `people` starts with in place of the default share, or null when it starts as configured:
+ * a seeding other than the untouched default (a share of exactly the default cannot be told from it, as in configure_simulation),
+ * a population the default share of which is no more than COMPARTMENTAL_START_PEOPLE, or a fit to reported counts, which has
+ * its own rules for the seed (configure_simulation, calibrate.py). The scenario keeps the default share, as it keeps its agents
+ * (runSimulation.ts): a later run as agents starts from 0.05% as before, and nothing has to remember who set the 10.
+ */
+export function compartmentalStart(p: SimParams, people: number): number | null {
+  const seed = p.disease.seed;
+  if (seed.mode !== "fraction" || seed.value !== defaultOf<number>("disease.seed.value") || p.run.calibration) return null;
+  return seed.value * people > COMPARTMENTAL_START_PEOPLE ? COMPARTMENTAL_START_PEOPLE : null;
 }
 
 /** A count of people as agents: rounded, at least one, at most the run's agents. */
