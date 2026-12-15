@@ -7,6 +7,9 @@ import type { ProfileFields, ProfilePatchArgs } from "@/lib/profile/schema";
 
 export const COUNTRY_NAMES = names as Record<string, string>;
 
+/** Under the institution question, in the questionnaire and in the Profile tab: what the answer is for. */
+export const AFFILIATION_NOTE = "This tells us who uses EpiChat. It is not given to the assistant.";
+
 /** Every country for the suggestion list, by name. */
 export const COUNTRY_OPTIONS: { iso3: string; name: string }[] = Object.entries(COUNTRY_NAMES)
   .map(([iso3, name]) => ({ iso3, name }))

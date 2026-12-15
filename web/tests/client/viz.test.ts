@@ -7,7 +7,7 @@ import { CompareRuns } from "@/components/panel/CompareRuns";
 import { bedsReference } from "@/components/panel/RunsSection";
 import type { RunArtifact } from "@/lib/client/artifacts";
 import { seriesFor, stackLines, viewsFor, yScale } from "@/lib/client/chart";
-import { avertedTotals, baselineOf, compareLines, compareSpans, compareViews, type ComparedRun } from "@/lib/client/compare";
+import { avertedTotals, baselineOf, compareDays, compareLines, compareSpans, compareViews, rtNote, rtNotes, type ComparedRun } from "@/lib/client/compare";
 import { interventionSpans } from "@/lib/client/spans";
 import { CHART_VIEWS } from "@/lib/enums";
 import { composeReport } from "@/lib/report/compose";
@@ -130,7 +130,28 @@ describe("runs compared", () => {
   it("offers Rt and the averted view only when the runs have them", () => {
     expect(compareViews([base, closed])).toEqual(["infected", "incidence", "cumulative", "averted", "rt"]);
     expect(compareViews([closed, other])).toEqual(["infected", "incidence", "cumulative"]);
+    // no run has Rt, and one says why: the view is offered, to say so (review, 2026-12-15)
+    expect(compareViews([closed, { ...other, rtMissing: "long" }])).toEqual(["infected", "incidence", "cumulative", "rt"]);
+    expect(compareLines("rt", [closed, { ...other, rtMissing: "long" }])).toEqual([]);
     expect(compareLines("rt", [base, closed]).map((line) => line.index)).toEqual([1]);
+  });
+  it("draws every view over the longest run, and says which runs have no Rt and why (manual testing, 2026-12-15)", () => {
+    const long: ComparedRun = { ...closed, index: 4, series: { ...closed.series, day: [0, 100, 200, 300, 3650] }, rtMissing: "long" };
+    expect(compareDays([base, long])).toBe(3650);
+    expect(compareDays([])).toBe(0);
+    // the averted view draws only runs of the baseline's length: a longer run does not squeeze it (review)
+    expect(compareDays([base, closed, long], "averted")).toBe(4);
+    expect(compareDays([base, closed, long], "rt")).toBe(3650);
+    expect(compareLines("averted", [base, closed, long]).map((line) => line.index)).toEqual([2]);
+    expect(rtNotes([base, long, other])).toEqual([
+      "Run 4 has no reproduction number: its model has many groups over a long run, and Rt would take too long to work out.",
+      "Run 3 has no reproduction number.",
+    ]);
+    expect(rtNotes([base])).toEqual([]);
+    expect(rtNotes([{ ...other, rtMissing: "starsim" }])).toEqual(["Run 3 has no reproduction number."]);
+    expect(rtNote("measures")).toBe("This run has no reproduction number (Rt) view: treatment, testing and isolation cut infections in a way Rt does not count.");
+    expect(rtNote("starsim")).toBe("This run has no reproduction number (Rt) view.");
+    expect(rtNote(undefined)).toBeUndefined();
   });
   it("names each measure with its run, once", () => {
     expect(compareSpans([base, closed, other]).map((span) => span.label)).toEqual(["Run 2: contact reduction, days 1 to 3"]);
@@ -142,6 +163,21 @@ describe("runs compared", () => {
     expect(html).toContain("Run 2 against Run 1: 300 infections averted (30.0% fewer)");
     expect(html).toContain('data-span="Run 2: contact reduction, days 1 to 3"');
     expect(renderToStaticMarkup(createElement(CompareRuns, { runs: [artifact(base)] }))).toBe("");
+  });
+  it("draws the Rt view over the longest run and says under it which run has none and why (manual testing, 2026-12-15)", () => {
+    const artifact = (r: ComparedRun): RunArtifact => ({ turnId: "t", index: r.index, effective: r.params, payload: { run_id: null, series: r.series, population: r.population, stats: r.rtMissing ? { rt_missing: r.rtMissing } : {} } } as unknown as RunArtifact);
+    const long: ComparedRun = { ...closed, index: 4, series: { ...closed.series, day: [0, 100, 200, 300, 3650] }, rtMissing: "long" };
+    const html = renderToStaticMarkup(createElement(CompareRuns, { runs: [artifact(base), artifact(long)], initialView: "rt" }));
+    expect(html.match(/data-run=/g)).toHaveLength(1);                                    // Run 1's line alone
+    expect(html).toContain("Run 4 has no reproduction number: its model has many groups over a long run, and Rt would take too long to work out.");
+    expect(html).toMatch(/>3000<\/text>/);                                               // the axis runs to the ten years
+    // in another view the sentence is not shown
+    expect(renderToStaticMarkup(createElement(CompareRuns, { runs: [artifact(base), artifact(long)] }))).not.toContain("has no reproduction number");
+    // no run has Rt: the view is there to say why, with no chart
+    const none = renderToStaticMarkup(createElement(CompareRuns, { runs: [artifact({ ...closed, rtMissing: "measures" }), artifact(long)], initialView: "rt" }));
+    expect(none).toContain("None of these runs has a reproduction number.");
+    expect(none).toContain("Run 2 has no reproduction number: treatment, testing and isolation cut infections in a way Rt does not count.");
+    expect(none).not.toContain("<svg");
   });
 });
 

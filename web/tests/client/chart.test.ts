@@ -30,6 +30,8 @@ describe("chart math", () => {
     expect(niceTicks(365, 5)).toEqual([0, 100, 200, 300, 400]);
     expect(niceTicks(0, 4)).toEqual([0, 1]);
     expect(compact(999)).toBe("999");
+    // under ten, with its decimals (manual testing, 2026-12-15: under one new infection a day read as 0)
+    expect([0, 0.37, 0.4, 2.5, 2.456, 9.999, 10.4, -0.25].map(compact)).toEqual(["0", "0.37", "0.4", "2.5", "2.46", "10", "10", "-0.25"]);
     expect(compact(1234)).toBe("1.2k");
     expect(compact(20000)).toBe("20k");
     expect(compact(3_400_000)).toBe("3.4M");

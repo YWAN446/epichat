@@ -29,8 +29,20 @@ def thin(series: dict[str, list], max_points: int) -> dict[str, list]:
 RATIO_SERIES = ("rt",)      # not counts: the same at any population
 
 
-def scale_counts(values: list[float], factor: float) -> list[int]:
-    return [int(round(v * factor)) for v in values]
+WHOLE_FROM = 1000.0         # from here a count is given as a whole number; below it, to two decimals
+
+
+def scale_counts(values: list[float], factor: float) -> list[float]:
+    """Counts at the real population's scale. A compartmental model's counts are not whole people: under a thousand they keep
+    two decimals, so a slow epidemic's curve is drawn as the model has it (manual testing, 2026-12-15: tuberculosis near
+    its threshold has under one new infection a day, which rounded to whole people drew as steps of 0 and 1). A whole
+    value stays a whole number."""
+    out = []
+    for v in values:
+        x = v * factor
+        r = float(round(x)) if abs(x) >= WHOLE_FROM else round(x, 2)
+        out.append(int(r) if r == int(r) else r)
+    return out
 
 
 def stats_from(series: dict[str, list], n_agents: int) -> dict:

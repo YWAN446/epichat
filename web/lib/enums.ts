@@ -139,6 +139,8 @@ export type PanelSection = (typeof PANEL_SECTIONS)[number];
 export const SUGGESTION_SOURCES = ["model", "draft", "intro", "option", "reference"] as const;
 /** The Dashboard chart's views, in button order; a run opens on the first. */
 export const CHART_VIEWS = ["infected", "compartments", "incidence", "cumulative", "deaths", "hospital", "rt", "age", "replicates"] as const;
+/** The longest institution or organization of a profile (the column's check in migration 0011). */
+export const AFFILIATION_MAX = 120;
 export const EXPORT_FORMATS = ["md", "html", "docx", "pdf"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export const RATINGS = ["up", "down"] as const;
