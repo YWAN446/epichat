@@ -145,6 +145,13 @@ describe("handleChat", () => {
     expect((resumed.requests[0].messages as unknown[]).at(-1)).toEqual({ role: "user", content: "Run it" });
   });
 
+  it("does not give the assistant the profile's institution or organization (2026-12-15)", async () => {
+    const { run, requests } = setup([{ message: ANSWER }], { profile: { ...COMPLETE, affiliation: "Zebra Institute of Health" }, memories: [REMEMBERED] });
+    await run({ ...HELLO, sessionId: SESSION });
+    expect(String((requests[0].messages as { content: string }[])[0].content)).toContain("About this participant");
+    expect(JSON.stringify(requests)).not.toMatch(/Zebra|affiliation/i);
+  });
+
   it("withholds remember and the Remembered line when memory is off", async () => {
     const { run, requests } = setup([{ message: ANSWER }], { profile: { ...COMPLETE, memoryEnabled: false }, memories: [REMEMBERED] });
     await run({ ...HELLO, sessionId: SESSION });

@@ -51,6 +51,12 @@ creates projects or changes dashboard settings.
    `version: 2026-12-14`. Everyone already enrolled is asked once, on their
    next visit, to agree to the terms and to choose whether to stay in the
    study.
+   The questionnaire's optional institution question adds
+   `web/supabase/migrations/0011_affiliation.sql` (on `profiles`: one text
+   column, `affiliation`); run it after 0010, before that code deploys, or
+   no profile can be read (the server log says "profile read failed") and
+   nobody gets past the first-steps page until it is run. It is safe to run
+   twice.
 3. There are three ways in: an email address and a password, an emailed code,
    and Google (step 8). Every email carries a code and no link. The app has
    no page for an emailed link to land on, and mail scanners (Microsoft 365,

@@ -62,6 +62,7 @@ type Row = {
   disease_interest?: string | null;
   country_interest?: string | null;
   decisions?: string | null;
+  affiliation?: string | null;
   results_pref?: ResultsPref | null;
   report_format?: ExportFormat | null;
   memory_enabled?: boolean | null;
@@ -70,7 +71,7 @@ type Row = {
 };
 
 const COLUMNS =
-  "user_id, email, participant_type, terms_version, terms_agreed_at, study_choice, study_choice_at, consent_version, consented_at, role, experience, goals, disease_interest, country_interest, decisions, results_pref, report_format, memory_enabled, profile_completed_at, tutorial_seen_at";
+  "user_id, email, participant_type, terms_version, terms_agreed_at, study_choice, study_choice_at, consent_version, consented_at, role, experience, goals, disease_interest, country_interest, decisions, affiliation, results_pref, report_format, memory_enabled, profile_completed_at, tutorial_seen_at";
 
 function fieldsFrom(row: Row): ProfileFields {
   return {
@@ -80,6 +81,7 @@ function fieldsFrom(row: Row): ProfileFields {
     diseaseInterest: row.disease_interest ?? null,
     countryInterest: row.country_interest ?? null,
     decisions: row.decisions ?? null,
+    affiliation: row.affiliation ?? null,
     resultsPref: row.results_pref ?? EMPTY_PROFILE.resultsPref,
     reportFormat: row.report_format ?? EMPTY_PROFILE.reportFormat,
     memoryEnabled: row.memory_enabled ?? EMPTY_PROFILE.memoryEnabled,
@@ -94,6 +96,7 @@ const COLUMN_OF: Record<keyof ProfilePatchArgs, string> = {
   diseaseInterest: "disease_interest",
   countryInterest: "country_interest",
   decisions: "decisions",
+  affiliation: "affiliation",
   resultsPref: "results_pref",
   reportFormat: "report_format",
   memoryEnabled: "memory_enabled",

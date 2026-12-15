@@ -1,8 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { AffiliationTable } from "@/components/admin/AffiliationTable";
 import { CostTable } from "@/components/admin/CostTable";
 import { SuggestionUseTable } from "@/components/admin/SuggestionUseTable";
 import { TutorialTable } from "@/components/admin/TutorialTable";
 import { Brand } from "@/components/Brand";
+import { loadAffiliations, summarizeAffiliations } from "@/lib/admin/affiliations";
 import { loadTurnCosts, loadUsageDays, previousMonthStart, summarizeCost } from "@/lib/admin/cost";
 import { loadUseEvents, researcherUserIds, sinceFor, weeklySuggestionUse } from "@/lib/admin/suggestionUse";
 import { loadTutorialEvents, summarizeTutorial } from "@/lib/admin/tutorialUse";
@@ -27,7 +29,12 @@ export default async function AdminPage() {
     console.error("cost read failed", error instanceof Error ? error.message : "unknown error");
     return null;
   });
-  const [{ count }, { count: inStudy }, events, researchers, tutorialEvents, costRows] = await Promise.all([
+  // As the cost: when this read fails (the column comes with migration 0011), its section says so and the rest stands.
+  const affiliationRead = loadAffiliations(admin).catch((error: unknown) => {
+    console.error("affiliation read failed", error instanceof Error ? error.message : "unknown error");
+    return null;
+  });
+  const [{ count }, { count: inStudy }, events, researchers, tutorialEvents, costRows, affiliationRows] = await Promise.all([
     admin.from("profiles").select("user_id", { count: "exact", head: true }),
     // Only these people's conversations and usage records may be studied, published from or quoted (the consent form).
     admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("study_choice", "joined"),
@@ -35,6 +42,7 @@ export default async function AdminPage() {
     researcherUserIds(admin, participant.settings.researcherEmails),
     loadTutorialEvents(admin),
     costRead,
+    affiliationRead,
   ]);
   const weeks = weeklySuggestionUse(events, now, researchers);
   const cost = costRows && summarizeCost(costRows[0], costRows[1], { monthStart, budgetUsd: participant.settings.monthlyBudgetUsd, model: participant.settings.model, researcherIds: researchers });
@@ -60,6 +68,11 @@ export default async function AdminPage() {
       <h3 className="mt-10 text-lg font-semibold">Tutorial</h3>
       <p className="mt-1 mb-3 text-sm text-ink-soft">People on their first run-through. Researcher accounts are left out. A person reaches a step by completing the one before it.</p>
       <TutorialTable summary={summarizeTutorial(tutorialEvents, researchers)} />
+      <h3 className="mt-10 text-lg font-semibold">Institutions and organizations</h3>
+      <p className="mt-1 mb-3 text-sm text-ink-soft">
+        What people answered to the questionnaire&apos;s optional question, every account included except researcher accounts. Answers that differ only in capitals or spacing are counted together; different names for one place are not. The question was added in December 2026: people who saved the questionnaire before then were not asked, and can answer in the Profile tab, so the people without an answer are not all people who chose to give none.
+      </p>
+      {affiliationRows ? <AffiliationTable summary={summarizeAffiliations(affiliationRows, researchers)} /> : <p className="text-sm font-semibold">The answers could not be read just now. Reload the page to try again.</p>}
     </main>
   );
 }

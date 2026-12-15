@@ -13,6 +13,7 @@ export function ProfileSummary({ profile, diseases }: { profile: ProfileFields; 
     ["Goals", profile.goals.length > 0 ? profile.goals.map((goal) => GOAL_LABELS[goal]).join(", ") : NONE],
     ["Disease of interest", diseaseLabel(profile.diseaseInterest, diseases) || NONE],
     ["Country of interest", countryLabel(profile.countryInterest) || NONE],
+    ["Institution or organization", profile.affiliation || NONE],
   ];
   return (
     <div className="px-4 py-3 text-sm">

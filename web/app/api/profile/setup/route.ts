@@ -25,11 +25,11 @@ export async function POST(request: Request): Promise<Response> {
   const admin = adminClient();
   try {
     const { first } = await supabaseProfileStore(admin).saveProfile(gate.user.id, input, new Date());
-    // Fixed words and flags only: the typed disease and decisions never reach the event log.
+    // Fixed words and flags only: the typed disease, decisions and institution never reach the event log.
     await supabaseStepEventSink(admin).log(gate.user.id, [
       {
         kind: first ? "profile_completed" : "profile_updated",
-        meta: { role: input.role, experience: input.experience, goals: input.goals.join(","), has_disease: Boolean(input.diseaseInterest), has_country: Boolean(input.countryInterest), has_decisions: Boolean(input.decisions) },
+        meta: { role: input.role, experience: input.experience, goals: input.goals.join(","), has_disease: Boolean(input.diseaseInterest), has_country: Boolean(input.countryInterest), has_decisions: Boolean(input.decisions), has_affiliation: Boolean(input.affiliation) },
       },
     ]);
     return new Response(null, { status: 204 });

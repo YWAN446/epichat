@@ -6,7 +6,7 @@
 import { z } from "zod";
 import names from "@/data/country_names.json";
 import { knownDiseases, lookup } from "@/lib/disease/db";
-import { EXPERIENCES, EXPORT_FORMATS, GOALS, RESULTS_PREFS, ROLES, type Experience, type ExportFormat, type Goal, type ParticipantType, type ResultsPref, type Role } from "@/lib/enums";
+import { AFFILIATION_MAX, EXPERIENCES, EXPORT_FORMATS, GOALS, RESULTS_PREFS, ROLES, type Experience, type ExportFormat, type Goal, type ParticipantType, type ResultsPref, type Role } from "@/lib/enums";
 
 export type ProfileFields = {
   role: Role | null;
@@ -17,6 +17,8 @@ export type ProfileFields = {
   /** ISO3. */
   countryInterest: string | null;
   decisions: string | null;
+  /** The institution or organization the person is with, as typed. Kept to understand who uses EpiChat; never given to the assistant. */
+  affiliation: string | null;
   resultsPref: ResultsPref;
   reportFormat: ExportFormat;
   memoryEnabled: boolean;
@@ -31,6 +33,7 @@ export const EMPTY_PROFILE: ProfileFields = {
   diseaseInterest: null,
   countryInterest: null,
   decisions: null,
+  affiliation: null,
   resultsPref: "all",
   reportFormat: "pdf",
   memoryEnabled: true,
@@ -64,10 +67,21 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
+/** As optionalText, for a name on one line: a control character (a tab, a line break, a NUL the database would refuse with an error) and any run of spaces become one space. */
+const oneLine = (max: number) =>
+  z
+    .string()
+    .transform((s) => s.replace(/[\p{Cc}\s]+/gu, " ").trim())
+    .pipe(z.string().max(max))
+    .transform((s) => (s.length === 0 ? null : s))
+    .nullable()
+    .optional();
+
 const OPTIONAL = {
   diseaseInterest: optionalText(60),
   countryInterest: country.nullable().optional(),
   decisions: optionalText(200),
+  affiliation: oneLine(AFFILIATION_MAX),
   resultsPref: z.enum(RESULTS_PREFS).optional(),
   reportFormat: z.enum(EXPORT_FORMATS).optional(),
 };
