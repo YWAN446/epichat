@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { createElement, createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -57,6 +59,14 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
   it("says under the box what was added, and for a picture to check the numbers", () => {
     expect(attachedNote({ kind: "table", rows: 18 }, "liberia.csv")).toBe("Added 18 rows from liberia.csv. Say what they are (cases or deaths, where, by day or by week) and send.");
     expect(attachedNote({ kind: "picture", rows: 1 }, "t.png")).toBe("Read 1 row from t.png. A reading can be wrong: check every number against the picture before you send.");
+  });
+});
+
+describe("the privacy notice", () => {
+  it("says a picture goes to Anthropic and is not kept, and that the simulation service receives what was typed", () => {
+    const notice = readFileSync("../docs/privacy.html", "utf8").replace(/\s+/g, " ");
+    expect(notice).toContain("If you attach a picture of a table of counts, Anthropic receives the picture to read its numbers into your message; EpiChat does not keep the picture.");
+    expect(notice).toContain("our own simulation service, which receives the simulation settings and the text you typed in that conversation.");
   });
 });
 
