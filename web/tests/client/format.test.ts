@@ -100,11 +100,10 @@ describe("parameter rows", () => {
     expect(rows).toContainEqual(["Random seed", "42"]);
     expect(parameterRows(params({ disease_type: "sir" })).map(([label]) => label)).not.toContain("Asymptomatic share");
     const v2 = params({ schema_version: 2, disease: { dur_inf: { mean_days: 8, dist: "gamma", sd_days: 2.4 }, seed: { mode: "count", value: 20, day: 5 }, initial_immune_frac: 0.4 }, run: { n_replicates: 3 } });
-    // the default seeding, as a share, and what a compartmental run makes of it (the owner's decision, 2026-12-15)
-    expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%, at most 10 people in a compartmental run"]);
-    expect(parameterRows(params({ schema_version: 2, run: { solver: "abm" } }))).toContainEqual(["Initial infections", "0.05%"]);
-    expect(parameterRows(params({ schema_version: 2, network: { network_type: "hybrid" } }))).toContainEqual(["Initial infections", "0.05%"]);   // needs agents
-    expect(parameterRows(params({ schema_version: 2, disease: { seed: { mode: "fraction", value: 0.01 } } }))).toContainEqual(["Initial infections", "1%"]);
+    // the default seeding, as a share: the row is also a run's, which started with what it shows (review, 2026-12-15: no word
+    // here of the 10 people a compartmental run starts with; the run's own row shows them)
+    expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%"]);
+    expect(parameterRows(params({ schema_version: 2, disease: { seed: { mode: "count", value: 10 } } }))).toContainEqual(["Initial infections", "10 people"]);
     expect(parameterRows(v2)).toEqual(expect.arrayContaining([["Infectious period", "8 days, gamma (sd 2.4)"], ["Initial infections", "20 people on day 5"], ["Initially immune", "40%"], ["Replicates", "3"]]));
   });
 

@@ -167,6 +167,17 @@ describe("composeReport", () => {
     expect(rows.get("Duration")).toBe("120 days");
     expect(rows.get("R₀")).toMatch(/^\d+\.\d$/);          // exact on a compartmental run: no "(approx.)"
     expect(rows.has("R₀ (approx.)")).toBe(false);
+    // review, 2026-12-15: a compartmental run from the default 10 people and runs as agents from the default share differ by
+    // their start, so the baseline is the run without interventions the others can be compared with, and no difference is
+    // given across the two starts
+    const seeded = <T extends { effectiveParams: typeof base.effectiveParams }>(run: T, seed: { mode: "count" | "fraction"; value: number }): T => ({ ...run, effectiveParams: { ...run.effectiveParams, disease: { ...run.effectiveParams.disease, seed: { ...seed, day: 0 } } } });
+    const few = seeded(base, { mode: "count", value: 10 });
+    const again = seeded({ ...base, index: 7, stats: { ...base.stats, solver: "abm" as const, total_infected: 39_900 } }, { mode: "fraction", value: 0.0005 });
+    const measure = seeded({ ...cut, index: 8, stats: { ...cut.stats, solver: "abm" as const }, diagnostics: [] as never }, { mode: "fraction", value: 0.0005 });
+    const tables = (runs: unknown[]) => composeReport({ ...FIXTURE, runs: runs as never }, NOW).sections.find((s) => s.id === "results")!.blocks.filter((b) => b.kind === "table" && String((b as { caption?: string }).caption).startsWith("Difference"));
+    expect(tables([few, again, measure])).toEqual([expect.objectContaining({ caption: "Difference from Run 7 (no interventions)", rows: [["Run 8", "same day", "no change", "−201 (−0.4 points of attack rate)", "no change"]] })]);
+    expect(tables([few, measure])).toEqual([]);
+    expect(tables([seeded(base, { mode: "count", value: 300 }), measure])).toHaveLength(1);           // a start the user gave is a change like any other
     // runs of both modes share the row (review)
     const mixed = composeReport({ ...FIXTURE, runs: [base, { ...cut, stats: { ...cut.stats, solver: "abm" as const } }] }, NOW).sections.find((s) => s.id === "modelled")!.blocks[0] as { items: [string, string][] };
     expect(mixed.items.filter(([label]) => label.startsWith("R₀")).map(([, value]) => value)).toEqual([expect.stringMatching(/^Run 5: \d+\.\d; Run 6: \d+\.\d \(approx\.\)$/)]);

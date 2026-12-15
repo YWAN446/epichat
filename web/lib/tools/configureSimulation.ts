@@ -2,12 +2,12 @@ import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
 import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, MAX_PEOPLE, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { defaultOf } from "@/lib/sim/registry";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { FIT_RUNS, compartmentalStart, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed, willRunAsAgents } from "@/lib/sim/units";
+import { FIT_RUNS, compartmentalDefaultStart, defaultSharePeople, defaultStartView, isDefaultShare, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed, willRunAsAgents } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
@@ -151,8 +151,17 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   const body = structuredClone(params) as unknown as Obj;
   (body.run as Obj).calibration = null;
   if (found.fitted.includes("seed")) (body.disease as Obj).seed = structuredClone(previous.effectiveParams.disease.seed);
-  const cleared = validateParams(body);
+  let cleared = validateParams(body);
   if (!cleared.ok) return null;
+  // review, 2026-12-15: the calibrated run started from the default share, and without its calibration a compartmental run
+  // would start from the default number of people: the fitted curve shifted by weeks. The start it was fitted from is kept,
+  // as the people that share was.
+  const people = previous.effectiveParams.run.n_agents * (previous.popScale || 1);
+  if (isDefaultShare(previous.effectiveParams) && compartmentalDefaultStart(cleared.params, people) !== null) {
+    (body.disease as Obj).seed = { mode: "count", value: defaultSharePeople(people), day: cleared.params.disease.seed.day };
+    cleared = validateParams(body);
+    if (!cleared.ok) return null;
+  }
   // the R0 the fit found, on the scenario as it is now (its contacts or periods may have changed since the run)
   let kept: SimParams;
   try {
@@ -918,9 +927,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   // owner's test 2026-12-04: initial cases below one agent, and the ways to run them, for EpiChat to ask before running
   const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);
   // the owner's decision of 2026-12-15: a compartmental run with the default seeding starts from 10 people, said before the run too
-  const peopleNow = scalingPopulation(scenario) ?? params.run.n_agents;
-  const startPeople = peopleNow > MAX_PEOPLE || willRunAsAgents(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents)) ? null : compartmentalStart(params, peopleNow);
-  const defaultStart = startPeople !== null ? { default_start: { people: startPeople, default_share_would_be: Math.round(params.disease.seed.value * peopleNow) } } : {};
+  const defaultStart = defaultStartView(params, scalingPopulation(scenario));
   const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {

@@ -8,6 +8,7 @@ import { CONTACT_PAIRS, approxR0, recalibrateBeta, validateParams } from "@/lib/
 import { commaInt, pyRound } from "@/lib/sim/pyformat";
 import { detectDisease } from "@/lib/disease/db";
 import { NEEDS_CONFIG, errorMessage, errorOutcome, paramWarnings, recordSources } from "./shared";
+import { defaultStartView, scalingPopulation } from "@/lib/sim/units";
 import { populationView } from "./population";
 import { chosenSources, pruneReferences, scenarioReferences, scenarioSources, valueSources } from "./sources";
 import { carryOverScenario, type ToolDeps, type ToolOutcome } from "./types";
@@ -162,7 +163,8 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     // round-1 spec 1: the country's total is recorded, and an area's population is what counts are scaled to
     const area = scenario.area ? `Area population kept: ${commaInt(scenario.area.population)} (${scenario.area.name}); counts are scaled to it, not to the country's total.` : undefined;
     return {
-      content: JSON.stringify({ applied, approx_r0, warnings, citations, ...(area ? { area } : {}) }),
+      // review, 2026-12-15: the population set here is what makes the default share too many people for a compartmental run
+      content: JSON.stringify({ applied, approx_r0, warnings, citations, ...(area ? { area } : {}), ...defaultStartView(params, scalingPopulation(scenario)) }),
       payload: { kind: "data", source, iso3, applied, citations, warnings, approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps.contextText), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}), chosen: chosenSources(scenario) },
     };
   } catch (error) {

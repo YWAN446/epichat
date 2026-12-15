@@ -11,7 +11,7 @@ import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrati
 import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
 import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished, posteriorBrackets } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
-import { seedRanAs } from "@/lib/sim/units";
+import { seedRanAs, startsDifferByDefault } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
 import { NODE, flowWords, isBackgroundDeath, labelAnchor, layoutDiagram } from "@/lib/client/diagram";
 import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
@@ -125,17 +125,25 @@ const peopleOf = (run: ReportRun): number => (run.statsAgents.n_agents || 0) * (
 
 /**
  * Audit 2026-12-07: a report on several runs showed them side by side and the difference nowhere. Each other run against the
- * baseline: the first run without interventions, else the first. Only runs of the same population and the same kind of count.
+ * baseline: a run without interventions (see below which), else the first. Only runs of the same population and the same kind of count.
  */
 function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (runs.length < 2) return [];
-  const at = Math.max(0, runs.findIndex((run) => run.effectiveParams.interventions.length === 0));
-  const base = runs[at];
   // totals "so far" and medians of die-outs are not an epidemic's size: such a run is neither a baseline nor compared
   const whole = (run: ReportRun): boolean => !isUnfinished(run.diagnostics) && !(run.stats.replicate_summary && run.stats.replicate_summary.died_out === run.stats.replicate_summary.n);
-  if (!whole(base)) return [];
   const kind = (run: ReportRun): string => JSON.stringify([run.effectiveParams.run.sim_dur_years, run.effectiveParams.disease.model, run.effectiveParams.disease.library, Boolean(run.stats.repeat_infections), run.stats.peak_infectious === undefined]);
-  const like = (run: ReportRun): boolean => run !== base && whole(run) && Math.abs(peopleOf(run) - peopleOf(base)) <= 0.01 * peopleOf(base) && kind(run) === kind(base);
+  // (review, 2026-12-15: nor a run whose start differs from the baseline's by the default alone, 10 people in a compartmental
+  // run against 0.05% as agents: its difference would be the start as much as the change)
+  const likeOf = (base: ReportRun) => (run: ReportRun): boolean => run !== base && whole(run) && Math.abs(peopleOf(run) - peopleOf(base)) <= 0.01 * peopleOf(base) && kind(run) === kind(base)
+    && !startsDifferByDefault(run.effectiveParams, base.effectiveParams);
+  // The baseline: of the runs without interventions the one most runs can be compared with, the first of them when equal (so
+  // a baseline run again as agents is the baseline of the runs as agents); with none, the first run.
+  const bare = runs.map((_, i) => i).filter((i) => runs[i].effectiveParams.interventions.length === 0);
+  const comparable = (i: number): number => (whole(runs[i]) ? runs.filter(likeOf(runs[i])).length : 0);
+  const at = bare.length === 0 ? 0 : bare.reduce((best, i) => (comparable(i) > comparable(best) ? i : best), bare[0]);
+  const base = runs[at];
+  if (!whole(base)) return [];
+  const like = likeOf(base);
   const others = runs.map((run, i) => ({ run, label: labels[i] })).filter(({ run }) => like(run));
   if (others.length === 0) return [];
   const then = headlineStats(base.stats);
