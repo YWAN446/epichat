@@ -6,9 +6,10 @@ import { CHART_VIEWS } from "@/lib/enums";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import { MAX_PEOPLE, simDays, type SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
+import { defaultOf } from "@/lib/sim/registry";
 import { pyRound } from "@/lib/sim/pyformat";
 import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
+import { COMPARTMENTAL_START_PEOPLE, capacityAgents, compartmentalDefaultStart, defaultSharePeople, isDefaultShare, leverToPeople, startsDifferByDefault, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
 import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
@@ -107,6 +108,28 @@ function inPeople(result: SimResult, popScale: number, configured: SimParams): S
   return { ...result, stats, series, effective_params: effective, ...(diagnostics ? { diagnostics } : {}) };
 }
 
+/** Said with a compartmental run that started from the default number of people in place of the default share. */
+export function defaultStartNote(people: number, population: number, day = 0): string {
+  const first = day > 0 ? `has its first ${commaInt(people)} infected people on day ${day}` : `starts with ${commaInt(people)} infected people`;
+  return `The run ${first}, the default for a compartmental run, in place of the default share (${DEFAULT_SHARE_PCT}% of the population, ${commaInt(defaultSharePeople(population))} people), which is sized for a run as agents. A number or a share of initial cases replaces it.`;
+}
+
+const DEFAULT_SHARE_PCT = pyRound(defaultOf<number>("disease.seed.value") * 100, 4);
+
+/**
+ * Said with a run whose start differs from the previous run's by the default alone (units.ts startsDifferByDefault): `ran` is
+ * what this run ran with, `people` the people it stands for. Null when the two started alike or the user set the seeding.
+ */
+export function startChangedNote(previous: PreviousRun | null, ran: SimParams, people: number): string | null {
+  if (!previous || !startsDifferByDefault(previous.effectiveParams, ran)) return null;
+  const tail = "Part of the difference between the two runs is the start. A number of initial cases gives both the same start.";
+  if (isDefaultShare(ran)) {
+    return `This run starts with the default share, ${DEFAULT_SHARE_PCT}% of the population (about ${commaInt(defaultSharePeople(people))} infected people); the previous run, a compartmental one, started with ${COMPARTMENTAL_START_PEOPLE}. ${tail}`;
+  }
+  const before = defaultSharePeople(previous.effectiveParams.run.n_agents * (previous.popScale || 1));
+  return `The previous run started with the default share, ${DEFAULT_SHARE_PCT}% of the population (about ${commaInt(before)} infected people); this one starts with ${COMPARTMENTAL_START_PEOPLE}. ${tail}`;
+}
+
 /** Imported cases over the run above this share of the population are said with the run. */
 export const IMPORTS_SHARE_NOTED = 0.01;
 
@@ -166,8 +189,12 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // a later run as agents. From here on `params` and `scale` are the run's.
   const population = scalingPopulation(scenario);
   const whole = population !== null && popScale > 1 && population <= MAX_PEOPLE && !willRunAsAgents(scenario.params, popScale);
-  const params = whole ? { ...scenario.params, run: { ...scenario.params.run, n_agents: population } } : scenario.params;
+  const sized = whole ? { ...scenario.params, run: { ...scenario.params.run, n_agents: population } } : scenario.params;
   const scale = whole ? 1 : popScale;
+  // The owner's decision of 2026-12-15: a compartmental run with the default seeding starts from 10 people, not from 0.05% of a
+  // real population (units.ts compartmentalStart). Like the size above it is the run's: the scenario keeps the default share.
+  const startPeople = compartmentalDefaultStart(scenario.params, population);
+  const params = startPeople === null ? sized : { ...sized, disease: { ...sized.disease, seed: { ...sized.disease.seed, mode: "count" as const, value: startPeople } } };
   const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
   const previous = scenario.hasRun ? await deps.previousRun() : null;
@@ -224,6 +251,10 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // (a repair can move a compartmental scenario to agents: the mode that ran decides)
   const run_size = whole && result.stats.solver !== "abm" ? { compartmental: true, population: result.population } : { agents: n, people_per_agent: pop_scale, population: result.population };
   const count_notes = countNotes(params, scale);
+  if (startPeople !== null) count_notes.push(defaultStartNote(startPeople, sized.run.n_agents, sized.disease.seed.day));
+  // review, 2026-12-15: the run before started differently by the default alone (another mode, or made before the rule)
+  const startChanged = startChangedNote(previous, params, params.run.n_agents * scale);
+  if (startChanged) count_notes.push(startChanged);
   // no band over a single take-off; a compartmental run fitted to counts has the band of its fit (2026-12-09)
   const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0 || Boolean(result.stats.posterior);
   // manual testing, 2026-12-09: what the Dashboard draws for this run, so the assistant points to a view the run has

@@ -3,7 +3,8 @@
  * a day and a peak-size fit target) and the simulation service takes agents. These functions pick the population every count is scaled to and convert
  * at the boundary: toAgentUnits on the way to the service and the solver rule, toPeopleUnits and leverToPeople on the way back.
  */
-import { validateParams, type SimParams } from "@/lib/sim/params";
+import { MAX_PEOPLE, validateParams, type SimParams } from "@/lib/sim/params";
+import { defaultOf } from "@/lib/sim/registry";
 import { agentsRequired, runsAsAgents } from "@/lib/sim/solver";
 import type { Scenario } from "@/lib/tools/types";
 
@@ -15,6 +16,70 @@ export function scalingPopulation(s: Pick<Scenario, "area" | "totalPopulation">)
 /** People per agent; 1 when there is no population to scale to. */
 export function popScaleFor(population: number | null, nAgents: number): number {
   return population && population > 0 && nAgents > 0 ? population / nAgents : 1;
+}
+
+/**
+ * The owner's decision of 2026-12-15 (manual testing: tuberculosis in a city of half a million started from 250 infectious
+ * people): a compartmental run with the default seeding starts from this many people when the default share of its population
+ * is more. The share, 0.05%, was chosen for runs as agents, where it is five of the default 10,000 agents; of a real population
+ * it is hundreds or thousands of people, an epidemic already under way.
+ */
+export const COMPARTMENTAL_START_PEOPLE = 10;
+
+/**
+ * The people a compartmental run of `people` starts with in place of the default share, or null when it starts as configured:
+ * a seeding other than the untouched default (a share of exactly the default cannot be told from it, as in configure_simulation),
+ * a population the default share of which is no more than COMPARTMENTAL_START_PEOPLE, or a fit to reported counts, which has
+ * its own rules for the seed (configure_simulation, calibrate.py). The scenario keeps the default share, as it keeps its agents
+ * (runSimulation.ts): a later run as agents starts from 0.05% as before, and nothing has to remember who set the 10.
+ */
+export function compartmentalStart(p: SimParams, people: number): number | null {
+  if (!isDefaultShare(p) || p.run.calibration) return null;
+  return defaultSharePeople(people) > COMPARTMENTAL_START_PEOPLE ? COMPARTMENTAL_START_PEOPLE : null;
+}
+
+/** Whether the seeding is the untouched default: the default share (a share of exactly that cannot be told from it). */
+export function isDefaultShare(p: SimParams): boolean {
+  return p.disease.seed.mode === "fraction" && p.disease.seed.value === defaultOf<number>("disease.seed.value");
+}
+
+/** The default share of this many people, in whole people. */
+export function defaultSharePeople(people: number): number {
+  return Math.round(defaultOf<number>("disease.seed.value") * people);
+}
+
+/**
+ * The people the scenario's next run starts with in place of the default share, or null when it starts as configured: the one
+ * rule for configure_simulation, fetch_demographics and run_simulation (review, 2026-12-15: each had its own conditions, and
+ * the data step said nothing). A compartmental run only, and only where the people are exact: a run of the population itself
+ * or, with no population, of the agents as people; not one scaled because the people are more than the schema counts, and
+ * not one with more agents than people.
+ */
+export function compartmentalDefaultStart(p: SimParams, population: number | null): number | null {
+  const people = population ?? p.run.n_agents;
+  const popScale = popScaleFor(population, p.run.n_agents);
+  if (popScale < 1 || people > MAX_PEOPLE || willRunAsAgents(p, popScale)) return null;
+  return compartmentalStart(p, people);
+}
+
+/**
+ * What a result says, before the run, of a compartmental run that will start from the default number of infected people in
+ * place of the default share (compartmentalDefaultStart): for configure_simulation and fetch_demographics, since a
+ * population set by the data step is what makes the share too many people.
+ */
+export function defaultStartView(params: SimParams, population: number | null): { default_start?: { infected_people: number; default_share_would_be: number } } {
+  const start = compartmentalDefaultStart(params, population);
+  return start === null ? {} : { default_start: { infected_people: start, default_share_would_be: defaultSharePeople(population ?? params.run.n_agents) } };
+}
+
+/**
+ * Whether two runs' starts differ by the default alone: one from the default share, the other from the people a compartmental
+ * run starts with in its place. Such runs differ by their start as well as by whatever else changed between them (review,
+ * 2026-12-15: the same baseline as agents starts from 25 times the people in a population of half a million).
+ */
+export function startsDifferByDefault(a: SimParams, b: SimParams): boolean {
+  const few = (p: SimParams) => p.disease.seed.mode === "count" && p.disease.seed.value === COMPARTMENTAL_START_PEOPLE;
+  return (isDefaultShare(a) && few(b)) || (few(a) && isDefaultShare(b));
 }
 
 /** A count of people as agents: rounded, at least one, at most the run's agents. */

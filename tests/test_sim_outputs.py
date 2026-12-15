@@ -168,6 +168,19 @@ def test_the_seeding_is_not_called_the_peak_while_the_infected_go_on_rising():
     assert out["stats"]["peak_day"] > 5 and "instant_peak" not in [d.id for d in diagnose(p, out["series"], out["stats"], None, None)]
 
 
+@pytest.mark.parametrize("disease", [{"model": "sir"}, {"model": "seir", "dur_exp": {"mean_days": 4}}, {"library": "covid", "r0_target": 2.5}], ids=["sir", "seir", "covid library"])
+@pytest.mark.parametrize("day", [0, 20])
+def test_a_compartmental_run_of_half_a_million_starts_from_exactly_the_ten_people_asked(disease, day):
+    """The web app starts a compartmental run that has the default share from 10 people (2026-12-15): a count in the population
+    itself, which has to be those people and not a rounding of them."""
+    p = SimParamsV2.model_validate({"disease": {**disease, "seed": {"mode": "count", "value": 10, "day": day}}, "run": {"n_agents": 500_000, "sim_dur_years": 60 / 365, "solver": "ode"}})
+    sim = build_sim(p)
+    sim.run()
+    stats = extract(sim, p)["stats"]
+    assert stats["seeds"] == pytest.approx(10, abs=1e-6)
+    assert stats["n_agents"] == 500_000
+
+
 # Imported cases (manual testing, 2026-12-15): infections brought in from outside, every day of the run
 
 

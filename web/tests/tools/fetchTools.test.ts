@@ -25,6 +25,17 @@ describe("fetch_demographics", () => {
     rf("death_rate", 7.1, "UN WPP 2024"),
   ];
 
+  it("says the 10 infected people a compartmental run will start with, once the population it sets makes the default share more (review, 2026-12-15)", async () => {
+    const deps = makeDeps({ unWpp: kenya });
+    const before = JSON.parse((await configureSimulation({ disease: "influenza", model: "sir", solver: "ode" } as never, deps)).content);
+    expect(before.default_start).toBeUndefined();                                                    // no population yet: five of the 10,000
+    const out = JSON.parse((await fetchDemographics({ country_iso3: "ken" }, deps)).content);
+    expect(out.default_start).toEqual({ infected_people: 10, default_share_would_be: 106_500 });
+    const agents = makeDeps({ unWpp: kenya });
+    await configureSimulation({ disease: "influenza", model: "sir", solver: "abm" } as never, agents);
+    expect(JSON.parse((await fetchDemographics({ country_iso3: "ken" }, agents)).content).default_start).toBeUndefined();
+  });
+
   it("applies age structure, population, and vital rates", async () => {
     const deps = await configured(makeDeps({ unWpp: kenya }), { disease: "dengue", n_agents: 50000 });
     const out = JSON.parse((await fetchDemographics({ country_iso3: "ken" }, deps)).content);

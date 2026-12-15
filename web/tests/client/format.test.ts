@@ -100,7 +100,10 @@ describe("parameter rows", () => {
     expect(rows).toContainEqual(["Random seed", "42"]);
     expect(parameterRows(params({ disease_type: "sir" })).map(([label]) => label)).not.toContain("Asymptomatic share");
     const v2 = params({ schema_version: 2, disease: { dur_inf: { mean_days: 8, dist: "gamma", sd_days: 2.4 }, seed: { mode: "count", value: 20, day: 5 }, initial_immune_frac: 0.4 }, run: { n_replicates: 3 } });
-    expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%"]);     // the default seeding, as a share
+    // the default seeding, as a share: the row is also a run's, which started with what it shows (review, 2026-12-15: no word
+    // here of the 10 people a compartmental run starts with; the run's own row shows them)
+    expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%"]);
+    expect(parameterRows(params({ schema_version: 2, disease: { seed: { mode: "count", value: 10 } } }))).toContainEqual(["Initial infections", "10 people"]);
     // infections from outside (manual testing, 2026-12-15): none by default, a day's number, or one every so many days
     expect(importsText(0)).toBe("none");
     expect(importsText(5)).toBe("5 a day, from outside");

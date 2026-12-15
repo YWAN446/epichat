@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { validateParams, type SimParams } from "@/lib/sim/params";
-import { capacityAgents, leverToPeople, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, seedRanAs, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
+import { validateParams, withR0, type SimParams } from "@/lib/sim/params";
+import { COMPARTMENTAL_START_PEOPLE, capacityAgents, compartmentalDefaultStart, compartmentalStart, defaultStartView, leverToPeople, startsDifferByDefault, odeSeedShare, popScaleFor, scalingPopulation, seedAgents, seedRanAs, smallSeed, toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
 import { IMPORTS_SHARE_NOTED, countNotes } from "@/lib/tools/runSimulation";
 import type { Area } from "@/lib/tools/types";
 
@@ -53,6 +53,50 @@ describe("toAgentUnits", () => {
     const b = toAgentUnits(other, 200);
     expect(b.disease.seed).toEqual(other.disease.seed);
     expect(b.run.fit).toEqual(other.run.fit);
+  });
+});
+
+describe("compartmentalStart (the owner's decision, 2026-12-15)", () => {
+  it("is 10 people in place of the untouched default share, when that share is more people", () => {
+    const base = v2({ disease: { model: "sir" } });
+    expect(COMPARTMENTAL_START_PEOPLE).toBe(10);
+    expect(compartmentalStart(base, 500_000)).toBe(10);
+    expect(compartmentalStart(base, 21_000)).toBe(10);                // 0.05% is 10.5 people, 11 when rounded
+    expect(compartmentalStart(base, 20_999)).toBeNull();              // 10 people when rounded: the share stands, and no note says "10 in place of 10"
+    expect(compartmentalStart(base, 20_000)).toBeNull();
+    expect(compartmentalStart(base, 10_000)).toBeNull();
+    expect(compartmentalStart(v2({ disease: { model: "sir", seed: { mode: "fraction", value: 0.001 } } }), 500_000)).toBeNull();
+    expect(compartmentalStart(v2({ disease: { model: "sir", seed: { mode: "count", value: 250 } } }), 500_000)).toBeNull();
+    // a fit to reported counts has its own rules for the seed
+    const fitted = v2({ disease: { model: "sir" }, run: { calibration: { cases: [1, 3, 9, 20], period: "week" } } });
+    expect(compartmentalStart(fitted, 500_000)).toBeNull();
+  });
+
+  it("is one rule for configure, the data step and the run: a compartmental run of the people themselves (review, 2026-12-15)", () => {
+    const base = v2({ disease: { model: "sir" }, run: { n_agents: 10_000, solver: "ode" } });
+    expect(compartmentalDefaultStart(base, 500_000)).toBe(10);
+    expect(defaultStartView(base, 500_000)).toEqual({ default_start: { infected_people: 10, default_share_would_be: 250 } });
+    expect(compartmentalDefaultStart(base, null)).toBeNull();                                         // no population: the 10,000 are the people, five of them
+    expect(defaultStartView(base, null)).toEqual({});
+    expect(compartmentalDefaultStart(v2({ disease: { model: "sir" }, run: { n_agents: 50_000, solver: "ode" } }), null)).toBe(10);
+    expect(compartmentalDefaultStart(v2({ disease: { model: "sir" }, run: { n_agents: 100_000, solver: "ode" } }), 60_000)).toBeNull();   // more agents than people: the run is scaled down
+    expect(compartmentalDefaultStart(base, 8_200_000_000)).toBeNull();                                // more people than the schema counts: scaled
+    expect(compartmentalDefaultStart(v2({ disease: { model: "sir" }, run: { n_agents: 10_000, solver: "abm" } }), 500_000)).toBeNull();
+    expect(compartmentalDefaultStart(v2({ disease: { model: "sir" }, network: { network_type: "hybrid" }, run: { n_agents: 10_000, solver: "ode" } }), 500_000)).toBeNull();
+    // no mode chosen: the rule's advice at the population, not at the 10,000 agents (five starting cases at R0 1.2 would say agents)
+    const slow = withR0(v2({ disease: { model: "sir" }, run: { n_agents: 10_000 } }), 1.2);
+    expect(compartmentalDefaultStart(slow, 500_000)).toBe(10);
+  });
+
+  it("knows two starts that differ by the default alone", () => {
+    const share = v2({ disease: { model: "sir" } });
+    const few = v2({ disease: { model: "sir", seed: { mode: "count", value: 10 } } });
+    expect(startsDifferByDefault(share, few)).toBe(true);
+    expect(startsDifferByDefault(few, share)).toBe(true);
+    expect(startsDifferByDefault(share, share)).toBe(false);
+    expect(startsDifferByDefault(few, few)).toBe(false);
+    expect(startsDifferByDefault(share, v2({ disease: { model: "sir", seed: { mode: "count", value: 300 } } }))).toBe(false);
+    expect(startsDifferByDefault(few, v2({ disease: { model: "sir", seed: { mode: "fraction", value: 0.001 } } }))).toBe(false);
   });
 });
 

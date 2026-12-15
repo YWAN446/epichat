@@ -259,6 +259,31 @@ describe("configure_simulation with a calibration", () => {
     await run(deps, { calibration: null });
     expect(parameterGroups(deps.scenario.params!).flatMap((g) => g.rows).find((r) => r.label === "Calibrated to")?.shown).toBe(false);
   });
+  it("ends keeping the start the fit was made from: the default share as its people, where a compartmental run would now start with 10 (review, 2026-12-15)", async () => {
+    const ended = async (solver: "ode" | "abm") => {
+      const first = makeDeps();
+      first.scenario.totalPopulation = 500_000;
+      await run(first, { disease: "influenza", model: "sir", r0: 3, sim_dur_years: 0.5, solver, calibration: { cases: CASES } });
+      const configured = first.scenario.params!;
+      expect(configured.disease.seed).toEqual({ mode: "fraction", value: 0.0005, day: 0 });         // the calibrated run starts from the share
+      const nAgents = solver === "ode" ? 500_000 : 10_000;
+      const stats = { peak_infections: 1, peak_day: 1, total_infected: 1, total_deaths: 0, n_agents: nAgents, sim_days: 182, solver, calibration: found({ fitted: ["r0"] }) };
+      const previous = { id: "run-1", effectiveParams: { ...configured, run: { ...configured.run, n_agents: nAgents } }, stats, statsAgents: stats, popScale: 500_000 / nAgents, diagnostics: [] } as unknown as PreviousRun;
+      const deps = makeDeps({ scenario: first.scenario, previousRun: previous });
+      deps.scenario.hasRun = true;
+      const out = JSON.parse((await run(deps, { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 60 }] })).content);
+      expect(deps.scenario.params!.run.calibration).toBeNull();
+      expect(out.warnings.join(" ")).toContain("ended the calibration and kept what it found");
+      return { seed: deps.scenario.params!.disease.seed, out };
+    };
+    // compartmental: the 250 people the fitted run started with, not 10, and nothing promises 10
+    const kept = await ended("ode");
+    expect(kept.seed).toEqual({ mode: "count", value: 250, day: 0 });
+    expect(kept.out.default_start).toBeUndefined();
+    // as agents the next run starts from the share anyway: left as it is
+    expect((await ended("abm")).seed).toEqual({ mode: "fraction", value: 0.0005, day: 0 });
+  });
+
   it("ends after a calibrated run when the interventions change, keeping the fitted rate and seed", async () => {
     const first = makeDeps();
     await run(first, { disease: "influenza", model: "sir", r0: 3, sim_dur_years: 0.5, calibration: { cases: CASES, fit_seed: true } });

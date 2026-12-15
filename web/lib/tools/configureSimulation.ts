@@ -7,7 +7,7 @@ import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { defaultOf } from "@/lib/sim/registry";
 import { AGENT_CODES, recommendSolver } from "@/lib/sim/solver";
-import { FIT_RUNS, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed, willRunAsAgents } from "@/lib/sim/units";
+import { FIT_RUNS, compartmentalDefaultStart, defaultSharePeople, defaultStartView, isDefaultShare, popScaleFor, ruleView, runCost, runCount, scalingPopulation, smallSeed, willRunAsAgents } from "@/lib/sim/units";
 import { referenceHref } from "@/lib/client/references";
 import { US_STATE_AGES, findUnit, hasUnits, isStateAges, stateShares } from "@/lib/data/adminUnits";
 import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
@@ -151,8 +151,17 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   const body = structuredClone(params) as unknown as Obj;
   (body.run as Obj).calibration = null;
   if (found.fitted.includes("seed")) (body.disease as Obj).seed = structuredClone(previous.effectiveParams.disease.seed);
-  const cleared = validateParams(body);
+  let cleared = validateParams(body);
   if (!cleared.ok) return null;
+  // review, 2026-12-15: the calibrated run started from the default share, and without its calibration a compartmental run
+  // would start from the default number of people: the fitted curve shifted by weeks. The start it was fitted from is kept,
+  // as the people that share was.
+  const people = previous.effectiveParams.run.n_agents * (previous.popScale || 1);
+  if (isDefaultShare(previous.effectiveParams) && compartmentalDefaultStart(cleared.params, people) !== null) {
+    (body.disease as Obj).seed = { mode: "count", value: defaultSharePeople(people), day: cleared.params.disease.seed.day };
+    cleared = validateParams(body);
+    if (!cleared.ok) return null;
+  }
   // the R0 the fit found, on the scenario as it is now (its contacts or periods may have changed since the run)
   let kept: SimParams;
   try {
@@ -620,6 +629,11 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   }
 
   if (given(input.advanced) && Object.keys(input.advanced).length > 0) {
+    // Found on 2026-12-15: a seeding day (or mode) set on its own in a scenario's first call made a seed without its size, and the
+    // call was refused: the schema fills the default seed only when there is none at all. Such a setting is of the default seed.
+    if ((disease.seed ?? null) === null && Object.keys(input.advanced).some((path) => path.startsWith("disease.seed."))) {
+      disease.seed = { mode: "fraction", value: defaultOf<number>("disease.seed.value"), day: defaultOf<number>("disease.seed.day") };
+    }
     // After the core fields, so a path given both ways takes the patch's value (spec 19); checked whole before anything is written.
     const problem = applyAdvanced(base, input.advanced);
     if (problem) return errorOutcome(`CONFIG ERROR: ${problem}`);
@@ -917,10 +931,12 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const solver = { chosen: params.run.solver, ...advice, new_reasons: earlier ? agentCodes(advice).filter((c) => !earlier.includes(c)) : [], ...(acrossModes ? { baseline_was_compartmental: true } : {}) };
   // owner's test 2026-12-04: initial cases below one agent, and the ways to run them, for EpiChat to ask before running
   const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);
+  // the owner's decision of 2026-12-15: a compartmental run with the default seeding starts from 10 people, said before the run too
+  const defaultStart = defaultStartView(params, scalingPopulation(scenario));
   const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
-    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...started }),
+    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started }),
     payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
 }
