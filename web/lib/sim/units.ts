@@ -1,6 +1,6 @@
 /**
- * Round-1 spec 1 and 3: the web app holds three counts in people (the seed count, a treatment's capacity a day and a peak-size
- * fit target) and the simulation service takes agents. These functions pick the population every count is scaled to and convert
+ * Round-1 spec 1 and 3: the web app holds its counts in people (the seed count, the imported cases a day, a treatment's capacity
+ * a day and a peak-size fit target) and the simulation service takes agents. These functions pick the population every count is scaled to and convert
  * at the boundary: toAgentUnits on the way to the service and the solver rule, toPeopleUnits and leverToPeople on the way back.
  */
 import { validateParams, type SimParams } from "@/lib/sim/params";
@@ -123,6 +123,8 @@ export function toAgentUnits(p: SimParams, popScale: number): SimParams {
   const share = odeSeedShare(p, popScale);
   if (share !== null) body.disease.seed = { ...body.disease.seed, mode: "fraction", value: share };
   else if (body.disease.seed.mode === "count") body.disease.seed.value = seedAgents(body.disease.seed.value, popScale, n);
+  // imported cases a day: a rate, so a fraction of an agent a day is an agent every so many days (not rounded)
+  body.disease.imports_per_day = p.disease.imports_per_day / popScale;
   body.interventions = body.interventions.map((i) => (i.type === "treatment" && i.capacity !== null ? { ...i, capacity: capacityAgents(i.capacity, popScale) } : i));
   if (body.run.fit && body.run.fit.target === "peak_infections") body.run.fit = { ...body.run.fit, value: seedAgents(body.run.fit.value, popScale, n) };
   // a calibration's counts stay in people: the service fits them on the people they are of (epichat/sim/calibrate.py)
@@ -152,6 +154,8 @@ export function toPeopleUnits(p: SimParams, popScale: number, configured?: SimPa
     const agents = body.disease.seed.value;
     body.disease.seed.value = seed?.mode === "count" && seedAgents(seed.value, popScale, n) === agents ? seed.value : people(agents);
   }
+  // the imported cases a day are not rounded on the way in, and the service does not change them: the people the user gave
+  body.disease.imports_per_day = configured?.disease.imports_per_day ?? body.disease.imports_per_day * popScale;
   body.interventions = body.interventions.map((i, k) => {
     if (i.type !== "treatment" || i.capacity === null) return i;
     const given = configured?.interventions[k];

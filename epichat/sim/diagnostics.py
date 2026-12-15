@@ -171,7 +171,7 @@ class _Run:
         self.r_eff = r_start(p)             # the next-generation value where immunity differs by age
         # (susceptibility by age lowers the final size below the R0's: the simple relation does not hold then)
         self.simple = (p.disease.model in SIMPLE_MODELS and p.network.network_type == "random"
-                       and not p.demographics.use_demographics and not p.interventions
+                       and not p.demographics.use_demographics and not p.interventions and p.disease.imports_per_day == 0
                        and all(v == 1 for v in p.disease.rel_sus_age.as_tuple()))
 
 
@@ -285,17 +285,27 @@ def _years_needed(run: _Run) -> float | None:
     return math.ceil(days / 365 * 2) / 2            # to the half year above
 
 
+IMPORTS_RISE = 1.1          # with imported cases, "still rising" needs the last window this many times the one before,
+IMPORTS_OWN = 2.0           # and this many times the imported cases themselves
+
+
 def _unfinished(run: _Run) -> Diagnostic | None:
     p = run.params
     if (p.disease.library is None and (p.disease.model == "sis" or p.disease.model in WANING_MODELS)) or run.stats.get("repeat_infections"):
         return None                             # an endemic disease (reinfection, or births over a long run) does not end: infections at the end are its level
-    tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS
+    # (with infections brought in from outside every day, a level of infection at the end is theirs, not an epidemic cut short)
+    tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS and p.disease.imports_per_day == 0
                 and run.infectious[-1] >= UNFINISHED_TAIL_SHARE * run.peak and run.infectious[-1] >= UNFINISHED_MIN_AGENTS)
     new = [float(v) for v in run.series.get("new_infections", [])]
     window = math.ceil(UNFINISHED_WINDOW_SHARE * run.days)
     rising = False
     if window and len(new) >= 2 * window:
-        rising = sum(new[-window:]) / window > sum(new[-2 * window:-window]) / window and sum(new[-window:]) >= UNFINISHED_MIN_AGENTS
+        last, before = sum(new[-window:]) / window, sum(new[-2 * window:-window]) / window
+        rising = last > before and sum(new[-window:]) >= UNFINISHED_MIN_AGENTS
+        if p.disease.imports_per_day > 0:
+            # a level the cases from outside hold is not an epidemic still growing (it creeps up to its plateau, and as agents it
+            # wobbles): the last weeks must be clearly above the weeks before, and above what the imported cases alone would give
+            rising = rising and last > IMPORTS_RISE * before and last > IMPORTS_OWN * p.disease.imports_per_day
     if not (tail or rising):
         return None
     years = p.run.sim_dur_years
@@ -351,7 +361,7 @@ def _sub_person_rebound(run: _Run) -> Diagnostic | None:
     """A compartmental run never reaches zero: after a wave the infected can fall to a fraction of one person and the next wave
     grows from that fraction, where real infections (and a run as agents) would have ended (run audit, 2026-12-07: SIRS, R0 2.5,
     falls to 6e-15 of the population, then 3.5 infections per person in three years; agents stop at 0.9)."""
-    if run.stats.get("solver") != "ode":
+    if run.stats.get("solver") != "ode" or run.params.disease.imports_per_day > 0:      # with cases from outside the next wave has a real start, in either mode
         return None
     infected = [float(v) for v in (run.series.get("n_infected") or run.infectious)]
     if len(infected) < 3:

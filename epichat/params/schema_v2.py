@@ -121,6 +121,7 @@ class DiseaseParams(BaseModel):
     sis_waning: float = _field("disease.sis_waning")
     sis_imm_boost: float = _field("disease.sis_imm_boost")
     seed: Seed = Field(default_factory=lambda: Seed(value=REGISTRY_BY_PATH["disease.seed.value"].default))
+    imports_per_day: float = _field("disease.imports_per_day")     # infections arriving from outside, each day of the run (manual testing, 2026-12-15)
     initial_immune_frac: float = _field("disease.initial_immune_frac")
     past_infection_frac: float = _field("disease.past_infection_frac")
     # The ages each share holds for (the owner, 2026-12-07): a fetched vaccination coverage is of recent birth cohorts, so it is the

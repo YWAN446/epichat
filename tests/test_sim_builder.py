@@ -178,3 +178,37 @@ def test_the_mode_follows_run_solver(network, solver, expected):
     # Unset runs as the rule recommends (a compartmental model, 2026-12-05); a scenario that needs agents runs as agents whatever is set
     p = scenario(network={"network_type": network}, run={"n_agents": 2000, "sim_dur_years": 60 / 365, "rand_seed": 1, "solver": solver})
     assert build_sim(p).init().solver.name == expected
+
+
+def test_imported_cases_are_starsims_own_event_from_susceptible_to_infectious():
+    p = scenario(disease={"imports_per_day": 2.5})
+    sim = build_sim(p).init()
+    assert type(sim.interventions["imports"]).__name__ == "Event"
+    assert "imports" not in build_sim(scenario()).init().interventions
+    # into the library disease's own first infectious state: at an R0 of 0.3, the people who have left the
+    # susceptible are the starting cases, the imported ones and little more
+    covid = SimParamsV2.model_validate({"disease": {"library": "covid", "r0_target": 0.3, "seed": {"mode": "count", "value": 10}, "imports_per_day": 4},
+                                        "run": {"n_agents": 20000, "sim_dur_years": 10 / 365, "solver": "ode"}})
+    sim = build_sim(covid)
+    sim.run()
+    assert float(np.sum(sim.results.imports.delivered.values)) == pytest.approx(44, abs=0.5)
+    assert 50 <= 20000 - float(sim.results.covid.S.values[-1]) <= 75           # the 10, the 40 of the first ten days, and the few they infect at this R0
+
+
+def test_imported_cases_add_no_groups_to_a_compartmental_model_and_cost_it_no_time():
+    """Review, 2026-12-15: Starsim's routine form of the event (n=ss.perday(k), no when=) remembers who was offered it, a
+    second copy of every group: a three-year SIRS run took 4 s for 0.06 s. A round each day gives the same numbers."""
+    import time
+    from epichat.params import r0
+    from epichat.sim.outputs import group_count
+    def timed(per_day):
+        p = r0.with_r0(SimParamsV2.model_validate({"disease": {"model": "sirs", "dur_inf": {"mean_days": 7, "dist": "gamma", "sd_days": 2}, "dur_immune": {"mean_days": 200},
+                                                               "seed": {"mode": "count", "value": 20}, "imports_per_day": per_day},
+                                                   "run": {"n_agents": 20000, "sim_dur_years": 3.0, "solver": "ode"}}), 3.0)
+        sim = build_sim(p).init()
+        start = time.perf_counter()
+        sim.run()
+        return time.perf_counter() - start, group_count(sim)
+    closed, open_ = timed(0), timed(0.3)
+    assert open_[1] == closed[1]                      # the model's groups are the scenario's own
+    assert open_[0] < 10 * closed[0] + 0.5            # (the routine form: sixty times as long)

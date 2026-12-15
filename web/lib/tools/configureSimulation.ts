@@ -309,7 +309,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (usingLibrary) {
     // review: the library model keeps its own values, so a standard-model value given with it would be reported and not used
     const own = (["model", "disease_type", "dur_inf_days", "dur_exp_days", "dur_immune_days", "p_death", "p_asymp"] as const).filter((field) => given(input[field]));
-    const paths = patchPaths.filter((path) => path.startsWith("disease.") && !path.startsWith("disease.seed.") && path !== "disease.initial_immune_frac" && path !== "disease.past_infection_frac");
+    const paths = patchPaths.filter((path) => path.startsWith("disease.") && !path.startsWith("disease.seed.") && path !== "disease.imports_per_day" && path !== "disease.initial_immune_frac" && path !== "disease.past_infection_frac");
     const reference = given(input.use_reference) && input.use_reference.parameter !== "r0" ? [`use_reference for ${input.use_reference.parameter}`] : [];
     const refused = [...own, ...paths.map((path) => `advanced["${path}"]`), ...reference];
     if (refused.length > 0) {

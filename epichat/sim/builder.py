@@ -30,6 +30,7 @@ from .model import AGE_EDGES, age_edges, death_by_age, make_disease, needs_ages,
 
 LAYERS = {"household": "h", "school": "s", "work": "w", "community": "c"}                           # the hybrid network's layers
 SETTINGS = {"household": "home", "school": "school", "work": "work", "community": "community"}      # the age-structured network's (Prem)
+IMPORTS = "imports"         # the name of the event that brings infections in from outside (disease.imports_per_day)
 
 
 def resolve_seed(params: SimParamsV2, seed: int | None) -> int:
@@ -245,6 +246,12 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
     if d.seed.day > 0:
         how = dict(capacity=int(d.seed.value)) if d.seed.mode == "count" else dict(coverage=float(d.seed.value))
         out.append(ss.Delivery(S >> I, when=ss.days(d.seed.day), name="seed", **how))
+    if d.imports_per_day > 0:
+        # infections from outside, every day of the run: susceptible people become infectious with no source in the population;
+        # the people stay the same number, as with the seeding. A round every day, not Starsim's routine form
+        # (n=ss.perday(k) with no when=): that one remembers who was offered it, which doubles a compartmental model's groups
+        # and took a three-year SIRS run from 0.06 s to 4 s and a fit from 2 s to 36 s, for the same numbers (review, 2026-12-15).
+        out.append(ss.Event(S >> I, n=float(d.imports_per_day), when=ss.schedule(every=ss.days(1)), name=IMPORTS))
     for k, i in enumerate(params.interventions):
         name = f"{i.type}_{k}"
         if i.type == "vaccine":

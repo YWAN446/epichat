@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows } from "@/lib/client/format";
+import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, importsText, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows } from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 import { params } from "../tools/helpers";
@@ -101,6 +101,12 @@ describe("parameter rows", () => {
     expect(parameterRows(params({ disease_type: "sir" })).map(([label]) => label)).not.toContain("Asymptomatic share");
     const v2 = params({ schema_version: 2, disease: { dur_inf: { mean_days: 8, dist: "gamma", sd_days: 2.4 }, seed: { mode: "count", value: 20, day: 5 }, initial_immune_frac: 0.4 }, run: { n_replicates: 3 } });
     expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%"]);     // the default seeding, as a share
+    // infections from outside (manual testing, 2026-12-15): none by default, a day's number, or one every so many days
+    expect(importsText(0)).toBe("none");
+    expect(importsText(5)).toBe("5 a day, from outside");
+    expect(importsText(2.5)).toBe("2.5 a day, from outside");
+    expect(importsText(0.1)).toBe("1 every 10 days, from outside");
+    expect(importsText(0.3)).toBe("1 every 3.3 days, from outside");
     expect(parameterRows(v2)).toEqual(expect.arrayContaining([["Infectious period", "8 days, gamma (sd 2.4)"], ["Initial infections", "20 people on day 5"], ["Initially immune", "40%"], ["Replicates", "3"]]));
   });
 

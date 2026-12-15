@@ -80,6 +80,9 @@ function reachesCasesLate(p: SimParams): boolean {
   return p.disease.library === null && LATENT_MODELS.includes(p.disease.model) && p.interventions.some((i) => i.type === "treatment" || i.type === "isolation");
 }
 
+/** solver.py DIEOUT_CODES: the reasons that are about the infection dying out. */
+const DIEOUT_CODES = ["waning", "births", "temporary_measure", "early_dieout"];
+
 /** The chance that every seed's chain dies out: s ** n for a count, exp(-n (1 - s)) for a fraction drawn per agent. */
 function dieoutChance(p: SimParams, rStart: number, seeds: number): number {
   const s = escapeRoot(rStart, varyingPeriod(p));
@@ -103,6 +106,8 @@ function agentReasons(p: SimParams): SolverReason[] {
   // not asked of a calibration that fits the start day (solver.py agent_reasons): the counts are of an outbreak that took off,
   // and the fitted day places them on the compartmental curve from the seed
   if (rStart > 1 && chance >= EARLY_DIEOUT_CHANCE && p.run.calibration?.fit_start !== true) out.push("early_dieout");
+  // with cases from outside every day an infection that dies out is brought back, as agents too (solver.py DIEOUT_CODES)
+  if (d.imports_per_day > 0) for (const code of DIEOUT_CODES) if (out.includes(code)) out.splice(out.indexOf(code), 1);
   if (p.run.n_replicates > 1) out.push("replicates");
   const texts: Record<string, string> = { ...TEXTS, early_dieout: `With ${pyRound(seeds)} initial infections, about ${pyRound(100 * chance)} in 100 outbreaks die out early by chance, which only agents show.` };
   return out.map((code) => ({ code, text: texts[code] }));

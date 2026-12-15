@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
+import { parameterTable } from "@/lib/client/parameters";
 import { approxR0, getVaccine, type SimParams } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import type { PreviousRun } from "@/lib/db/runs";
@@ -7,6 +9,21 @@ import { emptyScenario } from "@/lib/tools/types";
 import { makeDeps, params } from "./helpers";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
+
+describe("imported cases (manual testing, 2026-12-15)", () => {
+  it("are set through the advanced patch, in people a day, and shown in the Parameters section", async () => {
+    const deps = makeDeps();
+    const out = await run(deps, { n_agents: 10000, advanced: { "disease.imports_per_day": 0.5 } });
+    expect(out.content).not.toContain("ERROR");
+    expect(deps.scenario.params!.disease.imports_per_day).toBe(0.5);
+    expect(parameterTable([deps.scenario.params!]).find((row) => row.label === "Imported cases")?.values).toEqual(["1 every 2 days, from outside"]);
+    const refused = await run(deps, { advanced: { "disease.imports_per_day": -2 } });
+    expect(refused.content).toContain("ERROR");
+    expect(deps.scenario.params!.disease.imports_per_day).toBe(0.5);
+    expect(SYSTEM_PROMPT).toContain("- Imported cases: disease.imports_per_day (advanced patch), people a day who bring the infection in from outside for the whole run");
+    expect(SYSTEM_PROMPT).toContain("stats.imported is how many of total_infected came from outside");
+  });
+});
 
 describe("configure_simulation", () => {
   it("refuses a run above the compute cap and names the largest that fits", async () => {
