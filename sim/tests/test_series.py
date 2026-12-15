@@ -49,8 +49,13 @@ def test_thin_last_index_appears_exactly_once_whether_or_not_it_is_on_the_stride
 
 
 def test_scale_counts_rounds_and_identity_at_one():
-    assert scale_counts([1.0, 2.4, 2.5, 3.6], 1.0) == [1, 2, 2, 4]
     assert scale_counts([1.0, 2.0], 2419.6) == [2420, 4839]
+    # under a thousand a count keeps two decimals (manual testing, 2026-12-15: a slow epidemic's new infections drew as steps)
+    out = scale_counts([1.0, 2.4, 2.456, 0.004, 0.4, 999.994, 999.996, 1000.4, 1234.5678, 0.0], 1.0)
+    assert out == [1, 2.4, 2.46, 0, 0.4, 999.99, 1000, 1000, 1235, 0]
+    assert [type(v) for v in out] == [int, float, float, int, float, float, int, int, int, int]
+    assert scale_counts([3.0, 7.0], 5.29) == [15.87, 37.03]         # agents at a scale: the people they stand for
+    assert scale_counts([0.37] * 3, 1.0) == [0.37] * 3              # under one a day stays under one, not 0
 
 
 def test_stats_from_uses_the_full_series():
