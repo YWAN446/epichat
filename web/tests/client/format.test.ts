@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows } from "@/lib/client/format";
+import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, importsText, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows } from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 import { params } from "../tools/helpers";
@@ -104,6 +104,12 @@ describe("parameter rows", () => {
     // here of the 10 people a compartmental run starts with; the run's own row shows them)
     expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%"]);
     expect(parameterRows(params({ schema_version: 2, disease: { seed: { mode: "count", value: 10 } } }))).toContainEqual(["Initial infections", "10 people"]);
+    // infections from outside (manual testing, 2026-12-15): none by default, a day's number, or one every so many days
+    expect(importsText(0)).toBe("none");
+    expect(importsText(5)).toBe("5 a day, from outside");
+    expect(importsText(2.5)).toBe("2.5 a day, from outside");
+    expect(importsText(0.1)).toBe("1 every 10 days, from outside");
+    expect(importsText(0.3)).toBe("1 every 3.3 days, from outside");
     expect(parameterRows(v2)).toEqual(expect.arrayContaining([["Infectious period", "8 days, gamma (sd 2.4)"], ["Initial infections", "20 people on day 5"], ["Initially immune", "40%"], ["Replicates", "3"]]));
   });
 

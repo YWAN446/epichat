@@ -95,8 +95,8 @@ def test_stats_from_reads_n_infected_with_the_n_infectious_fallback():
 
 
 def test_scale_stats_scales_the_seed_counts_and_leaves_days_alone():
-    scaled = scale_stats({"seeds": 3, "seeds_day0": 2, "peak_day": 7, "total_infected": 10}, 100)
-    assert scaled == {"seeds": 300, "seeds_day0": 200, "peak_day": 7, "total_infected": 1000}
+    scaled = scale_stats({"seeds": 3, "seeds_day0": 2, "imported": 4, "peak_day": 7, "total_infected": 10}, 100)
+    assert scaled == {"seeds": 300, "seeds_day0": 200, "imported": 400, "peak_day": 7, "total_infected": 1000}
 
 
 def test_scale_stats_scales_delivered():

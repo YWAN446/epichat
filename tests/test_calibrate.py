@@ -487,6 +487,15 @@ def test_the_stand_in_has_the_seed_and_a_treatment_capacity_in_the_people_the_co
     assert stand_in(scenario(2.0, n=10_000, seed={"mode": "count", "value": 3, "day": 0}, run={"solver": "abm", "calibration": cal(population=1_000_000)})).disease.seed.value == pytest.approx(3e-4)
 
 
+def test_the_stand_in_has_the_imported_cases_in_the_people_the_counts_are_of():
+    """Review, 2026-12-15: a run as agents holds them in agents a day; the fit is made on the people."""
+    p = scenario(2.0, n=10_000, disease={"imports_per_day": 0.015}, run={"solver": "abm", "calibration": cal(population=2_000_000)})
+    assert stand_in(p).disease.imports_per_day == pytest.approx(3.0)             # 0.015 agents a day at 200 people an agent
+    same = scenario(2.0, n=10_000, disease={"imports_per_day": 3}, run={"calibration": cal()})
+    assert stand_in(same).disease.imports_per_day == 3
+    assert stand_in(scenario(2.0, n=10_000, run={"calibration": cal()})).disease.imports_per_day == 0
+
+
 def test_the_stand_in_runs_only_to_the_end_of_the_counts():
     import time
     from epichat.sim.calibrate import _until

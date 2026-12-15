@@ -13,7 +13,7 @@ from epichat.params.r0 import r0_is_approximate
 from epichat.params.registry import LATENT_MODELS, WANING_MODELS
 from epichat.params.solver import needs_agents
 
-from .builder import build_sim
+from .builder import IMPORTS, build_sim
 from .model import LIBRARY, MAX_STAGES
 
 BIRTHS_SHARE = 0.05        # births over the run above this share of the starting population make the total infections per person
@@ -34,6 +34,12 @@ def delayed_seeds(sim: ss.Sim) -> np.ndarray:
     """The people a delayed seeding infected, by day (zeros without one)."""
     npts = len(sim.results[sim.diseases[0].name].S)
     return _values(sim.results.seed.delivered) if "seed" in sim.results else np.zeros(npts)
+
+
+def imported(sim: ss.Sim) -> np.ndarray:
+    """The people who brought the infection in from outside, by day (disease.imports_per_day; zeros without it)."""
+    npts = len(sim.results[sim.diseases[0].name].S)
+    return _values(sim.results[IMPORTS].delivered) if IMPORTS in sim.results else np.zeros(npts)
 
 
 def seed_state(sim: ss.Sim) -> str:
@@ -333,7 +339,8 @@ def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
     infected = _values(res.infected) if "infected" in res else infectious + (np.asarray(series["n_exposed"]) if "n_exposed" in series else 0.0)
     series["n_infected"] = _floats(infected)
     day0, all_seeds = seeds(sim)
-    new_infections = _values(res.infection) + delayed_seeds(sim)     # a delivery is not the infection flow, so add its seeds
+    arrivals = imported(sim)
+    new_infections = _values(res.infection) + delayed_seeds(sim) + arrivals     # a delivery is not the infection flow, so add its seeds, and the imported cases
     new_infections[0] += day0                  # the seeds are infectious at the start, not infected during day 0
     series["new_infections"] = _floats(new_infections)
     series["cum_infections"] = _floats(np.cumsum(new_infections))
@@ -354,6 +361,7 @@ def extract(sim: ss.Sim, params, rt: bool = False, light: bool = False) -> dict:
         "sim_days": npts,
         "seeds_day0": int(round(day0)),
         "seeds": int(round(all_seeds)),
+        **({"imported": int(round(float(arrivals.sum())))} if params.disease.imports_per_day > 0 else {}),      # of total_infected, those from outside
         "solver": sim.solver.name,
         "r0_model": None if light else model_r0(params),
     }

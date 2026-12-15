@@ -116,6 +116,9 @@ def reaches_cases_late(p: SimParamsV2) -> bool:
     return p.disease.library is None and p.disease.model in LATENT_MODELS and any(i.type in ("treatment", "isolation") for i in p.interventions)
 
 
+DIEOUT_CODES = ("waning", "births", "temporary_measure", "early_dieout")     # the reasons that are about the infection dying out
+
+
 def dieout_chance(p: SimParamsV2, r_start: float) -> float:
     """The chance that every seed's chain of infection dies out: s ** n for a count of seeds, and exp(-n (1 - s)) for a fraction,
     which a run as agents draws per agent (a Poisson number of seeds with mean n)."""
@@ -147,6 +150,10 @@ def agent_reasons(p: SimParamsV2) -> list[dict]:
     fitted_start = p.run.calibration is not None and p.run.calibration.fit_start
     if r_start > 1 and chance >= EARLY_DIEOUT_CHANCE and not fitted_start:
         out.append("early_dieout")
+    if d.imports_per_day > 0:
+        # with cases from outside every day (manual testing, 2026-12-15) an infection that dies out is brought back by the next
+        # arrival, as agents too: dying out is then no reason for agents
+        out = [code for code in out if code not in DIEOUT_CODES]
     if p.run.n_replicates > 1:
         out.append("replicates")
     texts = dict(TEXTS, early_dieout=f"With {round(seeds)} initial infections, about {round(100 * chance)} in 100 outbreaks die out "

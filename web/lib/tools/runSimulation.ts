@@ -4,7 +4,7 @@ import { runViews } from "@/lib/client/chart";
 import { detectDisease } from "@/lib/disease/db";
 import { CHART_VIEWS } from "@/lib/enums";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
-import { MAX_PEOPLE, type SimParams } from "@/lib/sim/params";
+import { MAX_PEOPLE, simDays, type SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
 import { defaultOf } from "@/lib/sim/registry";
 import { pyRound } from "@/lib/sim/pyformat";
@@ -12,7 +12,7 @@ import { agentsRequired, recommendSolver } from "@/lib/sim/solver";
 import { COMPARTMENTAL_START_PEOPLE, capacityAgents, compartmentalDefaultStart, defaultSharePeople, isDefaultShare, leverToPeople, startsDifferByDefault, odeSeedShare, popScaleFor, ruleView, scalingPopulation, seedAgents, smallSeed, toAgentUnits, toPeopleUnits, willRunAsAgents, type SmallSeed } from "@/lib/sim/units";
 import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
-import { commaInt } from "@/lib/sim/pyformat";
+import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
 import { calibrationWarnings, errorOutcome, paramWarnings, runNotes } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
@@ -130,6 +130,9 @@ export function startChangedNote(previous: PreviousRun | null, ran: SimParams, p
   return `The previous run started with the default share, ${DEFAULT_SHARE_PCT}% of the population (about ${commaInt(before)} infected people); this one starts with ${COMPARTMENTAL_START_PEOPLE}. ${tail}`;
 }
 
+/** Imported cases over the run above this share of the population are said with the run. */
+export const IMPORTS_SHARE_NOTED = 0.01;
+
 /** What a count in people became at this run's scale, when that is not what was asked (round-1 spec 3). */
 export function countNotes(params: SimParams, popScale: number): string[] {
   const notes: string[] = [];
@@ -144,6 +147,19 @@ export function countNotes(params: SimParams, popScale: number): string[] {
     const people = Math.round(agents * popScale);
     if (Math.abs(people - seed.value) > 0.1 * seed.value) {
       notes.push(`${commaInt(seed.value)} initial cases runs as ${commaInt(agents)} ${agents === 1 ? "agent" : "agents"}, about ${commaInt(people)} people at this run size. More agents give a closer count.`);
+    }
+  }
+  // imported cases (review, 2026-12-15): as agents below one agent a day they arrive an agent at a time; and each is a susceptible
+  // person of the population turned infectious, so many of them over the run are a visible part of the people infected
+  const imports = params.disease.imports_per_day;
+  if (imports > 0) {
+    const people = params.run.n_agents * popScale;
+    const over = imports * simDays(params.run.sim_dur_years);
+    if (popScale > 1 && imports < popScale && willRunAsAgents(params, popScale)) {
+      notes.push(`${fmtValue(imports)} imported ${imports === 1 ? "case" : "cases"} a day is less than one agent a day at this run size; the run brings in 1 agent, about ${commaInt(Math.round(popScale))} people, every ${commaInt(Math.round(popScale / imports))} days.`);
+    }
+    if (over > IMPORTS_SHARE_NOTED * people) {
+      notes.push(`The imported cases add up to about ${commaInt(Math.round(Math.min(over, people)))} people over the run, ${fmtValue(pyRound(Math.min(100, (100 * over) / people), 1))}% of the population. Each one is a susceptible person of the population turned infectious, so at this number they are a visible part of the people infected.`);
     }
   }
   for (const i of params.interventions) {

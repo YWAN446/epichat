@@ -296,6 +296,7 @@ export const DiseaseSchema = z
     sis_waning: withDefault("disease.sis_waning"),
     sis_imm_boost: withDefault("disease.sis_imm_boost"),
     seed: SeedSchema.prefault({ value: defaultOf<number>("disease.seed.value") }),
+    imports_per_day: withDefault("disease.imports_per_day"),
     initial_immune_frac: withDefault("disease.initial_immune_frac"),
     past_infection_frac: withDefault("disease.past_infection_frac"),
     // the ages each share holds for (schema_v2.py): vaccination for people under an age, past infection for people of an age and over

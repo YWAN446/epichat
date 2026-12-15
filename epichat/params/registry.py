@@ -150,6 +150,14 @@ REGISTRY: tuple[ParamSpec, ...] = tuple([
               "the disease's init or init_n, or ss.Delivery(move=S >> I) when day > 0", ("timing", "stochasticity")),
     ParamSpec("disease.seed.day", "disease", "Seeding day", "Day the seed infections happen; 0 means at the start.", "integer", "days", 0,
               (0, 7300), None, (), "advanced", None, "ss.Delivery(move=S >> I, at=ss.days(day))", ("timing",)),
+    ParamSpec("disease.imports_per_day", "disease", "Imported cases", "People a day who bring the infection in from outside (travel, a "
+              "neighbouring area), for the whole run: each day this many susceptible people of the population (those a vaccine "
+              "entry protects included) become infectious without being infected by anyone in it, so the population stays the "
+              "same size. 0 means none: the infection then comes only from the starting cases. A number below 1 "
+              "is one case every so many days (0.1: one every ten days). They count among the infections; a fit to reported counts "
+              "(run.calibration) takes as reported only the infections passed on within the population. For a run as agents the "
+              "web app converts the people to agents at the run's scale.", "number", "people per day", 0.0, (0.0, 1_000_000.0), None, (), "advanced", None,
+              "ss.Event(S >> I, n=ss.perday(...))", ("timing", "endemicity", "final_size")),
     ParamSpec("disease.initial_immune_frac", "disease", "Initially immune", "Share of the non-seeded population that starts immune (a past "
               "epidemic or a vaccination campaign before day 0). In sirs and seirs this immunity wanes like everyone else's; in sis at "
               "sis_waning.", "number", "fraction", 0.0, (0.0, 0.99), None, (), "advanced", None, "ss.Disease(init=dict(R=...))", ("final_size",)),

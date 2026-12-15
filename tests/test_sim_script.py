@@ -123,6 +123,10 @@ CASES = {
     "routine vaccination at birth": case("abm", days=400, demographics=BIRTHS, interventions=[dict(type="vaccine", coverage=0.8, at_age_months=0, start_day=5)]),
     "treatment for everyone, no coverage given": case("ode", disease=SEIR, interventions=[dict(type="treatment", start_day=10, efficacy=0.7)]),
     "no random seed given": case("abm", rand_seed=None),
+    # infections brought in from outside (manual testing, 2026-12-15)
+    "imported cases": case("ode", disease={**SEIR, "imports_per_day": 2}),
+    "imported cases as agents, fewer than one a day": case("abm", days=200, disease={"imports_per_day": 0.2}),
+    "covid with imported cases and a later seeding": case("ode", disease={**COVID, "seed": dict(mode="count", value=10, day=7), "imports_per_day": 1.5}),
 }
 
 

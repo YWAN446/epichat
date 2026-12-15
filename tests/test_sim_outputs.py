@@ -179,3 +179,58 @@ def test_a_compartmental_run_of_half_a_million_starts_from_exactly_the_ten_peopl
     stats = extract(sim, p)["stats"]
     assert stats["seeds"] == pytest.approx(10, abs=1e-6)
     assert stats["n_agents"] == 500_000
+
+
+# Imported cases (manual testing, 2026-12-15): infections brought in from outside, every day of the run
+
+
+@pytest.mark.parametrize("solver", ["ode", "abm"])
+@pytest.mark.parametrize("per_day", [3, 0.25])
+def test_imported_cases_arrive_at_their_rate_and_count_as_infections(solver, per_day):
+    body = {"disease": {"model": "sir", "seed": {"mode": "count", "value": 25}, "imports_per_day": per_day, **QUIET},
+            "run": {"n_agents": 5000, "sim_dur_years": 100 / 365, "rand_seed": 1, "solver": solver}}
+    p = SimParamsV2.model_validate(body)
+    sim = build_sim(p)
+    sim.run()
+    out = extract(sim, p)
+    days = out["stats"]["sim_days"]
+    # R0 about 1e-4: the starting cases and the imported ones are, in effect, the only infections
+    assert out["stats"]["imported"] == pytest.approx(per_day * days, abs=1.5)
+    assert out["stats"]["total_infected"] == pytest.approx(25 + per_day * days, abs=2.5)
+    assert out["stats"]["seeds"] == out["stats"]["seeds_day0"] == 25          # the starting cases are not the imported ones
+    assert sum(out["series"]["new_infections"][1:]) == pytest.approx(per_day * (days - 1), abs=2.5)
+    assert out["series"]["n_infectious"][-1] > 0                              # the infection is still there at the end
+    assert sim.solver.name == solver                                          # and it needs no agents
+
+
+def test_without_imported_cases_the_run_has_no_such_event_and_no_such_number():
+    out, sim = run(days=10)
+    assert "imports" not in sim.results and "imported" not in out["stats"]
+
+
+def test_imported_cases_start_a_second_wave_once_immunity_has_waned():
+    from epichat.params import r0
+
+    def waves(per_day: float) -> list[float]:
+        body = {"disease": {"model": "sirs", "dur_inf": {"mean_days": 7}, "dur_immune": {"mean_days": 200}, "seed": {"mode": "count", "value": 20}, "imports_per_day": per_day},
+                "run": {"n_agents": 20000, "sim_dur_years": 3.0, "rand_seed": 1, "solver": "abm"}}
+        p = r0.with_r0(SimParamsV2.model_validate(body), 3.0)
+        sim = build_sim(p)
+        sim.run()
+        return extract(sim, p)["series"]["n_infectious"]
+    closed, open_ = waves(0), waves(1)
+    # as agents the first wave burns out and nothing can start another; with a case a day from outside the infection returns
+    assert max(closed[400:]) == 0
+    assert max(open_[400:]) > 100
+
+
+def test_a_compartmental_run_with_imported_cases_keeps_coming_back_too():
+    from epichat.params import r0
+    body = {"disease": {"model": "sirs", "dur_inf": {"mean_days": 7}, "dur_immune": {"mean_days": 200}, "seed": {"mode": "count", "value": 20}, "imports_per_day": 0.3},
+            "run": {"n_agents": 20000, "sim_dur_years": 3.0, "solver": "ode"}}
+    p = r0.with_r0(SimParamsV2.model_validate(body), 3.0)
+    sim = build_sim(p)
+    sim.run()
+    out = extract(sim, p)
+    assert out["stats"]["imported"] == pytest.approx(0.3 * out["stats"]["sim_days"], abs=1)
+    assert max(out["series"]["n_infectious"][400:]) > 100

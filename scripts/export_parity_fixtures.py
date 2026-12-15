@@ -297,6 +297,11 @@ def solver_cases() -> list[dict]:
                       demographics__age_pct_under18=44.0, demographics__age_pct_18_64=53.0, demographics__age_pct_over65=3.0),
         _solver_input(r0_target=1.5),
         _solver_input(r0_target=1.5, disease__seed={"mode": "count", "value": 5}),
+        # cases from outside every day (2026-12-15): dying out is then no reason for agents
+        _solver_input(disease__imports_per_day=1.0, **sirs),
+        _solver_input(r0_target=1.2, disease__seed={"mode": "count", "value": 2}, disease__imports_per_day=0.2),
+        _solver_input(disease__imports_per_day=2.0, interventions=reduction),
+        _solver_input(disease__imports_per_day=1.0, run__n_replicates=3, **sirs),
         # one person and counts to fit (2026-12-12): the chance of dying out is not asked when the start day is fitted
         _solver_input(r0_target=1.8, disease__seed={"mode": "count", "value": 1}, run__calibration={"cases": [3, 8, 20, 45, 110, 240]}),
         _solver_input(r0_target=1.8, disease__seed={"mode": "count", "value": 1}, run__calibration={"cases": [3, 8, 20, 45, 110, 240], "fit_start": True}),

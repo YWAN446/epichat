@@ -60,6 +60,21 @@ def test_a_temporary_measure_fires_when_it_holds_r_below_one():
     assert "temporary_measure" not in codes(params(interventions=reduction(0.7, end_day=None)))
 
 
+def test_with_cases_from_outside_every_day_dying_out_is_no_reason_for_agents():
+    """Manual testing, 2026-12-15: an infection that dies out is brought back by the next arrival, as agents too."""
+    sirs = dict(disease__model="sirs", disease__dur_immune={"mean_days": 180.0})
+    births = dict(demographics__use_demographics=True, demographics__birth_rate=30.0)
+    ending = [{"type": "transmission_reduction", "scale": 0.7, "start_day": 0, "end_day": 30}]
+    for case in (dict(run__sim_dur_years=3.0, **sirs), dict(r0_target=15.0, run__sim_dur_years=10.0, **births),
+                 dict(r0_target=1.2, disease__seed={"mode": "count", "value": 2}), dict(interventions=ending)):
+        closed, opened = codes(params(**case)), codes(params(disease__imports_per_day=1.0, **case))
+        assert set(closed) & {"waning", "births", "early_dieout", "temporary_measure"}, case
+        assert not set(opened) & {"waning", "births", "early_dieout", "temporary_measure"}, case
+        assert recommend_solver(params(disease__imports_per_day=1.0, **case))["recommended"] == "ode"
+    assert "replicates" in codes(params(disease__imports_per_day=1.0, run__n_replicates=3))           # the user's own choice still stands
+    assert recommend_solver(params(disease__imports_per_day=1.0, network__network_type="hybrid"))["required"]
+
+
 def test_early_dieout_counts_fraction_seeds_and_needs_r0_above_one():
     a = recommend_solver(params(r0_target=1.2, disease__seed={"mode": "count", "value": 2}))
     text = next(r["text"] for r in a["reasons"] if r["code"] == "early_dieout")

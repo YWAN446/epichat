@@ -29,7 +29,7 @@ from epichat.params.registry import DEATH_MODELS, LATENT_MODELS, WANING_MODELS
 from epichat.params.schema_v2 import LIBRARY_AGE_EDGES, SimParamsV2, sim_days
 from epichat.params.solver import runs_as_agents, well_mixed
 
-from .builder import (CROSS_DELIVERIES, LAYERS, LIFETABLE_LAST_AGE, ODE_AGE_SAMPLE, SETTINGS, behavior_multiplier, group_death_rates,
+from .builder import (CROSS_DELIVERIES, IMPORTS, LAYERS, LIFETABLE_LAST_AGE, ODE_AGE_SAMPLE, SETTINGS, behavior_multiplier, group_death_rates,
                       library_base_r0, lifetable_deaths, model_code, offers_extra_day, per_day, resolve_seed, treatment_rate)
 from .model import (AGE_EDGES, LIBRARY, MAX_STAGES, SUS_LEVELS, age_edges, age_group_shares, band_of, death_by_age, needs_ages,
                     routine_age_years, susceptibility_levels)
@@ -483,6 +483,12 @@ def _interventions(p: SimParamsV2, agents: bool) -> tuple[list[str], list[str]]:
         out += [f"# The first infections, on day {d.seed.day}"] + explained("seed = ss.Delivery(", [
             (f"disease.S >> {i_state}", "susceptible people become infectious"), (f"when=ss.days({num(d.seed.day)})", "on this day"), ('name="seed"', ""), how])
         names.append("seed")
+    if d.imports_per_day > 0:
+        out += ["# Infections brought in from outside, every day of the run"] + explained("imports = ss.Event(", [
+            (f"disease.S >> {i_state}", "susceptible people become infectious, with no source in the population"),
+            (f"n={num(float(d.imports_per_day))}", "this many simulated people each time (below 1: one every so many times)"),
+            ("when=ss.schedule(every=ss.days(1))", "every day of the run"), (f'name="{IMPORTS}"', "")])
+        names.append("imports")        # the variable; the sim knows it as IMPORTS
     for k, i in enumerate(p.interventions):
         name = f"{i.type}_{k}"
         named = (f'name="{name}"', "its name in the sim")
@@ -611,6 +617,8 @@ def _summary(p: SimParamsV2) -> list[str]:
            "    new = np.array(res.infection.values, dtype=float)              # the new infections of each day (a copy: the sim's results stay as they are)"]
     if d.seed.day > 0:
         out.append(f"    new = new + np.asarray(sim.results.seed.delivered.values, dtype=float)     # and the people seeded on day {d.seed.day}")
+    if d.imports_per_day > 0:
+        out.append(f"    new = new + np.asarray(sim.results.{IMPORTS}.delivered.values, dtype=float)  # and the infections brought in from outside")
     out.append(f"    new[0] += float(res.{library['seed_state'] if library else 'I'}.values[0])                            # and the people infectious at the start")
     if library:
         deaths = f'np.asarray(res["{library["deaths"]}"].values, dtype=float)'
