@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ChatStreamEvent } from "@/lib/chat/events";
+import { STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, type ChatStreamEvent } from "@/lib/chat/events";
+import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT } from "@/lib/chat/runTurn";
 import { CONVERSATION_INVALID, CUT_OFF_NOTICE, DISCARD_MESSAGES, UNAVAILABLE, handleChat, type ChatDeps } from "@/lib/chat/handleChat";
 import type { ReportStore } from "@/lib/db/reports";
 import { firstUserMessage, systemBlocks } from "@/lib/chat/prompt";
@@ -62,7 +63,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
   const calls = {
     reservations: [] as unknown[][], records: [] as [string, string, UsageDelta][], created: [] as [string, string][],
     gets: [] as [string, string][], finished: [] as FinishTurnPayload[], runs: [] as RunInsert[], simulated: [] as { popScale: number; contextText: string }[],
-    memoriesAdded: [] as [string, string, string, string, string | null][], deactivated: [] as [string, string][],
+    memoriesAdded: [] as [string, string, string, string, string | null][], deactivated: [] as [string, string][], removed: [] as [string, string][],
   };
   const usage: UsageStore = {
     async reserveTurn(userId, day, monthStart, limits) { calls.reservations.push([userId, day, monthStart, limits]); return over.reservation ?? "ok"; },
@@ -75,13 +76,14 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
       calls.gets.push([id, userId]);
       return over.conversation === undefined ? { id, title: "T", activeScenarioId: over.scenario ? "s1" : null } : over.conversation;
     },
-    async softDelete() { return true; },
+    async softDelete(id, userId) { calls.removed.push([id, userId]); return true; },
   };
   const messages: MessageStore = { async list() { return over.history ?? []; } };
   const scenarios: ScenarioStore = { async get() { return over.scenario ?? null; } };
   const turns: TurnStore = {
     async finishTurn(payload) { if (over.finishError) throw over.finishError; calls.finished.push(structuredClone(payload)); return "s1"; },
     async userTexts() { return over.texts ?? []; },
+    async settled() { return null; },
     async listForReplay() { return []; },
     async lastRecap() { return []; },
   };
@@ -126,9 +128,11 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
     adapters: makeDeps().adapters, now: clock(), newId: () => TURN,
   };
   const emitted: ChatStreamEvent[] = [];
+  /** The stream's first event (the turn's id and its conversation's), kept apart from what follows. */
+  const starts: ChatStreamEvent[] = [];
   const run = (body: unknown, signal?: AbortSignal) =>
-    handleChat(deps, USER, typeof body === "string" ? body : JSON.stringify(body), (event) => emitted.push(event), signal);
-  return { run, deps, emitted, requests, requestOptions, ...calls };
+    handleChat(deps, USER, typeof body === "string" ? body : JSON.stringify(body), (event) => (event.type === "start" ? starts : emitted).push(event), signal);
+  return { run, deps, emitted, starts, requests, requestOptions, ...calls };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -445,21 +449,107 @@ describe("handleChat", () => {
     expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: CUT_OFF_NOTICE });
   });
 
-  it("records an aborted turn without appending messages and still records usage", async () => {
+  it("keeps what a stopped reply had done: the run, the messages up to there, and a notice under it; and still records usage", async () => {
+    // the Stop button (or the page closed) while the summary of a finished run is being written
     const controller = new AbortController();
-    controller.abort();
-    const { run, emitted, finished, runs, records } = setup(
-      [{ message: RUN }, { error: new Anthropic.APIUserAbortError() }],
+    const { run, emitted, starts, finished, runs, records } = setup(
+      [{ message: RUN }, { partial: ["The run peaked "], before: () => controller.abort(), error: new Anthropic.APIUserAbortError() }],
       { history: HISTORY, scenario: configured() },
     );
     await run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
+    expect(starts).toEqual([{ type: "start", turnId: TURN, conversationId: CONVERSATION }]);
     expect(runs).toHaveLength(1);
     expect(finished[0].turn.stop).toBe("aborted");
-    expect(finished[0].messages).toBeNull();
-    expect(finished[0].events.map((e) => e.kind)).toEqual(["tool_use", "stage", "tool_result", "stage"]);
-    expect(emitted.map((e) => e.type)).toEqual(["tool_use", "stage", "tool_result", "stage"]);
+    expect(finished[0].messages).toEqual([
+      { role: "user", content: "Run it" },
+      { role: "assistant", content: RUN.content },
+      { role: "user", content: [expect.objectContaining({ type: "tool_result", tool_use_id: "tu_2" })] },
+      { role: "assistant", content: [{ type: "text", text: `The run peaked\n\n${STOPPED_MARK}` }] },
+    ]);
+    expect(finished[0].events.map((e) => e.kind)).toEqual(["tool_use", "stage", "tool_result", "stage", "text", "notice"]);
+    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE });
+    expect(finished[0].scenario).not.toBeNull();
+    expect(finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ stop: "aborted", kept: true, why: "stopped" });
+    expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null });
     expect(records).toHaveLength(1);
     expect(records[0][2].inputTokens).toBe(100);
+  });
+
+  it("drops a reply stopped before it had done anything, and says nothing to a page that has gone", async () => {
+    const controller = new AbortController();
+    const early = setup([{ before: () => controller.abort(), error: new Anthropic.APIUserAbortError() }], { history: HISTORY, scenario: configured() });
+    await early.run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
+    expect(early.finished[0].turn.stop).toBe("aborted");
+    expect(early.finished[0].messages).toBeNull();
+    expect(early.finished[0].events).toEqual([]);
+    expect(early.emitted).toEqual([]);
+    expect(early.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: false });
+    expect(early.removed).toEqual([]);                                  // the conversation was there before: it stays
+    // stopped before the turn began: no model call at all
+    const gone = new AbortController();
+    gone.abort();
+    const before = setup([{ message: ANSWER }], { history: HISTORY });
+    await before.run({ conversationId: CONVERSATION, text: "Hello" }, gone.signal);
+    expect(before.requests).toHaveLength(0);
+    expect(before.finished[0].messages).toBeNull();
+  });
+
+  it("takes a conversation off the list when its first reply was stopped before anything was done, and only then", async () => {
+    const controller = new AbortController();
+    const first = setup([{ before: () => controller.abort(), error: new Anthropic.APIUserAbortError() }]);
+    await first.run(HELLO, controller.signal);
+    expect(first.created).toHaveLength(1);
+    expect(first.finished[0].messages).toBeNull();
+    expect(first.removed).toEqual([[CONVERSATION, USER.id]]);
+    // a first reply that had written something is kept, and so is its conversation
+    const later = new AbortController();
+    const kept = setup([{ partial: ["Measles "], before: () => later.abort(), error: new Anthropic.APIUserAbortError() }]);
+    await kept.run(HELLO, later.signal);
+    expect(kept.finished[0].messages).not.toBeNull();
+    expect(kept.removed).toEqual([]);
+    // a first reply dropped for another reason leaves its conversation as before
+    const empty = setup([{ message: message([]) }]);
+    await empty.run(HELLO);
+    expect(empty.removed).toEqual([]);
+  });
+
+  it("does not record a simulation dropped by Stop as a failed run, and tells the model it was not done", async () => {
+    const controller = new AbortController();
+    const failure: SimResult = { ok: false, status: 0, kind: "unavailable", detail: "This operation was aborted", repairs: [], attempts: null };
+    const { run, deps, finished, runs, requests } = setup([{ message: RUN }, { message: ANSWER }], { history: HISTORY, scenario: configured(), simulate: failure });
+    const simulate = deps.sim.simulate.bind(deps.sim);
+    deps.sim.simulate = async (...args) => {
+      controller.abort();           // Stop is pressed while the simulation runs: its request is dropped and comes back failed
+      return simulate(...args);
+    };
+    await run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
+    expect(runs).toHaveLength(0);
+    expect(requests).toHaveLength(1);                                   // no model call after the stop
+    expect(finished[0].turn.stop).toBe("aborted");
+    const stored = finished[0].messages as Anthropic.Beta.BetaMessageParam[];
+    expect(stored[2]).toEqual({ role: "user", content: [{ type: "tool_result", tool_use_id: "tu_2", content: STOPPED_TOOL, is_error: true }] });
+    expect(stored[3]).toEqual({ role: "assistant", content: [{ type: "text", text: STOPPED_MARK }] });
+    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE });
+    expect(finished[0].step_events.some((e) => e.kind === "run_failed" || e.kind === "tool_failed")).toBe(false);
+  });
+
+  it("cuts a reply off at the time limit with what it had done kept, and tells the page, which is still there", async () => {
+    const controller = new AbortController();
+    const cut = setup(
+      [{ message: RUN }, { partial: ["Run 1 "], before: () => controller.abort(TIME_LIMIT), error: new Anthropic.APIUserAbortError() }],
+      { history: HISTORY, scenario: configured() },
+    );
+    await cut.run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
+    expect(cut.runs).toHaveLength(1);
+    expect((cut.finished[0].messages as Anthropic.Beta.BetaMessageParam[]).at(-1)).toEqual({ role: "assistant", content: [{ type: "text", text: `Run 1\n\n${TIMED_OUT_MARK}` }] });
+    expect(cut.emitted.slice(-2)).toEqual([{ type: "notice", message: TIME_LIMIT_NOTICE }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
+    expect(cut.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: true, why: "time" });
+    // nothing done when the time ran out: the page is told so, and nothing is kept
+    const late = new AbortController();
+    const nothing = setup([{ before: () => late.abort(TIME_LIMIT), error: new Anthropic.APIUserAbortError() }], { history: HISTORY });
+    await nothing.run({ conversationId: CONVERSATION, text: "Hello" }, late.signal);
+    expect(nothing.emitted).toEqual([{ type: "discard", message: TIME_LIMIT_NOTHING }]);
+    expect(nothing.finished[0].messages).toBeNull();
   });
 
   it("asks for a new conversation when the API rejects the history, and reports other failures as unavailable, keeping the turn as an error", async () => {

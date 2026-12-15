@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { ChatStreamEvent } from "@/lib/chat/events";
+import type { Block, ChatStreamEvent } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
@@ -13,7 +13,7 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { INTERRUPTED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { INTERRUPTED, STOPPED_EARLY, STOPPED_EARLY_TYPED, STOPPING, STOP_UNCONFIRMED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, waitSettled, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -73,6 +73,11 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const [live, setLive] = useState<{ userText: string; progress: TurnProgress } | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Stop was pressed: the reply's request is dropped, and the page waits for the server to store what the reply had done. */
+  const [stopping, setStopping] = useState(false);
+  const stopAsked = useRef(false);
+  /** Counts the conversations this page has shown: a reply settles only into the conversation it was sent in. */
+  const shown = useRef(0);
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
   const [readingPicture, setReadingPicture] = useState(false);
@@ -93,7 +98,10 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const following = useRef(true);
   const resumedReported = useRef(false);
 
-  useEffect(() => () => inFlight.current?.abort(), []);
+  useEffect(() => () => {
+    shown.current++;
+    inFlight.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (!initial || !sessionId || resumedReported.current) return;
@@ -225,6 +233,44 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     };
     const request = new AbortController();
     inFlight.current = request;
+    const sentIn = shown.current;
+    /** The participant has left the conversation this was sent in (opened another, started a new one, deleted it). */
+    const left = () => shown.current !== sentIn;
+    /** The first turn opened the conversation: show its address and its row without reloading the page. */
+    const opened = (id: string, turnId: string) => {
+      setConversationId(id);
+      setConversations((list) => [summaryFor(id, userText, new Date()), ...list]);
+      window.history.replaceState(null, "", `/chat/${id}`);
+      // A chip pressed on the welcome had no conversation to attach to; record it now that one exists.
+      if (source !== undefined) track({ kind: "suggestion_used", sessionId: session, conversationId: id, turnId, stage, source });
+    };
+    /**
+     * After Stop: show what the server kept of the reply, or give the message back when it kept nothing. The server stores
+     * the turn a moment after the request is dropped (later when a tool was running); the next message is not sent before.
+     */
+    const settleStopped = async () => {
+      setLive({ userText, progress: { ...progress, status: STOPPING } });
+      const started = progress.started;
+      type Kept = { blocks: Block[] | null; notice: string | null };
+      const kept = started
+        ? await waitSettled<Kept>(started.turnId, async (id) => {
+            if (left()) return { blocks: null, notice: null };
+            const answer = (await (await fetch(`/api/turns/${id}`, { cache: "no-store" })).json()) as { stored?: boolean; blocks?: Block[] | null; notice?: string | null };
+            return answer.stored === true ? { blocks: answer.blocks ?? null, notice: answer.notice ?? null } : null;
+          })
+        : { blocks: null, notice: null };
+      if (left()) return;
+      if (kept === null) {
+        fail(STOP_UNCONFIRMED);
+      } else if (started && kept.blocks) {
+        const blocks = kept.blocks;
+        setTurns((list) => [...list, { id: started.turnId, userText, blocks, notice: kept.notice }]);
+        if (!startedWith) opened(started.conversationId, started.turnId);
+      } else {
+        if (!suggested) setInput(text);
+        setAttachNote(suggested ? STOPPED_EARLY : STOPPED_EARLY_TYPED);
+      }
+    };
 
     try {
       const response = await fetch("/api/chat", {
@@ -256,28 +302,35 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         progress = applyEvent(progress, event);
         setLive({ userText, progress });
       }
-      if (request.signal.aborted) return;
+      if (request.signal.aborted) {
+        if (stopAsked.current) await settleStopped();
+        return;
+      }
       if (progress.result?.ok) {
         const { turnId, conversationId: id, notice } = progress.result;
         setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice }]);
-        if (!startedWith) {
-          // The first turn opened the conversation: show its address and its row without reloading the page.
-          setConversationId(id);
-          setConversations((list) => [summaryFor(id, userText, new Date()), ...list]);
-          window.history.replaceState(null, "", `/chat/${id}`);
-          // A chip pressed on the welcome had no conversation to attach to; record it now that one exists.
-          if (source !== undefined) track({ kind: "suggestion_used", sessionId: session, conversationId: id, turnId, stage, source });
-        }
+        if (!startedWith) opened(id, turnId);
       } else {
         fail(progress.result?.message ?? INTERRUPTED);
       }
     } catch {
       if (!request.signal.aborted) fail(INTERRUPTED);
+      else if (stopAsked.current) await settleStopped().catch(() => fail(INTERRUPTED));
     } finally {
       if (inFlight.current === request) inFlight.current = null;
+      stopAsked.current = false;
+      setStopping(false);
       setLive(null);
       inputBox.current?.focus();
     }
+  }
+
+  /** Stop the reply in progress. What it had done is kept (lib/client/turn.ts stoppedBlocks). */
+  function stop() {
+    if (!live || stopAsked.current) return;
+    stopAsked.current = true;
+    setStopping(true);
+    inFlight.current?.abort();
   }
 
   /**
@@ -293,6 +346,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
 
   /** Forget the conversation on screen: abort a reply in flight and clear every piece of its state. */
   function resetConversation() {
+    shown.current++;
     inFlight.current?.abort();
     inFlight.current = null;
     following.current = true;
@@ -431,7 +485,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
                 : undefined
             }
           >
-            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} />
+            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} onStop={live ? stop : undefined} stopping={stopping} />
           </Welcome>
         </div>
       ) : (
@@ -455,7 +509,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
             <StageStrip stage={stage} />
             <Suggestions items={chips.items} disabled={live !== null} onPick={(reply) => void send(reply, chips.source)} />
           </div>
-          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} />
+          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} onStop={live ? stop : undefined} stopping={stopping} />
         </footer>
       )}
       {conversationId && <ShareDialog open={shareOpen} conversationId={conversationId} share={share} onChange={setShare} onClose={() => setShareOpen(false)} />}

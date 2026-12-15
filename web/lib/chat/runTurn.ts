@@ -12,7 +12,7 @@ import type { ToolOutcome } from "@/lib/tools/types";
 import type { TurnEvent } from "./events";
 
 
-export type TurnStop = "end_turn" | "max_tokens" | "refusal" | "tool_limit" | "empty" | "paused";
+export type TurnStop = "end_turn" | "max_tokens" | "refusal" | "tool_limit" | "empty" | "paused" | "aborted";
 
 export type TurnResult = {
   /** Messages to append after the user's. Empty means: drop this turn. */
@@ -42,12 +42,23 @@ export type TurnArgs = {
   onWebResults?: (results: { url: string; title: string }[]) => void;
   /** Filled in as each model call completes, so a turn that later throws is still billed. */
   apiCalls: ApiCall[];
-  /** Aborts the model call in flight when the participant disconnects. */
+  /**
+   * Stops the turn: the participant pressed Stop or closed the page, or the reply ran out of time (reason TIME_LIMIT).
+   * The model call in flight is aborted and no further tool runs; what was done is returned with stop "aborted".
+   */
   signal?: AbortSignal;
   now?: () => Date;
 };
 
 export const TOOL_LIMIT_RESULT = "Tool limit reached for this turn. Answer with what you already have.";
+
+/** The reason the signal carries when the reply ran out of time. */
+export const TIME_LIMIT = "time_limit";
+/** What ends a stopped reply in the conversation the model reads (the system prompt says what each means). */
+export const STOPPED_MARK = "[The participant stopped this reply here.]";
+export const TIMED_OUT_MARK = "[This reply ran out of time here and was cut off.]";
+/** The result of a tool call that was stopped before it ran or finished. */
+export const STOPPED_TOOL = "Not done: the reply was stopped before this finished.";
 
 /** The two server tools, after the six client tools (agent-core spec, section 7). */
 export const WEB_TOOLS: Anthropic.Beta.BetaToolUnion[] = [
@@ -82,6 +93,24 @@ export function eventOfBlock(block: Anthropic.Beta.BetaContentBlock): TurnEvent 
   }
 }
 
+type Content = Anthropic.Beta.BetaMessageParam["content"];
+const blocksOf = (content: Content) => (typeof content === "string" ? [] : content) as { type: string; id?: string; tool_use_id?: string; text?: string }[];
+
+/** The text blocks of a message, joined. */
+function textOf(message: Anthropic.Beta.BetaMessageParam): string {
+  if (typeof message.content === "string") return message.content;
+  return blocksOf(message.content).flatMap((block) => (block.type === "text" && block.text ? [block.text] : [])).join("\n\n");
+}
+
+/** Whether the assistant messages at the end (read as one, as the API reads them) hold a server tool call with no result. */
+function searchLeftOpen(messages: Anthropic.Beta.BetaMessageParam[]): boolean {
+  let from = messages.length;
+  while (from > 0 && messages[from - 1].role === "assistant") from--;
+  const blocks = messages.slice(from).flatMap((message) => blocksOf(message.content));
+  const answered = new Set(blocks.flatMap((block) => (block.tool_use_id ? [block.tool_use_id] : [])));
+  return blocks.some((block) => block.type === "server_tool_use" && !answered.has(block.id ?? ""));
+}
+
 function apiCallOf(model: string, message: Anthropic.Beta.BetaMessage, latency_ms: number): ApiCall {
   const usage = message.usage;
   const searches = usage.server_tool_use?.web_search_requests ?? 0;
@@ -114,6 +143,24 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
     appended.push(message);
   };
   let firstTokenAt: Date | null = null;
+  // The text of the model call in flight: what is kept of it when the reply is stopped (thinking and unfinished blocks are not).
+  let openText = "";
+  const stopped = (): TurnResult => {
+    // Stopped while a paused message (a long web search) was being continued: a search left without its result cannot be
+    // followed by the participant's next message, so such messages are kept as their text alone.
+    const kept: string[] = [];
+    while (appended.at(-1)?.role === "assistant" && searchLeftOpen(appended)) {
+      kept.unshift(textOf(appended.pop()!));
+      working.pop();
+    }
+    const text = [...kept, openText].map((part) => part.trim()).filter(Boolean).join("\n\n");
+    // Nothing done: the turn is dropped. Otherwise the conversation ends on the assistant's side, with a line saying why it ends here.
+    if (appended.length > 0 || text) {
+      const mark = args.signal?.reason === TIME_LIMIT ? TIMED_OUT_MARK : STOPPED_MARK;
+      push({ role: "assistant", content: [{ type: "text", text: text ? `${text}\n\n${mark}` : mark }] });
+    }
+    return { appended, stop: "aborted", refusalCategory: null, firstTokenAt };
+  };
   // A listener that throws inside the SDK's stream would surface as a stream
   // error and be retried as if the model call had failed. Never let it throw.
   const announce = (event: TurnEvent) => {
@@ -129,7 +176,9 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
   let streamRetries = 0;
 
   for (;;) {
+    if (args.signal?.aborted) return stopped();
     const startedAt = now();
+    openText = "";
     const stream = args.client.beta.messages.stream(
       {
         model: args.model,
@@ -146,6 +195,7 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
     );
     stream.on("text", (delta) => {
       firstTokenAt ??= now();
+      openText += delta;
       announce({ type: "text", delta });
     });
     stream.on("contentBlock", (block) => {
@@ -167,11 +217,22 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
       // API errors, including an abort, always propagate. What is left is a
       // broken stream, such as an eager tool input that is not valid JSON;
       // that is worth re-issuing a couple of times.
+      if (args.signal?.aborted) {
+        // The call that was stopped is billed too. Its input is known from the start of the stream; its output is reported
+        // only at the end, so the text written so far stands in for it (about four characters a token; thinking is not counted).
+        const partial = stream.currentMessage;
+        if (partial?.usage) {
+          const call = apiCallOf(args.model, partial, Math.max(0, now().getTime() - startedAt.getTime()));
+          args.apiCalls.push({ ...call, output_tokens: Math.max(call.output_tokens, Math.ceil(openText.length / 4)), stop_reason: "aborted" });
+        }
+        return stopped();
+      }
       if (error instanceof Anthropic.APIError || streamRetries >= MAX_STREAM_RETRIES) throw error;
       streamRetries++;
       continue;
     }
     streamRetries = 0;
+    openText = "";
     args.apiCalls.push(apiCallOf(args.model, message, Math.max(0, now().getTime() - startedAt.getTime())));
 
     if (message.stop_reason === "refusal") return dropped("refusal", firstTokenAt, message.stop_details?.category ?? null);
@@ -203,12 +264,15 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
         results.push({ type: "tool_result", tool_use_id: use.id, is_error: true, content: TOOL_LIMIT_RESULT });
         continue;
       }
-      const outcome = await args.executeTool(use.name, use.input);
+      // Stopped: this call does not run. One that was running and failed (a simulation whose request was dropped) says the same.
+      const ran = args.signal?.aborted ? null : await args.executeTool(use.name, use.input);
+      const outcome = ran && !(ran.isError && args.signal?.aborted) ? ran : { content: STOPPED_TOOL, isError: true, payload: undefined };
       const payload = outcome.payload ?? { kind: "tool_error" as const, message: outcome.content };
       announce({ type: "tool_result", id: use.id, name: use.name, ok: !outcome.isError, payload });
       results.push({ type: "tool_result", tool_use_id: use.id, content: outcome.content, ...(outcome.isError ? { is_error: true } : {}) });
     }
     push({ role: "user", content: results });
+    if (args.signal?.aborted) return stopped();
     if (rounds >= args.maxToolRounds + 2) return dropped("tool_limit", firstTokenAt);
   }
 }

@@ -105,7 +105,7 @@ function describeDetail(detail: unknown): string {
   return JSON.stringify(detail);
 }
 
-export function createSimClient(opts: { baseUrl: string; secret: string; fetchImpl?: FetchLike; timeoutMs?: number }): SimClient {
+export function createSimClient(opts: { baseUrl: string; secret: string; fetchImpl?: FetchLike; timeoutMs?: number; /** Drops a simulation in flight: the reply it runs for was stopped. */ signal?: AbortSignal }): SimClient {
   const fetchImpl = opts.fetchImpl ?? fetch;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const base = opts.baseUrl.replace(/\/$/, "");
@@ -120,7 +120,7 @@ export function createSimClient(opts: { baseUrl: string; secret: string; fetchIm
           method: "POST",
           headers,
           body: JSON.stringify({ params, pop_scale: popScale, context_text: contextText, disease: disease ?? null }),
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: opts.signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), opts.signal]) : AbortSignal.timeout(timeoutMs),
         });
       } catch (error) {
         return failure(0, "unavailable", error instanceof Error ? error.message : String(error));
