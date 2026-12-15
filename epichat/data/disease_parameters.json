@@ -4869,7 +4869,7 @@
         "tb",
         "mycobacterium tuberculosis"
       ],
-      "model_note": "Tuberculosis infection can stay latent for years, most infected people never develop active disease, and an untreated case is infectious for months. EpiChat's models give every infected person one latent period and one infectious period, so they cannot represent latent infection, reactivation or treatment courses: read a run as a rough illustration.",
+      "model_note": "Tuberculosis infection can stay latent for years, most infected people never develop active disease, and a case stays infectious for months when treated and for years when not. EpiChat's models give every infected person one latent period and one infectious period, so they cannot represent latent infection, reactivation or treatment courses: read a run as a rough illustration.",
       "parameters": {
         "r0": {
           "unit": "dimensionless",
@@ -4896,11 +4896,11 @@
         "infectious_days": {
           "unit": "days",
           "consensus": {
-            "min": 14,
+            "min": 73,
             "max": 365,
-            "typical": 14,
-            "notes": "",
-            "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC80198/"
+            "typical": 180,
+            "notes": "How long a case stays infectious depends on how soon it is found and treated. WHO's burden estimates assume, for people without HIV, a disease duration of 0.2 to 2 years for treated cases, and about three years (1 to 4) for untreated ones. 180 days is a working value inside the treated range; EpiChat's infectious period goes up to one year.",
+            "source": "https://www.who.int/publications/m/item/methods-used-by-who-to-estimate-the-global-burden-of-tb-disease"
           },
           "estimates": []
         }
