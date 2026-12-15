@@ -169,7 +169,7 @@ export async function handleChat(
   const about = fields && history.length === 0 ? aboutBlock(fields, memories) : null;
 
   const turnId = deps.newId();
-  // First of all: with these the page can find a reply it stopped (the turn is stored after the page has gone).
+  // First of all: the page names the turn's id when it asks to stop the reply.
   send({ type: "start", turnId, conversationId });
   const stageBefore = scenario.stage;
   const contextText = [...earlierTexts, request.text].join(" ").trim();
@@ -314,7 +314,7 @@ export async function handleChat(
   let refusalCategory: string | null = null;
   let firstTokenAt: Date | null = null;
   let messages: Message[] | null = null;
-  // The last event, sent only once the turn is stored. Null when the participant is gone.
+  // The last event, sent only once the turn is stored.
   let outcome: ChatStreamEvent | null = null;
   try {
     const result = await runTurn({

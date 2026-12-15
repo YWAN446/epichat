@@ -74,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
     while (working && !stopped.signal.aborted) {
       await new Promise((resolve) => setTimeout(resolve, STOP_POLL_MS));
       // a failed read (the table not there yet) is no request
-      if (working && (await deps.turns.stopRequested(turnId, user.id).catch(() => false))) stopped.abort();
+      if (working && (await deps.turns.stopRequested(turnId, user.id).catch(() => false)) && working) stopped.abort();
     }
   };
   // The page may leave while the reply is written: keep the function alive until the turn is stored.

@@ -20,13 +20,13 @@ export type Block =
   | { kind: "suggestions"; items: string[] }
   | { kind: "recap"; items: string[] };
 
-/** Under a reply that was stopped before it finished (the Stop button, or the page closed) with something done: the reply so far is kept. */
+/** Under a reply the participant stopped (the Stop button) with something done: the reply so far is kept. */
 export const STOPPED_NOTICE = "This reply was stopped before it finished. What it had done up to here is kept.";
 /** Under a reply cut off by the time one reply can take, with something done. */
 export const TIME_LIMIT_NOTICE = "This reply ran out of time and was cut off: one reply can take five minutes at most. What it had done up to here is kept. Ask me to continue.";
-/** The notices that mark a stopped reply as kept: a stored turn that was stopped is shown again only with one of them. */
 /** Said to the participant when the reply they stopped had not done anything yet. */
 export const STOPPED_NOTHING = "Stopped before anything was done.";
+/** The notices that mark a stopped reply as kept: a stored turn that was stopped is shown again only with one of them. */
 export const KEPT_NOTICES: readonly string[] = [STOPPED_NOTICE, TIME_LIMIT_NOTICE];
 /** A reply cut off by the time limit with nothing done. */
 export const TIME_LIMIT_NOTHING = "That took longer than one reply can (five minutes), and nothing of it could be kept. Try a smaller step, such as a shorter or smaller run.";
@@ -50,7 +50,7 @@ export type TurnEvent =
 /** What the browser receives (spec 3.1). Thinking is never streamed. */
 export type ChatStreamEvent =
   | Exclude<TurnEvent, { type: "thinking" }>
-  /** First of all: the turn's id and its conversation's, so a reply that is stopped can be found again. */
+  /** First of all: the turn's id (what a request to stop the reply names) and its conversation's. */
   | { type: "start"; turnId: string; conversationId: string }
   | { type: "stage"; stage: Stage }
   | { type: "suggestions"; items: string[] }

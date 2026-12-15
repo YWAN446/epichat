@@ -13,7 +13,7 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { INTERRUPTED, STOP_FAILED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { INTERRUPTED, STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -78,6 +78,8 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const stopAsked = useRef(false);
   /** The id of the reply in progress, once the stream has named it: what a request to stop names. */
   const liveTurn = useRef<string | null>(null);
+  /** Runs out when a reply that was asked to stop does not end: the page then lets go of it (STOP_SLOW). */
+  const stopWait = useRef<{ timer: ReturnType<typeof setTimeout> | null; ranOut: boolean }>({ timer: null, ranOut: false });
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
   const [readingPicture, setReadingPicture] = useState(false);
@@ -273,7 +275,10 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           if (stopAsked.current) void askToStop(event.turnId);
         }
       }
-      if (request.signal.aborted) return;
+      if (request.signal.aborted) {
+        if (stopWait.current.ranOut) fail(STOP_SLOW);
+        return;
+      }
       if (progress.result?.ok) {
         const { turnId, conversationId: id, notice } = progress.result;
         setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice }]);
@@ -287,8 +292,13 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       }
     } catch {
       if (!request.signal.aborted) fail(INTERRUPTED);
+      else if (stopWait.current.ranOut) fail(STOP_SLOW);
     } finally {
       if (inFlight.current === request) inFlight.current = null;
+      if (stopWait.current.timer) clearTimeout(stopWait.current.timer);
+      stopWait.current = { timer: null, ranOut: false };
+      // a note about a Stop that did not get through belongs to this reply only
+      setAttachNote((note) => (note === STOP_FAILED ? null : note));
       liveTurn.current = null;
       stopAsked.current = false;
       setStopping(false);
@@ -303,7 +313,15 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
    */
   async function askToStop(turnId: string) {
     const asked = await fetch(`/api/turns/${turnId}/stop`, { method: "POST" }).then((response) => response.ok, () => false);
-    if (asked || liveTurn.current !== turnId) return;
+    if (liveTurn.current !== turnId) return;
+    if (asked) {
+      // The reply ends its own stream within seconds. If it does not (the connection stalled), the page lets go of it.
+      stopWait.current.timer ??= setTimeout(() => {
+        stopWait.current.ranOut = true;
+        inFlight.current?.abort();
+      }, STOP_WAIT_MS);
+      return;
+    }
     stopAsked.current = false;
     setStopping(false);
     setAttachNote(STOP_FAILED);
@@ -314,6 +332,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     if (!live || stopAsked.current) return;
     stopAsked.current = true;
     setStopping(true);
+    setAttachNote((note) => (note === STOP_FAILED ? null : note));
     if (liveTurn.current) void askToStop(liveTurn.current);
   }
 

@@ -13,12 +13,13 @@ import { Composer } from "@/components/Composer";
 import { KEPT_NOTICES, STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT, WEB_TOOLS, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
-import { STOP_FAILED, applyEvent, startTurn } from "@/lib/client/turn";
+import { STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, startTurn } from "@/lib/client/turn";
 import { loadSettings } from "@/lib/config";
 import { supabaseTurnStore, type ApiCall } from "@/lib/db/turns";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
 import { adminClient } from "@/lib/supabase/admin";
+import { createTestDb } from "../db/helpers";
 import { fakeAdmin } from "../helpers/fakeAdmin";
 import { USAGE, fakeClient, message, searchResult, serverSearch, textBlock, thinkingBlock, toolUse, type Step } from "./helpers";
 
@@ -163,11 +164,9 @@ describe("a turn that is stopped", () => {
 });
 
 describe("what the page does with a stopped reply", () => {
-  it("learns the turn's id from the stream's first event", () => {
-    const progress = applyEvent(startTurn(), { type: "start", turnId: "t1", conversationId: "c1" });
-    expect(progress.started).toEqual({ turnId: "t1", conversationId: "c1" });
-    expect(progress.blocks).toEqual([]);
-    expect(startTurn().started).toBeNull();
+  it("shows nothing for the stream's first event, which only names the turn", () => {
+    const before = startTurn();
+    expect(applyEvent(before, { type: "start", turnId: "t1", conversationId: "c1" })).toEqual(before);
   });
 
   it("shows Stop in place of Send while a reply is in progress", () => {
@@ -190,11 +189,21 @@ describe("what the page does with a stopped reply", () => {
     expect(ask).toContain("fetch(`/api/turns/${turnId}/stop`, { method: \"POST\" })");
     // the page does not drop the reply's stream: on Vercel the server would not notice, and the reply would run to its end
     expect(stop).not.toContain("abort");
-    expect(ask).not.toContain("abort");
+    expect(ask.replace(/setTimeout\(\(\) => \{[\s\S]*?\}, STOP_WAIT_MS\);/, "")).not.toContain("abort");      // only the fallback below lets go of it
     // a request that did not get through says so, and Stop can be pressed again
     expect(ask).toContain("setAttachNote(STOP_FAILED)");
     expect(ask).toContain("setStopping(false)");
     expect(STOP_FAILED).toContain("could not be stopped");
+    // that note belongs to one reply: gone when Stop is pressed again, and when the reply ends
+    expect(stop).toContain("setAttachNote((note) => (note === STOP_FAILED ? null : note));");
+    expect(chat.match(/setAttachNote\(\(note\) => \(note === STOP_FAILED \? null : note\)\);/g)).toHaveLength(2);
+    // a reply that was asked to stop and does not end (a stalled connection) is let go of, and the page says so
+    expect(ask).toContain("stopWait.current.timer ??= setTimeout(");
+    expect(ask).toContain("}, STOP_WAIT_MS);");
+    expect(chat.match(/if \(stopWait\.current\.ranOut\) fail\(STOP_SLOW\);/g)).toHaveLength(2);     // the stream ended, or broke
+    expect(chat).toContain("if (stopWait.current.timer) clearTimeout(stopWait.current.timer);");
+    expect(STOP_WAIT_MS).toBe(45_000);
+    expect(STOP_SLOW).toContain("Reload the page");
     // nothing kept: not shown as a failure; a typed message goes back, a pressed suggestion has none to give back
     expect(chat).toContain("progress.result?.message === STOPPED_NOTHING");
     expect(chat).toContain("setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`)");
@@ -242,6 +251,22 @@ describe("a stopped reply, stored", () => {
     // signed out, or not a participant: the gate answers
     vi.mocked(requireParticipant).mockResolvedValue({ ok: false, response: new Response(null, { status: 401 }) });
     expect((await ask(TURN)).status).toBe(401);
+  });
+
+  it("is asked for in a table of its own (0012), which the deploy notes name", async () => {
+    const db = await createTestDb();
+    const TURN = "33333333-3333-4333-8333-333333333333";
+    const USER = "22222222-2222-4222-8222-222222222222";
+    await db.query("insert into turn_stops (turn_id, user_id) values ($1, $2)", [TURN, USER]);
+    await db.query("insert into turn_stops (turn_id, user_id) values ($1, $2) on conflict (turn_id) do nothing", [TURN, USER]);     // asked twice: one request
+    const { rows } = await db.query<{ n: number; at: string | null }>("select count(*)::int as n, min(at)::text as at from turn_stops where turn_id = $1 and user_id = $2", [TURN, USER]);
+    expect(rows[0].n).toBe(1);
+    expect(rows[0].at).not.toBeNull();
+    await db.exec(readFileSync("supabase/migrations/0012_turn_stops.sql", "utf8"));        // can be applied twice
+    expect((await db.query<{ n: number }>("select count(*)::int as n from turn_stops")).rows[0].n).toBe(1);
+    expect(readFileSync("docs/DEPLOY.md", "utf8")).toContain("0012_turn_stops.sql");
+    // the reply's function does not stop a turn that has ended while it was looking
+    expect(readFileSync("app/api/chat/route.ts", "utf8")).toContain("stopRequested(turnId, user.id).catch(() => false)) && working) stopped.abort();");
   });
 
   it("is told to the page when nothing was kept", () => {

@@ -15,16 +15,17 @@ export type TurnProgress = {
   recap: string[];
   /** Set once the turn has ended, one way or the other. */
   result: TurnOutcome | null;
-  /** The turn's id and its conversation's, from the stream's first event: what a stopped reply is found by. */
-  started: { turnId: string; conversationId: string } | null;
 };
 
 export const INTERRUPTED = "The reply was interrupted. Please try again.";
 /** Under the message box when the request to stop did not get through. */
 export const STOP_FAILED = "The reply could not be stopped. It will go on to its end.";
+/** When a reply that was asked to stop has not ended its stream after STOP_WAIT_MS: the page lets go of it. */
+export const STOP_SLOW = "The reply was asked to stop but has not answered. Reload the page to see what was kept of it.";
+export const STOP_WAIT_MS = 45_000;
 
 export function startTurn(): TurnProgress {
-  return { blocks: [], status: THINKING, stage: null, suggestions: [], recap: [], result: null, started: null };
+  return { blocks: [], status: THINKING, stage: null, suggestions: [], recap: [], result: null };
 }
 
 function withBlock(progress: TurnProgress, block: Block, status: string | null): TurnProgress {
@@ -35,7 +36,7 @@ function withBlock(progress: TurnProgress, block: Block, status: string | null):
 export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): TurnProgress {
   switch (event.type) {
     case "start":
-      return { ...progress, started: { turnId: event.turnId, conversationId: event.conversationId } };
+      return progress;       // the page keeps the turn's id itself (components/Chat.tsx)
     case "text": {
       const last = progress.blocks.at(-1);
       const blocks =
