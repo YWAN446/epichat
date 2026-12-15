@@ -171,7 +171,7 @@ class _Run:
         self.r_eff = r_start(p)             # the next-generation value where immunity differs by age
         # (susceptibility by age lowers the final size below the R0's: the simple relation does not hold then)
         self.simple = (p.disease.model in SIMPLE_MODELS and p.network.network_type == "random"
-                       and not p.demographics.use_demographics and not p.interventions
+                       and not p.demographics.use_demographics and not p.interventions and p.disease.imports_per_day == 0
                        and all(v == 1 for v in p.disease.rel_sus_age.as_tuple()))
 
 
@@ -289,7 +289,8 @@ def _unfinished(run: _Run) -> Diagnostic | None:
     p = run.params
     if (p.disease.library is None and (p.disease.model == "sis" or p.disease.model in WANING_MODELS)) or run.stats.get("repeat_infections"):
         return None                             # an endemic disease (reinfection, or births over a long run) does not end: infections at the end are its level
-    tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS
+    # (with infections brought in from outside every day, a level of infection at the end is theirs, not an epidemic cut short)
+    tail = bool(run.days and run.peak > 0 and p.disease.model in SIMPLE_MODELS and p.disease.imports_per_day == 0
                 and run.infectious[-1] >= UNFINISHED_TAIL_SHARE * run.peak and run.infectious[-1] >= UNFINISHED_MIN_AGENTS)
     new = [float(v) for v in run.series.get("new_infections", [])]
     window = math.ceil(UNFINISHED_WINDOW_SHARE * run.days)

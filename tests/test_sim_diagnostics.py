@@ -366,3 +366,12 @@ def test_well_mixed_stands_down_on_a_fitted_run():
     fitted = {"fit": {"target": "attack_rate", "wanted": 0.86, "achieved": 0.86, "lever": "disease.beta", "value": 22.0, "runs": 3}}
     assert "well_mixed" in ids(run(params(), NORMAL, total=8600, seeds=100))
     assert "well_mixed" not in ids(run(params(), NORMAL, total=8600, seeds=100, stats_extra=fitted))
+
+
+def test_imported_cases_take_a_run_out_of_the_closed_epidemic_checks():
+    """Manual testing, 2026-12-15: with infections from outside every day, the final size is not the R0's and a level of
+    infection at the end is not an epidemic cut short; an incidence still rising at the end is."""
+    p = params(**{"disease.imports_per_day": 5})
+    assert "final_size_gap" not in ids(run(p, NORMAL, total=3000, seeds=100))
+    assert "unfinished" not in ids(run(p, curve(500, 60, 200, tail=100), total=8600, seeds=100))
+    assert "unfinished" in ids(run(p, NORMAL, total=8600, seeds=100, new=[1.0] * 300 + [5.0] * 66))

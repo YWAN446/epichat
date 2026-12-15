@@ -129,6 +129,14 @@ export function durationText(d: Duration): string {
 }
 
 /** "1%", "20 people", "20 people on day 5" (round-1 spec 3: a count is people). */
+/** Infections brought in from outside (disease.imports_per_day): people a day, or one every so many days below one a day. */
+export function importsText(perDay: number): string {
+  if (!(perDay > 0)) return "none";
+  if (perDay >= 1) return `${fmtValue(Number(perDay.toPrecision(3)))} a day, from outside`;
+  const every = 1 / perDay;
+  return `1 every ${fmtValue(Number(every.toPrecision(2)))} days, from outside`;
+}
+
 export function seedText(s: Seed): string {
   const size = s.mode === "count" ? `${commaInt(s.value)} people` : formatQuantity(s.value, "fraction");
   return s.day > 0 ? `${size} on day ${fmtValue(s.day)}` : size;

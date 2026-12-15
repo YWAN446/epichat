@@ -173,6 +173,10 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     const paths = described.parameters.map((p: { path: string }) => p.path);
     expect(described.model).toBe("starsim library covid");
     expect(paths).toContain("disease.seed.value");
+    expect(paths).toContain("disease.imports_per_day");            // imported cases go with any model (manual testing, 2026-12-15)
+    const imports = await run(deps, { advanced: { "disease.imports_per_day": 2 } });
+    expect(imports.content).not.toContain("ERROR");
+    expect(deps.scenario.params?.disease.imports_per_day).toBe(2);
     expect(paths).not.toContain("disease.beta");
     expect(paths).not.toContain("disease.dur_inf.mean_days");
   });

@@ -30,6 +30,7 @@ from .model import AGE_EDGES, age_edges, death_by_age, make_disease, needs_ages,
 
 LAYERS = {"household": "h", "school": "s", "work": "w", "community": "c"}                           # the hybrid network's layers
 SETTINGS = {"household": "home", "school": "school", "work": "work", "community": "community"}      # the age-structured network's (Prem)
+IMPORTS = "imports"         # the name of the event that brings infections in from outside (disease.imports_per_day)
 
 
 def resolve_seed(params: SimParamsV2, seed: int | None) -> int:
@@ -245,6 +246,10 @@ def build_interventions(params: SimParamsV2, disease: ss.Disease, agents: bool =
     if d.seed.day > 0:
         how = dict(capacity=int(d.seed.value)) if d.seed.mode == "count" else dict(coverage=float(d.seed.value))
         out.append(ss.Delivery(S >> I, when=ss.days(d.seed.day), name="seed", **how))
+    if d.imports_per_day > 0:
+        # infections from outside, every day of the run: susceptible people become infectious with no source in the population.
+        # Starsim's own form for importations (ss.Event's examples); the people stay the same number, as with the seeding.
+        out.append(ss.Event(S >> I, n=ss.perday(d.imports_per_day), name=IMPORTS))
     for k, i in enumerate(params.interventions):
         name = f"{i.type}_{k}"
         if i.type == "vaccine":

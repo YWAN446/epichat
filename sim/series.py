@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 
-COUNT_STATS = ("peak_infections", "peak_infectious", "total_infected", "total_deaths", "seeds_day0", "seeds",
+COUNT_STATS = ("peak_infections", "peak_infectious", "total_infected", "total_deaths", "seeds_day0", "seeds", "imported",
                "peak_hospital", "peak_icu", "total_hospital", "total_icu")
 
 

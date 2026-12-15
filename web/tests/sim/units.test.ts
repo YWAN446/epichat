@@ -55,6 +55,26 @@ describe("toAgentUnits", () => {
   });
 });
 
+describe("imported cases a day (manual testing, 2026-12-15)", () => {
+  it("go to the service as agents a day, not rounded, and come back as the people given", () => {
+    const p = v2({ disease: { model: "sir", imports_per_day: 3 }, run: { n_agents: 10_000 } });
+    const sent = toAgentUnits(p, 200);
+    expect(sent.disease.imports_per_day).toBeCloseTo(0.015, 12);        // 3 people a day at 200 people an agent: an agent every 67 days
+    expect(p.disease.imports_per_day).toBe(3);
+    expect(toAgentUnits(p, 1).disease.imports_per_day).toBe(3);         // a compartmental run of the population itself
+    expect(toPeopleUnits(sent, 200, p).disease.imports_per_day).toBe(3);
+    expect(toPeopleUnits(sent, 200).disease.imports_per_day).toBeCloseTo(3, 9);
+    expect(toAgentUnits(v2({ disease: { model: "sir" } }), 200).disease.imports_per_day).toBe(0);
+  });
+
+  it("are a number from 0 up, none by default", () => {
+    expect(v2({}).disease.imports_per_day).toBe(0);
+    expect(validateParams({ schema_version: 2, disease: { imports_per_day: -1 } }).ok).toBe(false);
+    expect(validateParams({ schema_version: 2, disease: { imports_per_day: 0.1 } }).ok).toBe(true);
+    expect(validateParams({ schema_version: 2, disease: { library: "covid", r0_target: 2.5, imports_per_day: 2 } }).ok).toBe(true);
+  });
+});
+
 describe("toPeopleUnits", () => {
   it("inverts toAgentUnits for exact multiples", () => {
     const agents = v2({ disease: { model: "sir", seed: { mode: "count", value: 5, day: 0 } }, run: { n_agents: 10_000 } });

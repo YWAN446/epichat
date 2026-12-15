@@ -178,3 +178,15 @@ def test_the_mode_follows_run_solver(network, solver, expected):
     # Unset runs as the rule recommends (a compartmental model, 2026-12-05); a scenario that needs agents runs as agents whatever is set
     p = scenario(network={"network_type": network}, run={"n_agents": 2000, "sim_dur_years": 60 / 365, "rand_seed": 1, "solver": solver})
     assert build_sim(p).init().solver.name == expected
+
+
+def test_imported_cases_are_starsims_own_event_from_susceptible_to_infectious():
+    p = scenario(disease={"imports_per_day": 2.5})
+    sim = build_sim(p).init()
+    event = sim.interventions["imports"]
+    assert type(event).__name__ == "Event" and event.compartmental
+    assert "imports" not in build_sim(scenario()).init().interventions
+    covid = SimParamsV2.model_validate({"disease": {"library": "covid", "r0_target": 2.5, "imports_per_day": 1}, "run": {"n_agents": 2000, "sim_dur_years": 30 / 365, "solver": "ode"}})
+    sim = build_sim(covid)
+    sim.run()
+    assert float(np.sum(sim.results.imports.delivered.values)) == pytest.approx(31, abs=1)      # into the library disease's own first state

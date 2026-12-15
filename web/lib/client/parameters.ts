@@ -14,7 +14,7 @@ import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { calibrationSetting } from "@/lib/sim/calibration";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { libraryModel, libraryValueText } from "@/lib/sim/library";
-import { AGE_SOURCE_LABELS, LEVER_LABELS, SOLVER_LABELS, ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, interventionLines, networkLabel, seedText } from "./format";
+import { AGE_SOURCE_LABELS, LEVER_LABELS, SOLVER_LABELS, ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, importsText, interventionLines, networkLabel, seedText } from "./format";
 
 /**
  * Where a value came from, in plain words (spec 8.4). "set in chat" is every value set in the conversation that is not
@@ -94,6 +94,7 @@ const DISEASE: RowSpec[] = [
   { label: "Immunity waning", paths: ["disease.sis_waning"], text: (p) => `${fmtValue(p.disease.sis_waning)} per year` },
   { label: "Immunity boost", paths: ["disease.sis_imm_boost"], text: (p) => fmtValue(p.disease.sis_imm_boost) },
   { label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(p.disease.seed) },
+  { label: "Imported cases", paths: ["disease.imports_per_day"], text: (p) => importsText(p.disease.imports_per_day) },
   { label: "Initially immune", paths: ["disease.initial_immune_frac", "disease.vaccinated_under_age"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") + (p.disease.vaccinated_under_age !== null && p.disease.initial_immune_frac > 0 ? ` of people under ${p.disease.vaccinated_under_age}` : "") },
   {
     label: "Immune from past infection", paths: ["disease.past_infection_frac", "disease.past_infection_min_age"],
