@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
+import { AFFILIATION_NOTE, COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
 import {
+  AFFILIATION_MAX,
   EXPERIENCES,
   EXPERIENCE_LABELS,
   EXPORT_FORMATS,
@@ -72,7 +73,7 @@ export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange,
 
 /* The profile fields. */
 
-type Draft = { role: Role | ""; experience: Experience | ""; goals: Goal[]; disease: string; country: string; decisions: string };
+type Draft = { role: Role | ""; experience: Experience | ""; goals: Goal[]; disease: string; country: string; decisions: string; affiliation: string };
 
 function draftOf(profile: ProfileFields, diseases: DiseaseOption[]): Draft {
   return {
@@ -82,6 +83,7 @@ function draftOf(profile: ProfileFields, diseases: DiseaseOption[]): Draft {
     disease: diseaseLabel(profile.diseaseInterest, diseases),
     country: countryLabel(profile.countryInterest),
     decisions: profile.decisions ?? "",
+    affiliation: profile.affiliation ?? "",
   };
 }
 
@@ -94,6 +96,7 @@ function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[]
   if (draft.disease.trim() !== diseaseLabel(profile.diseaseInterest, diseases)) patch.diseaseInterest = draft.disease.trim() || null;
   if (iso3 !== profile.countryInterest) patch.countryInterest = iso3;
   if ((draft.decisions.trim() || null) !== profile.decisions) patch.decisions = draft.decisions.trim() || null;
+  if ((draft.affiliation.trim() || null) !== profile.affiliation) patch.affiliation = draft.affiliation.trim() || null;
   return patch;
 }
 
@@ -208,6 +211,11 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       <label className="block">
         <span className={LABEL}>Decisions you can influence</span>
         <input value={draft.decisions} onChange={(e) => set("decisions", e.target.value)} maxLength={200} className={`${INPUT} mt-1`} />
+      </label>
+      <label className="block">
+        <span className={LABEL}>Institution or organization</span>
+        <input value={draft.affiliation} onChange={(e) => set("affiliation", e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" className={`${INPUT} mt-1`} />
+        <span className="mt-1 block text-xs text-ink-faint">{AFFILIATION_NOTE}</span>
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={busy} className={PRIMARY}>

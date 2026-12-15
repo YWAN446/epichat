@@ -47,7 +47,7 @@
       <ul>
         <li><strong>Your account:</strong> your email address and how you sign in (an emailed code, a password, or Google). A password is stored only in a scrambled form that we cannot read.</li>
         <li><strong>From Google, if you sign in with Google:</strong> your email address, your name, your profile picture and an identifier for your Google account. We use them only to sign you in and to show who is signed in. We do not see your Google password and get no access to your mail, files or contacts.</li>
-        <li><strong>What you tell us about yourself:</strong> your answers to the profile questions. The assistant uses them to pitch its answers.</li>
+        <li><strong>What you tell us about yourself:</strong> your answers to the profile questions. The assistant uses them to pitch its answers. One of them is not given to the assistant: the institution or organization you are with, if you choose to name it. That answer tells us who uses EpiChat.</li>
         <li><strong>Your conversations:</strong> your messages, the assistant's replies, the simulation settings, the data it fetched, the results and the reports, so that you can come back to them. Also what the assistant remembers about you between conversations, which you can see, edit and switch off.</li>
         <li><strong>The assistant's working:</strong> its summarized reasoning between steps, which you do not see, and which tools it used.</li>
         <li><strong>How you use the app:</strong> when you sign in, how long you stay, which buttons and suggestions you press, which parts of a result you open, how long each step took, and your browser and device type, screen size, language and time zone.</li>
@@ -80,7 +80,7 @@
       <h2>Who else receives it</h2>
       <p>EpiChat runs on services from other companies. Each receives only what it needs:</p>
       <ul>
-        <li><strong>Anthropic</strong> produces the assistant's replies. It receives your messages, your profile answers and what the assistant remembers about you. If you attach a picture of a table of counts, Anthropic receives the picture to read its numbers into your message; EpiChat does not keep the picture. When the assistant searches the web or reads a web page, it does so through Anthropic, with a search it writes from your conversation.</li>
+        <li><strong>Anthropic</strong> produces the assistant's replies. It receives your messages, your profile answers (except your institution or organization) and what the assistant remembers about you. If you attach a picture of a table of counts, Anthropic receives the picture to read its numbers into your message; EpiChat does not keep the picture. When the assistant searches the web or reads a web page, it does so through Anthropic, with a search it writes from your conversation.</li>
         <li><strong>Supabase</strong> stores accounts and everything listed above, on servers in the United States.</li>
         <li><strong>Vercel</strong> runs the app and our own simulation service, which receives the simulation settings and the text you typed in that conversation.</li>
         <li><strong>Resend</strong> delivers the sign-in emails. It receives your email address.</li>

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { COUNTRY_OPTIONS, countryIso3For, countryLabel, diseaseLabel } from "@/lib/client/profile";
+import { AFFILIATION_NOTE, COUNTRY_OPTIONS, countryIso3For, countryLabel, diseaseLabel } from "@/lib/client/profile";
 import {
+  AFFILIATION_MAX,
   EXPERIENCES,
   EXPERIENCE_LABELS,
   EXPORT_FORMATS,
@@ -56,6 +57,7 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
   const [disease, setDisease] = useState(diseaseLabel(initial.diseaseInterest, diseases));
   const [country, setCountry] = useState(countryLabel(initial.countryInterest));
   const [decisions, setDecisions] = useState(initial.decisions ?? "");
+  const [affiliation, setAffiliation] = useState(initial.affiliation ?? "");
   const [resultsPref, setResultsPref] = useState<ResultsPref>(initial.resultsPref);
   const [reportFormat, setReportFormat] = useState<ExportFormat>(initial.reportFormat);
   const [problem, setProblem] = useState<Field | null>(null);
@@ -74,7 +76,7 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
     setProblem(missing);
     if (missing) return;
     setBusy(true);
-    const body = { role, experience, goals, diseaseInterest: disease.trim() || null, countryInterest: iso3, decisions: decisions.trim() || null, resultsPref, reportFormat };
+    const body = { role, experience, goals, diseaseInterest: disease.trim() || null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, resultsPref, reportFormat };
     const response = await fetch("/api/profile/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
     if (response?.status === 204) {
@@ -171,6 +173,16 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
           Decisions you can influence <span className="font-normal text-ink-faint">(optional)</span>
         </label>
         <input id="decisions" value={decisions} onChange={(e) => setDecisions(e.target.value)} maxLength={200} placeholder="e.g. vaccination campaigns, school closures" className={`${INPUT} mt-1`} />
+      </div>
+
+      <div>
+        <label htmlFor="affiliation" className="text-sm font-medium">
+          Institution or organization <span className="font-normal text-ink-faint">(optional)</span>
+        </label>
+        <input id="affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" placeholder="e.g. a university, a health ministry, a company" aria-describedby="affiliation-note" className={`${INPUT} mt-1`} />
+        <p id="affiliation-note" className="mt-1 text-sm text-ink-faint">
+          {AFFILIATION_NOTE}
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
