@@ -1,5 +1,6 @@
 import { countryLabel, diseaseLabel } from "@/lib/client/profile";
 import { EXPERIENCE_LABELS, GOAL_LABELS, ROLE_LABELS } from "@/lib/enums";
+import { languageLabel } from "@/lib/languages";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 
@@ -14,6 +15,8 @@ export function ProfileSummary({ profile, diseases }: { profile: ProfileFields; 
     ["Disease of interest", diseaseLabel(profile.diseaseInterest, diseases) || NONE],
     ["Country of interest", countryLabel(profile.countryInterest) || NONE],
     ["Institution or organization", profile.affiliation || NONE],
+    ["Country you are based in", countryLabel(profile.homeCountry) || NONE],
+    ["Preferred language", languageLabel(profile.preferredLanguage) || NONE],
   ];
   return (
     <div className="px-4 py-3 text-sm">

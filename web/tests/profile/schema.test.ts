@@ -40,7 +40,7 @@ describe("the questionnaire", () => {
     expect(prefillRole("faculty_or_researcher")).toBeNull();
     expect(prefillRole(null)).toBeNull();
     expect(EMPTY_PROFILE).toEqual({
-      role: null, experience: null, goals: [], diseaseInterest: null, countryInterest: null, decisions: null, affiliation: null, resultsPref: "all", reportFormat: "pdf", memoryEnabled: true, completedAt: null,
+      role: null, experience: null, goals: [], diseaseInterest: null, countryInterest: null, decisions: null, affiliation: null, homeCountry: null, preferredLanguage: null, resultsPref: "all", reportFormat: "pdf", memoryEnabled: true, completedAt: null,
     });
   });
 });

@@ -63,6 +63,13 @@ creates projects or changes dashboard settings.
    or after that code deploys: until it is run, pressing Stop answers that
    the reply could not be stopped, and nothing else is affected. It is safe
    to run twice.
+   The questionnaire's optional questions on the country a person is based
+   in and the language they prefer add
+   `web/supabase/migrations/0013_home_country_language.sql` (on `profiles`:
+   two text columns, `home_country` and `preferred_language`). As 0011: run
+   it after 0012, before that code deploys, or no profile can be read and
+   nobody gets past the first-steps page until it is run. It is safe to run
+   twice.
 3. There are three ways in: an email address and a password, an emailed code,
    and Google (step 8). Every email carries a code and no link. The app has
    no page for an emailed link to land on, and mail scanners (Microsoft 365,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { AFFILIATION_NOTE, COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
+import { AFFILIATION_NOTE, COUNTRY_OPTIONS, WHERE_NOTE, addMemory, countryIso3For, countryLabel, diseaseLabel, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
@@ -24,6 +24,7 @@ import {
   type Role,
 } from "@/lib/enums";
 import type { Memory } from "@/lib/profile/about";
+import { LANGUAGES, LANGUAGE_MAX, languageLabel } from "@/lib/languages";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields, ProfilePatchArgs } from "@/lib/profile/schema";
 import { Section } from "./Section";
@@ -73,7 +74,7 @@ export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange,
 
 /* The profile fields. */
 
-type Draft = { role: Role | ""; experience: Experience | ""; goals: Goal[]; disease: string; country: string; decisions: string; affiliation: string };
+type Draft = { role: Role | ""; experience: Experience | ""; goals: Goal[]; disease: string; country: string; decisions: string; affiliation: string; homeCountry: string; language: string };
 
 function draftOf(profile: ProfileFields, diseases: DiseaseOption[]): Draft {
   return {
@@ -84,11 +85,13 @@ function draftOf(profile: ProfileFields, diseases: DiseaseOption[]): Draft {
     country: countryLabel(profile.countryInterest),
     decisions: profile.decisions ?? "",
     affiliation: profile.affiliation ?? "",
+    homeCountry: countryLabel(profile.homeCountry),
+    language: languageLabel(profile.preferredLanguage),
   };
 }
 
 /** The patch a draft implies against the saved profile; empty when nothing changed. */
-function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[], iso3: string | null): ProfilePatchArgs {
+function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[], iso3: string | null, homeIso3: string | null): ProfilePatchArgs {
   const patch: ProfilePatchArgs = {};
   if (draft.role && draft.role !== profile.role) patch.role = draft.role;
   if (draft.experience && draft.experience !== profile.experience) patch.experience = draft.experience;
@@ -97,6 +100,8 @@ function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[]
   if (iso3 !== profile.countryInterest) patch.countryInterest = iso3;
   if ((draft.decisions.trim() || null) !== profile.decisions) patch.decisions = draft.decisions.trim() || null;
   if ((draft.affiliation.trim() || null) !== profile.affiliation) patch.affiliation = draft.affiliation.trim() || null;
+  if (homeIso3 !== profile.homeCountry) patch.homeCountry = homeIso3;
+  if (draft.language.trim() !== languageLabel(profile.preferredLanguage)) patch.preferredLanguage = draft.language.trim() || null;
   return patch;
 }
 
@@ -134,7 +139,12 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       setProblem("Pick a country from the list.");
       return;
     }
-    const patch = patchOf(draft, profile, diseases, iso3);
+    const homeIso3 = countryIso3For(draft.homeCountry);
+    if (draft.homeCountry.trim() && !homeIso3) {
+      setProblem("Pick the country you are based in from the list.");
+      return;
+    }
+    const patch = patchOf(draft, profile, diseases, iso3, homeIso3);
     if (Object.keys(patch).length === 0) {
       flash();
       return;
@@ -219,6 +229,24 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
         </label>
         <p id="panel-affiliation-note" className="mt-1 text-xs text-ink-faint">
           {AFFILIATION_NOTE}
+        </p>
+      </div>
+      <div>
+        <label className="block">
+          <span className={LABEL}>Country you are based in</span>
+          <input list="panel-country-options" value={draft.homeCountry} onChange={(e) => set("homeCountry", e.target.value)} autoComplete="country-name" aria-describedby="panel-where-note" className={`${INPUT} mt-1`} />
+        </label>
+        <label className="mt-3 block">
+          <span className={LABEL}>Preferred language</span>
+          <input list="panel-language-options" value={draft.language} onChange={(e) => set("language", e.target.value)} maxLength={LANGUAGE_MAX} autoComplete="off" aria-describedby="panel-where-note" className={`${INPUT} mt-1`} />
+          <datalist id="panel-language-options">
+            {LANGUAGES.map((option) => (
+              <option key={option.code} value={option.name} label={option.native} />
+            ))}
+          </datalist>
+        </label>
+        <p id="panel-where-note" className="mt-1 text-xs text-ink-faint">
+          {WHERE_NOTE}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

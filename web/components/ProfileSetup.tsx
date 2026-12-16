@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AFFILIATION_NOTE, COUNTRY_OPTIONS, countryIso3For, countryLabel, diseaseLabel } from "@/lib/client/profile";
+import { AFFILIATION_NOTE, COUNTRY_OPTIONS, WHERE_NOTE, countryIso3For, countryLabel, diseaseLabel } from "@/lib/client/profile";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
@@ -21,6 +21,7 @@ import {
   type ResultsPref,
   type Role,
 } from "@/lib/enums";
+import { LANGUAGES, LANGUAGE_MAX, languageLabel } from "@/lib/languages";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 
@@ -31,12 +32,13 @@ const PROBLEM = "mt-1 text-sm text-warn-ink";
 
 export const FORMAT_LABELS: Record<ExportFormat, string> = { md: "Markdown", html: "HTML", docx: "Word", pdf: "PDF" };
 
-type Field = "role" | "experience" | "goals" | "countryInterest";
+type Field = "role" | "experience" | "goals" | "countryInterest" | "homeCountry";
 const PROBLEMS: Record<Field, string> = {
   role: "Please choose a role.",
   experience: "Please choose your experience with epidemic models.",
   goals: "Please choose at least one goal.",
   countryInterest: "Pick a country from the list.",
+  homeCountry: "Pick a country from the list.",
 };
 
 type Props = {
@@ -58,6 +60,8 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
   const [country, setCountry] = useState(countryLabel(initial.countryInterest));
   const [decisions, setDecisions] = useState(initial.decisions ?? "");
   const [affiliation, setAffiliation] = useState(initial.affiliation ?? "");
+  const [homeCountry, setHomeCountry] = useState(countryLabel(initial.homeCountry));
+  const [language, setLanguage] = useState(languageLabel(initial.preferredLanguage));
   const [resultsPref, setResultsPref] = useState<ResultsPref>(initial.resultsPref);
   const [reportFormat, setReportFormat] = useState<ExportFormat>(initial.reportFormat);
   const [problem, setProblem] = useState<Field | null>(null);
@@ -72,11 +76,12 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
     event.preventDefault();
     setError(null);
     const iso3 = countryIso3For(country);
-    const missing: Field | null = !role ? "role" : !experience ? "experience" : goals.length === 0 ? "goals" : country.trim() && !iso3 ? "countryInterest" : null;
+    const homeIso3 = countryIso3For(homeCountry);
+    const missing: Field | null = !role ? "role" : !experience ? "experience" : goals.length === 0 ? "goals" : country.trim() && !iso3 ? "countryInterest" : homeCountry.trim() && !homeIso3 ? "homeCountry" : null;
     setProblem(missing);
     if (missing) return;
     setBusy(true);
-    const body = { role, experience, goals, diseaseInterest: disease.trim() || null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, resultsPref, reportFormat };
+    const body = { role, experience, goals, diseaseInterest: disease.trim() || null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, homeCountry: homeIso3, preferredLanguage: language.trim() || null, resultsPref, reportFormat };
     const response = await fetch("/api/profile/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
     if (response?.status === 204) {
@@ -182,6 +187,32 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
         <input id="affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" placeholder="e.g. a university, a health ministry, a company" aria-describedby="affiliation-note" className={`${INPUT} mt-1`} />
         <p id="affiliation-note" className="mt-1 text-sm text-ink-faint">
           {AFFILIATION_NOTE}
+        </p>
+      </div>
+
+      <div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="home-country" className="text-sm font-medium">
+              Country you are based in <span className="font-normal text-ink-faint">(optional)</span>
+            </label>
+            <input id="home-country" list="country-options" value={homeCountry} onChange={(e) => setHomeCountry(e.target.value)} aria-invalid={problem === "homeCountry"} autoComplete="country-name" aria-describedby="where-note" className={`${INPUT} mt-1`} />
+            {problem === "homeCountry" && <p className={PROBLEM}>{PROBLEMS.homeCountry}</p>}
+          </div>
+          <div>
+            <label htmlFor="language" className="text-sm font-medium">
+              Preferred language <span className="font-normal text-ink-faint">(optional)</span>
+            </label>
+            <input id="language" list="language-options" value={language} onChange={(e) => setLanguage(e.target.value)} maxLength={LANGUAGE_MAX} autoComplete="off" aria-describedby="where-note" className={`${INPUT} mt-1`} />
+            <datalist id="language-options">
+              {LANGUAGES.map((option) => (
+                <option key={option.code} value={option.name} label={option.native} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+        <p id="where-note" className="mt-1 text-sm text-ink-faint">
+          {WHERE_NOTE}
         </p>
       </div>
 

@@ -12,11 +12,11 @@ import { callOn, fakeAdmin, type Outcome } from "../helpers/fakeAdmin";
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "student@emory.edu" };
 const ROW = {
   user_id: USER.id, email: USER.email, participant_type: "graduate_student", consent_version: "2026-10-10", consented_at: "2026-10-10T00:00:00Z",
-  role: "policy_maker", experience: "some", goals: ["deciding"], disease_interest: "measles", country_interest: "KEN", decisions: "campaign timing", affiliation: "Emory University",
+  role: "policy_maker", experience: "some", goals: ["deciding"], disease_interest: "measles", country_interest: "KEN", decisions: "campaign timing", affiliation: "Emory University", home_country: "USA", preferred_language: "sw",
   results_pref: "summary", report_format: "pdf", memory_enabled: true, profile_completed_at: "2026-10-10T00:05:00Z",
 };
 const FIELDS = {
-  role: "policy_maker", experience: "some", goals: ["deciding"], diseaseInterest: "measles", countryInterest: "KEN", decisions: "campaign timing", affiliation: "Emory University",
+  role: "policy_maker", experience: "some", goals: ["deciding"], diseaseInterest: "measles", countryInterest: "KEN", decisions: "campaign timing", affiliation: "Emory University", homeCountry: "USA", preferredLanguage: "sw",
   resultsPref: "summary", reportFormat: "pdf", memoryEnabled: true, completedAt: "2026-10-10T00:05:00Z",
 };
 

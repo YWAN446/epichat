@@ -1,4 +1,5 @@
 import { requireParticipant } from "@/lib/participant.server";
+import { languageCodeOrText } from "@/lib/languages";
 import { EMPTY_PROFILE, ProfilePatch, diseaseKeyOrText, type ProfilePatchArgs } from "@/lib/profile/schema";
 import { supabaseProfileStore } from "@/lib/profiles";
 import { supabaseStepEventSink, type StepEvent } from "@/lib/stepEvents";
@@ -40,6 +41,7 @@ export async function PATCH(request: Request): Promise<Response> {
   if (!parsed.success) return badRequest(String(parsed.error.issues[0]?.path[0] ?? "body"));
   const patch: ProfilePatchArgs = { ...parsed.data };
   if (patch.diseaseInterest) patch.diseaseInterest = diseaseKeyOrText(patch.diseaseInterest);
+  if (patch.preferredLanguage) patch.preferredLanguage = languageCodeOrText(patch.preferredLanguage);
   const keys = (Object.keys(patch) as (keyof ProfilePatchArgs)[]).filter((key) => patch[key] !== undefined);
   if (keys.length === 0) return badRequest("body");
 

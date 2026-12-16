@@ -170,8 +170,8 @@ describe("the researcher page's list", () => {
 
   it("reads every profile, page after page", async () => {
     const pages: Record<number, unknown[]> = {
-      0: Array.from({ length: 1000 }, (_, n) => ({ user_id: `u${n}`, affiliation: null, profile_completed_at: null })),
-      1000: [{ user_id: "x", affiliation: "WHO", profile_completed_at: "2026-12-15T10:00:00Z" }],
+      0: Array.from({ length: 1000 }, (_, n) => ({ user_id: `u${n}`, affiliation: null, home_country: null, preferred_language: null, profile_completed_at: null })),
+      1000: [{ user_id: "x", affiliation: "WHO", home_country: "CHE", preferred_language: "fr", profile_completed_at: "2026-12-15T10:00:00Z" }],
     };
     const calls: { select?: string } = {};
     const builder: Record<string, unknown> = {};
@@ -180,8 +180,8 @@ describe("the researcher page's list", () => {
     builder.range = async (from: number) => ({ data: pages[from] ?? [], error: null });
     const rows = await loadAffiliations({ from: () => builder } as unknown as SupabaseClient);
     expect(rows).toHaveLength(1001);
-    expect(rows[1000]).toEqual({ userId: "x", affiliation: "WHO", completed: true });
-    expect(calls.select).toBe("user_id, affiliation, profile_completed_at");
+    expect(rows[1000]).toEqual({ userId: "x", affiliation: "WHO", homeCountry: "CHE", preferredLanguage: "fr", completed: true });
+    expect(calls.select).toBe("user_id, affiliation, home_country, preferred_language, profile_completed_at");
     builder.range = async () => ({ data: null, error: { message: "down" } });
     await expect(loadAffiliations({ from: () => builder } as unknown as SupabaseClient)).rejects.toThrow(/down/);
   });
@@ -204,8 +204,8 @@ describe("the researcher page's list", () => {
 describe("what people are told, and the deploy steps", () => {
   it("the privacy notice says the answer is kept to know who uses EpiChat and is not given to the assistant", () => {
     const notice = read("../docs/privacy.html").replace(/\s+/g, " ");
-    expect(notice).toContain("One of them is not given to the assistant: the institution or organization you are with, if you choose to name it. That answer tells us who uses EpiChat.");
-    expect(notice).toContain("your profile answers (except your institution or organization) and what the assistant remembers about you");
+    expect(notice).toContain("Three of them are not given to the assistant: the institution or organization you are with, the country you are based in and the language you prefer, if you choose to give them. Those answers tell us who uses EpiChat and which languages to support first.");
+    expect(notice).toContain("your profile answers (except your institution or organization, the country you are based in and your preferred language) and what the assistant remembers about you");
   });
 
   it("the deploy notes say to run the migration before the code that reads the column", () => {
