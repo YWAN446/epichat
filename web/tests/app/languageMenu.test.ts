@@ -40,8 +40,12 @@ describe("the language menu", () => {
   });
   it("is in the privacy notice: the cookie, and the language Anthropic is told when the pages are not in English", () => {
     const notice = readFileSync("../docs/privacy.html", "utf8").replace(/\s+/g, " ");
-    expect(notice).toContain("If you choose a language for EpiChat's pages, that choice is kept in a cookie in your browser. It has no advertising or tracking cookies from other companies.");
-    expect(notice).toContain("and what the assistant remembers about you and, when your pages are not in English, which language they are in.");
+    expect(notice).toContain(
+      "EpiChat uses only two kinds of cookie: the ones that keep you signed in and, if you choose a language for its pages, one that keeps that choice. It remembers how you arranged the panels in your own browser. It has no advertising or tracking cookies from other companies.",
+    );
+    expect(notice).toContain(
+      "and what the assistant remembers about you. When your pages are not in English, it is also told which language they are in. If you attach a picture",
+    );
   });
   it("keeps the interface language apart from the profile's survey answer", () => {
     expect(readFileSync("components/LanguageMenu.tsx", "utf8")).not.toMatch(/api\/profile|preferredLanguage/);
