@@ -15,6 +15,7 @@ describe("loadSettings", () => {
       maxMessageChars: 6000,
       allowedEmailDomains: ["emory.edu"],
       researcherEmails: [],
+      offeredLanguages: ["en"],
       unlimitedEmails: [],
       refusalFallback: true,
       contactEmail: "",
@@ -27,6 +28,11 @@ describe("loadSettings", () => {
       cronSecret: "",
       simMaxAgentYears: 5000000,
     });
+  });
+
+  it("reads the offered languages, English alone by default", () => {
+    expect(loadSettings({}).offeredLanguages).toEqual(["en"]);
+    expect(loadSettings({ OFFERED_LANGUAGES: "en, es ,fr" }).offeredLanguages).toEqual(["en", "es", "fr"]);
   });
 
   it("reads SIM_MAX_AGENT_YEARS, the sim service's cap", () => {

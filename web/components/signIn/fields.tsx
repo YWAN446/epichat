@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/password";
+import { useTexts } from "@/components/i18n/TextsContext";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "@/lib/password";
 import { SIGN_IN_CODE_LENGTH, tidyCode } from "@/lib/signInCode";
 
 export const INPUT = "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 focus-visible:border-accent";
@@ -13,25 +15,29 @@ export const LABEL = "text-sm font-medium";
 /** The rules list, which the password field it describes points at. */
 export const RULES_ID = "password-rules";
 
-type PasswordProps = Omit<ComponentProps<"input">, "type" | "className"> & { id: string; label: string };
+/** Which password field: each has its own label and its own words for the Show / Hide button. */
+export type PasswordFieldName = keyof Catalogue["signIn"]["passwordFields"];
+type PasswordProps = Omit<ComponentProps<"input">, "type" | "className"> & { id: string; field: PasswordFieldName };
 
 /** A password field with its label and a Show / Hide button. Each field keeps its own visibility. */
-export function PasswordField({ id, label, ...input }: PasswordProps) {
+export function PasswordField({ id, field, ...input }: PasswordProps) {
   const [visible, setVisible] = useState(false);
+  const t = useTexts().signIn;
+  const words = t.passwordFields[field];
   return (
     <>
       <label htmlFor={id} className={LABEL}>
-        {label}
+        {words.label}
       </label>
       <div className="relative">
         <input {...input} id={id} type={visible ? "text" : "password"} maxLength={PASSWORD_MAX_LENGTH} className={`${INPUT} pr-16`} />
         <button
           type="button"
-          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          aria-label={visible ? words.hide : words.show}
           onClick={() => setVisible((shown) => !shown)}
           className="absolute inset-y-0 right-0 w-16 rounded-xl text-sm text-ink-soft hover:text-ink"
         >
-          {visible ? "Hide" : "Show"}
+          {visible ? t.hide : t.show}
         </button>
       </div>
     </>
@@ -40,8 +46,9 @@ export function PasswordField({ id, label, ...input }: PasswordProps) {
 
 /** The password rules, each marked as met or not while the person types. */
 export function PasswordRules({ password }: { password: string }) {
+  const rules = useTexts().signIn.passwordRules;
   return (
-    <ul id={RULES_ID} aria-label="Password rules" className="flex flex-col gap-0.5 text-sm">
+    <ul id={RULES_ID} aria-label={rules.label} className="flex flex-col gap-0.5 text-sm">
       {PASSWORD_RULES.map((rule) => {
         const met = rule.test(password);
         return (
@@ -49,8 +56,8 @@ export function PasswordRules({ password }: { password: string }) {
             <span aria-hidden className={met ? "text-accent" : ""}>
               {met ? "✓" : "○"}
             </span>
-            {rule.label}
-            <span className="sr-only">{met ? "(met)" : "(not met yet)"}</span>
+            {rule.id === "length" ? rules.length(PASSWORD_MIN_LENGTH) : rules[rule.id]}
+            <span className="sr-only">{met ? rules.met : rules.notMet}</span>
           </li>
         );
       })}
@@ -58,12 +65,13 @@ export function PasswordRules({ password }: { password: string }) {
   );
 }
 
-/** The eight-digit code from an email. */
-export function CodeField({ value, onChange, label = "Code from the email" }: { value: string; onChange: (code: string) => void; label?: string }) {
+/** The eight-digit code from an email; the label says which email when the form knows. */
+export function CodeField({ value, onChange, label }: { value: string; onChange: (code: string) => void; label?: string }) {
+  const t = useTexts().signIn;
   return (
     <>
       <label htmlFor="code" className={LABEL}>
-        {label}
+        {label ?? t.emailCodeLabel}
       </label>
       <input
         id="code"
@@ -71,7 +79,7 @@ export function CodeField({ value, onChange, label = "Code from the email" }: { 
         autoComplete="one-time-code"
         required
         maxLength={SIGN_IN_CODE_LENGTH + 3}
-        placeholder="8 digits"
+        placeholder={t.codePlaceholder}
         value={value}
         onChange={(event) => onChange(tidyCode(event.target.value))}
         className={`${INPUT} font-mono tracking-[0.3em] placeholder:tracking-normal`}
@@ -82,10 +90,11 @@ export function CodeField({ value, onChange, label = "Code from the email" }: { 
 
 /** "or" between Google and the email ways in. */
 export function Divider() {
+  const t = useTexts().signIn;
   return (
     <div className="my-1 flex items-center gap-3 text-sm text-ink-faint">
       <span aria-hidden className="h-px flex-1 bg-line" />
-      or
+      {t.or}
       <span aria-hidden className="h-px flex-1 bg-line" />
     </div>
   );

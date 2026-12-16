@@ -11,7 +11,7 @@ export const COUNTRY_NAMES = names as Record<string, string>;
 export const AFFILIATION_NOTE = "This tells us who uses EpiChat. It is not given to the assistant.";
 
 /** Under the country a person is based in and their preferred language, in the questionnaire and in the Profile tab. */
-export const WHERE_NOTE = "These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant, and EpiChat's pages stay in English for now.";
+export const WHERE_NOTE = "These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant.";
 
 /** Every country for the suggestion list, by name. */
 export const COUNTRY_OPTIONS: { iso3: string; name: string }[] = Object.entries(COUNTRY_NAMES)

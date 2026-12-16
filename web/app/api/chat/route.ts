@@ -13,6 +13,7 @@ import { supabaseReportStore } from "@/lib/db/reports";
 import { supabaseRunStore } from "@/lib/db/runs";
 import { supabaseScenarioStore } from "@/lib/db/scenarios";
 import { supabaseTurnStore } from "@/lib/db/turns";
+import { requestLocale } from "@/lib/i18n/server";
 import { requireParticipant } from "@/lib/participant.server";
 import { supabaseProfileStore } from "@/lib/profiles";
 import { createSimClient } from "@/lib/sim/client";
@@ -34,6 +35,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!gate.ok) return gate.response;
   const { user, settings } = gate;
 
+  // read here, while the request's cookies are readable, not inside the stream
+  const locale = await requestLocale();
   const rawBody = await request.text();
   anthropic ??= new Anthropic();
   const admin = adminClient();
@@ -61,6 +64,7 @@ export async function POST(request: Request): Promise<Response> {
     },
     now: () => new Date(),
     newId: () => turnId,
+    locale,
   };
 
   // Stop is a request the page makes to another function (POST /api/turns/[id]/stop): on Vercel this one is not told when

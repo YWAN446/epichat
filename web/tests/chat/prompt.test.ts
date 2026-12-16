@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SYSTEM_PROMPT, firstUserMessage, systemBlocks } from "@/lib/chat/prompt";
+import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
 import { DIAGRAM_VIEW, VIEW_LABELS } from "@/lib/client/chart";
 import { COMPARE_LABELS } from "@/lib/client/compare";
 import { TOOLS } from "@/lib/tools";
@@ -254,5 +254,25 @@ describe("disease scope (2026-12-04)", () => {
       "When compare carries starsim_changed", "a run as agents peaks two to five days earlier on the new one"]) expect(SYSTEM_PROMPT).toContain(phrase);
     expect(SYSTEM_PROMPT).not.toContain("r0_differs");                              // Starsim 4.0.0 runs a fixed period of part days as set
     expect(SYSTEM_PROMPT).not.toContain("the peak comes a few days late and lower");
+  });
+});
+
+describe("the interface language block", () => {
+  it("leaves the instructions untouched in English", () => {
+    expect(systemBlocks("en")).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);
+    expect(systemBlocks()).toEqual(systemBlocks("en"));
+    expect(languageBlock("en")).toBeNull();
+  });
+
+  it("adds the language after the cached instructions, never inside them", () => {
+    const blocks = systemBlocks("es");
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual(systemBlocks("en")[0]);
+    expect(blocks[1]).toEqual({ type: "text", text: languageBlock("es") });
+    expect(languageBlock("es")).toContain("shown in Spanish (Español)");
+    expect(languageBlock("zh")).toContain("shown in Simplified Chinese (简体中文)");
+    expect(languageBlock("fr")).toContain("12,345.6");
+    expect(languageBlock("fr")).toContain('Name a run as the pages do: "Run 3".');
+    expect(languageBlock("fr")).not.toMatch(/[{}\r]/);
   });
 });

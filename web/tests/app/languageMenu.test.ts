@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { LanguageMenu, languageCookie } from "@/components/LanguageMenu";
+import type { Locale } from "@/lib/i18n/locales";
+import { renderIn } from "../helpers/i18n";
+
+const menu = (offered: Locale[], disabled?: boolean) => renderToStaticMarkup(createElement(LanguageMenu, { offered, disabled }));
+
+describe("the language menu", () => {
+  it("is not shown when one language is offered", () => {
+    expect(menu(["en"])).toBe("");
+  });
+  it("lists each offered language by its own name", () => {
+    const html = menu(["en", "es", "zh"]);
+    expect(html).toContain(">English<");
+    expect(html).toContain(">Español<");
+    expect(html).toContain(">简体中文<");
+    expect(html).not.toContain("Français");
+    expect(html).toContain('lang="zh-Hans"');
+    expect(html).toContain('aria-label="Language"');
+  });
+  it("shows the language the page is in, even when that one is not offered (a researcher's)", () => {
+    const html = renderIn("zh", createElement(LanguageMenu, { offered: ["en", "es"] }));
+    expect(html).toContain('<option value="zh" lang="zh-Hans" selected="">简体中文</option>');
+    expect(html.match(/<option /g)).toHaveLength(3);
+    expect(renderIn("es", createElement(LanguageMenu, { offered: ["en", "es"] })).match(/<option /g)).toHaveLength(2);
+  });
+  it("cannot grow wider than the longest name needs, so it cannot squeeze the top bar", () => {
+    expect(menu(["en", "es", "fr", "zh"])).toMatch(/<select[^>]*class="[^"]*\bmax-w-32\b/);
+  });
+  it("is disabled while a reply is in progress", () => {
+    expect(menu(["en", "es"], true)).toContain(`disabled=""`);
+    expect(menu(["en", "es"])).not.toContain(`disabled=""`);
+  });
+  it("writes a cookie for the whole site that lasts a year", () => {
+    expect(languageCookie("fr")).toBe("epichat_lang=fr; path=/; max-age=31536000; samesite=lax");
+  });
+  it("is in the privacy notice: the cookie, and the language Anthropic is told when the pages are not in English", () => {
+    const notice = readFileSync("../docs/privacy.html", "utf8").replace(/\s+/g, " ");
+    expect(notice).toContain(
+      "EpiChat uses only two kinds of cookie: the ones that keep you signed in and, if you choose a language for its pages, one that keeps that choice. It remembers how you arranged the panels in your own browser. It has no advertising or tracking cookies from other companies.",
+    );
+    expect(notice).toContain(
+      "and what the assistant remembers about you. When your pages are not in English, it is also told which language they are in. If you attach a picture",
+    );
+  });
+  it("keeps the interface language apart from the profile's survey answer", () => {
+    expect(readFileSync("components/LanguageMenu.tsx", "utf8")).not.toMatch(/api\/profile|preferredLanguage/);
+    expect(readFileSync("lib/i18n/server.ts", "utf8")).not.toMatch(/profiles|preferred_language|preferredLanguage/);
+  });
+  it("sits in the chat header, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
+    expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} />");
+    // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call)
+    expect(readFileSync("components/Chat.tsx", "utf8")).toContain("busy={live !== null || attaching}");
+    for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/tutorial/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
+    const signIn = readFileSync("app/sign-in/page.tsx", "utf8");
+    expect(signIn).toContain("offeredLocales(settings.offeredLanguages, false)");
+    expect(signIn).toContain("{languages.length > 1 && (");
+  });
+});

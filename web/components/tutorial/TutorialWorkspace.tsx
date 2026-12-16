@@ -28,6 +28,7 @@ import { Suggestions } from "../Suggestions";
 import { Turn } from "../Turn";
 import { Welcome } from "../Welcome";
 import { WorkspaceShell } from "../WorkspaceShell";
+import type { Locale } from "@/lib/i18n/locales";
 import { ProfileSummary } from "./ProfileSummary";
 import { Spotlight } from "./Spotlight";
 import type { StepCardProps } from "./StepCard";
@@ -40,6 +41,8 @@ type Props = {
   replay: boolean;
   entry: TutorialEntry;
   contactEmail: string;
+  /** The languages this account is offered, as on the chat page. */
+  languages: Locale[];
 };
 
 /** How long a recorded answer takes to appear after the participant's message. */
@@ -51,7 +54,7 @@ const NOTHING = () => {};
  * a time. Nothing here sends a message, saves a conversation or starts a run; the only requests are the counts of
  * steps done and skipped.
  */
-export function TutorialWorkspace({ recording, profile, diseases, replay, entry, contactEmail }: Props) {
+export function TutorialWorkspace({ recording, profile, diseases, replay, entry, contactEmail, languages }: Props) {
   const router = useRouter();
   const sessionId = useSessionId() ?? undefined;
   const layout = useLayout();
@@ -179,6 +182,7 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
             menuOpen={leftColumn ? layout.left.open : drawer}
             dashboardOpen={rightColumn || state.sheetOpen}
             unseen={false}
+            languages={languages}
           />
         }
         sidebar={

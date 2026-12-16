@@ -160,6 +160,37 @@ Stage 5 (the tutorial):
 
 Staying English, so safe as they are (each has a comment saying so): citations (`isStateAges`, `sourceOfCitation`, `lib/tools/sources.ts`) and the data layer's descriptions (`RunsSection.tsx`, "hospital beds").
 
+### Found by stage 1's review, for the plans of the later stages
+
+Stage 1's whole-branch review (16 December 2026) left these to the plans of the later stages. None of them changes anything while only English is offered; the first group must be done before any language is offered, and each of the others must be in the plan of the stage named.
+
+Before any language is offered (gates for stage 2's plan):
+- The top bar on a phone. With the language menu and Share in it, the bar is estimated to overflow below about 430 px wide, and the Dashboard button can wrap ("Tableau de bord"). Nobody has looked at it in a browser while signed in. Lay the bar out for 320 to 430 px with the menu, in every language, and look at it.
+- The language block tells the assistant to write a report in the interface language, but the report's fixed parts and the check of run numbers (`namedRuns`) stay English until stage 4. Stage 2's plan decides: hold that line of the block back until stage 4, or tell the assistant which parts stay English until then.
+- A page that is not in English gets its texts in a separate chunk, loaded at low priority. Try it on a slow connection, and check that an update arriving before hydration cannot blank the page.
+- `docs/docs.html` says the app's own labels stay in English, which stops being true when a language is offered.
+
+Stage 2 (the interface):
+- Numbers inside entries: `signIn.resendCodeIn` and `signIn.passwordRules.length` put a raw number into the sentence. That is fine for small counts, but an entry written the same way for a large count would print 12345, against the decision that numbers are written one way. Write the rule at the top of `en.ts` (an entry formats a number through the shared formatter), and add a test that calls the count entries with 12,345.
+- The catalogue test treats any function with an argument that is not a string as a count, and calls every argument with numbers. Entries that mix a name and a count, and sentences that spell a count out ("one run"), will need a list of exemptions.
+- Context for the reader: a short label reaches the readers' page with no note on where it appears, because the notes in `en.ts` are comments. A map of notes keyed by path, shown as a fourth column, needs no change to the entries.
+- A tab left open in the old language: after a switch in another tab, the stale tab's next chat turn reads the new cookie. Reload the tab when it gets the focus, if the cookie differs from the page's language and no reply is running.
+- The parts that stay English inside a page in another language (the agreement, technical detail) get `lang="en"` on their own element, so that `<html lang>` does not claim them.
+- The human check's widget (`widgetOptions` in `web/lib/signIn/humanCheck.ts`) passes no language, so it follows the browser, not the chosen language.
+- Keep the text typed in the composer across the menu's reload.
+- `clientImports.test.ts` does not see `"use client"` after a block comment, nor an import that reaches the catalogue index through a helper. The second becomes real when `lib/client/*` moves.
+- `layout.test.ts` matches the exact formatting of the dynamic imports.
+- The language menu on the shared-conversation page and the first-steps pages, as this design has it.
+
+Stage 3 (the app's sentences):
+- Give the chat route a helper that takes the signed-in address it already has, so `requestLocale` does not look the person up a second time on each turn, and pin with a test that the language is read before the stream starts.
+- Decide whether sentences that only the server uses stay out of the browser's chunk.
+
+Stage 4 (the report):
+- `web/lib/i18n/dates.ts` repeats one options object four times: tidy it when `longDate` gets its first caller.
+
+For the readers of each language (not defects): Spanish "Mejor envíame un código por correo" drops "sign-in" and is more casual than the sentences around it; Spanish mixes forms of Spain ("Comprueba", "caducó") with one of the Americas ("Te enviamos"), all understood everywhere; Chinese has 仪表板 where 仪表盘 is more common; French keeps a comma before "ou" in two sentences.
+
 ## Wording for the owner
 
 - The profile's note under "Country you are based in" and "Preferred language", which loses "EpiChat's pages stay in English for now".

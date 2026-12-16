@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
 describe("the header", () => {
   it("keeps the conversations toggle, the brand, Share, and a Dashboard toggle; New, the email, and Sign out have left it", () => {
     const header = read("components/ChatHeader.tsx");
-    for (const piece of ['aria-label="Conversations"', 'aria-label="Dashboard"', ">Dashboard<", ">Share<", "aria-expanded", "unseen"]) expect(header).toContain(piece);
+    expect([en.header.conversations, en.header.dashboard, en.header.share]).toEqual(["Conversations", "Dashboard", "Share"]);
+    for (const piece of ["aria-label={t.conversations}", "aria-label={t.dashboard}", "<span>{t.dashboard}</span>", ">{t.share}<", "aria-expanded", "unseen"]) expect(header).toContain(piece);
     for (const piece of [">New<", "onNew", "Sign out", "signOut", "{email}", 'aria-label="Details"']) expect(header).not.toContain(piece);
     expect(header).not.toContain("xl:hidden");
   });
@@ -14,7 +16,8 @@ describe("the header", () => {
   it("links a researcher's account to the researcher view, and nobody else's (owner's test 2026-12-04)", () => {
     const header = read("components/ChatHeader.tsx");
     expect(header).toContain('{researcher && <Link href="/admin"');
-    expect(header).toContain(">Researcher view<");
+    expect(en.header.researcherView).toBe("Researcher view");
+    expect(header).toContain(">{t.researcherView}<");
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx"]) expect(read(page)).toContain("researcher={isResearcher(participant.settings, participant.user.email)}");
     expect(read("app/admin/page.tsx")).toContain("if (!isResearcher(participant.settings, participant.user.email)) notFound();");
   });

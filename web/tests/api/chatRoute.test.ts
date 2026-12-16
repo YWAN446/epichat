@@ -5,6 +5,7 @@ vi.mock("@/lib/participant.server", () => ({ requireParticipant: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn(() => ({})) }));
 vi.mock("@/lib/chat/handleChat", () => ({ handleChat: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/i18n/server", () => ({ requestLocale: vi.fn(async () => "fr") }));
 
 import { after } from "next/server";
 import { POST } from "@/app/api/chat/route";
@@ -54,6 +55,7 @@ describe("POST /api/chat", () => {
     expect(body).toBe('{"text":"hello"}');
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(deps.settings).toBe(SETTINGS);
+    expect(deps.locale).toBe("fr");
     expect(deps.newId()).toMatch(/^[0-9a-f-]{36}$/);
     expect(deps.now()).toBeInstanceOf(Date);
     for (const key of ["usage", "conversations", "messages", "scenarios", "turns", "runs", "sim", "adapters", "client"] as const) expect(deps[key]).toBeTruthy();

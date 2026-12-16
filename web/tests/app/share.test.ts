@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
@@ -37,7 +38,8 @@ describe("the Share dialog", () => {
     }
     const header = read("components/ChatHeader.tsx");
     expect(header).toContain("onShare");
-    expect(header).toContain(">Share<");
+    expect(en.header.share).toBe("Share");
+    expect(header).toContain(">{t.share}<");
     const chat = read("components/Chat.tsx");
     for (const piece of ["<ShareDialog", "initialShare", "<ChatHeader"]) expect(chat).toContain(piece);
     const reset = /function resetConversation\(\) \{[\s\S]*?\n  \}/.exec(chat)?.[0] ?? "";

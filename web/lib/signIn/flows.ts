@@ -1,4 +1,5 @@
 import { anyEmailAllowed, isAllowedEmail, normalizeEmail } from "../auth";
+import type { Catalogue } from "../i18n/catalogue/en";
 import { isAcceptablePassword } from "../password";
 import { noProof, type Proof } from "./humanCheck";
 
@@ -23,6 +24,10 @@ import { noProof, type Proof } from "./humanCheck";
  * every call that makes an account, signs in with a password or sends an
  * email carries a proof of its own; the calls that spend an emailed code or
  * change a signed-in person's password need none, and neither does Google.
+ *
+ * What they tell the person is worded in the texts the form passes them: the
+ * page's language. They run in the browser only, so nothing here reaches a
+ * server's answer.
  */
 
 type Problem = { code?: string; status?: number; message?: string } | null;
@@ -64,28 +69,30 @@ export const CALLBACK_PATH = "/auth/callback";
 /** Where the callback route sends a Google sign-in that did not end in a session. */
 export const GOOGLE_FAILED_PATH = "/sign-in?google=failed";
 
-export const UNREACHABLE = "We could not reach the sign-in service. Check your connection and try again.";
-const TOO_MANY = "Too many tries just now. Wait a minute and try again.";
-const NO_PASSWORD_YET =
-  "That email and password do not match an account. If you have only signed in with emailed codes, you have no password yet: use “Email me a sign-in code instead”, or “Forgot password?” to set one.";
-const ALREADY_AN_ACCOUNT =
-  "There is already an account for this address. Sign in instead. If you have only signed in with emailed codes, “Forgot password?” sets a password.";
+/** EpiChat's name for each thing a refused step can be told; the words are the catalogue's (signIn.problems). */
+export type ProblemName = keyof Catalogue["signIn"]["problems"];
 
-const MESSAGES: Record<string, string> = {
-  over_email_send_rate_limit: TOO_MANY,
-  over_request_rate_limit: TOO_MANY,
-  otp_expired: "That code did not work or has expired. Check it, or ask for a new one.",
-  weak_password: "That password was not accepted. Choose a longer or less common one that meets the rules.",
-  same_password: "That is the password you already have. Choose a different one.",
-  user_already_exists: ALREADY_AN_ACCOUNT,
-  email_exists: ALREADY_AN_ACCOUNT,
-  signup_disabled: "New accounts are closed at the moment.",
-  email_address_invalid: "That email address was not accepted. Check it for typing mistakes.",
-  email_address_not_authorized: "We cannot send email to that address at the moment.",
-  user_banned: "This account has been turned off. Write to the team if you think this is a mistake.",
-  provider_disabled: "Google sign-in is not set up yet. Use your email address.",
-  captcha_failed: "We could not confirm that a person is at this form. Reload the page and try again. A content blocker can stop the check: allow it for this page.",
-};
+// Supabase's codes that EpiChat words itself, and the name of the sentence each one gets.
+const KNOWN = new Map<string, ProblemName>([
+  ["over_email_send_rate_limit", "tooMany"],
+  ["over_request_rate_limit", "tooMany"],
+  ["otp_expired", "codeExpired"],
+  ["weak_password", "weakPassword"],
+  ["same_password", "samePassword"],
+  ["user_already_exists", "alreadyAnAccount"],
+  ["email_exists", "alreadyAnAccount"],
+  ["signup_disabled", "signupClosed"],
+  ["email_address_invalid", "addressRefused"],
+  ["email_address_not_authorized", "cannotEmailAddress"],
+  ["user_banned", "accountOff"],
+  ["provider_disabled", "googleNotSetUp"],
+  ["captcha_failed", "humanCheckFailed"],
+]);
+
+/** The sentence for a problem in the texts the caller gives. */
+export function messageFor(code: ProblemName, texts: Catalogue): string {
+  return texts.signIn.problems[code];
+}
 
 /** One proof for one request, as the options that carry it; nothing without one, so a project with no check is called exactly as before. */
 async function proven(proof: Proof): Promise<{ options?: Proven }> {
@@ -94,11 +101,12 @@ async function proven(proof: Proof): Promise<{ options?: Proven }> {
 }
 
 /** What to tell the person about a refusal, by Supabase's code for it and never by its own English text. */
-export function problemMessage(problem: Problem, fallback: string): string {
+export function problemMessage(problem: Problem, fallback: string, texts: Catalogue): string {
   if (!problem) return fallback;
-  if (problem.code && MESSAGES[problem.code]) return MESSAGES[problem.code];
-  if (problem.status === 429) return TOO_MANY;
-  if (problem.status === 0 || problem.status === undefined) return UNREACHABLE;
+  const known = problem.code ? KNOWN.get(problem.code) : undefined;
+  if (known) return messageFor(known, texts);
+  if (problem.status === 429) return messageFor("tooMany", texts);
+  if (problem.status === 0 || problem.status === undefined) return messageFor("unreachable", texts);
   return fallback;
 }
 
@@ -112,12 +120,12 @@ async function ask<T>(call: () => Answer<T>): Promise<{ data: T | null; error: P
 }
 
 /** The address as Supabase stores it, or what to tell the person when it is not one EpiChat accepts. */
-export function checkedEmail(typed: string, domains: string[]): { email: string } | { message: string } {
+export function checkedEmail(typed: string, domains: string[], texts: Catalogue): { email: string } | { message: string } {
   const email = normalizeEmail(typed);
-  if (!email) return { message: "Enter your email address first." };
+  if (!email) return { message: texts.signIn.enterAddress };
   if (!isAllowedEmail(email, domains)) {
     // With any address allowed, only something that is not an address gets here; there is no domain to name.
-    return { message: anyEmailAllowed(domains) ? "Enter a full email address, like name@example.org." : `Use your @${domains[0]} address.` };
+    return { message: anyEmailAllowed(domains) ? texts.signIn.fullAddress : texts.signIn.useDomain(domains[0]) };
   }
   return { email };
 }
@@ -142,38 +150,32 @@ export function isFirstConfirmation(entry: Entry | null): boolean {
 }
 
 /** Sign in with a password. An account whose address was never confirmed is sent a fresh code and asked for it. */
-export async function passwordSignIn(auth: AuthLike, email: string, password: string, proof: Proof = noProof): Promise<Outcome> {
+export async function passwordSignIn(auth: AuthLike, email: string, password: string, texts: Catalogue, proof: Proof = noProof): Promise<Outcome> {
   const { error } = await ask(async () => auth.signInWithPassword({ email, password, ...(await proven(proof)) }));
   if (!error) return { ok: true, step: "signed_in" };
   if (error.code === "email_not_confirmed") {
     // a second request, so a second proof: the first was spent on the sign-in
     const again = await ask(async () => auth.resend({ type: "signup", email, ...(await proven(proof)) }));
-    return {
-      ok: true,
-      step: "code_sent",
-      note: again.error
-        ? "This address is not confirmed yet. Enter the code we emailed when you created the account, or ask for a new one in a minute."
-        : "This address is not confirmed yet. We emailed a new code to confirm it.",
-    };
+    return { ok: true, step: "code_sent", note: again.error ? texts.signIn.notConfirmedOldCode : texts.signIn.notConfirmedNewCode };
   }
-  if (error.code === "invalid_credentials") return { ok: false, message: NO_PASSWORD_YET };
-  return { ok: false, message: problemMessage(error, "We could not sign you in. Try again.") };
+  if (error.code === "invalid_credentials") return { ok: false, message: messageFor("noPasswordYet", texts) };
+  return { ok: false, message: problemMessage(error, messageFor("signInFailed", texts), texts) };
 }
 
 /** Create an account with a password. Supabase emails a code to confirm the address. */
-export async function createAccount(auth: AuthLike, email: string, password: string, proof: Proof = noProof): Promise<Outcome> {
-  if (!isAcceptablePassword(password)) return { ok: false, message: MESSAGES.weak_password };
+export async function createAccount(auth: AuthLike, email: string, password: string, texts: Catalogue, proof: Proof = noProof): Promise<Outcome> {
+  if (!isAcceptablePassword(password)) return { ok: false, message: messageFor("weakPassword", texts) };
   const { data, error } = await ask(async () => auth.signUp({ email, password, ...(await proven(proof)) }));
-  if (error) return { ok: false, message: problemMessage(error, "We could not create the account. Try again.") };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("createFailed", texts), texts) };
   // An address that is already registered comes back as a placeholder user with no identities, and no email
   // is sent. "Check your inbox" would leave an existing participant waiting, so the form says what happened;
   // this tells whoever asks that the address has an account, which Supabase's own answer already does.
-  if (data?.user && (data.user.identities?.length ?? 0) === 0) return { ok: false, message: ALREADY_AN_ACCOUNT };
+  if (data?.user && (data.user.identities?.length ?? 0) === 0) return { ok: false, message: messageFor("alreadyAnAccount", texts) };
   if (data?.session) {
     // "Confirm email" is off in the Supabase project: the account works with no proof of the address.
     // That is a wrong setting (docs/DEPLOY.md 1.3), not a way in.
     await auth.signOut().catch(() => {});
-    return { ok: false, message: "New accounts cannot be confirmed at the moment. Write to the team." };
+    return { ok: false, message: messageFor("cannotConfirm", texts) };
   }
   return { ok: true, step: "code_sent" };
 }
@@ -185,25 +187,25 @@ export async function createAccount(auth: AuthLike, email: string, password: str
  * cannot be saved, a random one takes its place, so no earlier one stays;
  * "Forgot password?" sets one later.
  */
-export async function confirmAccount(auth: AuthLike, email: string, code: string, password: string): Promise<Outcome> {
+export async function confirmAccount(auth: AuthLike, email: string, code: string, password: string, texts: Catalogue): Promise<Outcome> {
   const { error } = await ask(() => auth.verifyOtp({ email, token: code, type: "signup" }));
-  if (error) return { ok: false, message: problemMessage(error, MESSAGES.otp_expired) };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("codeExpired", texts), texts) };
   const saved = password ? await ask(() => auth.updateUser({ password })) : { error: { code: "weak_password" } };
   if (saved.error && saved.error.code !== "same_password") await ask(() => auth.updateUser({ password: unknownPassword() }));
   return { ok: true, step: "signed_in" };
 }
 
 /** Email the confirmation code of a new account again. */
-export async function resendConfirmation(auth: AuthLike, email: string, proof: Proof = noProof): Promise<Outcome> {
+export async function resendConfirmation(auth: AuthLike, email: string, texts: Catalogue, proof: Proof = noProof): Promise<Outcome> {
   const { error } = await ask(async () => auth.resend({ type: "signup", email, ...(await proven(proof)) }));
-  if (error) return { ok: false, message: problemMessage(error, "We could not send the code. Wait a minute and try again.") };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("sendFailed", texts), texts) };
   return { ok: true, step: "code_sent" };
 }
 
 /** Email a sign-in code. A first-time address gets an account with no password. */
-export async function requestCode(auth: AuthLike, email: string, proof: Proof = noProof): Promise<Outcome> {
+export async function requestCode(auth: AuthLike, email: string, texts: Catalogue, proof: Proof = noProof): Promise<Outcome> {
   const { error } = await ask(async () => auth.signInWithOtp({ email, options: { shouldCreateUser: true, ...(await proven(proof)).options } }));
-  if (error) return { ok: false, message: problemMessage(error, "We could not send the code. Wait a minute and try again.") };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("sendFailed", texts), texts) };
   return { ok: true, step: "code_sent" };
 }
 
@@ -212,20 +214,20 @@ export async function requestCode(auth: AuthLike, email: string, proof: Proof = 
  * any password the account already had was set before anyone had proved the
  * address was theirs, so it is replaced with one nobody knows.
  */
-export async function verifyCode(auth: AuthLike, email: string, code: string): Promise<Outcome> {
+export async function verifyCode(auth: AuthLike, email: string, code: string, texts: Catalogue): Promise<Outcome> {
   const { data, error } = await ask(() => auth.verifyOtp({ email, token: code, type: "email" }));
-  if (error) return { ok: false, message: problemMessage(error, MESSAGES.otp_expired) };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("codeExpired", texts), texts) };
   if (isFirstConfirmation(data)) await ask(() => auth.updateUser({ password: unknownPassword() }));
   return { ok: true, step: "signed_in" };
 }
 
 /** Email a code for setting a new password. Supabase answers the same whether or not the address has an account. */
-export async function requestReset(auth: AuthLike, email: string, proof: Proof = noProof): Promise<Outcome> {
+export async function requestReset(auth: AuthLike, email: string, texts: Catalogue, proof: Proof = noProof): Promise<Outcome> {
   const { error } = await ask(async () => {
     const { options } = await proven(proof);
     return options ? auth.resetPasswordForEmail(email, options) : auth.resetPasswordForEmail(email);
   });
-  if (error) return { ok: false, message: problemMessage(error, "We could not send the code. Wait a minute and try again.") };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("sendFailed", texts), texts) };
   return { ok: true, step: "code_sent" };
 }
 
@@ -234,14 +236,14 @@ export async function requestReset(auth: AuthLike, email: string, proof: Proof =
  * works once, so when the password is then refused the form passes
  * `verified` and only the password is sent again.
  */
-export async function finishReset(auth: AuthLike, email: string, code: string, password: string, verified: boolean): Promise<Outcome> {
-  if (!isAcceptablePassword(password)) return { ok: false, message: MESSAGES.weak_password, verified };
+export async function finishReset(auth: AuthLike, email: string, code: string, password: string, verified: boolean, texts: Catalogue): Promise<Outcome> {
+  if (!isAcceptablePassword(password)) return { ok: false, message: messageFor("weakPassword", texts), verified };
   if (!verified) {
     const { error } = await ask(() => auth.verifyOtp({ email, token: code, type: "recovery" }));
-    if (error) return { ok: false, message: problemMessage(error, MESSAGES.otp_expired) };
+    if (error) return { ok: false, message: problemMessage(error, messageFor("codeExpired", texts), texts) };
   }
   const { error } = await ask(() => auth.updateUser({ password }));
-  if (error) return { ok: false, message: problemMessage(error, "We could not save the password. Try again."), verified: true };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("saveFailed", texts), texts), verified: true };
   return { ok: true, step: "signed_in" };
 }
 
@@ -251,10 +253,10 @@ export async function finishReset(auth: AuthLike, email: string, code: string, p
  * signed in to one Google account would go straight through with it, and a
  * person whose account is not eligible could never pick another.
  */
-export async function googleSignIn(auth: AuthLike, origin: string): Promise<Outcome> {
+export async function googleSignIn(auth: AuthLike, origin: string, texts: Catalogue): Promise<Outcome> {
   const { error } = await ask(() =>
     auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${origin}${CALLBACK_PATH}`, queryParams: { prompt: "select_account" } } }),
   );
-  if (error) return { ok: false, message: problemMessage(error, "Google sign-in did not start. Try again, or use your email address.") };
+  if (error) return { ok: false, message: problemMessage(error, messageFor("googleDidNotStart", texts), texts) };
   return { ok: true, step: "leaving" };
 }

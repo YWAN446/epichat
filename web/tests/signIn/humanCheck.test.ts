@@ -7,9 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace() {}, refresh() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
 
-import { ASKING, HumanCheck } from "@/components/signIn/HumanCheck";
+import { HumanCheck } from "@/components/signIn/HumanCheck";
 import { SignInForm } from "@/components/SignInForm";
 import { loadSettings } from "@/lib/config";
+import { en } from "@/lib/i18n/catalogue/en";
 import { createAccount, passwordSignIn, problemMessage, requestCode, requestReset, resendConfirmation, type AuthLike } from "@/lib/signIn/flows";
 import { PROOF_LIFE_MS, PROOF_WAIT_ASKING_MS, PROOF_WAIT_MS, TURNSTILE_SCRIPT, noProof, passingFailure, proofSource, widgetOptions, type Proof, type ProofSource } from "@/lib/signIn/humanCheck";
 
@@ -278,21 +279,21 @@ describe("the requests that carry a proof", () => {
 
   it("each call that makes an account, signs in with a password or sends an email carries one", async () => {
     const a = auth();
-    await passwordSignIn(a, EMAIL, GOOD, numbered());
+    await passwordSignIn(a, EMAIL, GOOD, en, numbered());
     expect(a.signInWithPassword).toHaveBeenCalledWith({ email: EMAIL, password: GOOD, options: { captchaToken: "proof-1" } });
-    await createAccount(a, EMAIL, GOOD, numbered());
+    await createAccount(a, EMAIL, GOOD, en, numbered());
     expect(a.signUp).toHaveBeenCalledWith({ email: EMAIL, password: GOOD, options: { captchaToken: "proof-1" } });
-    await requestCode(a, EMAIL, numbered());
+    await requestCode(a, EMAIL, en, numbered());
     expect(a.signInWithOtp).toHaveBeenCalledWith({ email: EMAIL, options: { shouldCreateUser: true, captchaToken: "proof-1" } });
-    await requestReset(a, EMAIL, numbered());
+    await requestReset(a, EMAIL, en, numbered());
     expect(a.resetPasswordForEmail).toHaveBeenCalledWith(EMAIL, { captchaToken: "proof-1" });
-    await resendConfirmation(a, EMAIL, numbered());
+    await resendConfirmation(a, EMAIL, en, numbered());
     expect(a.resend).toHaveBeenCalledWith({ type: "signup", email: EMAIL, options: { captchaToken: "proof-1" } });
   });
 
   it("a sign-in that turns into sending the confirmation again uses a second proof, since the first is spent", async () => {
     const a = auth({ signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: { code: "email_not_confirmed", status: 400 } }) });
-    const outcome = await passwordSignIn(a, EMAIL, GOOD, numbered());
+    const outcome = await passwordSignIn(a, EMAIL, GOOD, en, numbered());
     expect(outcome).toMatchObject({ ok: true, step: "code_sent" });
     expect(a.signInWithPassword).toHaveBeenCalledWith({ email: EMAIL, password: GOOD, options: { captchaToken: "proof-1" } });
     expect(a.resend).toHaveBeenCalledWith({ type: "signup", email: EMAIL, options: { captchaToken: "proof-2" } });
@@ -301,11 +302,11 @@ describe("the requests that carry a proof", () => {
   it("without a proof every call is exactly what it was before the check existed", async () => {
     for (const proof of [undefined, noProof, async () => null, async () => "", () => Promise.reject(new Error("widget broke"))] as (Proof | undefined)[]) {
       const a = auth();
-      await passwordSignIn(a, EMAIL, GOOD, proof);
-      await createAccount(a, EMAIL, GOOD, proof);
-      await requestCode(a, EMAIL, proof);
-      await requestReset(a, EMAIL, proof);
-      await resendConfirmation(a, EMAIL, proof);
+      await passwordSignIn(a, EMAIL, GOOD, en, proof);
+      await createAccount(a, EMAIL, GOOD, en, proof);
+      await requestCode(a, EMAIL, en, proof);
+      await requestReset(a, EMAIL, en, proof);
+      await resendConfirmation(a, EMAIL, en, proof);
       expect(a.signInWithPassword).toHaveBeenCalledWith({ email: EMAIL, password: GOOD });
       expect(a.signUp).toHaveBeenCalledWith({ email: EMAIL, password: GOOD });
       expect(a.signInWithOtp).toHaveBeenCalledWith({ email: EMAIL, options: { shouldCreateUser: true } });
@@ -317,18 +318,18 @@ describe("the requests that carry a proof", () => {
   it("a password that does not meet the rules asks for no proof: nothing is sent", async () => {
     const proof = vi.fn(numbered());
     const a = auth();
-    expect((await createAccount(a, EMAIL, "short", proof)).ok).toBe(false);
+    expect((await createAccount(a, EMAIL, "short", en, proof)).ok).toBe(false);
     expect(proof).not.toHaveBeenCalled();
     expect(a.signUp).not.toHaveBeenCalled();
   });
 
   it("a request Supabase refuses for want of a proof says what happened and what to do", async () => {
     const refused = { data: {}, error: { code: "captcha_failed", status: 400, message: "captcha protection: request disallowed (no captcha_token found)" } };
-    const message = problemMessage(refused.error, "fallback");
+    const message = problemMessage(refused.error, "fallback", en);
     for (const piece of ["could not confirm that a person is at this form", "Reload the page", "content blocker"]) expect(message).toContain(piece);
     expect(message).not.toContain("captcha");
     const a = auth({ signInWithPassword: vi.fn().mockResolvedValue(refused), signInWithOtp: vi.fn().mockResolvedValue(refused), signUp: vi.fn().mockResolvedValue(refused), resetPasswordForEmail: vi.fn().mockResolvedValue(refused), resend: vi.fn().mockResolvedValue(refused) });
-    for (const outcome of [await passwordSignIn(a, EMAIL, GOOD), await requestCode(a, EMAIL), await createAccount(a, EMAIL, GOOD), await requestReset(a, EMAIL), await resendConfirmation(a, EMAIL)]) {
+    for (const outcome of [await passwordSignIn(a, EMAIL, GOOD, en), await requestCode(a, EMAIL, en), await createAccount(a, EMAIL, GOOD, en), await requestReset(a, EMAIL, en), await resendConfirmation(a, EMAIL, en)]) {
       expect(outcome).toEqual({ ok: false, message });
     }
   });
@@ -357,12 +358,13 @@ describe("the form", () => {
     // the key is given to Cloudflare's script by the page, never written into the markup
     expect(withKey).not.toContain("1x00000000000000000000AA");
     expect(renderToStaticMarkup(createElement(HumanCheck, { siteKey: null, onProof: () => {} }))).toBe("");
-    expect(ASKING).toBe("Please confirm in the box below that you are a person.");
+    expect(en.signIn.humanCheckAsking).toBe("Please confirm in the box below that you are a person.");
+    expect(read("components/signIn/HumanCheck.tsx")).toContain('{asking ? t.humanCheckAsking : ""}');
   });
 
   it("every step that needs a proof asks the one widget for it", () => {
     const source = read("components/SignInForm.tsx");
-    for (const call of ["passwordSignIn(auth(), to, password, proof)", "createAccount(auth(), to, password, proof)", "requestReset(auth(), to, proof)", "requestCode(auth(), to, proof)", "again(auth(), email, proof)"]) {
+    for (const call of ["passwordSignIn(auth(), to, password, texts, proof)", "createAccount(auth(), to, password, texts, proof)", "requestReset(auth(), to, texts, proof)", "requestCode(auth(), to, texts, proof)", "again(auth(), email, texts, proof)"]) {
       expect(source).toContain(call);
     }
     expect(source.match(/<HumanCheck /g)).toHaveLength(1);
