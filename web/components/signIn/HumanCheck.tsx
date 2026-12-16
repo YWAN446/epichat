@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { TURNSTILE_SCRIPT, noProof, proofSource, widgetOptions, type Proof } from "@/lib/signIn/humanCheck";
 
 /** The part of Cloudflare's Turnstile script this page uses. */
@@ -36,8 +37,6 @@ function loadTurnstile(): Promise<Turnstile> {
   return loading;
 }
 
-export const ASKING = "Please confirm in the box below that you are a person.";
-
 type Props = {
   /** Turnstile's site key; null when the check is not set up, and then nothing is drawn. */
   siteKey: string | null;
@@ -50,6 +49,7 @@ type Props = {
  * itself only when it wants the person to do something.
  */
 export function HumanCheck({ siteKey, onProof }: Props) {
+  const t = useTexts().signIn;
   const box = useRef<HTMLDivElement>(null);
   const [asking, setAsking] = useState(false);
 
@@ -93,7 +93,7 @@ export function HumanCheck({ siteKey, onProof }: Props) {
   return (
     <div className="mt-4">
       <p role="status" className="mb-2 text-sm text-ink-soft empty:hidden">
-        {asking ? ASKING : ""}
+        {asking ? t.humanCheckAsking : ""}
       </p>
       <div ref={box} />
     </div>

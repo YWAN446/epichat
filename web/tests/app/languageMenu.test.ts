@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { LanguageMenu, languageCookie } from "@/components/LanguageMenu";
 import type { Locale } from "@/lib/i18n/locales";
+import { renderIn } from "../helpers/i18n";
 
 const menu = (offered: Locale[], disabled?: boolean) => renderToStaticMarkup(createElement(LanguageMenu, { offered, disabled }));
 
@@ -21,12 +22,26 @@ describe("the language menu", () => {
     expect(html).toContain('lang="zh-Hans"');
     expect(html).toContain('aria-label="Language"');
   });
+  it("shows the language the page is in, even when that one is not offered (a researcher's)", () => {
+    const html = renderIn("zh", createElement(LanguageMenu, { offered: ["en", "es"] }));
+    expect(html).toContain('<option value="zh" lang="zh-Hans" selected="">简体中文</option>');
+    expect(html.match(/<option /g)).toHaveLength(3);
+    expect(renderIn("es", createElement(LanguageMenu, { offered: ["en", "es"] })).match(/<option /g)).toHaveLength(2);
+  });
+  it("cannot grow wider than the longest name needs, so it cannot squeeze the top bar", () => {
+    expect(menu(["en", "es", "fr", "zh"])).toMatch(/<select[^>]*class="[^"]*\bmax-w-32\b/);
+  });
   it("is disabled while a reply is in progress", () => {
     expect(menu(["en", "es"], true)).toContain(`disabled=""`);
     expect(menu(["en", "es"])).not.toContain(`disabled=""`);
   });
   it("writes a cookie for the whole site that lasts a year", () => {
     expect(languageCookie("fr")).toBe("epichat_lang=fr; path=/; max-age=31536000; samesite=lax");
+  });
+  it("is in the privacy notice: the cookie, and the language Anthropic is told when the pages are not in English", () => {
+    const notice = readFileSync("../docs/privacy.html", "utf8").replace(/\s+/g, " ");
+    expect(notice).toContain("If you choose a language for EpiChat's pages, that choice is kept in a cookie in your browser. It has no advertising or tracking cookies from other companies.");
+    expect(notice).toContain("and what the assistant remembers about you and, when your pages are not in English, which language they are in.");
   });
   it("keeps the interface language apart from the profile's survey answer", () => {
     expect(readFileSync("components/LanguageMenu.tsx", "utf8")).not.toMatch(/api\/profile|preferredLanguage/);

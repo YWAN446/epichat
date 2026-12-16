@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -27,19 +28,20 @@ type Props = {
 
 /** The full-width bar: the conversations toggle, the brand, Share, and the Dashboard toggle. The toggles open overlays on narrow screens and collapse columns on wide ones. */
 export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, researcher, languages }: Props) {
+  const t = useTexts().header;
   return (
     <header className="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 py-2">
-        <button type="button" data-tutorial="menu-button" onClick={onMenu} aria-expanded={menuOpen} aria-label="Conversations" className={ICON}>
+        <button type="button" data-tutorial="menu-button" onClick={onMenu} aria-expanded={menuOpen} aria-label={t.conversations} className={ICON}>
           ☰
         </button>
         <Brand />
-        <nav aria-label="Chat" className="ml-auto flex items-center gap-1">
+        <nav aria-label={t.chat} className="ml-auto flex items-center gap-1">
           <LanguageMenu offered={languages} disabled={busy} />
-          {researcher && <Link href="/admin" className={QUIET}>Researcher view</Link>}
-          {canShare && <button type="button" onClick={onShare} disabled={busy} className={QUIET}>Share</button>}
-          <button type="button" data-tutorial="dashboard-button" onClick={onDashboard} aria-expanded={dashboardOpen} aria-label="Dashboard" className={ICON}>
-            <span>Dashboard</span>
+          {researcher && <Link href="/admin" className={QUIET}>{t.researcherView}</Link>}
+          {canShare && <button type="button" onClick={onShare} disabled={busy} className={QUIET}>{t.share}</button>}
+          <button type="button" data-tutorial="dashboard-button" onClick={onDashboard} aria-expanded={dashboardOpen} aria-label={t.dashboard} className={ICON}>
+            <span>{t.dashboard}</span>
             {unseen && <span aria-hidden="true" className="absolute top-1 right-1 h-2 w-2 rounded-full bg-accent" />}
           </button>
         </nav>

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { Suggestions } from "@/components/Suggestions";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { DEFAULT_LAYOUT } from "@/lib/client/layout";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
@@ -224,7 +225,8 @@ describe("the bottom stack, the sidebar, and the header", () => {
 
   it("gives the header the two toggles at every width; New's reset lives in the sidebar", () => {
     const header = read("components/ChatHeader.tsx");
-    for (const piece of ['aria-label="Conversations"', 'aria-label="Dashboard"', "aria-expanded"]) expect(header).toContain(piece);
+    expect([en.header.conversations, en.header.dashboard]).toEqual(["Conversations", "Dashboard"]);
+    for (const piece of ["aria-label={t.conversations}", "aria-label={t.dashboard}", "aria-expanded"]) expect(header).toContain(piece);
     expect(header).not.toContain("xl:hidden");
     expect(read("components/ConversationList.tsx")).toContain("onClick={onNew}");
   });

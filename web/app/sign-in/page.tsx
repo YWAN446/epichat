@@ -1,10 +1,13 @@
 import { Brand } from "@/components/Brand";
 import { ForbiddenNotice } from "@/components/ForbiddenNotice";
+import { placed } from "@/components/i18n/placed";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import { SignInForm } from "@/components/SignInForm";
 import { anyEmailAllowed } from "@/lib/auth";
 import { loadSettings } from "@/lib/config";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { offeredLocales } from "@/lib/i18n/locales";
+import { requestLocale } from "@/lib/i18n/server";
 import { googleSignInEnabled } from "@/lib/supabase/providers";
 import { createClient } from "@/lib/supabase/server";
 import { privacyUrl, termsUrl } from "@/lib/terms";
@@ -32,18 +35,16 @@ export default async function SignInPage({ searchParams }: Props) {
   const open = anyEmailAllowed(settings.allowedEmailDomains);
   const languages = offeredLocales(settings.offeredLanguages, false);
   const email = start === "reset" ? await signedInEmail() : undefined;
+  const t = catalogueFor(await requestLocale()).signIn;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-12">
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-12">
       {languages.length > 1 && (
         <div className="absolute top-4 right-4">
           <LanguageMenu offered={languages} />
         </div>
       )}
       <Brand size="large" />
-      <p className="mt-5 text-lg text-ink-soft">
-        Ask an epidemiological question in plain language and get a validated Starsim simulation,
-        grounded in real data. A research prototype from Emory University.
-      </p>
+      <p className="mt-5 text-lg text-ink-soft">{t.tagline}</p>
 
       {forbidden && <ForbiddenNotice contactEmail={settings.contactEmail} open={open} />}
 
@@ -56,35 +57,33 @@ export default async function SignInPage({ searchParams }: Props) {
             mode: start,
             email,
             // Set by the callback route when Google sign-in came back without a session.
-            error: googleReturn === "failed" ? "Google sign-in did not finish. Try again, or use your email address." : undefined,
+            error: googleReturn === "failed" ? t.googleDidNotFinish : undefined,
           }}
         />
       </div>
 
       <section className="mt-12 border-t border-line pt-5 text-sm text-ink-soft">
-        <h2 className="font-semibold text-ink">About EpiChat and its study</h2>
+        <h2 className="font-semibold text-ink">{t.aboutHeading}</h2>
         <p className="mt-1.5 leading-relaxed">
-          {open
-            ? "EpiChat is free to use for anyone aged 18 or older."
-            : "EpiChat is free to use for people aged 18 or older with an email address at a participating institution."}{" "}
-          Your conversations and records of how you use
-          the app are kept and used to improve EpiChat, as the{" "}
-          <a className="text-accent underline underline-offset-2" href={privacyUrl(settings.websiteUrl)} target="_blank" rel="noreferrer">
-            privacy notice
-          </a>{" "}
-          says. EpiChat is also the subject of a usability study. Taking part in it is optional: after you
-          sign in for the first time you agree to the{" "}
-          <a className="text-accent underline underline-offset-2" href={termsUrl(settings.websiteUrl)} target="_blank" rel="noreferrer">
-            terms of use
-          </a>{" "}
-          and choose whether to join the study.
+          {placed(
+            t.about,
+            open ? t.openToAnyone : t.openToInstitutions,
+            <a className="text-accent underline underline-offset-2" href={privacyUrl(settings.websiteUrl)} target="_blank" rel="noreferrer">
+              {t.privacyNotice}
+            </a>,
+            <a className="text-accent underline underline-offset-2" href={termsUrl(settings.websiteUrl)} target="_blank" rel="noreferrer">
+              {t.termsOfUse}
+            </a>,
+          )}
         </p>
         {settings.contactEmail && (
           <p className="mt-3 leading-relaxed">
-            Questions:{" "}
-            <a className="text-accent underline underline-offset-2" href={`mailto:${settings.contactEmail}`}>
-              {settings.contactEmail}
-            </a>
+            {placed(
+              t.questions,
+              <a className="text-accent underline underline-offset-2" href={`mailto:${settings.contactEmail}`}>
+                {settings.contactEmail}
+              </a>,
+            )}
           </p>
         )}
       </section>

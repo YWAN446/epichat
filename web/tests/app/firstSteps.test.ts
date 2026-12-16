@@ -10,6 +10,7 @@ import { ConsentForm, StudyChange } from "@/components/ConsentForm";
 import { SignOutButton } from "@/components/SignOutButton";
 import { loadSettings } from "@/lib/config";
 import { firstStepsBody, missingTick } from "@/lib/firstStepsForm";
+import { en } from "@/lib/i18n/catalogue/en";
 import { MINIMUM_AGE, privacyUrl, TERMS_VERSION, termsUrl } from "@/lib/terms";
 
 const LINKS = { terms: "https://example.org/site/terms.html", privacy: "https://example.org/site/privacy.html" };
@@ -175,7 +176,8 @@ describe("the terms the app asks people to agree to", () => {
   it("say on the sign-in page who may use EpiChat as the setting has it, not ahead of it", () => {
     const page = readFileSync("app/sign-in/page.tsx", "utf8");
     expect(page).toContain("const open = anyEmailAllowed(settings.allowedEmailDomains);");
-    expect(page).toContain('? "EpiChat is free to use for anyone aged 18 or older."');
-    expect(page).toContain("with an email address at a participating institution.");
+    expect(en.signIn.openToAnyone).toBe("EpiChat is free to use for anyone aged 18 or older.");
+    expect(en.signIn.openToInstitutions).toContain("with an email address at a participating institution.");
+    expect(page).toContain("open ? t.openToAnyone : t.openToInstitutions");
   });
 });

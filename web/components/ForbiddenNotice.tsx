@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { placed } from "@/components/i18n/placed";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -11,24 +13,23 @@ import { createClient } from "@/lib/supabase/client";
  * allowed, which leaves the unconfirmed address as the only reason.
  */
 export function ForbiddenNotice({ contactEmail, open }: { contactEmail: string; open: boolean }) {
+  const t = useTexts().signIn;
   useEffect(() => {
     void createClient().auth.signOut().catch(() => {});
   }, []);
 
+  const reason = open ? t.unconfirmedAccount : t.ineligibleAccount;
   return (
     <p role="alert" className="mt-6 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
-      {open
-        ? "This account's email address is not confirmed yet, so you were signed out. Sign in with a code sent to that address to confirm it."
-        : "This account cannot use EpiChat, so you were signed out. EpiChat is open to addresses at the participating institutions only."}{" "}
-      If you think this is a mistake, write to{" "}
-      {contactEmail ? (
-        <a className="underline underline-offset-2" href={`mailto:${contactEmail}`}>
-          {contactEmail}
-        </a>
-      ) : (
-        "the EpiChat team"
-      )}
-      .
+      {contactEmail
+        ? placed(
+            t.ifMistakenWriteTo,
+            reason,
+            <a className="underline underline-offset-2" href={`mailto:${contactEmail}`}>
+              {contactEmail}
+            </a>,
+          )
+        : t.ifMistakenWriteToTeam(reason)}
     </p>
   );
 }

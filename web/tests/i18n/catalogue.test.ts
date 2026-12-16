@@ -8,12 +8,14 @@ import { useLocale, useTexts } from "@/components/i18n/TextsContext";
 import { ZhTexts } from "@/components/i18n/ZhTexts";
 import { en } from "@/lib/i18n/catalogue/en";
 import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
-import type { Locale } from "@/lib/i18n/locales";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
+import { leaves } from "../helpers/i18n";
 
-const leaves = (o: object, path = ""): [string, unknown][] =>
-  Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? leaves(v, `${path}${k}.`) : [[`${path}${k}`, v]]));
+/** Values a function entry is tried with: a word, then counts, so each plural form is reached. */
+const EXAMPLES: unknown[][] = [["‹value›"], [0], [1], [2], [5], [21]];
+const called = (fn: (...args: never[]) => string, example: unknown[]) => (fn as (...args: unknown[]) => string)(...Array.from({ length: fn.length }, (_, i) => example[i] ?? example[0]));
 
-describe.each(["es", "fr", "zh"] as const)("the %s catalogue", (locale) => {
+describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (locale) => {
   const english = new Map(leaves(en));
   it("has every English entry, of the same kind and arity", () => {
     const own = new Map(leaves(catalogueFor(locale)));
@@ -26,6 +28,14 @@ describe.each(["es", "fr", "zh"] as const)("the %s catalogue", (locale) => {
   it("repeats no English sentence outside the shared names", () => {
     for (const [key, value] of leaves(catalogueFor(locale))) {
       if (typeof value === "string" && value === english.get(key)) expect(SHARED, key).toContain(value);
+      if (typeof value !== "function") continue;
+      // A function entry is compared on what it writes: the same values in, a different sentence out.
+      const theirs = english.get(key) as (...args: never[]) => string;
+      for (const example of EXAMPLES) {
+        const own = called(value as (...args: never[]) => string, example);
+        expect(typeof own, key).toBe("string");
+        if (own === called(theirs, example)) expect(SHARED, `${key}(${example})`).toContain(own);
+      }
     }
   });
 });

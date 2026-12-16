@@ -159,7 +159,8 @@ describe("the two questions", () => {
     expect(homeList).not.toContain('value="World"');
     expect(homeList.match(/<option /g)).toHaveLength(237);
     expect(html).toContain(WHERE_NOTE.replace(/'/g, "&#x27;"));
-    expect(WHERE_NOTE).toBe("These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant, and EpiChat's pages stay in English for now.");
+    // no longer says the pages stay in English (the interface has other languages since stage 1)
+    expect(WHERE_NOTE).toBe("These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant.");
     // the country of interest is still its own question
     expect(html).toMatch(/<label for="country"[^>]*>Country of interest/);
     const form = read("components/ProfileSetup.tsx");

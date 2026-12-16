@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useReducer, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { placed } from "@/components/i18n/placed";
+import { useTexts } from "@/components/i18n/TextsContext";
 import {
-  UNREACHABLE,
   checkedEmail,
   confirmAccount,
   createAccount,
   finishReset,
   googleSignIn,
+  messageFor,
   passwordSignIn,
   requestCode,
   requestReset,
@@ -22,17 +24,6 @@ import { canResend, canSubmit, formStep, initialForm, passwordsDiffer, type Mode
 import { createClient } from "@/lib/supabase/client";
 import { HumanCheck } from "./signIn/HumanCheck";
 import { BUTTON, CodeField, Divider, ERROR, GoogleMark, INPUT, LABEL, LINK, PasswordField, PasswordRules, RULES_ID, SECOND_BUTTON } from "./signIn/fields";
-
-const HEADING: Record<Mode, string> = {
-  signin: "Sign in",
-  signup: "Create your account",
-  reset: "Set or reset your password",
-};
-const SENT_HEADING: Record<Sent, string> = {
-  code: "Enter your sign-in code",
-  confirm: "Confirm your email address",
-  reset: HEADING.reset,
-};
 
 /** How long the buttons wait for the browser to leave for Google before they work again. */
 const LEAVING_MS = 10_000;
@@ -64,6 +55,9 @@ export function SignInForm({ humanCheckKey = null, ...props }: Props) {
 
 function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey"> & { proof: Proof }) {
   const router = useRouter();
+  // The flows word what they answer in these texts too.
+  const texts = useTexts();
+  const t = texts.signIn;
   const [state, dispatch] = useReducer(formStep, initial, initialForm);
   const { mode, sent, email, password, confirm, code, verified, busy, error, note, cooldown } = state;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -106,7 +100,7 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
     try {
       outcome = await work();
     } catch {
-      outcome = { ok: false, message: UNREACHABLE };
+      outcome = { ok: false, message: messageFor("unreachable", texts) };
     }
     dispatch({ type: "settled", outcome, waitingFor });
     if (!outcome.ok) return;
@@ -116,7 +110,7 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
 
   /** The typed address if EpiChat accepts it; otherwise the form says why. */
   function address(): string | null {
-    const checked = checkedEmail(email, domains);
+    const checked = checkedEmail(email, domains, texts);
     if ("message" in checked) {
       dispatch({ type: "refused", message: checked.message });
       return null;
@@ -128,29 +122,29 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSubmit(state)) return;
-    if (sent === "code") return void run("submit", () => verifyCode(auth(), email, code), "code");
-    if (sent === "confirm") return void run("submit", () => confirmAccount(auth(), email, code, password), "confirm");
-    if (sent === "reset") return void run("submit", () => finishReset(auth(), email, code, password, verified), "reset");
+    if (sent === "code") return void run("submit", () => verifyCode(auth(), email, code, texts), "code");
+    if (sent === "confirm") return void run("submit", () => confirmAccount(auth(), email, code, password, texts), "confirm");
+    if (sent === "reset") return void run("submit", () => finishReset(auth(), email, code, password, verified, texts), "reset");
     const to = address();
     if (!to) return;
-    if (mode === "signin") void run("submit", () => passwordSignIn(auth(), to, password, proof), "confirm");
-    if (mode === "signup") void run("submit", () => createAccount(auth(), to, password, proof), "confirm");
-    if (mode === "reset") void run("submit", () => requestReset(auth(), to, proof), "reset");
+    if (mode === "signin") void run("submit", () => passwordSignIn(auth(), to, password, texts, proof), "confirm");
+    if (mode === "signup") void run("submit", () => createAccount(auth(), to, password, texts, proof), "confirm");
+    if (mode === "reset") void run("submit", () => requestReset(auth(), to, texts, proof), "reset");
   }
 
   function emailCode() {
     const to = address();
-    if (to) void run("other", () => requestCode(auth(), to, proof), "code");
+    if (to) void run("other", () => requestCode(auth(), to, texts, proof), "code");
   }
 
   function resend() {
     if (!sent || !canResend(state)) return;
     const again = sent === "code" ? requestCode : sent === "confirm" ? resendConfirmation : requestReset;
-    void run("other", () => again(auth(), email, proof), sent);
+    void run("other", () => again(auth(), email, texts, proof), sent);
   }
 
   function continueWithGoogle() {
-    void run("other", () => googleSignIn(auth(), window.location.origin), "code");
+    void run("other", () => googleSignIn(auth(), window.location.origin, texts), "code");
   }
 
   const typed = (field: "email" | "password" | "confirm") => (event: { target: { value: string } }) => dispatch({ type: "typed", field, value: event.target.value });
@@ -158,9 +152,11 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
   const working = busy === "submit";
   const mismatch = passwordsDiffer(state);
 
+  const headings: Record<Mode, string> = { signin: t.signInHeading, signup: t.signUpHeading, reset: t.resetHeading };
+  const sentHeadings: Record<Sent, string> = { code: t.codeHeading, confirm: t.confirmHeading, reset: t.resetHeading };
   const title = (
     <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
-      {sent ? SENT_HEADING[sent] : HEADING[mode]}
+      {sent ? sentHeadings[sent] : headings[mode]}
     </h2>
   );
   const problem = error && (
@@ -171,24 +167,24 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
   const googleButton = google && (
     <button type="button" onClick={continueWithGoogle} disabled={busy !== null} className={`${SECOND_BUTTON} flex items-center justify-center gap-2.5`}>
       <GoogleMark />
-      Continue with Google
+      {t.continueWithGoogle}
     </button>
   );
   const emailField = (
     <>
       <label htmlFor="email" className={LABEL}>
-        Email address
+        {t.emailLabel}
       </label>
       <input id="email" type="email" required autoComplete="email" value={email} onChange={typed("email")} className={INPUT} />
     </>
   );
-  const newPassword = (label: string) => (
+  const newPassword = (field: "password" | "newPassword") => (
     <>
-      <PasswordField id="password" label={label} required autoComplete="new-password" aria-describedby={RULES_ID} value={password} onChange={typed("password")} />
+      <PasswordField id="password" field={field} required autoComplete="new-password" aria-describedby={RULES_ID} value={password} onChange={typed("password")} />
       <PasswordRules password={password} />
       <PasswordField
         id="confirm"
-        label="The same password again"
+        field="again"
         required
         autoComplete="new-password"
         aria-invalid={mismatch}
@@ -197,52 +193,43 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
         onChange={typed("confirm")}
       />
       <p id="mismatch" aria-live="polite" className="text-sm text-warn-ink empty:hidden">
-        {mismatch ? "The two passwords are not the same." : ""}
+        {mismatch ? t.passwordsDiffer : ""}
       </p>
     </>
   );
 
   if (sent) {
+    // The address the code went to, in bold, wherever the language puts it in the sentence.
+    const sentTo = (sentence: (email: string) => string) => placed(sentence, <span className="font-medium">{email}</span>);
     return (
       <form onSubmit={submit} className="flex flex-col gap-2.5">
         {title}
         {note && <p>{note}</p>}
         {verified ? (
-          <p className="mb-2">The code was accepted and you are signed in. Choose the password.</p>
+          <p className="mb-2">{t.codeAccepted}</p>
         ) : (
-          <p className="mb-2">
-            {sent === "reset" ? (
-              <>
-                If there is an account for <span className="font-medium">{email}</span>, we sent it an eight-digit code.
-              </>
-            ) : (
-              <>
-                We sent an eight-digit code to <span className="font-medium">{email}</span>.
-              </>
-            )}{" "}
-            It can take a minute to arrive. Look in the spam folder too.
-          </p>
+          <p className="mb-2">{placed(t.codeArrives, sentTo(sent === "reset" ? t.codeSentIfAccount : t.codeSentTo))}</p>
         )}
         {/* For password managers, which file the new password under the address. */}
         {sent === "reset" && <input type="email" autoComplete="username" value={email} readOnly hidden />}
-        {!verified && <CodeField value={code} onChange={(value) => dispatch({ type: "typed", field: "code", value })} label={sent === "code" ? "Sign-in code" : "Code from the email"} />}
-        {sent === "reset" && newPassword("New password")}
+        {!verified && <CodeField value={code} onChange={(value) => dispatch({ type: "typed", field: "code", value })} label={sent === "code" ? t.signInCodeLabel : t.emailCodeLabel} />}
+        {sent === "reset" && newPassword("newPassword")}
         <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
-          {working ? "Checking…" : sent === "code" ? "Sign in" : sent === "confirm" ? "Confirm and sign in" : "Save the password and sign in"}
+          {working ? t.checking : sent === "code" ? t.signInButton : sent === "confirm" ? t.confirmAndSignIn : t.savePasswordAndSignIn}
         </button>
         {problem}
         {verified ? (
           // The accepted code signed the person in, so they can go on without a new password.
           <button type="button" onClick={enter} className={`${LINK} mt-1`}>
-            Continue without a new password
+            {t.continueWithoutPassword}
           </button>
         ) : (
           <>
             <button type="button" onClick={resend} disabled={!canResend(state)} className={`${LINK} mt-1`}>
-              {cooldown > 0 ? `Send a new code (in ${cooldown} s)` : "Send a new code"}
+              {cooldown > 0 ? t.resendCodeIn(cooldown) : t.resendCode}
             </button>
             <button type="button" onClick={open(mode)} className={LINK}>
-              Use a different address
+              {t.differentAddress}
             </button>
           </>
         )}
@@ -255,15 +242,15 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
       <form onSubmit={submit} className="flex flex-col gap-2.5">
         {title}
         {emailField}
-        {newPassword("Password")}
+        {newPassword("password")}
         <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
-          {working ? "Creating…" : "Create account"}
+          {working ? t.creating : t.createAccount}
         </button>
         {problem}
         {googleButton && <Divider />}
         {googleButton}
         <button type="button" onClick={open("signin")} className={`${LINK} mt-2`}>
-          Have an account? Sign in
+          {t.haveAccount}
         </button>
       </form>
     );
@@ -273,16 +260,14 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
     return (
       <form onSubmit={submit} className="flex flex-col gap-2.5">
         {title}
-        <p className="mb-2 text-ink-soft">
-          We email you a code, and with it you choose a new password. This is also how to set a first password if you have only signed in with emailed codes.
-        </p>
+        <p className="mb-2 text-ink-soft">{t.resetExplained}</p>
         {emailField}
         <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
-          {working ? "Sending…" : "Email me a code"}
+          {working ? t.sending : t.emailMeCode}
         </button>
         {problem}
         <button type="button" onClick={open("signin")} className={`${LINK} mt-2`}>
-          Back to sign in
+          {t.backToSignIn}
         </button>
       </form>
     );
@@ -294,20 +279,20 @@ function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey">
       {googleButton}
       {googleButton && <Divider />}
       {emailField}
-      <PasswordField id="password" label="Password" required autoComplete="current-password" value={password} onChange={typed("password")} />
+      <PasswordField id="password" field="password" required autoComplete="current-password" value={password} onChange={typed("password")} />
       <button type="submit" disabled={!canSubmit(state)} className={BUTTON}>
-        {working ? "Signing in…" : "Sign in"}
+        {working ? t.signingIn : t.signInButton}
       </button>
       <button type="button" onClick={emailCode} disabled={busy !== null} className={SECOND_BUTTON}>
-        Email me a sign-in code instead
+        {t.emailMeSignInCode}
       </button>
       {problem}
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
         <button type="button" onClick={open("reset")} className={LINK}>
-          Forgot password?
+          {t.forgotPassword}
         </button>
         <button type="button" onClick={open("signup")} className={LINK}>
-          New here? Create an account
+          {t.newHere}
         </button>
       </div>
     </form>
