@@ -105,6 +105,23 @@ function describeDetail(detail: unknown): string {
   return JSON.stringify(detail);
 }
 
+/** The most the service takes of what the person wrote (sim/main.py, `context_text`); a longer text is refused whole. */
+export const CONTEXT_TEXT_MAX = 6000;
+
+/**
+ * The end of what the person wrote in the conversation, within the service's limit. The service reads it only when it has to
+ * repair a failed run, and the latest messages are the ones that say what is wanted now. A conversation's text only grows, so
+ * without this a long conversation could never run a simulation again.
+ */
+export function contextForSim(text: string): string {
+  const tail = text.slice(-CONTEXT_TEXT_MAX);
+  // not half of a character that takes two units (an emoji, a rare Chinese character), which the service would refuse
+  const first = tail.charCodeAt(0);
+  const whole = first >= 0xdc00 && first <= 0xdfff ? tail.slice(1) : tail;
+  // nor one pasted in broken anywhere else
+  return whole.toWellFormed();
+}
+
 export function createSimClient(opts: { baseUrl: string; secret: string; fetchImpl?: FetchLike; timeoutMs?: number; /** Drops a simulation in flight: the reply it runs for was stopped. */ signal?: AbortSignal }): SimClient {
   const fetchImpl = opts.fetchImpl ?? fetch;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -119,7 +136,7 @@ export function createSimClient(opts: { baseUrl: string; secret: string; fetchIm
         response = await fetchImpl(`${base}/simulate`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ params, pop_scale: popScale, context_text: contextText, disease: disease ?? null }),
+          body: JSON.stringify({ params, pop_scale: popScale, context_text: contextForSim(contextText), disease: disease ?? null }),
           signal: opts.signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), opts.signal]) : AbortSignal.timeout(timeoutMs),
         });
       } catch (error) {

@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { FetchLike } from "@/lib/data/types";
-import { createSimClient } from "@/lib/sim/client";
+import { CONTEXT_TEXT_MAX, contextForSim, createSimClient } from "@/lib/sim/client";
 import { validateParams } from "@/lib/sim/params";
 
 const PARAMS = (() => { const r = validateParams({ beta: 22.8125, n_agents: 1000, sim_dur_years: 0.1, rand_seed: 1 }); if (!r.ok) throw new Error(r.error); return r.params; })();
@@ -32,6 +33,31 @@ describe("sim client", () => {
     expect(capture.init?.signal).toBeInstanceOf(AbortSignal);
     await client.simulate(PARAMS, 1, "");
     expect(JSON.parse(capture.init?.body as string).disease).toBeNull();
+  });
+
+  it("sends the end of a long conversation's text, within what the service takes (found in review, 2026-12-16)", async () => {
+    // the service refuses a longer text whole, and a conversation's text only grows: it could never run again
+    expect(readFileSync("../sim/main.py", "utf8")).toContain(`context_text: str = Field(default="", max_length=${CONTEXT_TEXT_MAX})`);
+    expect(contextForSim("measles in Kenya")).toBe("measles in Kenya");
+    expect(contextForSim("x".repeat(CONTEXT_TEXT_MAX))).toHaveLength(CONTEXT_TEXT_MAX);
+    const long = `${"an early message ".repeat(600)}now compare with 90% coverage`;
+    expect(long.length).toBeGreaterThan(CONTEXT_TEXT_MAX);
+    expect(contextForSim(long)).toHaveLength(CONTEXT_TEXT_MAX);
+    expect(contextForSim(long).endsWith("now compare with 90% coverage")).toBe(true);
+    // a character of two units is not cut in half at the start: the service counts characters and would refuse half of one
+    const emoji = `${"😷".repeat(CONTEXT_TEXT_MAX)}a`;
+    const sent = contextForSim(emoji);
+    expect(sent.length).toBeLessThanOrEqual(CONTEXT_TEXT_MAX);
+    expect(sent.isWellFormed()).toBe(true);
+    expect([...sent].length).toBeLessThanOrEqual(CONTEXT_TEXT_MAX);
+    expect(sent.endsWith("😷a")).toBe(true);
+    // nor is half a character pasted into a short message sent on as it is
+    expect(contextForSim("measles \ud83d in Kenya").isWellFormed()).toBe(true);
+
+    const capture: { url?: string; init?: RequestInit } = {};
+    const client = createSimClient({ baseUrl: "http://sim.internal", secret: "s3", fetchImpl: answering(200, SUCCESS, capture) });
+    await client.simulate(PARAMS, 1, long, "measles");
+    expect(JSON.parse(capture.init?.body as string).context_text).toBe(contextForSim(long));
   });
 
   it("maps each error body to a failure the tool can read", async () => {
