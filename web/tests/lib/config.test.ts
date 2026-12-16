@@ -19,6 +19,7 @@ describe("loadSettings", () => {
       refusalFallback: true,
       contactEmail: "",
       websiteUrl: "https://ywan446.github.io/epichat/",
+      turnstileSiteKey: null,
       simInternalUrl: "",
       simSharedSecret: "",
       unApiKey: "",

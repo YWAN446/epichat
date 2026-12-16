@@ -149,6 +149,49 @@ creates projects or changes dashboard settings.
      Who may use EpiChat is checked afterwards as for every way in, so a
      Google address outside `ALLOWED_EMAIL_DOMAINS` is signed out with the
      "cannot use EpiChat" notice.
+9. The check that a person is at the sign-in page (a CAPTCHA). Sign-up is
+   open to any address and every account spends the shared budget, so
+   programs must not be able to make accounts. The check is Cloudflare
+   Turnstile, which most people never see; Supabase verifies its answer.
+   Once it is on in Supabase, every request that makes an account, signs in
+   with a password or sends an email (a code, a confirmation, a password
+   reset) is refused without a proof from the page; entering an emailed
+   code, changing a password while signed in, and Google need none. Do the
+   steps in this order, or nobody can sign in with an email address in
+   between:
+   - Cloudflare dashboard > Turnstile > Add widget: mode "Managed";
+     hostnames: the app's live hostname and `localhost`. It gives a site key
+     and a secret key.
+   - Vercel: set `TURNSTILE_SITE_KEY` to the site key, for Production
+     only, and redeploy. The sign-in page now runs the check and sends its
+     proof; Supabase ignores the proof while the check is off there, so
+     nothing changes for anyone yet. Check that signing in still works.
+   - Wait a day before the next step, or at least a few hours. A sign-in
+     page opened before the redeploy has no check in it, and once Supabase
+     asks for the proof that page can only say "We could not sign you in"
+     until it is reloaded.
+   - Supabase, Authentication > Bot and Abuse Protection (Attack
+     Protection): turn on "Enable CAPTCHA protection", choose Cloudflare
+     Turnstile as the provider, paste the secret key, save. From now on the
+     proof is required. Straight away, sign in with a password in a private
+     window: if it is refused, the secret key is wrong; switch the setting
+     off again and paste it anew. (Google is not affected either way.)
+   - To switch it off: turn the Supabase setting off first, then remove
+     `TURNSTILE_SITE_KEY`.
+   What else the switch in Supabase changes, since every request to this
+   project is checked, not only the live page's:
+   - Preview deployments. Their hostnames are not in the widget's list, so
+     email sign-in on a preview address is refused, with or without the
+     site key there. Add a preview's hostname to the widget, and set the
+     key for Preview, to sign in on it by email; Google works without.
+   - Local runs against this project. Put the site key in `web/.env.local`
+     and open the app as `localhost` (not `127.0.0.1`, which the widget's
+     list does not cover).
+   - Anything that signs in through Supabase's API and not through the
+     page, with a password or an emailed code (a test script, for
+     instance), is refused.
+   A person whose browser blocks Cloudflare's script is told the check
+   could not be done, and can still use Google.
 
 ## 2. Anthropic
 
@@ -278,6 +321,15 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   is told on the sign-in page that the account cannot use EpiChat. Pressing Cancel at Google comes back to the sign-in page with
   "Google sign-in did not finish".
 - No email of the three kinds contains a link.
+- **The check that a person is there** (section 1, step 9), once it is on
+  in Supabase: signing in with a password, "Email me a sign-in code
+  instead", "Forgot password?", "Create an account" and "Send a new code"
+  each work, and none shows a puzzle in an ordinary browser. In
+  Authentication > Logs no request of these kinds is refused with
+  `captcha_failed`. With Cloudflare's script blocked (a content blocker, or
+  the address `challenges.cloudflare.com` blocked in the browser's
+  developer tools), the form says it could not confirm that a person is at
+  the form, and Google still works.
 
 ## 6. Routine work
 

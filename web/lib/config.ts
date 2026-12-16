@@ -18,6 +18,8 @@ export type Settings = {
   refusalFallback: boolean;
   contactEmail: string;
   websiteUrl: string;
+  /** Cloudflare Turnstile's site key for the sign-in form's check that a person is there; null leaves the check out (lib/signIn/humanCheck.ts). */
+  turnstileSiteKey: string | null;
   simInternalUrl: string;
   simSharedSecret: string;
   /** UN Population Data Portal bearer for the live demographics call; empty sends none. */
@@ -78,6 +80,7 @@ export function loadSettings(env: Env = process.env): Settings {
     refusalFallback: flagSetting(env, "REFUSAL_FALLBACK", true),
     contactEmail: env.CONTACT_EMAIL ?? "",
     websiteUrl: env.WEBSITE_URL || "https://ywan446.github.io/epichat/",
+    turnstileSiteKey: env.TURNSTILE_SITE_KEY?.trim() || null,
     simInternalUrl: env.SIM_INTERNAL_URL ?? "",
     simSharedSecret: env.SIM_SHARED_SECRET ?? "",
     unApiKey: env.UN_API_KEY ?? "",

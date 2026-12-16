@@ -43,6 +43,7 @@ export default async function SignInPage({ searchParams }: Props) {
         <SignInForm
           domains={settings.allowedEmailDomains}
           google={google}
+          humanCheckKey={settings.turnstileSiteKey}
           initial={{
             mode: start,
             email,
