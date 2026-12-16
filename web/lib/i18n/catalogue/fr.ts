@@ -6,8 +6,8 @@ export const fr: Catalogue = {
     label: "Langue",
   },
   header: {
-    conversations: "Discussions",
-    chat: "Discussion",
+    conversations: "Conversations",
+    chat: "Conversation",
     researcherView: "Vue des chercheurs",
     share: "Partager",
     dashboard: "Tableau de bord",

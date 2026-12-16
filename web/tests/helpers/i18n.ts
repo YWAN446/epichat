@@ -14,6 +14,16 @@ export function renderIn(locale: Locale, node: ReactNode): string {
   return renderToStaticMarkup(createElement(PROVIDERS[locale], null, node));
 }
 
+/**
+ * Entries a language may write exactly as in English, besides the shared names (SHARED): by language, by key, each with
+ * its reason. A translation that equals its English anywhere else fails the catalogue test.
+ */
+export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
+  fr: [
+    "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
+  ],
+};
+
 /** Every entry of a catalogue area, by its dotted key. */
 export const leaves = (o: object, path = ""): [string, unknown][] =>
   Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? leaves(v, `${path}${k}.`) : [[`${path}${k}`, v]]));

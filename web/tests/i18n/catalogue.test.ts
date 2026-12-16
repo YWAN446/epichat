@@ -9,7 +9,7 @@ import { ZhTexts } from "@/components/i18n/ZhTexts";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
-import { leaves } from "../helpers/i18n";
+import { SAME_AS_ENGLISH, leaves } from "../helpers/i18n";
 
 /** Values a function entry is tried with: a word, then counts, so each plural form is reached. */
 const EXAMPLES: unknown[][] = [["‹value›"], [0], [1], [2], [5], [21]];
@@ -59,16 +59,20 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (
       if (typeof value === "function") expect((own.get(key) as (...args: never[]) => string).length).toBe(value.length);
     }
   });
-  it("repeats no English sentence outside the shared names", () => {
-    for (const [key, value] of leaves(catalogueFor(locale))) {
+  it("repeats no English sentence outside the shared names and the entries this language may keep", () => {
+    const kept = SAME_AS_ENGLISH[locale] ?? [];
+    const own = new Map(leaves(catalogueFor(locale)));
+    for (const key of kept) expect(own.get(key), `${key} is kept as in English`).toBe(english.get(key));
+    for (const [key, value] of own) {
+      if (kept.includes(key)) continue;
       if (typeof value === "string" && value === english.get(key)) expect(SHARED, key).toContain(value);
       if (typeof value !== "function") continue;
       // A function entry is compared on what it writes: the same values in, a different sentence out.
       const theirs = english.get(key) as (...args: never[]) => string;
       for (const example of EXAMPLES) {
-        const own = called(value as (...args: never[]) => string, example);
-        expect(typeof own, key).toBe("string");
-        if (own === called(theirs, example)) expect(SHARED, `${key}(${example})`).toContain(own);
+        const written = called(value as (...args: never[]) => string, example);
+        expect(typeof written, key).toBe("string");
+        if (written === called(theirs, example)) expect(SHARED, `${key}(${example})`).toContain(written);
       }
     }
   });

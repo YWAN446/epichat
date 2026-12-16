@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fixedParts, leaves, renderIn, showsText } from "../helpers/i18n";
+import { SAME_AS_ENGLISH, fixedParts, leaves, renderIn, showsText } from "../helpers/i18n";
 
 const page = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "fr" | "zh", env: {} as Record<string, string> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace() {}, refresh() {} }) }));
@@ -23,10 +23,12 @@ const { SHARED, catalogueFor } = await import("@/lib/i18n/catalogue");
 type Locale = "en" | "es" | "fr" | "zh";
 
 const OTHERS = ["es", "fr", "zh"] as const;
-/** Every English sentence of the two areas, and the fixed words of each English function, a reader would notice. */
-const ENGLISH = [...leaves(en.signIn), ...leaves(en.header)]
-  .flatMap(([, value]) => fixedParts(value))
-  .filter((words) => !SHARED.includes(words) && words.length > 3);
+/** Every English sentence of the two areas, and the fixed words of each English function, a reader would notice; less the entries the language may keep as in English. */
+const englishFor = (locale: Locale) =>
+  leaves({ signIn: en.signIn, header: en.header })
+    .filter(([key]) => !SAME_AS_ENGLISH[locale]?.includes(key))
+    .flatMap(([, value]) => fixedParts(value))
+    .filter((words) => !SHARED.includes(words) && words.length > 3);
 
 const form = (props: { domains?: string[]; google?: boolean; mode?: "signin" | "signup" | "reset"; sent?: "code" | "confirm" | "reset"; error?: string; humanCheckKey?: string | null } = {}) =>
   createElement(SignInForm, {
@@ -75,8 +77,9 @@ describe("the sign-in page and the top bar in another language", () => {
   });
 
   it.each(OTHERS)("in %s, no form, step, notice, page or top bar shows an English sentence or the fixed words of one", async (locale) => {
+    const english = englishFor(locale);
     for (const html of await everything(locale)) {
-      for (const words of ENGLISH) expect(showsText(html, words), `${words}\n\n${html}`).toBe(false);
+      for (const words of english) expect(showsText(html, words), `${words}\n\n${html}`).toBe(false);
     }
   });
 
