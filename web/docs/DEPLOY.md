@@ -353,6 +353,12 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   Researcher view's tables count every account; before a figure from them
   goes into a publication beyond a plain total, restrict it to these
   periods.
+- **Offering a language:** `OFFERED_LANGUAGES` lists the interface languages
+  anyone may choose, separated by commas (`en`, `es`, `fr`, `zh`); it is
+  `en` when unset. Add a language in Vercel (Production only) after the
+  person who reads that language has approved its text, then redeploy.
+  Until then researcher accounts (`RESEARCHER_EMAILS`) can choose every
+  language, so a translation can be checked on the live site first.
 - **Adding a researcher or a test address:** edit `RESEARCHER_EMAILS` or
   `UNLIMITED_EMAILS` in Vercel and redeploy.
 - **Removing a person's data on request** (SQL editor; replace the id):

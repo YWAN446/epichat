@@ -13,6 +13,8 @@ export type Settings = {
   allowedEmailDomains: string[];
   /** Addresses that may open the researcher view and the export. */
   researcherEmails: string[];
+  /** Languages other than English that anyone may choose; a researcher may choose every language. */
+  offeredLanguages: string[];
   /** Addresses with no daily message limit, for testing. The monthly budget still applies. */
   unlimitedEmails: string[];
   refusalFallback: boolean;
@@ -76,6 +78,7 @@ export function loadSettings(env: Env = process.env): Settings {
     maxMessageChars: numberSetting(env, "MAX_MESSAGE_CHARS", 6000),
     allowedEmailDomains: listSetting(env, "ALLOWED_EMAIL_DOMAINS", "emory.edu"),
     researcherEmails: listSetting(env, "RESEARCHER_EMAILS"),
+    offeredLanguages: listSetting(env, "OFFERED_LANGUAGES", "en"),
     unlimitedEmails: listSetting(env, "UNLIMITED_EMAILS"),
     refusalFallback: flagSetting(env, "REFUSAL_FALLBACK", true),
     contactEmail: env.CONTACT_EMAIL ?? "",
