@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { LanguageMenu } from "@/components/LanguageMenu";
+import type { Locale } from "@/lib/i18n/locales";
 
 const QUIET = "rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink";
 const ICON = "relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink";
@@ -19,10 +21,12 @@ type Props = {
   unseen: boolean;
   /** The account is a researcher's: a link to the researcher view, which other accounts cannot open. */
   researcher?: boolean;
+  /** The languages this account is offered; the menu shows when there are two or more. */
+  languages: Locale[];
 };
 
 /** The full-width bar: the conversations toggle, the brand, Share, and the Dashboard toggle. The toggles open overlays on narrow screens and collapse columns on wide ones. */
-export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, researcher }: Props) {
+export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, researcher, languages }: Props) {
   return (
     <header className="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 py-2">
@@ -31,6 +35,7 @@ export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuO
         </button>
         <Brand />
         <nav aria-label="Chat" className="ml-auto flex items-center gap-1">
+          <LanguageMenu offered={languages} disabled={busy} />
           {researcher && <Link href="/admin" className={QUIET}>Researcher view</Link>}
           {canShare && <button type="button" onClick={onShare} disabled={busy} className={QUIET}>Share</button>}
           <button type="button" data-tutorial="dashboard-button" onClick={onDashboard} aria-expanded={dashboardOpen} aria-label="Dashboard" className={ICON}>

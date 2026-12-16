@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { isResearcher } from "@/lib/config";
+import { offeredLocales } from "@/lib/i18n/locales";
 import { SessionProvider } from "@/components/SessionProvider";
 import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import { TUTORIAL_ENTRIES, type TutorialEntry } from "@/lib/enums";
@@ -42,6 +44,7 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
         replay={replay}
         entry={entry}
         contactEmail={participant.settings.contactEmail}
+        languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}
       />
     </SessionProvider>
   );

@@ -1,8 +1,10 @@
 import { Brand } from "@/components/Brand";
 import { ForbiddenNotice } from "@/components/ForbiddenNotice";
+import { LanguageMenu } from "@/components/LanguageMenu";
 import { SignInForm } from "@/components/SignInForm";
 import { anyEmailAllowed } from "@/lib/auth";
 import { loadSettings } from "@/lib/config";
+import { offeredLocales } from "@/lib/i18n/locales";
 import { googleSignInEnabled } from "@/lib/supabase/providers";
 import { createClient } from "@/lib/supabase/server";
 import { privacyUrl, termsUrl } from "@/lib/terms";
@@ -28,9 +30,15 @@ export default async function SignInPage({ searchParams }: Props) {
   // account menu's "Password": the person is signed in, so the form starts with their address.
   const start = mode === "signup" || mode === "reset" ? mode : undefined;
   const open = anyEmailAllowed(settings.allowedEmailDomains);
+  const languages = offeredLocales(settings.offeredLanguages, false);
   const email = start === "reset" ? await signedInEmail() : undefined;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-12">
+      {languages.length > 1 && (
+        <div className="absolute top-4 right-4">
+          <LanguageMenu offered={languages} />
+        </div>
+      )}
       <Brand size="large" />
       <p className="mt-5 text-lg text-ink-soft">
         Ask an epidemiological question in plain language and get a validated Starsim simulation,

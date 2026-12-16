@@ -53,7 +53,7 @@ describe("the practice hooks in the workspace components (tutorial spec)", () =>
     const summary = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(RunSummary, { payload: run, options: ["Add a vaccination campaign", "Close schools"], onPick: () => {}, ...props }));
     expect(summary({ optionTarget: "Add a vaccination campaign" }).match(/data-tutorial="option"/g)).toHaveLength(1);
     expect(summary({})).not.toContain("data-tutorial");
-    const header = renderToStaticMarkup(createElement(ChatHeader, { busy: false, onShare: () => {}, canShare: false, onMenu: () => {}, onDashboard: () => {}, menuOpen: false, dashboardOpen: false, unseen: false }));
+    const header = renderToStaticMarkup(createElement(ChatHeader, { busy: false, onShare: () => {}, canShare: false, onMenu: () => {}, onDashboard: () => {}, menuOpen: false, dashboardOpen: false, unseen: false, languages: ["en"] }));
     expect(header).toContain('data-tutorial="dashboard-button"');
     expect(header).toContain('data-tutorial="menu-button"');
     // polish spec: what the look cards show

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { STOPPED_NOTHING, type ChatStreamEvent } from "@/lib/chat/events";
+import type { Locale } from "@/lib/i18n/locales";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
@@ -58,12 +59,14 @@ type Props = {
   tutorialOffer: boolean;
   /** A researcher's account: the header links to the researcher view. */
   researcher?: boolean;
+  /** The languages this account is offered. */
+  languages: Locale[];
 };
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
 const READING_PICTURE = "Reading the picture. This can take half a minute.";
 
-export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher }: Props) {
+export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
   const sessionId = useSessionId();
@@ -437,6 +440,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           dashboardOpen={panelVisible}
           unseen={unseen}
           researcher={researcher}
+          languages={languages}
         />
       }
       sidebar={

@@ -1,4 +1,5 @@
 import { isResearcher } from "@/lib/config";
+import { offeredLocales } from "@/lib/i18n/locales";
 import { redirect } from "next/navigation";
 import { Chat } from "@/components/Chat";
 import { SessionProvider } from "@/components/SessionProvider";
@@ -43,6 +44,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
         diseases={diseaseOptions()}
         tutorialOffer={tutorial === "offer"}
         researcher={isResearcher(participant.settings, participant.user.email)}
+        languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}
       />
     </SessionProvider>
   );
