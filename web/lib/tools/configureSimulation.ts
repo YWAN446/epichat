@@ -23,7 +23,7 @@ import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
 import { fittedR0Text } from "@/lib/sim/calibration";
-import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
+import { carryOverScenario, isUntouched, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
 
@@ -197,11 +197,16 @@ const NEED_FIELDS: Record<string, string> = { incubation_days: "dur_exp_days", i
 /** And the parameter's path, for a value that comes through the advanced patch. */
 const NEED_PATHS: Record<string, string> = { incubation_days: "disease.dur_exp", immunity_duration: "disease.dur_immune", asymptomatic_fraction: "disease.p_asymp" };
 
+/** For the assistant only, with a scenario that has no disease: nothing on the panel says so, and the checks against the literature are silently off. */
+export const NO_DISEASE_NOTE = "No disease is set for this scenario, so its values are not checked against the literature and no reference values are offered. If the person named a disease for it, pass disease.";
+
 async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[], diseaseBefore: string | null): Promise<ToolOutcome> {
   if (given(input.seed_fraction) && given(input.seed_count)) return errorOutcome("CONFIG ERROR: seed_fraction and seed_count are mutually exclusive; pass one of them.");
   const newScenario = input.start_new_scenario === true;
   if (newScenario) {
-    resetScenario(deps.scenario);
+    // A scenario nothing was done in is still the conversation's first: asking for a new one there starts none, and it
+    // keeps the first scenario's reading of the disease from what the person wrote (shared.ts scenarioDisease).
+    if (!isUntouched(deps.scenario)) resetScenario(deps.scenario);
     deps.onScenarioStart();
   }
   const scenario = deps.scenario;
@@ -936,7 +941,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
-    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started }),
+    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started, ...(scenarioDisease(scenario, deps.contextText) === null ? { disease_note: NO_DISEASE_NOTE } : {}) }),
     payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
 }

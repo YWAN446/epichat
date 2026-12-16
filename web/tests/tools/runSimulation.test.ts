@@ -180,6 +180,10 @@ describe("run_simulation: diagnostics and the comparison", () => {
     expect(deps.simulated[0].disease).toBe("pertussis");
     await runSimulation({}, deps);
     expect(deps.previousReads).toBe(1);
+    // a new scenario with no disease named is run with none, whatever the conversation's text says
+    await configureSimulation({ start_new_scenario: true, n_agents: 50000 } as never, deps);
+    await runSimulation({}, deps);
+    expect(deps.simulated[deps.simulated.length - 1].disease).toBeNull();
     expect(JSON.parse((await runSimulation({}, deps)).content).compare).toBeNull(); // the store had no previous run
   });
 

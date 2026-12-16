@@ -80,6 +80,8 @@ export function runNumbersSkip(runs: { index: number }[]): boolean {
 
 export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artifacts {
   const out = emptyArtifacts();
+  // A disease looked up since the settings were last changed: it was looked up for the scenario now being set up.
+  let lookedUp = false;
   for (const turn of turns) {
     for (const block of turn.blocks) {
       if (block.kind === "web_search") {
@@ -96,8 +98,10 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
       out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, label: line.label, detail: line.detail, durationMs: typeof duration === "number" ? duration : null });
       if (!block.ok) continue;
       const payload = block.payload;
-      if (payload.kind === "disease") out.disease = payload;
-      else if (payload.kind === "config") {
+      if (payload.kind === "disease") {
+        out.disease = payload;
+        lookedUp = true;
+      } else if (payload.kind === "config") {
         out.config = payload;
         out.params = coerceParams(payload.params ?? null);
         out.sources = out.params ? (payload.sources ?? null) : null;
@@ -105,6 +109,9 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
         out.chosen = payload.chosen ?? [];
         // the literature table on show is the last disease looked up: one that is not the scenario's disease would head another disease's scenario
         if (out.disease && payload.config.disease && payload.config.disease !== out.disease.canonical_name) out.disease = null;
+        // and a new scenario with no disease named is not headed by the earlier scenario's table (a scenario carried over to another place keeps its disease)
+        if (payload.new_scenario && !payload.carried_over && !payload.config.disease && !lookedUp) out.disease = null;
+        lookedUp = false;
         if (payload.new_scenario && !payload.carried_over) out.data = [];      // a change of area keeps the country's data (round-1 spec 1)
         if (payload.new_scenario) out.report = null;
         if (payload.population !== undefined) out.population = payload.population;

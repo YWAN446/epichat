@@ -59,6 +59,11 @@ export function carryOverScenario(scenario: Scenario, disease: string | null): v
 /** The population a scenario's counts are scaled to, as the panel and the report show it (round-1 spec 1). */
 export type PopulationView = { value: number; place: string; origin: string; url: string | null; national: boolean; /** The area's ages are its own (a US state), not the country's. */ ownAges?: boolean; /** The vaccination coverage applied is the area's own (a US state, from CDC's survey). */ ownCoverage?: boolean };
 
+/** Nothing has been set, fetched or run in it yet: what a conversation starts with. */
+export function isUntouched(scenario: Scenario): boolean {
+  return scenario.params === null && scenario.disease === null && scenario.countryIso3 === null && scenario.area === null && scenario.dataSources.length === 0 && scenario.webSources.length === 0 && !scenario.hasRun;
+}
+
 /** start_new_scenario: the same object becomes the next, empty scenario. */
 export function resetScenario(scenario: Scenario): void {
   Object.assign(scenario, emptyScenario(scenario.seq + 1));
