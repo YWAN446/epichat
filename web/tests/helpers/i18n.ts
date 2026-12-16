@@ -18,7 +18,7 @@ export function renderIn(locale: Locale, node: ReactNode): string {
 export const leaves = (o: object, path = ""): [string, unknown][] =>
   Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? leaves(v, `${path}${k}.`) : [[`${path}${k}`, v]]));
 
-const MARK = "";
+const MARK = "\uE000";
 
 /** The words of an entry as a reader sees them: a text whole, a function's fixed parts around its values. */
 export function fixedParts(value: unknown): string[] {

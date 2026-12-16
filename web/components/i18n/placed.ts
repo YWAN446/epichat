@@ -1,8 +1,8 @@
 import { Fragment, createElement, type ReactNode } from "react";
 
 // Characters of Unicode's private-use area, which no text of the catalogue contains.
-const mark = (index: number) => `${index}`;
-const MARKS = /(\d+)/;
+const mark = (index: number) => `\uE000${index}\uE001`;
+const MARKS = /\uE000(\d+)\uE001/;
 
 /**
  * A catalogue entry with elements in it, such as a link or an address in bold. The entry is a function of strings, so

@@ -6,7 +6,7 @@ import { EsTexts } from "@/components/i18n/EsTexts";
 import { FrTexts } from "@/components/i18n/FrTexts";
 import { useLocale, useTexts } from "@/components/i18n/TextsContext";
 import { ZhTexts } from "@/components/i18n/ZhTexts";
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { leaves } from "../helpers/i18n";
@@ -14,6 +14,40 @@ import { leaves } from "../helpers/i18n";
 /** Values a function entry is tried with: a word, then counts, so each plural form is reached. */
 const EXAMPLES: unknown[][] = [["‹value›"], [0], [1], [2], [5], [21]];
 const called = (fn: (...args: never[]) => string, example: unknown[]) => (fn as (...args: unknown[]) => string)(...Array.from({ length: fn.length }, (_, i) => example[i] ?? example[0]));
+
+/** The entries that take a count, read from the catalogue's type. */
+type CountEntries<T, P extends string = ""> = {
+  [K in keyof T & string]: T[K] extends (...args: infer A) => string
+    ? A[number] extends string
+      ? never
+      : `${P}${K}`
+    : T[K] extends object
+      ? CountEntries<T[K], `${P}${K}.`>
+      : never;
+}[keyof T & string];
+const COUNTS = ["signIn.resendCodeIn", "signIn.passwordRules.length"] as const satisfies readonly CountEntries<Catalogue>[];
+// tsc refuses this line when an entry that takes a count is missing from COUNTS
+const COUNTS_COMPLETE: [Exclude<CountEntries<Catalogue>, (typeof COUNTS)[number]>] extends [never] ? true : never = true;
+const times = (text: string, value: string | number) =>
+  typeof value === "number" ? (text.match(new RegExp(`(?<!\\d)${value}(?!\\d)`, "g")) ?? []).length : text.split(value).length - 1;
+
+describe.each(LOCALES)("the %s catalogue's sentences with values", (locale) => {
+  it("write each value they are given exactly once, so a translation cannot drop or repeat one", () => {
+    expect(COUNTS_COMPLETE).toBe(true);
+    for (const [key, value] of leaves(catalogueFor(locale))) {
+      if (typeof value !== "function") continue;
+      const fn = value as (...args: unknown[]) => string;
+      // distinct values: words for the others, counts (each plural form) for the entries that take one
+      const tries: unknown[][] = (COUNTS as readonly string[]).includes(key)
+        ? [1, 2, 5, 21].map((n) => Array.from({ length: fn.length }, (_, i) => n + 1000 * i))
+        : [Array.from({ length: fn.length }, (_, i) => `‹value ${i + 1}›`)];
+      for (const values of tries) {
+        const text = fn(...values);
+        for (const one of values as (string | number)[]) expect(times(text, one), `${key}(${values.join(", ")}) writes ${one}`).toBe(1);
+      }
+    }
+  });
+});
 
 describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (locale) => {
   const english = new Map(leaves(en));

@@ -25,9 +25,9 @@ export const zh: Catalogue = {
     termsOfUse: "使用条款",
     questions: (address: string) => `如有疑问，请联系：${address}`,
 
-    unconfirmedAccount: "此账号的邮箱地址尚未确认，因此您已退出登录。请使用发送到该地址的验证码登录，以确认该地址。",
-    ineligibleAccount: "此账号无法使用 EpiChat，因此您已退出登录。EpiChat 仅向参与机构的邮箱地址开放。",
-    ifMistakenWriteTo: (reason: string, address: string) => `${reason}如果您认为有误，请写信至 ${address}。`,
+    unconfirmedAccount: "此账号的邮箱地址尚未确认，因此系统已将您退出登录。请使用发送到该地址的验证码登录，以确认该地址。",
+    ineligibleAccount: "此账号无法使用 EpiChat，因此系统已将您退出登录。EpiChat 仅向参与机构的邮箱地址开放。",
+    ifMistakenWriteTo: (reason: string, address: string) => `${reason}如果您认为有误，请发送邮件至 ${address}。`,
     ifMistakenWriteToTeam: (reason: string) => `${reason}如果您认为有误，请联系 EpiChat 团队。`,
 
     signInHeading: "登录",
@@ -92,7 +92,7 @@ export const zh: Catalogue = {
       tooMany: "尝试次数过多。请等待一分钟后重试。",
       unreachable: "无法连接登录服务。请检查网络连接后重试。",
       codeExpired: "该验证码无效或已过期。请检查后重新输入，或重新获取。",
-      weakPassword: "该密码未被接受。请选择更长或更不常见、且符合要求的密码。",
+      weakPassword: "该密码未被接受。请换一个更长或不那么常见、且符合要求的密码。",
       samePassword: "这是您当前使用的密码。请选择其他密码。",
       alreadyAnAccount: "该邮箱地址已有账号，请直接登录。如果您此前只用邮件验证码登录，可以通过“忘记密码？”设置密码。",
       signupClosed: "目前暂不开放注册新账号。",

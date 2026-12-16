@@ -14,7 +14,7 @@ export const fr: Catalogue = {
   },
   signIn: {
     tagline: "Posez une question d'épidémiologie en langage courant et obtenez une simulation Starsim validée, fondée sur des données réelles. Un prototype de recherche d'Emory University.",
-    googleDidNotFinish: "La connexion avec Google n'a pas abouti. Réessayez, ou utilisez votre adresse e-mail.",
+    googleDidNotFinish: "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre adresse e-mail.",
     aboutHeading: "À propos d'EpiChat et de son étude",
     openToAnyone: "EpiChat est gratuit pour toute personne âgée de 18 ans ou plus.",
     openToInstitutions: "EpiChat est gratuit pour les personnes âgées de 18 ans ou plus disposant d'une adresse e-mail d'un établissement participant.",
@@ -40,7 +40,7 @@ export const fr: Catalogue = {
     passwordsDiffer: "Les deux mots de passe ne sont pas identiques.",
     codeAccepted: "Le code a été accepté et votre session est ouverte. Choisissez le mot de passe.",
     codeSentTo: (email: string) => `Nous avons envoyé un code à huit chiffres à ${email}.`,
-    codeSentIfAccount: (email: string) => `S'il existe un compte pour ${email}, nous lui avons envoyé un code à huit chiffres.`,
+    codeSentIfAccount: (email: string) => `S'il existe un compte pour ${email}, nous avons envoyé un code à huit chiffres à cette adresse.`,
     codeArrives: (sent: string) => `${sent} Il peut mettre une minute à arriver. Regardez aussi dans le dossier des spams.`,
     signInCodeLabel: "Code de connexion",
     emailCodeLabel: "Code reçu par e-mail",
@@ -69,7 +69,7 @@ export const fr: Catalogue = {
     passwordFields: {
       password: { label: "Mot de passe", show: "Afficher le mot de passe", hide: "Masquer le mot de passe" },
       newPassword: { label: "Nouveau mot de passe", show: "Afficher le nouveau mot de passe", hide: "Masquer le nouveau mot de passe" },
-      again: { label: "Confirmez le mot de passe", show: "Afficher la confirmation du mot de passe", hide: "Masquer la confirmation du mot de passe" },
+      again: { label: "Confirmation du mot de passe", show: "Afficher la confirmation du mot de passe", hide: "Masquer la confirmation du mot de passe" },
     },
     passwordRules: {
       label: "Règles du mot de passe",
@@ -95,7 +95,7 @@ export const fr: Catalogue = {
       samePassword: "C'est déjà votre mot de passe. Choisissez-en un autre.",
       alreadyAnAccount:
         "Il existe déjà un compte pour cette adresse. Connectez-vous plutôt. Si vous n'avez utilisé jusqu'ici que des codes reçus par e-mail, « Mot de passe oublié ? » vous permet de définir un mot de passe.",
-      signupClosed: "La création de comptes est fermée pour le moment.",
+      signupClosed: "Les inscriptions sont fermées pour le moment.",
       addressRefused: "Cette adresse e-mail n'a pas été acceptée. Vérifiez qu'elle ne contient pas de faute de frappe.",
       cannotEmailAddress: "Nous ne pouvons pas envoyer d'e-mail à cette adresse pour le moment.",
       accountOff: "Ce compte a été désactivé. Écrivez à l'équipe si vous pensez qu'il s'agit d'une erreur.",
@@ -109,7 +109,7 @@ export const fr: Catalogue = {
       cannotConfirm: "Les nouveaux comptes ne peuvent pas être confirmés pour le moment. Écrivez à l'équipe.",
       sendFailed: "Le code n'a pas pu être envoyé. Attendez une minute et réessayez.",
       saveFailed: "Le mot de passe n'a pas pu être enregistré. Réessayez.",
-      googleDidNotStart: "La connexion avec Google n'a pas pu démarrer. Réessayez, ou utilisez votre adresse e-mail.",
+      googleDidNotStart: "La connexion avec Google n'a pas pu démarrer. Réessayez ou utilisez votre adresse e-mail.",
     },
   },
   legal: {

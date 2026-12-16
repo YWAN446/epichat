@@ -20,9 +20,11 @@ export const en = {
     aboutHeading: "About EpiChat and its study",
     openToAnyone: "EpiChat is free to use for anyone aged 18 or older.",
     openToInstitutions: "EpiChat is free to use for people aged 18 or older with an email address at a participating institution.",
+    // Translators: the article before ${privacy} and before ${terms} must agree in gender and number with the nouns in privacyNotice and termsOfUse.
     /** `who` is openToAnyone or openToInstitutions; `privacy` and `terms` are the two links, worded privacyNotice and termsOfUse. */
     about: (who: string, privacy: string, terms: string) =>
       `${who} Your conversations and records of how you use the app are kept and used to improve EpiChat, as the ${privacy} says. EpiChat is also the subject of a usability study. Taking part in it is optional: after you sign in for the first time you agree to the ${terms} and choose whether to join the study.`,
+    // Translators: about puts an article before each of these two links; it must agree with the noun here in gender and number.
     privacyNotice: "privacy notice",
     termsOfUse: "terms of use",
     questions: (address: string) => `Questions: ${address}`,
