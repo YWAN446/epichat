@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { ShowAll } from "@/components/panel/ShowAll";
-import { parameterGroups, type ParameterGrid, type ParameterRow } from "@/lib/client/parameters";
+import { SOURCE_TAG_LABELS, parameterGroups, type ParameterGrid, type ParameterRow } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 
 type Props = {
@@ -54,7 +54,7 @@ function Rows({ rows }: { rows: ParameterRow[] }) {
   return (
     <dl className={LIST}>
       {rows.map((row) => (
-        <Fragment key={row.label}>
+        <Fragment key={row.id}>
           <div className="contents">
             <dt className="text-ink-faint">{row.label}</dt>
             <dd className="font-medium">
@@ -62,7 +62,7 @@ function Rows({ rows }: { rows: ParameterRow[] }) {
               {row.sources.map((tag) => (
                 <span key={tag} className={TAG}>
                   <span className="sr-only">source: </span>
-                  {tag}
+                  {SOURCE_TAG_LABELS[tag]}
                 </span>
               ))}
               {row.note && <span className="block text-xs font-normal text-ink-faint">{row.note}</span>}

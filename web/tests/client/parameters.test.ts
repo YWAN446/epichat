@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { interventionLines } from "@/lib/client/format";
-import { coveredPaths, defaultRows, parameterGroups, parameterTable, sourceTags, type ParameterRow } from "@/lib/client/parameters";
+import { SOURCE_TAG_LABELS, coveredPaths, defaultRows, parameterGroups, parameterTable, sourceTags, type ParameterRow } from "@/lib/client/parameters";
 import { approxR0, validateParams, type SimParams } from "@/lib/sim/params";
 import { getPath, setPath } from "@/lib/sim/paths";
 import { PARAM_REGISTRY, appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
@@ -111,11 +111,11 @@ describe("where each value came from (follow-up spec 8.4)", () => {
   const p = params({ schema_version: 2, disease: { dur_inf: { mean_days: 8, dist: "gamma", sd_days: 2.4 }, rel_sus_cv: 1 } });
   const rows = (sources?: Record<string, string> | null) => Object.fromEntries(parameterGroups(p, sources).flatMap((g) => g.rows).map((r) => [r.label, r.sources]));
 
-  it("tags a row with every source its values have, in plain words; a path that was not sent is a default", () => {
+  it("tags a row with every source its values have, as codes the section shows in plain words; a path that was not sent is a default", () => {
     const tagged = rows({ "disease.dur_inf.mean_days": "database", "disease.dur_inf.dist": "illustrative", "disease.dur_inf.sd_days": "illustrative", "disease.beta": "user",
       "disease.rel_sus_cv": "illustrative", "demographics.birth_rate": "fetch", "demographics.use_demographics": "fetch", "demographics.death_rate": "fetch" });
     expect(tagged["Infectious period"]).toEqual(["database", "assumption"]);                // the database's mean with an assumed spread: both are said
-    expect(tagged["Transmission rate (β)"]).toEqual(["set in chat"]);
+    expect(tagged["Transmission rate (β)"]).toEqual(["chat"]);
     expect(tagged["Variation in susceptibility"]).toEqual(["assumption"]);
     expect(tagged["Agents"]).toEqual(["default"]);
     expect(tagged["Initial infections"]).toEqual(["default"]);
@@ -124,8 +124,8 @@ describe("where each value came from (follow-up spec 8.4)", () => {
   });
 
   it("says what the run set, and names a value set in the conversation beside the database's", () => {
-    expect(rows({ "disease.beta": "run" })["Transmission rate (β)"]).toEqual(["set by the run"]);
-    expect(rows({ "disease.dur_inf.mean_days": "database", "disease.dur_inf.sd_days": "user" })["Infectious period"]).toEqual(["database", "set in chat"]);
+    expect(rows({ "disease.beta": "run" })["Transmission rate (β)"]).toEqual(["run"]);
+    expect(rows({ "disease.dur_inf.mean_days": "database", "disease.dur_inf.sd_days": "user" })["Infectious period"]).toEqual(["database", "chat"]);
     expect(rows({ "disease.dur_inf.sd_days": "illustrative" })["Infectious period"]).toEqual(["assumption"]);   // beside defaults, only what is not one
   });
 
@@ -136,6 +136,29 @@ describe("where each value came from (follow-up spec 8.4)", () => {
     expect(rows({ "disease.beta": "toString" })["Transmission rate (β)"]).toEqual([]);        // not a word of ours, though every object has one
     expect(sourceTags(["a", "b"], { b: "reference" })).toEqual(["reference"]);
     expect(sourceTags([], { a: "user" })).toEqual([]);
+  });
+
+  it("gives every row a unique id and shows source tags through their labels", () => {
+    const snake = /^[a-z0-9]+(_[a-z0-9]+)*$/;
+    for (const model of MODELS) {
+      for (const network of NETWORKS) {
+        const ids = parameterGroups(scenario(model, network), {}).flatMap((g) => g.rows).map((r) => r.id);
+        expect(new Set(ids).size, `${model} on ${network}`).toBe(ids.length);
+        expect(ids.filter((id) => !snake.test(id)), `${model} on ${network}`).toEqual([]);
+      }
+    }
+    const library = validateParams({ schema_version: 2, disease: { library: "covid", r0_target: 2.5 } });
+    if (!library.ok) throw new Error(library.error);
+    const own = parameterGroups(library.params).flatMap((g) => g.rows).map((r) => r.id);
+    expect(new Set(own).size).toBe(own.length);
+    expect(own.filter((id) => !snake.test(id))).toEqual([]);
+    expect(own).toContain("library_p_death");                                                 // a library value, never taken for a spec's row
+    const all = parameterGroups(p).flatMap((g) => g.rows);
+    expect(all.find((r) => r.id === "r0")?.label).toBe("R₀ (approx.)");
+    expect(all.find((r) => r.id === "initial_infections")?.label).toBe("Initial infections");
+    expect(SOURCE_TAG_LABELS.chat).toBe("set in chat");
+    expect(SOURCE_TAG_LABELS.run).toBe("set by the run");
+    for (const tag of ["database", "fetched", "default", "assumption", "reference"] as const) expect(SOURCE_TAG_LABELS[tag]).toBe(tag);
   });
 });
 
@@ -163,6 +186,9 @@ describe("the same rows in the report (follow-up spec 8.5)", () => {
     expect(interventionLines(closed)).toHaveLength(1);
     expect(interventionLines(closed)[0]).toContain("School contacts reduced by 100%");
     expect(withClosure.find((r) => r.label === "Interventions")?.values).toEqual(["none", interventionLines(closed).join("; ")]);
+    expect(withClosure.find((r) => r.id === "interventions")?.label).toBe("Interventions");
+    expect(withClosure.find((r) => r.id === "initial_infections")?.label).toBe("Initial infections");
+    expect(new Set(withClosure.map((r) => r.id)).size).toBe(withClosure.length);
     const order = withClosure.map((r) => r.label);
     expect(order.indexOf("Interventions")).toBeGreaterThan(order.indexOf("Births and deaths"));
     expect(order.indexOf("Interventions")).toBeLessThan(order.indexOf("Agents"));

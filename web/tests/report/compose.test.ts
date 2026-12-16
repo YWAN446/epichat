@@ -221,6 +221,22 @@ describe("composeReport", () => {
     expect(JSON.stringify(doc.sections.find((s) => s.id === "results"))).not.toContain("so far");
   });
 
+  it("marks the same cells \"so far\" by what they are, the hospital peaks and infections per person among them", () => {
+    const [first, second] = FIXTURE.runs;
+    const unfinished = (still_rising: boolean) => [{ id: "unfinished", evidence: { still_rising } }] as never;
+    const severe = { peak_hospital: 80, peak_hospital_day: 70, peak_icu: 25, peak_icu_day: 76 };
+    const rows = (runs: unknown[]) => {
+      const table = composeReport({ ...FIXTURE, runs: runs as never }, NOW).sections.find((s) => s.id === "results")!.blocks[0];
+      if (table.kind !== "table") throw new Error("table");
+      return table.rows;
+    };
+    const severity = rows([{ ...first, stats: { ...first.stats, ...severe }, diagnostics: unfinished(true) }, { ...second, stats: { ...second.stats, ...severe }, diagnostics: unfinished(false) }]);
+    expect(severity[0].slice(1)).toEqual(["Day 40 so far", "900 so far", "40.0% so far", "12 so far", "80 (day 70)", "25 (day 76)"]);
+    expect(severity[1].slice(1)).toEqual(["Day 55", "300", "12.5% so far", "3 so far", "80 (day 70)", "25 (day 76)"]);
+    const again = rows([{ ...first, stats: { ...first.stats, repeat_infections: true }, diagnostics: unfinished(false) }]);
+    expect(again[0].slice(1)).toEqual(["Day 40", "900", "0.40 so far", "12 so far"]);
+  });
+
   it("shows initial cases that ran as one agent as what ran (owner's test 2026-12-04)", () => {
     const base = FIXTURE.runs[0];
     const seeded = (solver: "abm" | "ode") => ({ ...base, popScale: 1170, effectiveParams: { ...base.effectiveParams, disease: { ...base.effectiveParams.disease, seed: { mode: "count" as const, value: 20, day: 0 } }, run: { ...base.effectiveParams.run, solver } } });

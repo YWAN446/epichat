@@ -16,6 +16,7 @@ describe("the Parameters section as it renders (follow-up spec 8)", () => {
     expect(html.indexOf(">Interventions</h4>")).toBeLessThan(html.indexOf(">Run</h4>"));
     expect(html).toContain("Variation in susceptibility");
     for (const tag of ["assumption", "default", "set in chat"]) expect(html).toContain(`<span class="sr-only">source: </span>${tag}</span>`);
+    expect(render({ params: p, sources: { "disease.rel_sus_cv": "run" }, configured: true })).toContain(`<span class="sr-only">source: </span>set by the run</span>`);
     expect(html).toMatch(/Show all \(\d+\)/);
     expect(html).toContain("Seasonality: amplitude 0.3, shift 0");
     expect(html).toContain("<table");                                                      // the layers, a table inside Show all
