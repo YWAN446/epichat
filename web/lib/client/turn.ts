@@ -1,8 +1,8 @@
-import type { Block, ChatStreamEvent } from "@/lib/chat/events";
+import type { Block, ChatStreamEvent, DiscardCode } from "@/lib/chat/events";
 import type { Stage } from "@/lib/enums";
 import { THINKING, statusLabel } from "./toolLine";
 
-export type TurnOutcome = { ok: true; turnId: string; conversationId: string; notice: string | null } | { ok: false; message: string };
+export type TurnOutcome = { ok: true; turnId: string; conversationId: string; notice: string | null } | { ok: false; message: string; code?: DiscardCode };
 
 export type TurnProgress = {
   /** The reply so far, in the shape turn_events stores. */
@@ -54,7 +54,7 @@ export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): Turn
     case "web_fetch":
       return withBlock(progress, { kind: "web_fetch", url: event.url, title: event.title }, statusLabel("web_fetch"));
     case "notice":
-      return withBlock(progress, { kind: "notice", message: event.message }, progress.status);
+      return withBlock(progress, { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}) }, progress.status);
     case "stage":
       return { ...withBlock(progress, { kind: "stage", stage: event.stage }, progress.status), stage: event.stage };
     case "suggestions":
@@ -64,6 +64,7 @@ export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): Turn
     case "done":
       return { ...progress, status: null, result: { ok: true, turnId: event.turnId, conversationId: event.conversationId, notice: event.notice } };
     case "discard":
+      return { ...progress, status: null, result: { ok: false, message: event.message, ...(event.code ? { code: event.code } : {}) } };
     case "error":
       return { ...progress, status: null, result: { ok: false, message: event.message } };
   }

@@ -354,10 +354,10 @@ export async function handleChat(
       const timedOut = signal?.reason === TIME_LIMIT;
       if (result.appended.length > 0) {
         messages = [userMessage, ...result.appended];
-        sink.block({ kind: "notice", message: timedOut ? TIME_LIMIT_NOTICE : STOPPED_NOTICE });
+        sink.block(timedOut ? { kind: "notice", message: TIME_LIMIT_NOTICE, code: "time_limit" } : { kind: "notice", message: STOPPED_NOTICE, code: "stopped" });
         outcome = { type: "done", turnId, conversationId, notice: null };
       } else {
-        outcome = { type: "discard", message: timedOut ? TIME_LIMIT_NOTHING : STOPPED_NOTHING };
+        outcome = timedOut ? { type: "discard", message: TIME_LIMIT_NOTHING, code: "time_limit_nothing" } : { type: "discard", message: STOPPED_NOTHING, code: "stopped_nothing" };
       }
     } else if (result.appended.length > 0) {
       messages = [userMessage, ...result.appended];

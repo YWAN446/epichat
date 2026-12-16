@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { KEPT_NOTICES, type Block, type StoredEvent } from "@/lib/chat/events";
+import { KEPT_CODES, KEPT_NOTICES, type Block, type NoticeCode, type StoredEvent } from "@/lib/chat/events";
 import type { Stage, StepEventKind } from "@/lib/enums";
 import type { ScenarioJson } from "./scenarios";
 
@@ -75,7 +75,7 @@ export interface TurnStore {
   userTexts(conversationId: string): Promise<string[]>;
   /**
    * The finished turns with their display blocks (thinking left out), for /chat/[id]. A reply that was stopped is among them
-   * when what it had done was kept (it then ends with one of KEPT_NOTICES).
+   * when what it had done was kept (it then ends with a notice coded in KEPT_CODES, or with one of KEPT_NOTICES if stored before codes).
    */
   listForReplay(conversationId: string): Promise<ReplayTurn[]>;
   /** Record that the participant asked for this reply to be stopped (the Stop button). Asking twice is one request. */
@@ -100,7 +100,9 @@ const SHOWN = ["end_turn", "max_tokens", "aborted"];
 function shownBlocks(stop: string, events: EventRow[] | null): Block[] | null {
   const rows = events ?? [];
   if (!SHOWN.includes(stop)) return null;
-  if (stop === "aborted" && !rows.some((event) => event.kind === "notice" && KEPT_NOTICES.includes(String(event.payload.message)))) return null;
+  // a code decides; a notice stored before codes has none, and is known by its sentence
+  const kept = (event: EventRow) => event.kind === "notice" && (event.payload.code === undefined ? KEPT_NOTICES.includes(String(event.payload.message)) : KEPT_CODES.includes(event.payload.code as NoticeCode));
+  if (stop === "aborted" && !rows.some(kept)) return null;
   return [...rows]
     .sort((a, b) => a.seq - b.seq)
     .filter((event) => event.kind !== "thinking")

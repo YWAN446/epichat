@@ -22,7 +22,7 @@ export const SOURCE_LABELS: Record<DataPayload["source"], string> = {
 };
 
 /** The UN's English name for an ISO3 code; the code itself when it is not a UN location. */
-/** Which data source a citation came from, by its address. */
+/** Which data source a citation came from, by its address. Citations stay English in this version: this matches English citation text. */
 export function sourceOfCitation(citation: string): string {
   const url = citation.toLowerCase();
   if (url.includes("population.un.org") || url.includes("un wpp")) return SOURCE_LABELS.un_wpp;
