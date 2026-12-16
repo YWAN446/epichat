@@ -4,7 +4,7 @@ import { TUTORIAL_EVENT_KINDS, TUTORIAL_LAST_STEP, type TutorialHow } from "@/li
 
 const PAGE = 1000;
 
-export type TutorialEvent = { userId: string; kind: (typeof TUTORIAL_EVENT_KINDS)[number]; replay: boolean; step: number | null; how: TutorialHow | null };
+export type TutorialEvent = { userId: string; /** When it happened. */ at: string; kind: (typeof TUTORIAL_EVENT_KINDS)[number]; replay: boolean; step: number | null; how: TutorialHow | null };
 
 export type TutorialSummary = {
   /** Participants who started a first run-through. */
@@ -60,7 +60,7 @@ export function summarizeTutorial(events: TutorialEvent[], excludeUserIds: Reado
   return { started: started.size, finished: finishedStarters, notFinished: started.size - finishedStarters, offerDeclined: declined.size, replayedBy: replayed.size, steps };
 }
 
-type Row = { user_id: string; kind: TutorialEvent["kind"]; replay: string | null; step: string | null; how: string | null };
+type Row = { user_id: string; at: string; kind: TutorialEvent["kind"]; replay: string | null; step: string | null; how: string | null };
 
 /** Every tutorial event, up to a thousand rows at a time until an empty page. */
 export async function loadTutorialEvents(admin: SupabaseClient): Promise<TutorialEvent[]> {
@@ -69,7 +69,7 @@ export async function loadTutorialEvents(admin: SupabaseClient): Promise<Tutoria
   for (let from = 0; ; ) {
     const { data, error } = await admin
       .from("step_events")
-      .select("user_id, kind, replay:meta->>replay, step:meta->>step, how:meta->>how")
+      .select("user_id, at, kind, replay:meta->>replay, step:meta->>step, how:meta->>how")
       .in("kind", [...TUTORIAL_EVENT_KINDS])
       .order("id")
       .range(from, from + PAGE - 1);
@@ -77,7 +77,7 @@ export async function loadTutorialEvents(admin: SupabaseClient): Promise<Tutoria
     const rows = (data ?? []) as unknown as Row[];
     for (const row of rows) {
       const step = row.step !== null && /^\d+$/.test(row.step) ? Number(row.step) : null;
-      events.push({ userId: row.user_id, kind: row.kind, replay: row.replay === "true", step: isStep(step) ? step : null, how: row.how === "done" || row.how === "skipped" ? row.how : null });
+      events.push({ userId: row.user_id, at: row.at, kind: row.kind, replay: row.replay === "true", step: isStep(step) ? step : null, how: row.how === "done" || row.how === "skipped" ? row.how : null });
     }
     if (rows.length === 0) return events;
     from += rows.length;

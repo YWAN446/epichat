@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { TutorialTable } from "@/components/admin/TutorialTable";
 import { loadTutorialEvents, summarizeTutorial, type TutorialEvent } from "@/lib/admin/tutorialUse";
 
-const e = (userId: string, kind: TutorialEvent["kind"], step: number | null = null, how: TutorialEvent["how"] = null, replay = false): TutorialEvent => ({ userId, kind, replay, step, how });
+const e = (userId: string, kind: TutorialEvent["kind"], step: number | null = null, how: TutorialEvent["how"] = null, replay = false): TutorialEvent => ({ userId, at: "2026-11-21T15:00:00Z", kind, replay, step, how });
 /** Started, and did every step up to and including `last`. */
 const through = (userId: string, last: number) => [e(userId, "tutorial_started"), ...Array.from({ length: last + 1 }, (_, n) => e(userId, "tutorial_step", n, "done"))];
 
@@ -45,10 +45,10 @@ describe("the tutorial's counts for researchers", () => {
   });
 
   it("reads every page and turns the stored words into values", async () => {
-    const row = (i: number) => ({ user_id: `u${i % 5}`, kind: "tutorial_step", replay: "false", step: "4", how: "done" });
+    const row = (i: number) => ({ user_id: `u${i % 5}`, at: "2026-11-21T15:00:00Z", kind: "tutorial_step", replay: "false", step: "4", how: "done" });
     const pages: Record<number, unknown[]> = {
       0: Array.from({ length: 1000 }, (_, i) => row(i)),
-      1000: [{ user_id: "x", kind: "tutorial_started", replay: "true", step: null, how: null }, { user_id: "y", kind: "tutorial_step", replay: "false", step: "x", how: "typed" }],
+      1000: [{ user_id: "x", at: "2026-11-22T15:00:00Z", kind: "tutorial_started", replay: "true", step: null, how: null }, { user_id: "y", at: "2026-11-23T15:00:00Z", kind: "tutorial_step", replay: "false", step: "x", how: "typed" }],
     };
     const calls = { select: "", kinds: [] as unknown[] };
     const builder: Record<string, unknown> = {};
@@ -58,10 +58,10 @@ describe("the tutorial's counts for researchers", () => {
     builder.range = async (from: number) => ({ data: pages[from] ?? [], error: null });
     const events = await loadTutorialEvents({ from: () => builder } as unknown as SupabaseClient);
     expect(events).toHaveLength(1002);
-    expect(events[0]).toEqual({ userId: "u0", kind: "tutorial_step", replay: false, step: 4, how: "done" });
-    expect(events[1000]).toEqual({ userId: "x", kind: "tutorial_started", replay: true, step: null, how: null });
-    expect(events[1001]).toEqual({ userId: "y", kind: "tutorial_step", replay: false, step: null, how: null });
-    expect(calls.select).toBe("user_id, kind, replay:meta->>replay, step:meta->>step, how:meta->>how");
+    expect(events[0]).toEqual({ userId: "u0", at: "2026-11-21T15:00:00Z", kind: "tutorial_step", replay: false, step: 4, how: "done" });
+    expect(events[1000]).toEqual({ userId: "x", at: "2026-11-22T15:00:00Z", kind: "tutorial_started", replay: true, step: null, how: null });
+    expect(events[1001]).toEqual({ userId: "y", at: "2026-11-23T15:00:00Z", kind: "tutorial_step", replay: false, step: null, how: null });
+    expect(calls.select).toBe("user_id, at, kind, replay:meta->>replay, step:meta->>step, how:meta->>how");
     expect(calls.kinds).toEqual(["tutorial_started", "tutorial_step", "tutorial_finished", "tutorial_ended", "tutorial_offer_declined"]);
   });
 
