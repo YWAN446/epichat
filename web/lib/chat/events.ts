@@ -9,7 +9,7 @@ import { withoutHidden } from "@/lib/chat/next";
 import type { Stage } from "@/lib/enums";
 import type { CardPayload } from "@/lib/tools/types";
 
-/** What a notice is, apart from its wording: code decides what to do with a notice, the sentence is only for people to read. Notices stored before codes have none. */
+/** What a notice is, apart from its wording: code decides what to do with a notice, the sentence is only for people to read. A notice without a code was stored before codes existed, or never has one (the web-error notices made in lib/chat/runTurn.ts). */
 export type NoticeCode = "stopped" | "time_limit";
 /** The codes of the notices that mark a stopped reply as kept. */
 export const KEPT_CODES: readonly NoticeCode[] = ["stopped", "time_limit"];

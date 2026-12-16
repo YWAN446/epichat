@@ -53,6 +53,7 @@ export type Sourced = Pick<Scenario, "dataSources"> & Partial<Scenario>;
 
 const sourceValue = (scenario: Sourced, field: string) => scenario.dataSources.find((f) => f.field === field)?.value;
 const ages = (scenario: Sourced) => sourceValue(scenario, "age_distribution_pct") as Record<string, number> | undefined;
+// Citations stay English in this version: this match is on the English citation text.
 const bundledAges = (scenario: Sourced) => scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation.includes("bundled") ?? false;
 /** The ages are a US state's own (place data), applied as shares. */
 const stateAges = (scenario: Sourced) => isStateAges(scenario.dataSources.find((f) => f.field === "age_distribution_pct")?.citation ?? "");
@@ -103,6 +104,7 @@ export function referenceNotes(p: SimParams, scenario: Sourced): Record<string, 
   const notes: Record<string, string> = {};
   for (const source of scenario.dataSources) {
     if (source.field === PAST_INFECTION_FIELD) {
+      // (the regex below trims the English citation's closing full stop and link; citations stay English in this version)
       // a survey of past infection the user confirmed: it stands while the share is still the one it gave
       if (typeof source.value === "number" && source.value > 0 && near(flat[PAST_INFECTION_PATH], source.value)) notes[PAST_INFECTION_PATH] = source.citation.replace(/\.( https?:\/\/\S+)?$/, "");
       continue;
@@ -115,6 +117,7 @@ export function referenceNotes(p: SimParams, scenario: Sourced): Record<string, 
     // it stands while the value is still the recorded one and the path is still a parameter of the scenario's model and network
     const applies = spec !== null && appliesTo(spec, p.disease.model) && appliesOn(spec, p.network.network_type);
     const stands = applies && (name === "r0" ? Math.abs(approxR0(p) - source.value) <= R0_TOLERANCE * source.value : near(flat[path], source.value));
+    // (as above: trims the English citation's end)
     if (stands) notes[path] = source.citation.replace(/\.( https?:\/\/\S+)?$/, "");
   }
   return notes;

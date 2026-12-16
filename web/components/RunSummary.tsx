@@ -38,8 +38,8 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
   return (
     <div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {cells.map(({ label, value, range }) => (
-          <div key={label} className="rounded-lg bg-paper-2 px-3 py-2">
+        {cells.map(({ id, label, value, range }) => (
+          <div key={id} className="rounded-lg bg-paper-2 px-3 py-2">
             <dt className="text-xs text-ink-faint">{label}</dt>
             <dd className="font-mono text-base font-semibold">{value}</dd>
             {range && <dd className="font-mono text-xs text-ink-faint">{range}</dd>}

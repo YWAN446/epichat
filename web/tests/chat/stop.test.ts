@@ -240,6 +240,7 @@ describe("a stopped reply, stored", () => {
     expect(await shown(notice({ message: "Se acabó el tiempo.", code: "time_limit" }))).toEqual(["t1"]);
     expect(await shown(notice({ message: STOPPED_NOTICE, code: "something_else" }))).toEqual([]);      // a code decides, not the sentence beside it
     expect(await shown(notice({ message: STOPPED_NOTICE }))).toEqual(["t1"]);
+    expect(await shown(notice({ message: STOPPED_NOTICE, code: null }))).toEqual(["t1"]);      // a stored null is no code: the sentence decides
     expect(await shown(notice({ message: TIME_LIMIT_NOTICE }))).toEqual(["t1"]);
     expect(await shown(notice({ message: "Something else." }))).toEqual([]);
     expect(KEPT_CODES).toEqual(["stopped", "time_limit"]);
