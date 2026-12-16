@@ -30,6 +30,21 @@ describe("deriveArtifacts", () => {
     expect(reset.data).toEqual([]);
   });
 
+  it("a new scenario with no disease named is not headed by the earlier scenario's literature table", () => {
+    const unnamed: ConfigPayload = { ...CONFIG(true), config: { ...CONFIG(true).config, disease: null } };
+    const first = [result("lookup_disease", DISEASE), result("configure_simulation", CONFIG(false))];
+    expect(deriveArtifacts([{ id: "t1", blocks: first }, { id: "t2", blocks: [result("configure_simulation", unnamed)] }]).disease).toBeNull();
+    // looked up for the new scenario before its settings: kept
+    const pertussis: DiseasePayload = { ...DISEASE, canonical_name: "pertussis", display_name: "Pertussis" };
+    expect(deriveArtifacts([{ id: "t1", blocks: first }, { id: "t2", blocks: [result("lookup_disease", pertussis), result("configure_simulation", unnamed)] }]).disease).toBe(pertussis);
+    // a change to the same scenario, and a scenario carried over to another place, keep the table
+    const edited: ConfigPayload = { ...CONFIG(false), config: { ...CONFIG(false).config, disease: null } };
+    expect(deriveArtifacts([{ id: "t1", blocks: first }, { id: "t2", blocks: [result("configure_simulation", edited)] }]).disease).toBe(DISEASE);
+    expect(deriveArtifacts([{ id: "t1", blocks: first }, { id: "t2", blocks: [result("configure_simulation", { ...unnamed, carried_over: true })] }]).disease).toBe(DISEASE);
+    // and a failed lookup does not count as one
+    expect(deriveArtifacts([{ id: "t1", blocks: first }, { id: "t2", blocks: [result("lookup_disease", pertussis, false), result("configure_simulation", unnamed)] }]).disease).toBeNull();
+  });
+
   it("numbers a run by the conversation's count, not by its place among the runs shown (manual testing, 2026-12-15)", () => {
     const run = (run_id: string, run_number?: number): Block => result("run_simulation", { ...RUN, run_id, ...(run_number ? { run_number } : {}) });
     // three runs are shown; two more belonged to replies that were not kept (runs 2 and 3)

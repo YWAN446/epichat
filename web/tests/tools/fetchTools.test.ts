@@ -478,6 +478,13 @@ describe("fetch_demographics keeps what was set in chat (round-1 spec 1)", () =>
     ran.scenario.hasRun = true;
     await fetchDemographics({ country_iso3: "UGA" }, ran);
     expect([ran.scenario.area, ran.scenario.seq, ran.starts]).toEqual([null, 2, 1]);
+    expect(ran.scenario.disease).toBe("measles");
+    // a disease the scenario took from what the person wrote is written down when it is carried over
+    const fromText = await configured(makeDeps({ unWpp: kenya, contextText: "please model whooping cough in Kenya" }), { country_iso3: "KEN", n_agents: 10000, area: { name: "Example County", population: 2_000_000 } });
+    expect(fromText.scenario.disease).toBeNull();
+    fromText.scenario.hasRun = true;
+    await fetchDemographics({ country_iso3: "UGA" }, fromText);
+    expect([fromText.scenario.seq, fromText.scenario.disease]).toEqual([2, "pertussis"]);
   });
 
   it("warns when an area set before the fetch is larger than the country (final review 6)", async () => {

@@ -6,8 +6,7 @@ import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
 import { layerProblem } from "./contactSettings";
 import { CONTACT_PAIRS, approxR0, recalibrateBeta, validateParams } from "@/lib/sim/params";
 import { commaInt, pyRound } from "@/lib/sim/pyformat";
-import { detectDisease } from "@/lib/disease/db";
-import { NEEDS_CONFIG, errorMessage, errorOutcome, paramWarnings, recordSources } from "./shared";
+import { NEEDS_CONFIG, errorMessage, errorOutcome, paramWarnings, recordSources, scenarioDisease } from "./shared";
 import { defaultStartView, scalingPopulation } from "@/lib/sim/units";
 import { populationView } from "./population";
 import { chosenSources, pruneReferences, scenarioReferences, scenarioSources, valueSources } from "./sources";
@@ -49,7 +48,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     const before = scenario.params;
     const r0Before = approxR0(before);
     // round-1 spec 1: a household size set in the conversation stays; the fetch says it kept it
-    const userHousehold = valueSources(before, scenario, scenario.disease ?? detectDisease(deps.contextText || ""))["network.household_size"] === "user";
+    const userHousehold = valueSources(before, scenario, scenarioDisease(scenario, deps.contextText))["network.household_size"] === "user";
     const base = structuredClone(before) as unknown as Record<string, unknown>;
     const network = base.network as Record<string, unknown>;
     const demographics = base.demographics as Record<string, unknown>;
@@ -141,7 +140,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     // final review 6: an area belongs to its country; data for another country clears it (a new scenario after a run, as configure does)
     if (scenario.area?.countryIso3 && scenario.area.countryIso3.toUpperCase() !== iso3) {
       if (scenario.hasRun) {
-        carryOverScenario(scenario);
+        carryOverScenario(scenario, scenarioDisease(scenario, deps.contextText));
         deps.onScenarioStart();
       }
       scenario.area = null;

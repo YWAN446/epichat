@@ -4,7 +4,7 @@
  * consensus, an illustrative spread the configure tool computed, the
  * registry default, or else the user.
  */
-import { detectDisease, lookup, type DiseaseEntry } from "@/lib/disease/db";
+import { lookup, type DiseaseEntry } from "@/lib/disease/db";
 import { isStateAges } from "@/lib/data/adminUnits";
 import { countryDemographics } from "@/lib/data/countryDemographics";
 import { CONTACT_PAIRS, DEFAULT_BETA, approxR0, type SimParams } from "@/lib/sim/params";
@@ -12,6 +12,7 @@ import { flattenParams } from "@/lib/sim/paths";
 import { PARAM_REGISTRY, appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { REFERENCE_TARGETS } from "./chosenReference";
 import { illustrativeSd } from "./durations";
+import { scenarioDisease } from "./shared";
 import type { ChosenSource, Scenario } from "./types";
 
 /** run: a value the run itself changed from what was configured (a fitted lever, demographics the service filled); only a run's payload carries it. */
@@ -195,7 +196,7 @@ export function scenarioReferences(scenario: Scenario): Record<string, string> |
  */
 export function scenarioSources(scenario: Scenario, contextText: string): Record<string, ParamSource> {
   if (!scenario.params) return {};
-  const all = valueSources(scenario.params, scenario, scenario.disease ?? detectDisease(contextText || ""));
+  const all = valueSources(scenario.params, scenario, scenarioDisease(scenario, contextText));
   return Object.fromEntries(Object.entries(all).filter(([, source]) => source !== "default"));
 }
 

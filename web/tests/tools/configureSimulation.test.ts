@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { parameterTable } from "@/lib/client/parameters";
 import { approxR0, getVaccine, type SimParams } from "@/lib/sim/params";
-import { configureSimulation } from "@/lib/tools/configureSimulation";
+import { NO_DISEASE_NOTE, configureSimulation } from "@/lib/tools/configureSimulation";
 import type { PreviousRun } from "@/lib/db/runs";
-import { emptyScenario } from "@/lib/tools/types";
+import { emptyScenario, isUntouched, type Scenario } from "@/lib/tools/types";
 import { makeDeps, params } from "./helpers";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
@@ -189,6 +189,73 @@ describe("configure_simulation", () => {
     const deps = makeDeps({ contextText: "please model whooping cough in Kenya" });
     const out = JSON.parse((await run(deps, { r0: 25, dur_inf_days: 8 })).content);
     expect(out.warnings[0]).toContain("for pertussis");
+  });
+
+  it("a new scenario with no disease named is not read against the earlier scenario's disease", async () => {
+    // found in testing, 2026-12-11: the conversation's text still names the first scenario's disease
+    const deps = makeDeps({ contextText: "please model whooping cough in Kenya. Now a new scenario for an unnamed infection" });
+    const first = await run(deps, { r0: 25, dur_inf_days: 8 });
+    expect(JSON.parse(first.content).warnings[0]).toContain("for pertussis");
+    // pertussis' own infectious period, which the earlier disease would tag as the database's value
+    const next = await run(deps, { start_new_scenario: true, r0: 25, dur_inf_days: 21 });
+    expect(next.isError).toBeFalsy();
+    expect([deps.scenario.seq, deps.scenario.disease]).toEqual([2, null]);
+    expect(JSON.parse(next.content).warnings.join(" ")).not.toContain("pertussis");
+    expect(Object.values((next.payload as { sources: Record<string, string> }).sources)).not.toContain("database");
+    // the assistant is told, and the panel's warnings are not
+    expect(JSON.parse(next.content).disease_note).toBe(NO_DISEASE_NOTE);
+    expect(JSON.stringify(next.payload)).not.toContain("No disease is set");
+    expect(JSON.parse(first.content).disease_note).toBeUndefined();
+    // a reference value cannot be taken from the earlier disease either
+    const reference = await run(deps, { use_reference: { parameter: "infectious_days", index: 0 } });
+    expect(reference.isError).toBe(true);
+    expect(reference.content).toContain("none is set");
+    // and a disease named for the new scenario is the one it is read against
+    const named = await run(deps, { disease: "measles", r0: 25 });
+    expect(JSON.parse(named.content).warnings.join(" ")).toContain("for measles");
+  });
+
+  it("asking for a new scenario before anything was set starts none: it is still the conversation's first", async () => {
+    const deps = makeDeps({ contextText: "please model whooping cough in Kenya" });
+    const out = await run(deps, { start_new_scenario: true, r0: 25, dur_inf_days: 8 });
+    expect(out.isError).toBeFalsy();
+    expect(deps.scenario.seq).toBe(1);
+    expect(JSON.parse(out.content).warnings[0]).toContain("for pertussis");
+    expect(JSON.parse(out.content).disease_note).toBeUndefined();
+    // once something is set, a new scenario is the next one
+    await run(deps, { start_new_scenario: true, r0: 3 });
+    expect(deps.scenario.seq).toBe(2);
+    // a scenario with only its country, its disease or fetched data is not untouched
+    expect(isUntouched(emptyScenario())).toBe(true);
+    expect(isUntouched({ ...emptyScenario(), id: "saved-empty", seq: 1 })).toBe(true);
+    for (const some of [{ countryIso3: "KEN" }, { disease: "measles" }, { hasRun: true }, { area: { name: "Example County", population: 2_000_000 } }, { webSources: [{ url: "https://example.org", title: "A page" }] }]) {
+      expect(isUntouched({ ...emptyScenario(), ...some } as Scenario)).toBe(false);
+    }
+  });
+
+  it("a scenario with no disease anywhere says so to the assistant", async () => {
+    const deps = makeDeps();
+    expect(JSON.parse((await run(deps, { r0: 3, dur_inf_days: 5 })).content).disease_note).toBe(NO_DISEASE_NOTE);
+    expect(JSON.parse((await run(deps, { disease: "measles" })).content).disease_note).toBeUndefined();
+  });
+
+  it("a scenario carried over to another place keeps the disease the conversation named", async () => {
+    const deps = makeDeps({ contextText: "please model whooping cough in Kenya" });
+    await run(deps, { r0: 25, dur_inf_days: 8, country_iso3: "KEN", n_agents: 10000 });
+    expect(deps.scenario.disease).toBeNull();
+    deps.scenario.totalPopulation = 55_000_000;
+    deps.scenario.hasRun = true;
+    const out = await run(deps, { area: { name: "Example County", population: 2_000_000 } });
+    expect(out.payload).toMatchObject({ carried_over: true });
+    expect([deps.scenario.seq, deps.scenario.disease]).toEqual([2, "pertussis"]);
+    expect(JSON.parse(out.content).warnings[0]).toContain("for pertussis");
+    // carried a second time, it is still that disease; and a disease named in the same call wins
+    deps.scenario.hasRun = true;
+    await run(deps, { clear_area: true });
+    expect([deps.scenario.seq, deps.scenario.disease]).toEqual([3, "pertussis"]);
+    deps.scenario.hasRun = true;
+    await run(deps, { disease: "measles", area: { name: "Another County", population: 1_000_000 } });
+    expect([deps.scenario.seq, deps.scenario.disease]).toEqual([4, "measles"]);
   });
 
   it("handles vaccine coverage and start day like the agent", async () => {

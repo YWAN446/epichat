@@ -47,13 +47,22 @@ export function emptyScenario(seq = 1): Scenario {
   return { id: null, seq, params: null, disease: null, countryIso3: null, totalPopulation: null, area: null, dataSources: [], webSources: [], stage: "understand", stageReached: "understand", hasRun: false, hasReport: false, reportCurrent: false };
 }
 
-/** A change of area after a run (round-1 spec 1): the next scenario, carrying over everything but the runs and the report. */
-export function carryOverScenario(scenario: Scenario): void {
-  Object.assign(scenario, { id: null, seq: scenario.seq + 1, hasRun: false, hasReport: false, reportCurrent: false });
+/**
+ * A change of area after a run (round-1 spec 1): the next scenario, carrying over everything but the runs and the report. The
+ * disease is the one the scenario's values were read against (shared.ts scenarioDisease), written down here because only a
+ * conversation's first scenario may take it from the conversation's text.
+ */
+export function carryOverScenario(scenario: Scenario, disease: string | null): void {
+  Object.assign(scenario, { id: null, seq: scenario.seq + 1, disease, hasRun: false, hasReport: false, reportCurrent: false });
 }
 
 /** The population a scenario's counts are scaled to, as the panel and the report show it (round-1 spec 1). */
 export type PopulationView = { value: number; place: string; origin: string; url: string | null; national: boolean; /** The area's ages are its own (a US state), not the country's. */ ownAges?: boolean; /** The vaccination coverage applied is the area's own (a US state, from CDC's survey). */ ownCoverage?: boolean };
+
+/** Nothing has been set, fetched or run in it yet: what a conversation starts with. */
+export function isUntouched(scenario: Scenario): boolean {
+  return scenario.params === null && scenario.disease === null && scenario.countryIso3 === null && scenario.area === null && scenario.dataSources.length === 0 && scenario.webSources.length === 0 && !scenario.hasRun;
+}
 
 /** start_new_scenario: the same object becomes the next, empty scenario. */
 export function resetScenario(scenario: Scenario): void {

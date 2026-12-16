@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
-import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
+import { lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
 import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
@@ -18,12 +18,12 @@ import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference }
 import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
-import { calibrationWarnings, errorOutcome, firstInfections, given, paramWarnings, upsertIntervention } from "./shared";
+import { calibrationWarnings, errorOutcome, firstInfections, given, paramWarnings, scenarioDisease, upsertIntervention } from "./shared";
 import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
 import { fittedR0Text } from "@/lib/sim/calibration";
-import { carryOverScenario, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
+import { carryOverScenario, isUntouched, resetScenario, type Area, type ToolDeps, type ToolOutcome } from "./types";
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullish();
 
@@ -197,11 +197,16 @@ const NEED_FIELDS: Record<string, string> = { incubation_days: "dur_exp_days", i
 /** And the parameter's path, for a value that comes through the advanced patch. */
 const NEED_PATHS: Record<string, string> = { incubation_days: "disease.dur_exp", immunity_duration: "disease.dur_immune", asymptomatic_fraction: "disease.p_asymp" };
 
+/** For the assistant only, with a scenario that has no disease: nothing on the panel says so, and the checks against the literature are silently off. */
+export const NO_DISEASE_NOTE = "No disease is set for this scenario, so its values are not checked against the literature and no reference values are offered. If the person named a disease for it, pass disease.";
+
 async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: string[], diseaseBefore: string | null): Promise<ToolOutcome> {
   if (given(input.seed_fraction) && given(input.seed_count)) return errorOutcome("CONFIG ERROR: seed_fraction and seed_count are mutually exclusive; pass one of them.");
   const newScenario = input.start_new_scenario === true;
   if (newScenario) {
-    resetScenario(deps.scenario);
+    // A scenario nothing was done in is still the conversation's first: asking for a new one there starts none, and it
+    // keeps the first scenario's reading of the disease from what the person wrote (shared.ts scenarioDisease).
+    if (!isUntouched(deps.scenario)) resetScenario(deps.scenario);
     deps.onScenarioStart();
   }
   const scenario = deps.scenario;
@@ -419,7 +424,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (given(input.use_reference)) {
     // the model and the network the same call sets through advanced count; the disease may come from the conversation, as it does for the other tools
     const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
-    const result = chosenReference(input.use_reference, scenario.disease ?? detectDisease(deps.contextText || ""),
+    const result = chosenReference(input.use_reference, scenarioDisease(scenario, deps.contextText),
       String(patch["disease.model"] ?? disease.model ?? "sir"), String(patch["network.network_type"] ?? network.network_type ?? "random"));
     if (typeof result === "string") return errorOutcome(`CONFIG ERROR: ${result}.`);
     // one value from one place: a field or a patch for the same value beside the reference would be applied or recorded wrongly
@@ -836,7 +841,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   let carried = false;
   if (areaChanged) {
     if (scenario.hasRun && !newScenario) {
-      carryOverScenario(scenario);
+      carryOverScenario(scenario, scenarioDisease(scenario, deps.contextText));
       deps.onScenarioStart();
       carried = true;
     }
@@ -936,7 +941,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
-    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started }),
+    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started, ...(scenarioDisease(scenario, deps.contextText) === null ? { disease_note: NO_DISEASE_NOTE } : {}) }),
     payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
 }
