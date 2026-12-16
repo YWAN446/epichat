@@ -130,6 +130,36 @@ Each is one pull request, and English is unchanged after each.
 4. **The report.** Fixed parts, date, figures, the PDF, the check of run numbers, and a file name for a title with no Latin letters.
 5. **The tutorial.** Step texts and one recording per language.
 
+### Found by stage 0's review, for the plans of the later stages
+
+Stage 0's whole-branch review (16 December 2026) searched for every place left where behaviour depends on text a person reads. None of these changes anything while the text is English; each must be in the plan of the stage named, because most fail without an error.
+
+Stage 1:
+- `components/signIn/fields.tsx:30` builds a sentence by lower-casing a label and joining it to English.
+
+Stage 2 (the interface):
+- `defaultRows` (`lib/client/parameters.ts`) returns `[label, value]` pairs and `components/panel/RunsSection.tsx` keys them by label: return the id with them. Column headings are used as React keys in `components/ByAgeTable.tsx` and `components/panel/ParametersSection.tsx`.
+- `ViewRow.id` and `ParameterRow.id` are plain strings: make them a union (with `library_${string}` for the library rows) so the compiler demands every label in every language. The ids `ran_as` (report) and `run_as` (parameters) are one letter apart: rename one.
+- `plainLabel` (`lib/client/activity.ts`) assumes "emoji, space, words"; `lib/client/format.ts` strips a leading ", " (about lines 243 to 263) and makes a singular by cutting the unit's last letter (line 69); `ParametersSection.tsx:122` lower-cases a title into a sentence.
+- Before this stage touches a text builder that a tool also imports, a test must pin each tool result's `content` (the first of the checks below; it does not exist yet). The shared builders: `runViews` (`lib/tools/runSimulation.ts`), `countryName` and `fitText` (`configureSimulation.ts`, `fetchDemographics.ts`, `contactSettings.ts`, `lib/profile/about.ts`), `referenceValue` (`chosenReference.ts`), `sourceOfCitation` (`population.ts`), `describeField` and `formatQuantity` (`lib/sim/scriptSources.ts`, which writes the comments of the downloaded code).
+- If the profile's list of languages is translated, the form must send the language's code: `languageCodeFor` (`lib/languages.ts`) matches English and native names only, and an unmatched name is stored as typed text with no error.
+
+Stage 3 (the app's sentences):
+- The practice conversation matches the recording's English button texts against the live buttons (`lib/tutorial/recording.ts:43-49`, `components/tutorial/TutorialWorkspace.tsx`, `components/RunSummary.tsx:89`). Once the drafts and "Try next" labels are translated, a language still playing the English recording finds no matching button and the step never completes; no test fails. The practice conversation must show its buttons in the recording's language until stage 5 gives each language its own recording.
+- `detectDisease` (`lib/disease/db.ts`) matches English keys and aliases with ASCII word boundaries, which never match beside an accented letter or inside Chinese text; `chosenReference` then refuses a reference as another disease's. It needs translated aliases and a rule that is not `\b`.
+- Forms that take a name from a list must send the key: the disease (`diseaseKeyOrText`, `lib/profile/schema.ts`) and the country (`countryIso3For`, `lib/client/profile.ts`; `lib/profile/homeCountry.ts`). A translated disease name would be stored as typed text with no error.
+- `components/Chat.tsx` recognises the attach note by its sentence (`note === STOP_FAILED`): keep a kind beside the text.
+
+Stage 4 (the report):
+- The check of run numbers (`namedRuns`, `lib/tools/writeReport.ts`) reads the word "Run", " and ", " to " and English unit words; in another language it matches nothing and lets a wrong run number through.
+- `wordCount` (`lib/report/document.ts`) counts by spaces, which is wrong for Chinese; the file name of a title with no Latin letters (`slugOf`, already in this design).
+- The "so far" rule is written twice (`SO_FAR` in `lib/sim/headline.ts`, `soFar` in `lib/report/compose.ts`): export one. `compose.ts` puts the Population row at a fixed position, compares a row's value with "—", and builds two sentences by lower-casing a label (about lines 189 and 245).
+
+Stage 5 (the tutorial):
+- `lib/tutorial/steps.ts:75` builds a sentence by lower-casing a title.
+
+Staying English, so safe as they are (each has a comment saying so): citations (`isStateAges`, `sourceOfCitation`, `lib/tools/sources.ts`) and the data layer's descriptions (`RunsSection.tsx`, "hospital beds").
+
 ## Wording for the owner
 
 - The profile's note under "Country you are based in" and "Preferred language", which loses "EpiChat's pages stay in English for now".
