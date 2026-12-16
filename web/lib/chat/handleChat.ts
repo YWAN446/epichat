@@ -9,6 +9,7 @@ import { seedHold } from "@/lib/tools/runSimulation";
 import Anthropic from "@anthropic-ai/sdk";
 import type { Settings } from "@/lib/config";
 import type { Adapters } from "@/lib/data/types";
+import type { Locale } from "@/lib/i18n/locales";
 import { titleFrom, type ConversationStore } from "@/lib/db/conversations";
 import type { MessageStore } from "@/lib/db/messages";
 import type { RunStore } from "@/lib/db/runs";
@@ -49,6 +50,8 @@ export type ChatDeps = {
   adapters: Adapters;
   now: () => Date;
   newId: () => string;
+  /** The language of the person's pages, told to the assistant after its cached instructions. */
+  locale: Locale;
 };
 
 // The Python agent's texts for a technical failure, a refusal, and an
@@ -323,7 +326,7 @@ export async function handleChat(
       effort: deps.settings.effort,
       thinkingDisplay: deps.settings.thinkingDisplay,
       refusalFallback: deps.settings.refusalFallback,
-      system: systemBlocks(),
+      system: systemBlocks(deps.locale),
       tools: [...(memoryOn ? TOOLS : TOOLS.filter((tool) => tool.name !== "remember")), ...WEB_TOOLS],
       messages: [...history, userMessage],
       maxOutputTokens: deps.settings.maxOutputTokens,

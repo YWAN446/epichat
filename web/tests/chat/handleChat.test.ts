@@ -5,7 +5,7 @@ import { STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE,
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT } from "@/lib/chat/runTurn";
 import { CONVERSATION_INVALID, CUT_OFF_NOTICE, DISCARD_MESSAGES, UNAVAILABLE, handleChat, type ChatDeps } from "@/lib/chat/handleChat";
 import type { ReportStore } from "@/lib/db/reports";
-import { firstUserMessage, systemBlocks } from "@/lib/chat/prompt";
+import { firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
 import { loadSettings } from "@/lib/config";
 import type { ConversationRow, ConversationStore } from "@/lib/db/conversations";
 import type { MemoryStore } from "@/lib/db/memories";
@@ -126,7 +126,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
   };
   const deps: ChatDeps = {
     settings: loadSettings(env), client, usage, conversations, messages, scenarios, turns, runs, reports, sim, profiles, memories,
-    adapters: makeDeps().adapters, now: clock(), newId: () => TURN,
+    adapters: makeDeps().adapters, now: clock(), newId: () => TURN, locale: "en",
   };
   const emitted: ChatStreamEvent[] = [];
   /** The stream's first event (the turn's id and its conversation's), kept apart from what follows. */
@@ -229,6 +229,22 @@ describe("handleChat", () => {
     expect(finished[0].turn.api_calls[0]).toMatchObject({ web_searches: 3 });
     expect(finished[0].turn.cost_usd).toBeCloseTo(0.0008 + 0.03, 10);
     expect(records[0][2].costUsd).toBeCloseTo(0.0308, 10);
+  });
+
+  it("tells the assistant the interface language in a second block, and says nothing in English", async () => {
+    const english = setup([{ message: ANSWER }]);
+    await english.run({ ...HELLO, sessionId: SESSION });
+    expect(english.requests[0].system).toEqual(systemBlocks());
+    expect(english.requests[0].system).toHaveLength(1);
+    const french = setup([{ message: ANSWER }]);
+    french.deps.locale = "fr";
+    await french.run({ ...HELLO, sessionId: SESSION });
+    const system = french.requests[0].system as { text: string; cache_control?: unknown }[];
+    expect(system).toHaveLength(2);
+    expect(system[0]).toEqual(systemBlocks()[0]);
+    expect(system[1]).toEqual({ type: "text", text: languageBlock("fr") });
+    expect(system[1].cache_control).toBeUndefined();
+    expect(JSON.stringify(french.requests[0].messages)).not.toContain("Interface language");
   });
 
   it("answers a first message: creates the conversation, dates the first message, streams, stores the turn, and records usage", async () => {

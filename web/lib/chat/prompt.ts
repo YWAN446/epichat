@@ -8,6 +8,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import refs from "@/data/disease_refs.json";
 import promptFile from "@/data/system_prompt.json";
 import { knownDiseases } from "@/lib/disease/db";
+import { ENGLISH_NAMES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 
 const PYTHON_SYSTEM = (promptFile as { system: string }).system;
 
@@ -186,8 +187,26 @@ Run it
 
 export const SYSTEM_PROMPT = PYTHON_SYSTEM + ADDITIONS;
 
-export function systemBlocks(): Anthropic.Beta.BetaTextBlockParam[] {
-  return [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }];
+/** What the assistant is told about the person's interface language; English says nothing, so its request is as it was. No trailing newline, like the blocks above. */
+export function languageBlock(locale: Locale): string | null {
+  if (locale === "en") return null;
+  const language = ENGLISH_NAMES[locale];
+  const native = LOCALE_NAMES[locale];
+  return `# Interface language
+The person's EpiChat pages are shown in ${language} (${native}).
+- Answer in the language the person writes in, as always. Your suggested replies and your recap are in that same language. When a message does not show a language (a pressed button, a pasted table, numbers alone), answer in ${language}.
+- Write a report in ${language}, every section of it, whatever language the conversation is in.
+- Write numbers the same way in every language: 12,345.6, with a comma between thousands and a point for decimals.
+- Name a run as the pages do: "Run 3".
+- Keep the fenced blocks' tags and every tool argument exactly as these instructions give them; they are not translated.`;
+}
+
+/** The long instructions stay one cached block for every language; the language block follows it, uncached. */
+export function systemBlocks(locale: Locale = "en"): Anthropic.Beta.BetaTextBlockParam[] {
+  const blocks: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }];
+  const language = languageBlock(locale);
+  if (language) blocks.push({ type: "text", text: language });
+  return blocks;
 }
 
 /** The first message of a conversation carries the date and the About block (profile spec, section 8), so the system prompt stays byte-stable. */
