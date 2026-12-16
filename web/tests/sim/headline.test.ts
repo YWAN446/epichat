@@ -23,22 +23,22 @@ describe("a run's headline numbers (owner's test 2026-12-04)", () => {
   it("shows a single run as it is, and a run with replicates by its means and ranges", () => {
     expect(headline(EACH[0], 20)).toEqual({
       replicates: null,
-      cells: [{ label: "Peak day", value: "Day 10", range: null }, { label: "Peak infected", value: "1,000", range: null }, { label: "Attack rate", value: "20.0%", range: null }, { label: "Disease deaths", value: "2", range: null }],
+      cells: [{ id: "peak_day", label: "Peak day", value: "Day 10", range: null }, { id: "peak_infected", label: "Peak infected", value: "1,000", range: null }, { id: "attack_rate", label: "Attack rate", value: "20.0%", range: null }, { id: "deaths", label: "Disease deaths", value: "2", range: null }],
     });
     const summary = summarizeReplicates(EACH, 100_000)!;
     const averaged = headline({ ...EACH[1], replicate_summary: summary }, 30);
     expect(averaged.replicates).toBe(3);
     expect(averaged.cells).toEqual([
-      { label: "Peak day", value: "Day 20", range: "10 to 33" },
-      { label: "Peak infected", value: "3,000", range: "1,000 to 5,000" },
-      { label: "Attack rate", value: "30.0%", range: "20.0% to 46.0%" },
-      { label: "Disease deaths", value: "4", range: "2 to 9" },
+      { id: "peak_day", label: "Peak day", value: "Day 20", range: "10 to 33" },
+      { id: "peak_infected", label: "Peak infected", value: "3,000", range: "1,000 to 5,000" },
+      { id: "attack_rate", label: "Attack rate", value: "30.0%", range: "20.0% to 46.0%" },
+      { id: "deaths", label: "Disease deaths", value: "4", range: "2 to 9" },
     ]);
     // a run stored before the summary was: from the replicates its payload keeps
     expect(headline(EACH[1], 30, { stats: EACH, population: 100_000 })).toEqual(averaged);
     expect(headline(EACH[1], 30, { stats: undefined, population: 100_000 }).replicates).toBeNull();
     // replicates that agree show no range
-    expect(headline({ ...EACH[0], replicate_summary: summarizeReplicates([EACH[0], EACH[0]], 100_000)! }, 20).cells[0]).toEqual({ label: "Peak day", value: "Day 10", range: null });
+    expect(headline({ ...EACH[0], replicate_summary: summarizeReplicates([EACH[0], EACH[0]], 100_000)! }, 20).cells[0]).toEqual({ id: "peak_day", label: "Peak day", value: "Day 10", range: null });
     expect(replicateNote(3)).toBe("Mean of 3 replicates, with the lowest and highest. The chart draws the middle replicate.");
   });
 
@@ -53,8 +53,8 @@ describe("what the tiles count (run audit, 2026-12-07)", () => {
   const stats = { peak_day: 10, peak_infections: 23600, total_infected: 300000, total_deaths: 23600, n_agents: 10000, sim_days: 365, solver: "abm" } as never;
   it("names infections per person where people can be infected again", () => {
     const cells = headline({ ...(stats as object), repeat_infections: true } as never, 349.6).cells;
-    expect(cells[2]).toEqual({ label: "Infections per person", value: "3.50", range: null });
-    expect(headline(stats, 58.6).cells[2]).toEqual({ label: "Attack rate", value: "58.6%", range: null });
+    expect(cells[2]).toEqual({ id: "infections_per_person", label: "Infections per person", value: "3.50", range: null });
+    expect(headline(stats, 58.6).cells[2]).toEqual({ id: "attack_rate", label: "Attack rate", value: "58.6%", range: null });
   });
   it("marks a count of under 20 agents on a run as agents", () => {
     const cells = headline(stats, 58.6, undefined, 5900).cells;
@@ -80,11 +80,21 @@ describe("review of the results labels (2026-12-07)", () => {
     expect(runScale("abm", 5900)).toBe("1 agent = 5,900 people, so counts move in steps of 5,900.");
     expect(runScale("ode", 5900)).toBe("");
     expect(runScale("abm", 1)).toBe("");
-    expect(headline(stats, 30, undefined, 5900).cells[3]).toEqual({ label: "Disease deaths", value: "0", range: "in steps of 5,900" });
+    expect(headline(stats, 30, undefined, 5900).cells[3]).toEqual({ id: "deaths", label: "Disease deaths", value: "0", range: "in steps of 5,900" });
+    // an unfinished run renames the tiles after the steps are added: the coarse tile is still found, and keeps its note
+    expect(headline(stats, 30, undefined, 5900, "rising").cells[3]).toEqual({ id: "deaths", label: "Disease deaths so far", value: "0", range: "in steps of 5,900" });
   });
 });
 
 describe("a run that ended before the epidemic did (run audit, 2026-12-07)", () => {
+  it("gives every tile an id, and marks the unfinished ones by id", () => {
+    const stats = { peak_day: 365, peak_infections: 900, total_infected: 5000, total_deaths: 3, n_agents: 1000000, sim_days: 366, solver: "ode" } as never;
+    const h = headline(stats, 0.5, undefined, 1, "tail");
+    expect(h.cells.map((c) => c.id)).toEqual(["peak_day", "peak_infected", "attack_rate", "deaths"]);
+    // after the peak, the peak tiles are final; the totals are "so far"
+    expect(h.cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate so far", "Disease deaths so far"]);
+  });
+
   it("labels the tiles as so far", () => {
     const stats = { peak_day: 365, peak_infections: 900, total_infected: 5000, total_deaths: 3, n_agents: 1000000, sim_days: 366, solver: "ode" } as never;
     expect(headline(stats, 0.5, undefined, 1, "rising").cells.map((c) => c.label)).toEqual(["Peak day so far", "Peak infected so far", "Attack rate so far", "Disease deaths so far"]);
@@ -106,7 +116,7 @@ describe("replicates that died out (run audit, 2026-12-07)", () => {
     const s = summarizeReplicates(all, 100_000)!;
     expect(s).toMatchObject({ n: 5, died_out: 2, attack_rate_pct: { median: 73, min: 72, max: 74 }, peak_day: { median: 70, min: 70, max: 70 } });
     const shown = headline({ ...all[0], replicate_summary: s }, 72);
-    expect(shown.cells[2]).toEqual({ label: "Attack rate", value: "73.0%", range: "72.0% to 74.0%" });
+    expect(shown.cells[2]).toEqual({ id: "attack_rate", label: "Attack rate", value: "73.0%", range: "72.0% to 74.0%" });
     expect(shown.note).toBe("2 of 5 replicates died out early. The numbers are the median of the 3 that took off, with the lowest and highest, and the chart draws the middle one of them.");
   });
   it("says so when every replicate died out, and keeps the old note for a stored summary", () => {
@@ -139,10 +149,10 @@ describe("a compartmental run fitted to counts shows the ranges of its fit (2026
     const h = headline(stats, 72.8);
     expect(h.replicates).toBeNull();
     expect(h.cells).toEqual([
-      { label: "Peak day", value: "Day 71", range: "68 to 73" },
-      { label: "Peak infected", value: "33,066", range: "31,267 to 35,245" },
-      { label: "Attack rate", value: "72.8%", range: "71.4% to 74.4%" },
-      { label: "Disease deaths", value: "0", range: null },                 // both ends the same: no range to show
+      { id: "peak_day", label: "Peak day", value: "Day 71", range: "68 to 73" },
+      { id: "peak_infected", label: "Peak infected", value: "33,066", range: "31,267 to 35,245" },
+      { id: "attack_rate", label: "Attack rate", value: "72.8%", range: "71.4% to 74.4%" },
+      { id: "deaths", label: "Disease deaths", value: "0", range: null },                 // both ends the same: no range to show
     ]);
     expect(h.note).toBe("The ranges and the chart's band hold 95% of 100 runs at values of R0 the fit allows. Every other value is held fixed, so the real uncertainty is wider.");
     expect(posteriorNote({ ...posterior, of: ["r0", "seed"] })).toContain("values of R0 and the initial infections the fit allows");
@@ -154,12 +164,12 @@ describe("a compartmental run fitted to counts shows the ranges of its fit (2026
   it("takes the attack rate of each end over the people of the run when they are given, not from the rounded attack rate (review)", () => {
     // 2,980 infected of 2,000,000 is 0.149%, shown as 0.1%; a high end of 5,100 is 0.255%, which the rounded ratio would show as 0.2%
     const small: SimStats = { ...stats, total_infected: 2_980, posterior: { ...posterior, total_infected: [2_000, 5_100] } };
-    expect(headline(small, 0.1, { population: 2_000_000 }).cells[2]).toEqual({ label: "Attack rate", value: "0.1%", range: "0.1% to 0.3%" });
+    expect(headline(small, 0.1, { population: 2_000_000 }).cells[2]).toEqual({ id: "attack_rate", label: "Attack rate", value: "0.1%", range: "0.1% to 0.3%" });
     expect(headline(small, 0.1).cells[2].range).toBe("0.1% to 0.2%");                    // without the people: the ratio, with its rounding
     expect(headline(stats, 72.8, { population: 200_000 }).cells[2].range).toBe("71.4% to 74.4%");
   });
   it("gives infections per person a range where people can be infected again, and none to a run without a fit's ranges", () => {
-    expect(headline({ ...stats, repeat_infections: true }, 72.8).cells[2]).toEqual({ label: "Infections per person", value: "0.73", range: "0.71 to 0.74" });
+    expect(headline({ ...stats, repeat_infections: true }, 72.8).cells[2]).toEqual({ id: "infections_per_person", label: "Infections per person", value: "0.73", range: "0.71 to 0.74" });
     const plain = headline({ ...stats, posterior: undefined }, 72.8);
     expect(plain.note).toBeUndefined();
     expect(plain.cells.every((cell) => cell.range === null)).toBe(true);

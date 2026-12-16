@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { KEPT_NOTICES, type Block, type StoredEvent } from "@/lib/chat/events";
+import { KEPT_CODES, KEPT_NOTICES, type Block, type NoticeCode, type StoredEvent } from "@/lib/chat/events";
 import type { Stage, StepEventKind } from "@/lib/enums";
 import type { ScenarioJson } from "./scenarios";
 
@@ -75,7 +75,7 @@ export interface TurnStore {
   userTexts(conversationId: string): Promise<string[]>;
   /**
    * The finished turns with their display blocks (thinking left out), for /chat/[id]. A reply that was stopped is among them
-   * when what it had done was kept (it then ends with one of KEPT_NOTICES).
+   * when what it had done was kept (it then ends with a notice coded in KEPT_CODES, or with one of KEPT_NOTICES if it has no code: stored before codes, or never given one).
    */
   listForReplay(conversationId: string): Promise<ReplayTurn[]>;
   /** Record that the participant asked for this reply to be stopped (the Stop button). Asking twice is one request. */
@@ -96,11 +96,18 @@ type ReplayRow = {
 };
 const SHOWN = ["end_turn", "max_tokens", "aborted"];
 
+/** Whether a stored event is a notice that marks a stopped reply as kept: a code decides; a notice with none (stored before codes, or one that never has a code, like the web errors) is known by its sentence. */
+function keptNotice(event: EventRow): boolean {
+  if (event.kind !== "notice") return false;
+  const code = event.payload.code;
+  return typeof code !== "string" ? KEPT_NOTICES.includes(String(event.payload.message)) : KEPT_CODES.includes(code as NoticeCode);
+}
+
 /** The display blocks of a stored turn, or null when it is not shown: it was dropped, or stopped with nothing kept. */
 function shownBlocks(stop: string, events: EventRow[] | null): Block[] | null {
   const rows = events ?? [];
   if (!SHOWN.includes(stop)) return null;
-  if (stop === "aborted" && !rows.some((event) => event.kind === "notice" && KEPT_NOTICES.includes(String(event.payload.message)))) return null;
+  if (stop === "aborted" && !rows.some(keptNotice)) return null;
   return [...rows]
     .sort((a, b) => a.seq - b.seq)
     .filter((event) => event.kind !== "thinking")

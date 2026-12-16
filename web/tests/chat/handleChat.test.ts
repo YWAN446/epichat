@@ -468,7 +468,7 @@ describe("handleChat", () => {
       { role: "assistant", content: [{ type: "text", text: `The run peaked\n\n${STOPPED_MARK}` }] },
     ]);
     expect(finished[0].events.map((e) => e.kind)).toEqual(["tool_use", "stage", "tool_result", "stage", "text", "notice"]);
-    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE });
+    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE, code: "stopped" });
     expect(finished[0].scenario).not.toBeNull();
     expect(finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ stop: "aborted", kept: true, why: "stopped" });
     expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null });
@@ -483,7 +483,7 @@ describe("handleChat", () => {
     expect(early.finished[0].turn.stop).toBe("aborted");
     expect(early.finished[0].messages).toBeNull();
     expect(early.finished[0].events).toEqual([]);
-    expect(early.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING }]);
+    expect(early.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING, code: "stopped_nothing" }]);
     expect(early.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: false });
     expect(early.removed).toEqual([]);                                  // the conversation was there before: it stays
     // stopped before the turn began: no model call at all
@@ -493,7 +493,7 @@ describe("handleChat", () => {
     await before.run({ conversationId: CONVERSATION, text: "Hello" }, gone.signal);
     expect(before.requests).toHaveLength(0);
     expect(before.finished[0].messages).toBeNull();
-    expect(before.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING }]);
+    expect(before.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING, code: "stopped_nothing" }]);
   });
 
   it("takes a conversation off the list when its first reply was stopped before anything was done, and only then", async () => {
@@ -531,7 +531,7 @@ describe("handleChat", () => {
     const stored = finished[0].messages as Anthropic.Beta.BetaMessageParam[];
     expect(stored[2]).toEqual({ role: "user", content: [{ type: "tool_result", tool_use_id: "tu_2", content: STOPPED_TOOL, is_error: true }] });
     expect(stored[3]).toEqual({ role: "assistant", content: [{ type: "text", text: STOPPED_MARK }] });
-    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE });
+    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE, code: "stopped" });
     expect(finished[0].step_events.some((e) => e.kind === "run_failed" || e.kind === "tool_failed")).toBe(false);
   });
 
@@ -544,13 +544,13 @@ describe("handleChat", () => {
     await cut.run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
     expect(cut.runs).toHaveLength(1);
     expect((cut.finished[0].messages as Anthropic.Beta.BetaMessageParam[]).at(-1)).toEqual({ role: "assistant", content: [{ type: "text", text: `Run 1\n\n${TIMED_OUT_MARK}` }] });
-    expect(cut.emitted.slice(-2)).toEqual([{ type: "notice", message: TIME_LIMIT_NOTICE }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
+    expect(cut.emitted.slice(-2)).toEqual([{ type: "notice", message: TIME_LIMIT_NOTICE, code: "time_limit" }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
     expect(cut.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: true, why: "time" });
     // nothing done when the time ran out: the page is told so, and nothing is kept
     const late = new AbortController();
     const nothing = setup([{ before: () => late.abort(TIME_LIMIT), error: new Anthropic.APIUserAbortError() }], { history: HISTORY });
     await nothing.run({ conversationId: CONVERSATION, text: "Hello" }, late.signal);
-    expect(nothing.emitted).toEqual([{ type: "discard", message: TIME_LIMIT_NOTHING }]);
+    expect(nothing.emitted).toEqual([{ type: "discard", message: TIME_LIMIT_NOTHING, code: "time_limit_nothing" }]);
     expect(nothing.finished[0].messages).toBeNull();
   });
 

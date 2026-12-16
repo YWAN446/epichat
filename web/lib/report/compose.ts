@@ -3,13 +3,13 @@
  * summaries, and the model's narrative (report spec, section 5). Pure: numbers
  * are formatted here, once, and the renderers never touch them again.
  */
-import { SOLVER_LABELS, configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel } from "@/lib/client/format";
+import { SOLVER_LABELS, configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, type ViewRow } from "@/lib/client/format";
 import { parameterTable } from "@/lib/client/parameters";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
-import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished, posteriorBrackets } from "@/lib/sim/headline";
+import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished, posteriorBrackets, type HeadlineId } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs, startsDifferByDefault } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
@@ -109,10 +109,12 @@ function delivered(run: ReportRun, type: "vaccine" | "treatment" | "testing" | "
 
 const padded = (cells: string[], n: number): string[] => [...cells, ...Array<string>(Math.max(0, n - cells.length)).fill("—")].slice(0, n);
 
-/** Whether a run that ended before its epidemic did has this cell not final: the totals (cells 2 and 3), and the peak (0 and 1) while infections were still rising. */
-function soFar(run: ReportRun, cell: number): boolean {
+const TOTALS: HeadlineId[] = ["attack_rate", "infections_per_person", "deaths"];
+const PEAK: HeadlineId[] = ["peak_day", "peak_infected"];
+/** Whether a run that ended before its epidemic did has this cell not final: the totals, and the peak while infections were still rising. */
+function soFar(run: ReportRun, cell: HeadlineId): boolean {
   const unfinished = isUnfinished(run.diagnostics);
-  return cell < 4 && (unfinished === "rising" || (unfinished === "tail" && cell >= 2));
+  return (unfinished !== false && TOTALS.includes(cell)) || (unfinished === "rising" && PEAK.includes(cell));
 }
 
 /** "+1,200", "−151" (a minus sign), "no change". */
@@ -176,7 +178,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
       columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? INFECTIONS_LABEL : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${INFECTIONS_LABEL.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ value, range }, c) => `${range ? `${value} (${range})` : value}${soFar(run, c) ? " so far" : ""}`), severity ? 6 : 4),
+      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ id, value, range }) => `${range ? `${value} (${range})` : value}${soFar(run, id) ? " so far" : ""}`), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
@@ -263,38 +265,40 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
 }
 
 /**
- * Live test 2026-11-21: one row per label, in the order the runs give them; a value every run shares once, otherwise each
+ * Live test 2026-11-21: one row per id, in the order the runs give them; a value every run shares once, otherwise each
  * run's ("Run 1: 500,000; Run 3: 100,000"), "—" for a run without the row.
  */
-function mergeRows(perRun: { name: string; rows: [string, string][] }[]): [string, string][] {
-  const labels: string[] = [];
+function mergeRows(perRun: { name: string; rows: ViewRow[] }[]): ViewRow[] {
+  const ids: string[] = [];
+  const labels = new Map<string, string>();
   for (const { rows } of perRun) {
-    rows.forEach(([label], j) => {
-      if (labels.includes(label)) return;
-      labels.splice(j > 0 ? labels.indexOf(rows[j - 1][0]) + 1 : 0, 0, label);
+    rows.forEach(({ id, label }, j) => {
+      if (ids.includes(id)) return;
+      labels.set(id, label);
+      ids.splice(j > 0 ? ids.indexOf(rows[j - 1].id) + 1 : 0, 0, id);
     });
   }
-  return labels.map((label) => {
-    const values = perRun.map(({ rows }) => rows.find(([l]) => l === label)?.[1] ?? "—");
-    return [label, values.every((v) => v === values[0]) ? values[0] : perRun.map(({ name }, i) => `${name}: ${values[i]}`).join("; ")];
+  return ids.map((id) => {
+    const values = perRun.map(({ rows }) => rows.find((row) => row.id === id)?.value ?? "—");
+    return { id, label: labels.get(id)!, value: values.every((v) => v === values[0]) ? values[0] : perRun.map(({ name }, i) => `${name}: ${values[i]}`).join("; ") };
   });
 }
 
 function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBlock[] {
   const blocks: ReportBlock[] = [];
-  const rowsFor = (p: SimParams, solver?: "ode" | "abm"): [string, string][] => {
+  const rowsFor = (p: SimParams, solver?: "ode" | "abm"): ViewRow[] => {
     // audit 2026-12-07: in words, as the appendix has them, not as settings ("Epidemic", "0.329 years", "contact_reduction")
-    const rows = configurationRows(configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map(([label, value]): [string, string] => {
-      if (label === "Duration") return [label, durationText(p.run.sim_dur_years)];
-      if (label === "Interventions") return [label, parameterTable([p]).find((row) => row.label === "Interventions")?.values[0] ?? "none"];
-      if (label === "Country" && value === "—") return [label, "not set"];
+    const rows = configurationRows(configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map((row): ViewRow => {
+      if (row.id === "duration") return { ...row, value: durationText(p.run.sim_dur_years) };
+      if (row.id === "interventions") return { ...row, value: parameterTable([p]).find((r) => r.id === "interventions")?.values[0] ?? "none" };
+      if (row.id === "country" && row.value === "—") return { ...row, value: "not set" };
       // a compartmental run has the formula's R0 exactly, unless the formula itself is approximate (hybrid, Poisson contacts)
-      // (one label, so runs of both modes share a row)
-      if (label.startsWith("R₀")) return ["R₀", solver === "ode" && !r0IsApproximate(p) ? value : `${value} (approx.)`];
-      return [label, value];
+      // (one label for runs of both modes, the value saying which is approximate)
+      if (row.id === "r0") return { ...row, label: "R₀", value: solver === "ode" && !r0IsApproximate(p) ? row.value : `${row.value} (approx.)` };
+      return row;
     });
     // how Starsim ran it: compartments (deterministic, one run) or agents on a network
-    if (solver) rows.push(["Ran as", SOLVER_LABELS[solver]]);
+    if (solver) rows.push({ id: "ran_as", label: "Ran as", value: SOLVER_LABELS[solver] });
     return rows;
   };
   // live test 2026-11-21: what the covered runs ran, not the configuration as it stands now
@@ -303,21 +307,21 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
   if (rows) {
     // round-1 spec 1: an area's population and where it came from; otherwise the country's total
     const view = populationView(scenario);
-    if (view && !view.national && scenario.area) rows.splice(3, 0, ["Population", populationText(view.value, scenario.area.name, view.origin)]);
-    else if (scenario.totalPopulation) rows.splice(3, 0, ["Population", commaInt(scenario.totalPopulation)]);
+    if (view && !view.national && scenario.area) rows.splice(3, 0, { id: "population", label: "Population", value: populationText(view.value, scenario.area.name, view.origin) });
+    else if (scenario.totalPopulation) rows.splice(3, 0, { id: "population", label: "Population", value: commaInt(scenario.totalPopulation) });
     // Part 2, 7.7: the latest run's fit, after the R0 rows: what was asked for, what the search reached, in how many runs.
     const fit = runs.at(-1)?.stats.fit;
     if (fit) {
-      const after = rows.map(([label]) => label.startsWith("R₀")).lastIndexOf(true) + 1;
-      rows.splice(after, 0, ["Fitted to", `${fitText(fit.target, fit.wanted)} (reached ${fitValueText(fit.target, fit.achieved)} in ${fit.runs} runs)`]);
+      const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
+      rows.splice(after, 0, { id: "fitted_to", label: "Fitted to", value: `${fitText(fit.target, fit.wanted)} (reached ${fitValueText(fit.target, fit.achieved)} in ${fit.runs} runs)` });
     }
     // the latest calibrated run: what its R0 was fitted to and what the fit found
     const calibrated = runs.findLast((run) => run.stats.calibration);
     if (calibrated) {
-      const after = rows.map(([label]) => label.startsWith("R₀")).lastIndexOf(true) + 1;
-      rows.splice(after, 0, ["Calibrated to", `${calibrationText(calibrated.stats.calibration!)} (Run ${calibrated.index})`]);
+      const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
+      rows.splice(after, 0, { id: "calibrated_to", label: "Calibrated to", value: `${calibrationText(calibrated.stats.calibration!)} (Run ${calibrated.index})` });
     }
-    blocks.push({ kind: "keyValues", items: rows });
+    blocks.push({ kind: "keyValues", items: rows.map((row): [string, string] => [row.label, row.value]) });
   }
   if (scenario.dataSources.length > 0) {
     blocks.push({
@@ -375,11 +379,11 @@ function appendix(runs: ReportRun[], labels: string[], literature: DiseasePayloa
     const table = parameterTable(runs.map((run) => run.effectiveParams));
     // owner's test 2026-12-04: initial cases that ran as something else (fewer than one agent, say) are shown as what ran
     const ran = runs.map((run) => seedRanAs(run.effectiveParams, run.popScale));
-    const shown = (label: string, value: string | null, k: number): string => {
-      const as = label === "Initial infections" && value !== null ? ran[k] : null;
+    const shown = (id: string, value: string | null, k: number): string => {
+      const as = id === "initial_infections" && value !== null ? ran[k] : null;
       return as ? `${value} asked; ran as ${commaInt(as.agents)} ${as.agents === 1 ? "agent" : "agents"}, about ${commaInt(as.people)} people` : (value ?? "—");
     };
-    blocks.push({ kind: "table", caption: "Effective parameters", columns: ["Parameter", ...labels], rows: table.map((row) => [row.label, ...row.values.map((value, k) => shown(row.label, value, k))]) });
+    blocks.push({ kind: "table", caption: "Effective parameters", columns: ["Parameter", ...labels], rows: table.map((row) => [row.label, ...row.values.map((value, k) => shown(row.id, value, k))]) });
     const repairs = runs.flatMap((run, i) => run.repairs.map((r) => [labels[i], String(r.attempt), r.error, (r.changes ?? []).map((c) => `${c.field}: ${fmtValue(c.from)} → ${fmtValue(c.to)}`).join("; ")]));
     if (repairs.length > 0) blocks.push({ kind: "table", caption: "Repairs", columns: ["Run", "Attempt", "Error", "Changes"], rows: repairs });
   }

@@ -283,7 +283,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         const { turnId, conversationId: id, notice } = progress.result;
         setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice }]);
         if (!startedWith) opened(id, turnId);
-      } else if (progress.result?.message === STOPPED_NOTHING) {
+      } else if (progress.result?.code === "stopped_nothing") {
         // stopped before anything was done: not a failure; a typed message goes back into the box
         if (!suggested) setInput(text);
         setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`);

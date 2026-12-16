@@ -9,13 +9,20 @@ import { withoutHidden } from "@/lib/chat/next";
 import type { Stage } from "@/lib/enums";
 import type { CardPayload } from "@/lib/tools/types";
 
+/** What a notice is, apart from its wording: code decides what to do with a notice, the sentence is only for people to read. A notice without a code was stored before codes existed, or never has one (the web-error notices made in lib/chat/runTurn.ts). */
+export type NoticeCode = "stopped" | "time_limit";
+/** The codes of the notices that mark a stopped reply as kept. */
+export const KEPT_CODES: readonly NoticeCode[] = ["stopped", "time_limit"];
+/** The code of a reply that ended with nothing kept, beside its message. */
+export type DiscardCode = "stopped_nothing" | "time_limit_nothing";
+
 export type Block =
   | { kind: "text"; text: string }
   | { kind: "tool_use"; id: string; name: string; input: unknown }
   | { kind: "tool_result"; id: string; name: string; ok: boolean; payload: CardPayload }
   | { kind: "web_search"; query: string }
   | { kind: "web_fetch"; url: string; title: string }
-  | { kind: "notice"; message: string }
+  | { kind: "notice"; message: string; code?: NoticeCode }
   | { kind: "stage"; stage: Stage }
   | { kind: "suggestions"; items: string[] }
   | { kind: "recap"; items: string[] };
@@ -26,7 +33,7 @@ export const STOPPED_NOTICE = "This reply was stopped before it finished. What i
 export const TIME_LIMIT_NOTICE = "This reply ran out of time and was cut off: one reply can take five minutes at most. What it had done up to here is kept. Ask me to continue.";
 /** Said to the participant when the reply they stopped had not done anything yet. */
 export const STOPPED_NOTHING = "Stopped before anything was done.";
-/** The notices that mark a stopped reply as kept: a stored turn that was stopped is shown again only with one of them. */
+/** The sentences of the notices that mark a stopped reply as kept: only for turns stored before notices had codes (KEPT_CODES is the rule now). */
 export const KEPT_NOTICES: readonly string[] = [STOPPED_NOTICE, TIME_LIMIT_NOTICE];
 /** A reply cut off by the time limit with nothing done. */
 export const TIME_LIMIT_NOTHING = "That took longer than one reply can (five minutes), and nothing of it could be kept. Try a smaller step, such as a shorter or smaller run.";
@@ -45,7 +52,7 @@ export type TurnEvent =
   | { type: "tool_result"; id: string; name: string; ok: boolean; payload: CardPayload }
   | { type: "web_search"; query: string }
   | { type: "web_fetch"; url: string; title: string }
-  | { type: "notice"; message: string };
+  | { type: "notice"; message: string; code?: NoticeCode };
 
 /** What the browser receives (spec 3.1). Thinking is never streamed. */
 export type ChatStreamEvent =
@@ -56,7 +63,7 @@ export type ChatStreamEvent =
   | { type: "suggestions"; items: string[] }
   | { type: "recap"; items: string[] }
   | { type: "done"; turnId: string; conversationId: string; notice: string | null }
-  | { type: "discard"; message: string }
+  | { type: "discard"; message: string; code?: DiscardCode }
   | { type: "error"; code: string; message: string };
 
 export type EventSink = {
@@ -84,7 +91,7 @@ export function blockOf(event: Exclude<TurnEvent, { type: "text" }>): SinkBlock 
     case "web_fetch":
       return { kind: "web_fetch", url: event.url, title: event.title };
     case "notice":
-      return { kind: "notice", message: event.message };
+      return { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}) };
   }
 }
 

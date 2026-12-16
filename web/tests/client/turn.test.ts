@@ -57,6 +57,12 @@ describe("applyEvent", () => {
     expect(play([{ type: "error", code: "daily_turns", message: "Limit." }]).result).toEqual({ ok: false, message: "Limit." });
   });
 
+  it("carries the discard's code to the result, and no code when there is none", () => {
+    expect(play([{ type: "discard", message: "Any sentence at all.", code: "stopped_nothing" }]).result).toEqual({ ok: false, message: "Any sentence at all.", code: "stopped_nothing" });
+    expect(play([{ type: "discard", message: "Dropped." }]).result).not.toHaveProperty("code");
+    expect(play([{ type: "error", code: "daily_turns", message: "Limit." }]).result).not.toHaveProperty("code");
+  });
+
   it("keeps the recap items and lastRecap finds the newest turn that has one", () => {
     const progress = play([{ type: "text", delta: "Done." }, { type: "recap", items: ["A", "B"] }]);
     expect(progress.recap).toEqual(["A", "B"]);

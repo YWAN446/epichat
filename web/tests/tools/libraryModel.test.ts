@@ -163,8 +163,8 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     const deps = makeDeps();
     const out = JSON.parse((await run(deps, { disease: "covid19", library: "covid", r0: 2.8 })).content);
     expect(out.config.library).toBe("covid");
-    expect(scenarioRows(out.config, "COVID-19").find(([label]) => label === "Model")?.[1]).toBe("COVID-19 (Starsim library)");
-    expect(configurationRows(out.config, 2.8, "COVID-19").map(([label]) => label)).not.toContain("Infectious period");
+    expect(scenarioRows(out.config, "COVID-19").find((row) => row.id === "model")?.value).toBe("COVID-19 (Starsim library)");
+    expect(configurationRows(out.config, 2.8, "COVID-19").map((row) => row.label)).not.toContain("Infectious period");
     expect(scenarioTitle(deps.scenario, "COVID-19")).toContain("Starsim library model");
     const table = parameterTable([deps.scenario.params!]);
     expect(table.map((row) => row.label)).toContain("Fraction of critical cases who die");

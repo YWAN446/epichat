@@ -14,14 +14,14 @@ function diseaseName(key: string | null, disease: DiseasePayload | null): string
 export function ScenarioSection({ config, disease, population }: Props) {
   if (!config) return <p className="text-ink-faint">The outbreak you describe appears here: the disease, the place, the population and any interventions.</p>;
   const rows = scenarioRows(config.config, diseaseName(config.config.disease, disease));
-  if (population) rows.splice(rows.findIndex(([label]) => label === "Country") + 1, 0, populationRow(population));
+  if (population) rows.splice(rows.findIndex((row) => row.id === "country") + 1, 0, populationRow(population));
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-ink-faint">{label}</dt>
-            <dd className="font-medium">{value}</dd>
+        {rows.map((row) => (
+          <div key={row.id} className="contents">
+            <dt className="text-ink-faint">{row.label}</dt>
+            <dd className="font-medium">{row.value}</dd>
           </div>
         ))}
       </dl>

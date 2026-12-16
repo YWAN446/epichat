@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn() }));
 
 import { POST } from "@/app/api/turns/[id]/stop/route";
 import { Composer } from "@/components/Composer";
-import { KEPT_NOTICES, STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
+import { KEPT_CODES, KEPT_NOTICES, STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT, WEB_TOOLS, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
 import { STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, startTurn } from "@/lib/client/turn";
@@ -205,7 +205,7 @@ describe("what the page does with a stopped reply", () => {
     expect(STOP_WAIT_MS).toBe(45_000);
     expect(STOP_SLOW).toContain("Reload the page");
     // nothing kept: not shown as a failure; a typed message goes back, a pressed suggestion has none to give back
-    expect(chat).toContain("progress.result?.message === STOPPED_NOTHING");
+    expect(chat).toContain('progress.result?.code === "stopped_nothing"');
     expect(chat).toContain("setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`)");
     expect(chat.match(/onStop=\{live \? stop : undefined\}/g)).toHaveLength(2);       // the welcome's box and the footer's
   });
@@ -228,6 +228,22 @@ describe("a stopped reply, stored", () => {
     expect(turns.map((turn) => turn.id)).toEqual(["t1", "t2", "t5"]);
     expect(turns[1].blocks.at(-1)).toEqual({ kind: "notice", message: STOPPED_NOTICE });
     expect(KEPT_NOTICES).toEqual([STOPPED_NOTICE, TIME_LIMIT_NOTICE]);
+  });
+
+  it("shows a stopped turn stored with a code, whatever its sentence says; one stored before codes still counts by its sentence", async () => {
+    const shown = async (events: { kind: string; payload: Record<string, unknown> }[]) => {
+      const { client } = fakeAdmin({ turns: [{ data: [row("t1", "aborted", events)] }] });
+      return (await supabaseTurnStore(client).listForReplay(CONVERSATION)).map((turn) => turn.id);
+    };
+    const notice = (payload: Record<string, unknown>) => [{ kind: "notice", payload }];
+    expect(await shown(notice({ message: "Se detuvo esta respuesta.", code: "stopped" }))).toEqual(["t1"]);
+    expect(await shown(notice({ message: "Se acabó el tiempo.", code: "time_limit" }))).toEqual(["t1"]);
+    expect(await shown(notice({ message: STOPPED_NOTICE, code: "something_else" }))).toEqual([]);      // a code decides, not the sentence beside it
+    expect(await shown(notice({ message: STOPPED_NOTICE }))).toEqual(["t1"]);
+    expect(await shown(notice({ message: STOPPED_NOTICE, code: null }))).toEqual(["t1"]);      // a stored null is no code: the sentence decides
+    expect(await shown(notice({ message: TIME_LIMIT_NOTICE }))).toEqual(["t1"]);
+    expect(await shown(notice({ message: "Something else." }))).toEqual([]);
+    expect(KEPT_CODES).toEqual(["stopped", "time_limit"]);
   });
 
   it("is asked for by its participant, and heeded only for them", async () => {

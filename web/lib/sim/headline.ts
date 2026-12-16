@@ -48,7 +48,8 @@ export function headlineStats(stats: SimStats): SimStats {
   return { ...rest, peak_day: middle(s.peak_day), peak_infections: middle(s.peak_infections), total_infected: middle(s.total_infected), total_deaths: middle(s.total_deaths) };
 }
 
-export type HeadlineCell = { label: string; value: string; range: string | null };
+export type HeadlineId = "peak_day" | "peak_infected" | "attack_rate" | "infections_per_person" | "deaths" | "peak_hospital" | "peak_icu";
+export type HeadlineCell = { id: HeadlineId; label: string; value: string; range: string | null };
 export type Headline = { replicates: number | null; /** What the numbers of a run with replicates are, or what the ranges of a fitted compartmental run are. */ note?: string; cells: HeadlineCell[] };
 
 /** What was fitted, in words: "R0", "R0 and the initial infections". */
@@ -75,18 +76,18 @@ export function headline(stats: SimStats, attackRatePct: number, fallback?: { st
   const whole = coarse(baseHeadline(stats, attackRatePct, fallback), stats, peoplePerAgent);
   // the run ended before the epidemic did (the "unfinished" check): the totals and the peak are of the run so far
   // (the peak only while infections were still rising at the end: after it, the peak shown is the peak)
-  const marked = unfinished === "rising" ? SO_FAR : SO_FAR.filter((label) => !label.startsWith("Peak"));
-  const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (marked.includes(cell.label) ? { ...cell, label: `${cell.label} so far` } : cell)) } : whole;
+  const marked = unfinished === "rising" ? SO_FAR : SO_FAR.filter((id) => id !== "peak_day" && id !== "peak_infected");
+  const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (marked.includes(cell.id) ? { ...cell, label: `${cell.label} so far` } : cell)) } : whole;
   if (stats.peak_hospital === undefined) return base;
   // a library disease with a severity chain: the peaks in hospital and in intensive care (with replicates, the shown run's)
   const severity: HeadlineCell[] = [
-    { label: "Peak in hospital", value: commaInt(stats.peak_hospital), range: stats.peak_hospital_day !== undefined ? `day ${stats.peak_hospital_day}` : null },
-    { label: "Peak in intensive care", value: commaInt(stats.peak_icu ?? 0), range: stats.peak_icu_day !== undefined ? `day ${stats.peak_icu_day}` : null },
+    { id: "peak_hospital", label: "Peak in hospital", value: commaInt(stats.peak_hospital), range: stats.peak_hospital_day !== undefined ? `day ${stats.peak_hospital_day}` : null },
+    { id: "peak_icu", label: "Peak in intensive care", value: commaInt(stats.peak_icu ?? 0), range: stats.peak_icu_day !== undefined ? `day ${stats.peak_icu_day}` : null },
   ];
   return { ...base, cells: [...base.cells, ...severity] };
 }
 
-const SO_FAR = ["Peak day", "Peak infected", "Attack rate", "Infections per person", "Disease deaths"];
+const SO_FAR: HeadlineId[] = ["peak_day", "peak_infected", "attack_rate", "infections_per_person", "deaths"];
 /** "The run ended before the epidemic did": the tiles' note for a run the unfinished check fired on. */
 export const UNFINISHED_NOTE = "The run ended before the epidemic did: these are the numbers so far, not the final ones.";
 /** Whether the unfinished check fired, and how: infections still rising at the end (the peak is not in yet), or a tail after the peak. */
@@ -114,11 +115,11 @@ export function runScale(solver: string | undefined, peoplePerAgent: number): st
 /** A run as agents counts in steps of the people each agent stands for: a count of under 20 agents says so (run audit, 2026-12-07). */
 function coarse(base: Headline, stats: SimStats, peoplePerAgent?: number): Headline {
   if (!peoplePerAgent || peoplePerAgent <= 1 || stats.solver === "ode" || base.replicates !== null) return base;
-  const counts: Record<string, number | undefined> = { "Peak infected": stats.peak_infections, "Disease deaths": stats.total_deaths, "Peak in hospital": stats.peak_hospital, "Peak in intensive care": stats.peak_icu };
+  const counts: Partial<Record<HeadlineId, number | undefined>> = { peak_infected: stats.peak_infections, deaths: stats.total_deaths, peak_hospital: stats.peak_hospital, peak_icu: stats.peak_icu };
   return {
     ...base,
     cells: base.cells.map((cell) => {
-      const count = counts[cell.label];
+      const count = counts[cell.id];
       return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: [cell.range, `in steps of ${perAgentText(peoplePerAgent)}`].filter(Boolean).join(", ") } : cell;
     }),
   };
@@ -140,12 +141,12 @@ function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats
       replicates: null,
       ...(p ? { note: posteriorNote(p) } : {}),
       cells: [
-        { label: "Peak day", value: `Day ${stats.peak_day}`, range: between(p?.peak_day, String) },
-        { label: "Peak infected", value: commaInt(stats.peak_infections), range: between(p?.peak_infections, commaInt) },
+        { id: "peak_day", label: "Peak day", value: `Day ${stats.peak_day}`, range: between(p?.peak_day, String) },
+        { id: "peak_infected", label: "Peak infected", value: commaInt(stats.peak_infections), range: between(p?.peak_infections, commaInt) },
         stats.repeat_infections
-          ? { label: INFECTIONS_LABEL, value: perPerson(attackRatePct), range: between(p?.total_infected, (x) => perPerson(share(x))) }
-          : { label: "Attack rate", value: `${attackRatePct.toFixed(1)}%`, range: between(p?.total_infected, (x) => `${share(x).toFixed(1)}%`) },
-        { label: "Disease deaths", value: commaInt(stats.total_deaths ?? 0), range: between(p?.total_deaths, commaInt) },
+          ? { id: "infections_per_person", label: INFECTIONS_LABEL, value: perPerson(attackRatePct), range: between(p?.total_infected, (x) => perPerson(share(x))) }
+          : { id: "attack_rate", label: "Attack rate", value: `${attackRatePct.toFixed(1)}%`, range: between(p?.total_infected, (x) => `${share(x).toFixed(1)}%`) },
+        { id: "deaths", label: "Disease deaths", value: commaInt(stats.total_deaths ?? 0), range: between(p?.total_deaths, commaInt) },
       ],
     };
   }
@@ -154,10 +155,10 @@ function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats
     replicates: s.n,
     note: replicateNote(s),
     cells: [
-      { label: "Peak day", value: `Day ${middle(s.peak_day)}`, range: range(s.peak_day, String) },
-      { label: "Peak infected", value: commaInt(middle(s.peak_infections)), range: range(s.peak_infections, commaInt) },
-      { label: stats.repeat_infections ? INFECTIONS_LABEL : "Attack rate", value: pct(middle(s.attack_rate_pct)), range: range(s.attack_rate_pct, pct) },
-      { label: "Disease deaths", value: commaInt(middle(s.total_deaths)), range: range(s.total_deaths, commaInt) },
+      { id: "peak_day", label: "Peak day", value: `Day ${middle(s.peak_day)}`, range: range(s.peak_day, String) },
+      { id: "peak_infected", label: "Peak infected", value: commaInt(middle(s.peak_infections)), range: range(s.peak_infections, commaInt) },
+      { id: stats.repeat_infections ? "infections_per_person" : "attack_rate", label: stats.repeat_infections ? INFECTIONS_LABEL : "Attack rate", value: pct(middle(s.attack_rate_pct)), range: range(s.attack_rate_pct, pct) },
+      { id: "deaths", label: "Disease deaths", value: commaInt(middle(s.total_deaths)), range: range(s.total_deaths, commaInt) },
     ],
   };
 }

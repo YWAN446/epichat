@@ -16,6 +16,7 @@ export const UNITS_TITLE = `WorldPop ${UNITS.year}, UN-adjusted; from Starsim's 
 export const US_STATES_TITLE = `US Census Bureau ${STATES.year} estimates; from Starsim's place data`;
 /** The citation of a US state's age shares among the data sources; "bundled" marks it for the parameter sources. */
 export const US_STATE_AGES = "US Census Bureau, Population Estimates Program (Vintage 2023), by state (bundled table from Starsim's place data)";
+// Citations stay English in this version: this match is on the English citation text.
 export const isStateAges = (citation: string): boolean => citation === US_STATE_AGES;
 
 export type AdminUnit = {

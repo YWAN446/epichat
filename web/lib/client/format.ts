@@ -22,7 +22,7 @@ export const SOURCE_LABELS: Record<DataPayload["source"], string> = {
 };
 
 /** The UN's English name for an ISO3 code; the code itself when it is not a UN location. */
-/** Which data source a citation came from, by its address. */
+/** Which data source a citation came from, by its address. Citations stay English in this version: this matches English citation text. */
 export function sourceOfCitation(citation: string): string {
   const url = citation.toLowerCase();
   if (url.includes("population.un.org") || url.includes("un wpp")) return SOURCE_LABELS.un_wpp;
@@ -75,36 +75,39 @@ export const NO_AGENTS = "not used: a compartmental run is on the whole populati
 
 const modelLabel = (c: ConfigPayload["config"]): string => libraryModel(c.library)?.label ?? c.disease_type.toUpperCase();
 
-/** The configuration as label and value pairs, shared by the panel's Scenario section and the report. */
-export function configurationRows(c: ConfigPayload["config"], approxR0: number, diseaseName: string): [string, string][] {
+/** A row of words: the code finds a row by its id, a person reads its label. */
+export type ViewRow = { id: string; label: string; value: string };
+
+/** The configuration as rows, shared by the panel's Scenario section and the report. */
+export function configurationRows(c: ConfigPayload["config"], approxR0: number, diseaseName: string): ViewRow[] {
   return [
-    ["Disease", diseaseName],
-    ["Model", modelLabel(c)],
-    ["Country", c.country ? countryName(c.country) : "—"],
-    ["Agents", c.compartmental ? NO_AGENTS : commaInt(c.n_agents)],
-    ["Duration", formatQuantity(c.sim_dur_years, "years")],
-    ["R₀ (approx.)", approxR0.toFixed(1)],
+    { id: "disease", label: "Disease", value: diseaseName },
+    { id: "model", label: "Model", value: modelLabel(c) },
+    { id: "country", label: "Country", value: c.country ? countryName(c.country) : "—" },
+    { id: "agents", label: "Agents", value: c.compartmental ? NO_AGENTS : commaInt(c.n_agents) },
+    { id: "duration", label: "Duration", value: formatQuantity(c.sim_dur_years, "years") },
+    { id: "r0", label: "R₀ (approx.)", value: approxR0.toFixed(1) },
     // a library model keeps its own durations (the Parameters section and the report's table list them)
-    ...(c.library ? [] : ([["Infectious period", formatQuantity(c.dur_inf, "days")]] as [string, string][])),
-    ...(c.dur_exp && !c.library ? ([["Exposed period", formatQuantity(c.dur_exp, "days")]] as [string, string][]) : []),
-    ["Interventions", c.interventions.length > 0 ? c.interventions.join(", ") : "none"],
+    ...(c.library ? [] : [{ id: "infectious_period", label: "Infectious period", value: formatQuantity(c.dur_inf, "days") }]),
+    ...(c.dur_exp && !c.library ? [{ id: "exposed_period", label: "Exposed period", value: formatQuantity(c.dur_exp, "days") }] : []),
+    { id: "interventions", label: "Interventions", value: c.interventions.length > 0 ? c.interventions.join(", ") : "none" },
   ];
 }
 
 /** What is being modelled, for the panel's Scenario section: the values live in Parameters. */
-export function scenarioRows(c: ConfigPayload["config"], diseaseName: string): [string, string][] {
+export function scenarioRows(c: ConfigPayload["config"], diseaseName: string): ViewRow[] {
   return [
-    ["Disease", diseaseName],
-    ["Model", modelLabel(c)],
-    ["Country", c.country ? countryName(c.country) : "—"],
-    ["Duration", formatQuantity(c.sim_dur_years, "years")],
-    ["Interventions", c.interventions.length > 0 ? c.interventions.join(", ") : "none"],
+    { id: "disease", label: "Disease", value: diseaseName },
+    { id: "model", label: "Model", value: modelLabel(c) },
+    { id: "country", label: "Country", value: c.country ? countryName(c.country) : "—" },
+    { id: "duration", label: "Duration", value: formatQuantity(c.sim_dur_years, "years") },
+    { id: "interventions", label: "Interventions", value: c.interventions.length > 0 ? c.interventions.join(", ") : "none" },
   ];
 }
 
 /** Round-1 spec 1: "2,000,000, Example County, Kenya (you set it)", or the country's total and its source. */
-export function populationRow(view: PopulationView): [string, string] {
-  return ["Population", populationText(view.value, view.place, view.origin)];
+export function populationRow(view: PopulationView): ViewRow {
+  return { id: "population", label: "Population", value: populationText(view.value, view.place, view.origin) };
 }
 
 /** The population, its place and where it came from. A source title with brackets of its own follows "; source:" so brackets never nest. */

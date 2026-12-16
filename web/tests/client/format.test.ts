@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, importsText, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows } from "@/lib/client/format";
+import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, importsText, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows, type ViewRow } from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 import { params } from "../tools/helpers";
@@ -130,20 +130,31 @@ describe("parameter rows", () => {
 });
 
 describe("configuration rows", () => {
+  /** What a person reads of the rows. */
+  const words = (rows: ViewRow[]): [string, string][] => rows.map((row) => [row.label, row.value]);
+
   it("writes the configuration in words, the same rows the panel shows", () => {
     const config = { disease: "measles", disease_type: "sir", country: "KEN", n_agents: 10000, sim_dur_years: 1, dur_inf: 8, dur_exp: null, interventions: [] as string[] };
-    expect(configurationRows(config, 14.9, "Measles")).toEqual([
+    expect(words(configurationRows(config, 14.9, "Measles"))).toEqual([
       ["Disease", "Measles"], ["Model", "SIR"], ["Country", "Kenya"], ["Agents", "10,000"], ["Duration", "1 year"], ["R₀ (approx.)", "14.9"], ["Infectious period", "8 days"], ["Interventions", "none"],
     ]);
-    expect(configurationRows({ ...config, dur_exp: 10, interventions: ["vaccine"] }, 12, "Measles")).toContainEqual(["Exposed period", "10 days"]);
-    expect(configurationRows({ ...config, interventions: ["vaccine", "treatment"] }, 12, "Measles")).toContainEqual(["Interventions", "vaccine, treatment"]);
-    expect(configurationRows({ ...config, country: null }, 12, "Measles")).toContainEqual(["Country", "—"]);
+    expect(words(configurationRows({ ...config, dur_exp: 10, interventions: ["vaccine"] }, 12, "Measles"))).toContainEqual(["Exposed period", "10 days"]);
+    expect(words(configurationRows({ ...config, interventions: ["vaccine", "treatment"] }, 12, "Measles"))).toContainEqual(["Interventions", "vaccine, treatment"]);
+    expect(words(configurationRows({ ...config, country: null }, 12, "Measles"))).toContainEqual(["Country", "—"]);
   });
 
   it("keeps the panel's Scenario to what is modelled: the values live in Parameters", () => {
     const config = { disease: "measles", disease_type: "seir", country: "KEN", n_agents: 10000, sim_dur_years: 2, dur_inf: 8, dur_exp: 10, interventions: ["vaccine", "treatment"] };
-    expect(scenarioRows(config, "Measles")).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "Kenya"], ["Duration", "2 years"], ["Interventions", "vaccine, treatment"]]);
-    expect(scenarioRows({ ...config, country: null, interventions: [] }, "Measles")).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "—"], ["Duration", "2 years"], ["Interventions", "none"]]);
+    expect(words(scenarioRows(config, "Measles"))).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "Kenya"], ["Duration", "2 years"], ["Interventions", "vaccine, treatment"]]);
+    expect(words(scenarioRows({ ...config, country: null, interventions: [] }, "Measles"))).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "—"], ["Duration", "2 years"], ["Interventions", "none"]]);
+  });
+
+  it("identifies scenario rows and configuration rows by id", () => {
+    const config = { disease: "measles", disease_type: "seir", country: "KEN", n_agents: 10000, sim_dur_years: 2, dur_inf: 8, dur_exp: 10, interventions: ["vaccine"] };
+    expect(scenarioRows(config, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "duration", "interventions"]);
+    expect(configurationRows(config, 12, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "agents", "duration", "r0", "infectious_period", "exposed_period", "interventions"]);
+    expect(configurationRows(config, 12, "Measles").find((r) => r.id === "r0")).toEqual({ id: "r0", label: "R₀ (approx.)", value: "12.0" });
+    expect(populationRow({ value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }).id).toBe("population");
   });
 });
 
@@ -278,13 +289,13 @@ describe("the population line (round-1 spec 1)", () => {
   const area = { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false };
   const country = { value: 55_100_000, place: "Kenya", origin: "UN World Population Prospects", url: null, national: true };
   it("populationRow", () => {
-    expect(populationRow(area)).toEqual(["Population", "2,000,000, Example County, Kenya (you set it)"]);
-    expect(populationRow(country)).toEqual(["Population", "55,100,000, Kenya (UN World Population Prospects)"]);
+    expect(populationRow(area)).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
+    expect(populationRow(country)).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
   });
   it("writes the population without nesting brackets (round-1 UI cleanup)", () => {
     expect(populationText(2000000, "Example County, Kenya", "you set it")).toBe("2,000,000, Example County, Kenya (you set it)");
     expect(populationText(3271616, "Utah", "Census Bureau QuickFacts (2020 census)")).toBe("3,271,616, Utah; source: Census Bureau QuickFacts (2020 census)");
-    expect(populationRow({ value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false })[1]).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
+    expect(populationRow({ value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }).value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
   });
   it("nationalNote", () => {
     expect(nationalNote(area, "KEN")).toBe("Ages, contact patterns and vaccination coverage are Kenya's national figures.");

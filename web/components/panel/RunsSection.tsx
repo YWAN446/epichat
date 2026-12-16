@@ -21,6 +21,7 @@ import { RunCode } from "../RunCode";
 
 /** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
 export function bedsReference(payload: RunArtifact["payload"]): { value: number; label: string } | undefined {
+  // the description is English text from lib/data/wbData360.ts and stays English in this version: this match is on it
   // the field also carries physicians or nurses per 1,000 when a country has no beds figure (lib/data/wbData360.ts): beds only
   const beds = payload.data_sources.find((source) => source.field === "treatment_capacity" && String(source.description ?? "").startsWith("hospital beds"));
   const per1000 = Number(beds?.value);
