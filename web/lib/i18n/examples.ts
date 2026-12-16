@@ -1,4 +1,4 @@
-import type { Catalogue } from "./catalogue/en";
+import { en, type Catalogue } from "./catalogue/en";
 
 // Server side only: the readers' page (app/admin/texts) fills each text that takes values with these. A mapped type, so a
 // new function text without examples fails tsc. A sentence that places a link or a word in bold takes the words that
@@ -16,17 +16,33 @@ export type Examples = ExamplesOf<Catalogue>;
 
 const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21]];
 
-export const EXAMPLES: Examples = {
-  signIn: {
-    about: [["[the sentence about who may use EpiChat]", "[the privacy notice link]", "[the terms of use link]"]],
-    questions: [["name@example.org"]],
-    ifMistakenWriteTo: [["[the sentence saying why the account was signed out]", "name@example.org"]],
-    ifMistakenWriteToTeam: [["[the sentence saying why the account was signed out]"]],
-    codeSentTo: [["[name@example.org]"]],
-    codeSentIfAccount: [["[name@example.org]"]],
-    codeArrives: [["[the sentence saying the code was sent]"]],
-    resendCodeIn: COUNTS,
-    passwordRules: { length: COUNTS },
-    useDomain: [["example.org"]],
-  },
-};
+// Each example is built from the language's own catalogue, as the pages build it (app/sign-in/page.tsx,
+// components/SignInForm.tsx, components/ForbiddenNotice.tsx): a sentence passed in is that language's sentence, a link or
+// a bold piece is its words in square brackets. Values that are not texts are samples.
+export function examplesFor(t: Catalogue): Examples {
+  const s = t.signIn;
+  const email = "[name@example.org]";
+  return {
+    signIn: {
+      about: [
+        [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],
+        [s.openToInstitutions, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],
+      ],
+      questions: [[email]],
+      ifMistakenWriteTo: [
+        [s.unconfirmedAccount, email],
+        [s.ineligibleAccount, email],
+      ],
+      ifMistakenWriteToTeam: [[s.unconfirmedAccount], [s.ineligibleAccount]],
+      codeSentTo: [[email]],
+      codeSentIfAccount: [[email]],
+      codeArrives: [[s.codeSentTo(email)], [s.codeSentIfAccount(email)]],
+      resendCodeIn: COUNTS,
+      passwordRules: { length: COUNTS },
+      useDomain: [["example.org"]],
+    },
+  };
+}
+
+/** The English examples. */
+export const EXAMPLES: Examples = examplesFor(en);
