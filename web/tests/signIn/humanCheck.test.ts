@@ -11,7 +11,7 @@ import { ASKING, HumanCheck } from "@/components/signIn/HumanCheck";
 import { SignInForm } from "@/components/SignInForm";
 import { loadSettings } from "@/lib/config";
 import { createAccount, passwordSignIn, problemMessage, requestCode, requestReset, resendConfirmation, type AuthLike } from "@/lib/signIn/flows";
-import { PROOF_WAIT_ASKING_MS, PROOF_WAIT_MS, TURNSTILE_SCRIPT, noProof, proofSource, type Proof } from "@/lib/signIn/humanCheck";
+import { PROOF_LIFE_MS, PROOF_WAIT_ASKING_MS, PROOF_WAIT_MS, TURNSTILE_SCRIPT, noProof, passingFailure, proofSource, widgetOptions, type Proof, type ProofSource } from "@/lib/signIn/humanCheck";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const EMAIL = "student@emory.edu";
@@ -32,6 +32,7 @@ function clock() {
       clear(handle: unknown) {
         due.delete(handle as number);
       },
+      now: () => now,
     },
     pass(ms: number) {
       now += ms;
@@ -127,6 +128,114 @@ describe("the proofs the widget gives", () => {
     expect((await settled(patient)).done).toBe(false);
     time.pass(1);
     expect(await patient).toBeNull();
+  });
+
+  it("a widget that never answers costs one wait, not one for every press", async () => {
+    const time = clock();
+    const source = proofSource(() => {}, time.timers);
+    const first = source.take();
+    time.pass(PROOF_WAIT_MS);
+    expect(await first).toBeNull();
+    // the next presses go at once, without a proof, and Supabase decides
+    for (let press = 0; press < 3; press += 1) expect(await settled(source.take())).toEqual({ done: true, value: null });
+    expect(time.waiting()).toBe(0);
+    // a failure that can pass does not make the widget alive again
+    source.failed("300030");
+    expect(await settled(source.take())).toEqual({ done: true, value: null });
+    // once the widget asks the person for something, a request waits for them again
+    source.asking(true);
+    const patient = source.take();
+    expect((await settled(patient)).done).toBe(false);
+    source.solved("ticked");
+    expect(await patient).toBe("ticked");
+    // and a widget that answered is waited for as at the start
+    const later = source.take();
+    expect((await settled(later)).done).toBe(false);
+    source.solved("next");
+    expect(await later).toBe("next");
+  });
+
+  it("a request never waits longer than its limit, counted from when it asked, however the widget goes back and forth", async () => {
+    const time = clock();
+    const source = proofSource(() => {}, time.timers);
+    const proof = source.take();
+    time.pass(PROOF_WAIT_MS - 1000);
+    source.asking(true);
+    time.pass(60_000);
+    // the person did nothing and the widget stopped asking: the short limit has long passed
+    source.asking(false);
+    expect(await proof).toBeNull();
+    expect(time.waiting()).toBe(0);
+    // asking again and again does not start the long limit afresh
+    const second = proofSource(() => {}, time.timers);
+    const held = second.take();
+    for (let n = 0; n < 12; n += 1) {
+      second.asking(true);
+      time.pass(10_000);
+      second.asking(false);
+      // after the first ten seconds the short limit still runs; after twenty it has passed
+      expect([n, (await settled(held)).done]).toEqual([n, n >= 1]);
+    }
+    expect(await held).toBeNull();
+    const third = proofSource(() => {}, time.timers);
+    const long = third.take();
+    third.asking(true);
+    time.pass(PROOF_WAIT_ASKING_MS - 1);
+    expect((await settled(long)).done).toBe(false);
+    third.asking(true);
+    time.pass(1);
+    expect(await long).toBeNull();
+  });
+
+  it("a failed or expired challenge ends the asking, so later requests wait the short limit", async () => {
+    for (const end of [(source: ProofSource) => source.failed("600010"), (source: ProofSource) => source.failed(), (source: ProofSource) => source.expired()]) {
+      const time = clock();
+      const source = proofSource(() => {}, time.timers);
+      source.asking(true);
+      end(source);
+      const proof = source.take();
+      time.pass(PROOF_WAIT_MS - 1);
+      expect((await settled(proof)).done).toBe(false);
+      time.pass(1);
+      expect(await proof).toBeNull();
+    }
+  });
+
+  it("gives up on the widget at once when the set-up is wrong, which no waiting mends", async () => {
+    // Turnstile's codes: 300 and 600 are a challenge that failed and is tried again; the others are the key, the hostname, a blocked frame, the clock
+    for (const code of ["300030", "600010", 300010, undefined, null, ""]) expect(passingFailure(code)).toBe(true);
+    for (const code of ["110200", "110100", "400020", "200500", "200100", 110200, "weird"]) expect(passingFailure(code)).toBe(false);
+    const time = clock();
+    const source = proofSource(() => {}, time.timers);
+    const waiting = source.take();
+    source.failed("110200"); // this hostname is not in the widget's list
+    expect(await waiting).toBeNull();
+    expect(time.waiting()).toBe(0);
+    expect(await settled(source.take())).toEqual({ done: true, value: null });
+  });
+
+  it("does not hand over a proof too old to be accepted", async () => {
+    expect(PROOF_LIFE_MS).toBeLessThan(300_000);
+    const time = clock();
+    const renew = vi.fn();
+    const source = proofSource(renew, time.timers);
+    source.solved("fresh");
+    time.pass(PROOF_LIFE_MS - 1);
+    expect(await source.take()).toBe("fresh");
+    source.solved("stale");
+    time.pass(PROOF_LIFE_MS); // the tab slept past the widget's own refresh
+    renew.mockClear();
+    const proof = source.take();
+    expect((await settled(proof)).done).toBe(false);
+    expect(renew).toHaveBeenCalledTimes(1);
+    source.solved("new");
+    expect(await proof).toBe("new");
+  });
+
+  it("works when its take is passed around by itself, as the form does", async () => {
+    const { take, solved } = proofSource(() => {}, clock().timers);
+    solved("one");
+    expect(await take()).toBe("one");
   });
 
   it("stops everyone waiting when the widget cannot work or the form is gone", async () => {
@@ -248,7 +357,7 @@ describe("the form", () => {
     // the key is given to Cloudflare's script by the page, never written into the markup
     expect(withKey).not.toContain("1x00000000000000000000AA");
     expect(renderToStaticMarkup(createElement(HumanCheck, { siteKey: null, onProof: () => {} }))).toBe("");
-    expect(ASKING).toBe("Please confirm in the box below that you are a person. Then press the button again if nothing happens.");
+    expect(ASKING).toBe("Please confirm in the box below that you are a person.");
   });
 
   it("every step that needs a proof asks the one widget for it", () => {
@@ -263,7 +372,44 @@ describe("the form", () => {
   it("the widget is Cloudflare's own script, shown only when it wants something, and adds no field to the form", () => {
     expect(TURNSTILE_SCRIPT).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
     const widget = read("components/signIn/HumanCheck.tsx");
-    for (const piece of ['appearance: "interaction-only"', '"response-field": false', "sitekey: siteKey", "turnstile?.reset(widget)", "turnstile?.remove(widget)", ".catch(() => source.gone())"]) expect(widget).toContain(piece);
+    for (const piece of ["widgetOptions(siteKey, {", "turnstile?.reset(widget)", "turnstile?.remove(drawn)", ".catch(() => source.gone())", 'if (typeof drawn === "string") widget = drawn;', "else source.gone();", "container.scrollIntoView("]) expect(widget).toContain(piece);
+    const options = widgetOptions("site-key", { source: proofSource(() => {}, clock().timers), note() {} });
+    expect(options).toMatchObject({ sitekey: "site-key", action: "sign-in", appearance: "interaction-only", size: "flexible", "response-field": false });
+    // Turnstile's own names for what it reports: a misspelt one would never be called
+    expect(Object.keys(options).filter((key) => typeof options[key] === "function").sort()).toEqual(["after-interactive-callback", "before-interactive-callback", "callback", "error-callback", "expired-callback", "unsupported-callback"]);
+  });
+
+  it("what the widget reports reaches the proofs and the note", async () => {
+    const time = clock();
+    const source = proofSource(() => {}, time.timers);
+    const notes: boolean[] = [];
+    const options = widgetOptions("site-key", { source, note: (on) => notes.push(on) }) as Record<string, (arg?: unknown) => unknown>;
+    options.callback("first");
+    expect(await source.take()).toBe("first");
+    options.callback("old");
+    options["expired-callback"]();
+    const waiting = source.take();
+    expect((await settled(waiting)).done).toBe(false);
+    // asked to do something: the note shows, and it goes when the widget is done, has an answer, or failed
+    options["before-interactive-callback"]();
+    expect(notes.at(-1)).toBe(true);
+    options["after-interactive-callback"]();
+    expect(notes.at(-1)).toBe(false);
+    options["before-interactive-callback"]();
+    options.callback("second");
+    expect(notes.at(-1)).toBe(false);
+    expect(await waiting).toBe("second");
+    options["before-interactive-callback"]();
+    // a failure that can pass is left to Turnstile to try again; one that cannot is answered as dealt with, and ends the waiting
+    expect(options["error-callback"]("300030")).toBe(false);
+    expect(notes.at(-1)).toBe(false);
+    const last = source.take();
+    expect((await settled(last)).done).toBe(false);
+    expect(options["error-callback"]("110200")).toBe(true);
+    expect(await last).toBeNull();
+    const unsupported = proofSource(() => {}, time.timers);
+    (widgetOptions("k", { source: unsupported, note() {} }) as Record<string, () => void>)["unsupported-callback"]();
+    expect(await settled(unsupported.take())).toEqual({ done: true, value: null });
   });
 });
 
@@ -287,5 +433,8 @@ describe("the setting, and what people and the owner are told", () => {
     expect(secret).toBeGreaterThan(site);
     expect(doc).toContain("Do the steps in this order, or nobody can sign in with an email address in between");
     expect(doc).toContain("To switch it off: turn the Supabase setting off first");
+    // production only: a preview's hostname is not in the widget's list
+    expect(doc).toContain("set `TURNSTILE_SITE_KEY` to the site key, for Production only");
+    for (const piece of ["Wait a day before the next step", "sign in with a password in a private window", "Preview deployments.", "Local runs against this project.", "signs in through Supabase's API"]) expect(doc).toContain(piece);
   });
 });

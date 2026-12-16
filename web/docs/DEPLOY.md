@@ -155,22 +155,36 @@ creates projects or changes dashboard settings.
    - Cloudflare dashboard > Turnstile > Add widget: mode "Managed";
      hostnames: the app's live hostname and `localhost`. It gives a site key
      and a secret key.
-   - Vercel: set `TURNSTILE_SITE_KEY` to the site key, for Production and
-     Preview, and redeploy. The sign-in page now runs the check and sends
-     its proof; Supabase ignores the proof while the check is off there, so
+   - Vercel: set `TURNSTILE_SITE_KEY` to the site key, for Production
+     only, and redeploy. The sign-in page now runs the check and sends its
+     proof; Supabase ignores the proof while the check is off there, so
      nothing changes for anyone yet. Check that signing in still works.
+   - Wait a day before the next step, or at least a few hours. A sign-in
+     page opened before the redeploy has no check in it, and once Supabase
+     asks for the proof that page can only say "We could not sign you in"
+     until it is reloaded.
    - Supabase, Authentication > Bot and Abuse Protection (Attack
      Protection): turn on "Enable CAPTCHA protection", choose Cloudflare
-     Turnstile as the provider, paste the secret key, save. From now on the proof is
-     required.
+     Turnstile as the provider, paste the secret key, save. From now on the
+     proof is required. Straight away, sign in with a password in a private
+     window: if it is refused, the secret key is wrong; switch the setting
+     off again and paste it anew. (Google is not affected either way.)
    - To switch it off: turn the Supabase setting off first, then remove
-     `TURNSTILE_SITE_KEY`. A page still open from before a change keeps
-     working either way: it sends a proof, or Supabase asks for none.
-   A preview deployment's hostname is not in the widget's list, so with the
-   check on in Supabase, email sign-in on a preview address fails unless
-   that hostname is added to the widget. A person whose browser blocks
-   Cloudflare's script is told the check could not be done and can still
-   use Google.
+     `TURNSTILE_SITE_KEY`.
+   What else the switch in Supabase changes, since every request to this
+   project is checked, not only the live page's:
+   - Preview deployments. Their hostnames are not in the widget's list, so
+     email sign-in on a preview address is refused, with or without the
+     site key there. Add a preview's hostname to the widget, and set the
+     key for Preview, to sign in on it by email; Google works without.
+   - Local runs against this project. Put the site key in `web/.env.local`
+     and open the app as `localhost` (not `127.0.0.1`, which the widget's
+     list does not cover).
+   - Anything that signs in through Supabase's API and not through the
+     page, with a password or an emailed code (a test script, for
+     instance), is refused.
+   A person whose browser blocks Cloudflare's script is told the check
+   could not be done, and can still use Google.
 
 ## 2. Anthropic
 

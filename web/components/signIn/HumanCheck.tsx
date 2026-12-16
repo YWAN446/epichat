@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TURNSTILE_SCRIPT, noProof, proofSource, type Proof } from "@/lib/signIn/humanCheck";
+import { TURNSTILE_SCRIPT, noProof, proofSource, widgetOptions, type Proof } from "@/lib/signIn/humanCheck";
 
 /** The part of Cloudflare's Turnstile script this page uses. */
 type Turnstile = {
-  render(container: HTMLElement, options: Record<string, unknown>): string;
+  render(container: HTMLElement, options: Record<string, unknown>): string | null | undefined;
   reset(widget: string): void;
   remove(widget: string): void;
 };
@@ -36,7 +36,7 @@ function loadTurnstile(): Promise<Turnstile> {
   return loading;
 }
 
-export const ASKING = "Please confirm in the box below that you are a person. Then press the button again if nothing happens.";
+export const ASKING = "Please confirm in the box below that you are a person.";
 
 type Props = {
   /** Turnstile's site key; null when the check is not set up, and then nothing is drawn. */
@@ -64,31 +64,28 @@ export function HumanCheck({ siteKey, onProof }: Props) {
     loadTurnstile()
       .then((turnstile) => {
         if (left) return;
-        widget = turnstile.render(container, {
-          sitekey: siteKey,
-          action: "sign-in",
-          appearance: "interaction-only",
-          "response-field": false,
-          callback: (token: string) => source.solved(token),
-          "expired-callback": () => source.expired(),
-          "error-callback": () => source.failed(),
-          "unsupported-callback": () => source.gone(),
-          "before-interactive-callback": () => {
-            source.asking(true);
-            setAsking(true);
-          },
-          "after-interactive-callback": () => {
-            source.asking(false);
-            setAsking(false);
-          },
-        });
+        const drawn = turnstile.render(
+          container,
+          widgetOptions(siteKey, {
+            source,
+            note(on) {
+              setAsking(on);
+              // the box is under the form, which a phone's keyboard can hide
+              if (on) container.scrollIntoView({ block: "nearest" });
+            },
+          }),
+        );
+        if (typeof drawn === "string") widget = drawn;
+        else source.gone();
       })
       .catch(() => source.gone());
     return () => {
       left = true;
       onProof(noProof);
       source.gone();
-      if (widget !== null) window.turnstile?.remove(widget);
+      const drawn = widget;
+      widget = null;
+      if (drawn !== null) window.turnstile?.remove(drawn);
     };
   }, [siteKey, onProof]);
 
