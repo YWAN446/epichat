@@ -13,7 +13,7 @@ export type Settings = {
   allowedEmailDomains: string[];
   /** Addresses that may open the researcher view and the export. */
   researcherEmails: string[];
-  /** Languages other than English that anyone may choose; a researcher may choose every language. */
+  /** The languages the language button offers anyone, English among them; a researcher may choose every language. */
   offeredLanguages: string[];
   /** Addresses with no daily message limit, for testing. The monthly budget still applies. */
   unlimitedEmails: string[];

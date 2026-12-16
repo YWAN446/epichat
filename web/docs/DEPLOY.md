@@ -355,9 +355,14 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   periods.
 - **Offering a language:** `OFFERED_LANGUAGES` lists the interface languages
   anyone may choose, separated by commas (`en`, `es`, `fr`, `zh`); it is
-  `en` when unset. Add a language in Vercel (Production only) after the
-  person who reads that language has approved its text, then redeploy.
-  Until then researcher accounts (`RESEARCHER_EMAILS`) can choose every
+  `en` when unset. A language is offered only when the texts of every page
+  have been moved and translated (stage 2 of
+  `docs/superpowers/specs/2026-12-16-multi-language-design.md`) and a
+  fluent reader of that language has approved them. Until then only the
+  sign-in page and the top bar are translated: a language set early gives
+  visitors those two in that language and every other page in English.
+  When both are done, add it in Vercel (Production only) and redeploy.
+  Before that, researcher accounts (`RESEARCHER_EMAILS`) can choose every
   language, so a translation can be checked on the live site first.
 - **Adding a researcher or a test address:** edit `RESEARCHER_EMAILS` or
   `UNLIMITED_EMAILS` in Vercel and redeploy.
