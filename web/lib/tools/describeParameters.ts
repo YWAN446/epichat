@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { detectDisease, lookup } from "@/lib/disease/db";
+import { lookup } from "@/lib/disease/db";
 import { flattenParams } from "@/lib/sim/paths";
 import { applicableSpecs, type ParamSpec } from "@/lib/sim/registry";
+import { scenarioDisease } from "./shared";
 import { dbRange, valueSources, type DbRange, type ParamSource } from "./sources";
 import type { ToolDeps, ToolOutcome } from "./types";
 
@@ -39,7 +40,7 @@ export async function describeParameters(input: DescribeParametersArgs, deps: To
   const scenario = deps.scenario;
   const params = scenario.params;
   const model = params?.disease.model ?? "sir";
-  const disease = scenario.disease ?? detectDisease(deps.contextText || "");
+  const disease = scenarioDisease(scenario, deps.contextText);
   const entry = disease ? lookup(disease) : null;
   const flat = params ? flattenParams(params as unknown as Record<string, unknown>) : null;
   const sources = params ? valueSources(params, scenario, disease) : null;

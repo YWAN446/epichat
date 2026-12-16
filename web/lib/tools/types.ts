@@ -47,9 +47,13 @@ export function emptyScenario(seq = 1): Scenario {
   return { id: null, seq, params: null, disease: null, countryIso3: null, totalPopulation: null, area: null, dataSources: [], webSources: [], stage: "understand", stageReached: "understand", hasRun: false, hasReport: false, reportCurrent: false };
 }
 
-/** A change of area after a run (round-1 spec 1): the next scenario, carrying over everything but the runs and the report. */
-export function carryOverScenario(scenario: Scenario): void {
-  Object.assign(scenario, { id: null, seq: scenario.seq + 1, hasRun: false, hasReport: false, reportCurrent: false });
+/**
+ * A change of area after a run (round-1 spec 1): the next scenario, carrying over everything but the runs and the report. The
+ * disease is the one the scenario's values were read against (shared.ts scenarioDisease), written down here because only a
+ * conversation's first scenario may take it from the conversation's text.
+ */
+export function carryOverScenario(scenario: Scenario, disease: string | null): void {
+  Object.assign(scenario, { id: null, seq: scenario.seq + 1, disease, hasRun: false, hasReport: false, reportCurrent: false });
 }
 
 /** The population a scenario's counts are scaled to, as the panel and the report show it (round-1 spec 1). */

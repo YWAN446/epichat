@@ -191,6 +191,33 @@ describe("configure_simulation", () => {
     expect(out.warnings[0]).toContain("for pertussis");
   });
 
+  it("a new scenario with no disease named is not read against the earlier scenario's disease", async () => {
+    // found in testing, 2026-12-11: the conversation's text still names the first scenario's disease
+    const deps = makeDeps({ contextText: "please model whooping cough in Kenya. Now a new scenario for an unnamed infection" });
+    const first = await run(deps, { r0: 25, dur_inf_days: 8 });
+    expect(JSON.parse(first.content).warnings[0]).toContain("for pertussis");
+    const next = await run(deps, { start_new_scenario: true, r0: 25, dur_inf_days: 8 });
+    expect(next.isError).toBeFalsy();
+    expect([deps.scenario.seq, deps.scenario.disease]).toEqual([2, null]);
+    expect(JSON.parse(next.content).warnings.join(" ")).not.toContain("pertussis");
+    expect(Object.values((next.payload as { sources: Record<string, string> }).sources)).not.toContain("database");
+    // and a disease named for the new scenario is the one it is read against
+    const named = await run(deps, { disease: "measles", r0: 25 });
+    expect(JSON.parse(named.content).warnings.join(" ")).toContain("for measles");
+  });
+
+  it("a scenario carried over to another place keeps the disease the conversation named", async () => {
+    const deps = makeDeps({ contextText: "please model whooping cough in Kenya" });
+    await run(deps, { r0: 25, dur_inf_days: 8, country_iso3: "KEN", n_agents: 10000 });
+    expect(deps.scenario.disease).toBeNull();
+    deps.scenario.totalPopulation = 55_000_000;
+    deps.scenario.hasRun = true;
+    const out = await run(deps, { area: { name: "Example County", population: 2_000_000 } });
+    expect(out.payload).toMatchObject({ carried_over: true });
+    expect([deps.scenario.seq, deps.scenario.disease]).toEqual([2, "pertussis"]);
+    expect(JSON.parse(out.content).warnings[0]).toContain("for pertussis");
+  });
+
   it("handles vaccine coverage and start day like the agent", async () => {
     const deps = makeDeps();
     await run(deps, { disease: "measles", model: "sir", vaccine_coverage: 0.8 });

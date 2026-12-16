@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { PreviousRun } from "@/lib/db/runs";
 import { runViews } from "@/lib/client/chart";
-import { detectDisease } from "@/lib/disease/db";
 import { CHART_VIEWS } from "@/lib/enums";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import { MAX_PEOPLE, simDays, type SimParams } from "@/lib/sim/params";
@@ -14,7 +13,7 @@ import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
-import { calibrationWarnings, errorOutcome, paramWarnings, runNotes } from "./shared";
+import { calibrationWarnings, errorOutcome, paramWarnings, runNotes, scenarioDisease } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
 import type { RunCompare, RunPayload, ToolDeps, ToolOutcome } from "./types";
 
@@ -195,7 +194,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // real population (units.ts compartmentalStart). Like the size above it is the run's: the scenario keeps the default share.
   const startPeople = compartmentalDefaultStart(scenario.params, population);
   const params = startPeople === null ? sized : { ...sized, disease: { ...sized.disease, seed: { ...sized.disease.seed, mode: "count" as const, value: startPeople } } };
-  const disease = (scenario.disease ?? detectDisease(deps.contextText || ""))?.slice(0, DISEASE_NAME_MAX) ?? null;
+  const disease = scenarioDisease(scenario, deps.contextText)?.slice(0, DISEASE_NAME_MAX) ?? null;
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
   const previous = scenario.hasRun ? await deps.previousRun() : null;
   const result = inPeople(await deps.sim.simulate(toAgentUnits(params, scale), scale, deps.contextText, disease), scale, params);

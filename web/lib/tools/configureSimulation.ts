@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
 import type { PreviousRun } from "@/lib/db/runs";
-import { detectDisease, lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
+import { lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
 import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
@@ -18,7 +18,7 @@ import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference }
 import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
-import { calibrationWarnings, errorOutcome, firstInfections, given, paramWarnings, upsertIntervention } from "./shared";
+import { calibrationWarnings, errorOutcome, firstInfections, given, paramWarnings, scenarioDisease, upsertIntervention } from "./shared";
 import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
@@ -419,7 +419,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (given(input.use_reference)) {
     // the model and the network the same call sets through advanced count; the disease may come from the conversation, as it does for the other tools
     const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
-    const result = chosenReference(input.use_reference, scenario.disease ?? detectDisease(deps.contextText || ""),
+    const result = chosenReference(input.use_reference, scenarioDisease(scenario, deps.contextText),
       String(patch["disease.model"] ?? disease.model ?? "sir"), String(patch["network.network_type"] ?? network.network_type ?? "random"));
     if (typeof result === "string") return errorOutcome(`CONFIG ERROR: ${result}.`);
     // one value from one place: a field or a patch for the same value beside the reference would be applied or recorded wrongly
@@ -836,7 +836,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   let carried = false;
   if (areaChanged) {
     if (scenario.hasRun && !newScenario) {
-      carryOverScenario(scenario);
+      carryOverScenario(scenario, scenarioDisease(scenario, deps.contextText));
       deps.onScenarioStart();
       carried = true;
     }
