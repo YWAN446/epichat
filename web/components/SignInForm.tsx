@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useRef, type FormEvent } from "react";
+import { useCallback, useEffect, useReducer, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   UNREACHABLE,
@@ -17,8 +17,10 @@ import {
   type AuthLike,
   type Outcome,
 } from "@/lib/signIn/flows";
+import { noProof, type Proof } from "@/lib/signIn/humanCheck";
 import { canResend, canSubmit, formStep, initialForm, passwordsDiffer, type Mode, type Sent, type Start } from "@/lib/signIn/form";
 import { createClient } from "@/lib/supabase/client";
+import { HumanCheck } from "./signIn/HumanCheck";
 import { BUTTON, CodeField, Divider, ERROR, GoogleMark, INPUT, LABEL, LINK, PasswordField, PasswordRules, RULES_ID, SECOND_BUTTON } from "./signIn/fields";
 
 const HEADING: Record<Mode, string> = {
@@ -41,9 +43,26 @@ type Props = {
   google: boolean;
   /** Where the form starts: `?mode=signup` on the page, and each waiting step in the tests. */
   initial?: Start;
+  /** Turnstile's site key when the check that a person is at the form is set up (lib/signIn/humanCheck.ts). */
+  humanCheckKey?: string | null;
 };
 
-export function SignInForm({ domains, google, initial }: Props) {
+/** The forms, and under them the check that a person is there: one widget for every form and step, so changing form does not start it again. */
+export function SignInForm({ humanCheckKey = null, ...props }: Props) {
+  const source = useRef<Proof>(noProof);
+  const onProof = useCallback((next: Proof) => {
+    source.current = next;
+  }, []);
+  const proof = useCallback<Proof>(() => source.current(), []);
+  return (
+    <>
+      <Steps {...props} proof={proof} />
+      <HumanCheck siteKey={humanCheckKey} onProof={onProof} />
+    </>
+  );
+}
+
+function Steps({ domains, google, initial, proof }: Omit<Props, "humanCheckKey"> & { proof: Proof }) {
   const router = useRouter();
   const [state, dispatch] = useReducer(formStep, initial, initialForm);
   const { mode, sent, email, password, confirm, code, verified, busy, error, note, cooldown } = state;
@@ -114,20 +133,20 @@ export function SignInForm({ domains, google, initial }: Props) {
     if (sent === "reset") return void run("submit", () => finishReset(auth(), email, code, password, verified), "reset");
     const to = address();
     if (!to) return;
-    if (mode === "signin") void run("submit", () => passwordSignIn(auth(), to, password), "confirm");
-    if (mode === "signup") void run("submit", () => createAccount(auth(), to, password), "confirm");
-    if (mode === "reset") void run("submit", () => requestReset(auth(), to), "reset");
+    if (mode === "signin") void run("submit", () => passwordSignIn(auth(), to, password, proof), "confirm");
+    if (mode === "signup") void run("submit", () => createAccount(auth(), to, password, proof), "confirm");
+    if (mode === "reset") void run("submit", () => requestReset(auth(), to, proof), "reset");
   }
 
   function emailCode() {
     const to = address();
-    if (to) void run("other", () => requestCode(auth(), to), "code");
+    if (to) void run("other", () => requestCode(auth(), to, proof), "code");
   }
 
   function resend() {
     if (!sent || !canResend(state)) return;
     const again = sent === "code" ? requestCode : sent === "confirm" ? resendConfirmation : requestReset;
-    void run("other", () => again(auth(), email), sent);
+    void run("other", () => again(auth(), email, proof), sent);
   }
 
   function continueWithGoogle() {
