@@ -115,11 +115,11 @@ export function runScale(solver: string | undefined, peoplePerAgent: number): st
 /** A run as agents counts in steps of the people each agent stands for: a count of under 20 agents says so (run audit, 2026-12-07). */
 function coarse(base: Headline, stats: SimStats, peoplePerAgent?: number): Headline {
   if (!peoplePerAgent || peoplePerAgent <= 1 || stats.solver === "ode" || base.replicates !== null) return base;
-  const counts: Record<string, number | undefined> = { "Peak infected": stats.peak_infections, "Disease deaths": stats.total_deaths, "Peak in hospital": stats.peak_hospital, "Peak in intensive care": stats.peak_icu };
+  const counts: Partial<Record<HeadlineId, number | undefined>> = { peak_infected: stats.peak_infections, deaths: stats.total_deaths, peak_hospital: stats.peak_hospital, peak_icu: stats.peak_icu };
   return {
     ...base,
     cells: base.cells.map((cell) => {
-      const count = counts[cell.label];
+      const count = counts[cell.id];
       return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: [cell.range, `in steps of ${perAgentText(peoplePerAgent)}`].filter(Boolean).join(", ") } : cell;
     }),
   };

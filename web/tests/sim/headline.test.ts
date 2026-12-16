@@ -81,6 +81,8 @@ describe("review of the results labels (2026-12-07)", () => {
     expect(runScale("ode", 5900)).toBe("");
     expect(runScale("abm", 1)).toBe("");
     expect(headline(stats, 30, undefined, 5900).cells[3]).toEqual({ id: "deaths", label: "Disease deaths", value: "0", range: "in steps of 5,900" });
+    // an unfinished run renames the tiles after the steps are added: the coarse tile is still found, and keeps its note
+    expect(headline(stats, 30, undefined, 5900, "rising").cells[3]).toEqual({ id: "deaths", label: "Disease deaths so far", value: "0", range: "in steps of 5,900" });
   });
 });
 
