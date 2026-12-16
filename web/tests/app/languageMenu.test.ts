@@ -53,6 +53,8 @@ describe("the language menu", () => {
   });
   it("sits in the chat header, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
     expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} />");
+    // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call)
+    expect(readFileSync("components/Chat.tsx", "utf8")).toContain("busy={live !== null || attaching}");
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/tutorial/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
     const signIn = readFileSync("app/sign-in/page.tsx", "utf8");
     expect(signIn).toContain("offeredLocales(settings.offeredLanguages, false)");

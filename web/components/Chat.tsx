@@ -431,7 +431,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     <WorkspaceShell
       header={
         <ChatHeader
-          busy={live !== null}
+          busy={live !== null || attaching}
           onShare={() => setShareOpen(true)}
           canShare={conversationId !== null && turns.length > 0}
           onMenu={onMenu}
