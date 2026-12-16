@@ -757,6 +757,11 @@ favicons and avatars, where the full cluster resolves to noise. Each comes in a 
 and a dark variant; the dark one re-inks the bubble outline so it survives a dark
 background.
 
+## Licence
+
+EpiChat's code is released under the MIT licence; see [LICENSE](LICENSE). The data
+sources EpiChat reads keep their own terms.
+
 ---
 
 *EpiChat v0.3 — Prototype*
