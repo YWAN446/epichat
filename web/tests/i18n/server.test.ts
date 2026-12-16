@@ -83,8 +83,18 @@ describe("requestLocale", () => {
     store.email = "other@example.org";
     expect(await requestLocale()).toBe("en");
   });
-  it("is English when the lookup throws", async () => {
-    store.cookie = "zh";
+  it("takes the browser's offered language when the lookup throws", async () => {
+    vi.stubEnv("OFFERED_LANGUAGES", "en,fr");
+    store.cookie = "es";
+    store.accept = "fr";
+    store.fail = true;
+    expect(await requestLocale()).toBe("fr");
+    expect(store.lookups).toBe(1);
+  });
+  it("is English when the lookup throws and the browser's language is not offered either", async () => {
+    vi.stubEnv("OFFERED_LANGUAGES", "en,fr");
+    store.cookie = "es";
+    store.accept = "de";
     store.fail = true;
     expect(await requestLocale()).toBe("en");
   });
