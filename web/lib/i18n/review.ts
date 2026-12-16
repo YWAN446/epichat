@@ -1,10 +1,11 @@
+import { MARK_CLOSE, MARK_OPEN } from "@/components/i18n/placed";
 import { catalogueFor } from "./catalogue";
 import { examplesFor } from "./examples";
 import type { Locale } from "./locales";
 
 export type ReviewRow = { key: string; english: string; text: string };
 
-const MARKED = /\d+/;
+const MARKED = new RegExp(`${MARK_OPEN}[0-9]+${MARK_CLOSE}`);
 
 /** Every text of a language beside its English: one row per text, one per example for a text that takes values. */
 export function reviewRows(locale: Locale): ReviewRow[] {
