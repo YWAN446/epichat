@@ -7,7 +7,7 @@ const USER = "11111111-1111-1111-1111-111111111111";
 const NOW = new Date("2026-10-07T15:00:00Z");
 const ROW = { user_id: USER, email: "a@emory.edu", participant_type: "other", consent_version: "v1", consented_at: "2026-10-02T00:00:00Z" };
 const COLUMNS = {
-  role: "policy_maker", experience: "some", goals: ["deciding"], disease_interest: "measles", country_interest: "KEN", decisions: "campaign timing", affiliation: "Ministry of Health",
+  role: "policy_maker", experience: "some", goals: ["deciding"], disease_interest: "measles", country_interest: "KEN", decisions: "campaign timing", affiliation: "Ministry of Health", home_country: "KEN", preferred_language: "sw",
   results_pref: "summary", report_format: "docx", memory_enabled: false, profile_completed_at: "2026-10-09T00:00:00Z",
 };
 
@@ -29,7 +29,7 @@ describe("supabaseProfileStore", () => {
   it("maps the questionnaire's columns to the profile fields", async () => {
     const { client } = fakeAdmin({ profiles: [{ data: { ...ROW, ...COLUMNS } }] });
     expect((await supabaseProfileStore(client).get(USER))?.fields).toEqual({
-      role: "policy_maker", experience: "some", goals: ["deciding"], diseaseInterest: "measles", countryInterest: "KEN", decisions: "campaign timing", affiliation: "Ministry of Health",
+      role: "policy_maker", experience: "some", goals: ["deciding"], diseaseInterest: "measles", countryInterest: "KEN", decisions: "campaign timing", affiliation: "Ministry of Health", homeCountry: "KEN", preferredLanguage: "sw",
       resultsPref: "summary", reportFormat: "docx", memoryEnabled: false, completedAt: "2026-10-09T00:00:00Z",
     });
   });

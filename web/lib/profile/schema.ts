@@ -5,7 +5,9 @@
  */
 import { z } from "zod";
 import names from "@/data/country_names.json";
+import { isHomeCountry } from "./homeCountry";
 import { knownDiseases, lookup } from "@/lib/disease/db";
+import { LANGUAGE_MAX } from "@/lib/languages";
 import { AFFILIATION_MAX, EXPERIENCES, EXPORT_FORMATS, GOALS, RESULTS_PREFS, ROLES, type Experience, type ExportFormat, type Goal, type ParticipantType, type ResultsPref, type Role } from "@/lib/enums";
 
 export type ProfileFields = {
@@ -19,6 +21,10 @@ export type ProfileFields = {
   decisions: string | null;
   /** The institution or organization the person is with, as typed. Kept to understand who uses EpiChat; never given to the assistant. */
   affiliation: string | null;
+  /** ISO3 of the country the person is based in. As the institution: kept to understand who uses EpiChat, never given to the assistant. */
+  homeCountry: string | null;
+  /** A code of lib/languages.ts, or the text as typed. Collected only: nothing follows it yet, and the assistant is not given it. */
+  preferredLanguage: string | null;
   resultsPref: ResultsPref;
   reportFormat: ExportFormat;
   memoryEnabled: boolean;
@@ -34,6 +40,8 @@ export const EMPTY_PROFILE: ProfileFields = {
   countryInterest: null,
   decisions: null,
   affiliation: null,
+  homeCountry: null,
+  preferredLanguage: null,
   resultsPref: "all",
   reportFormat: "pdf",
   memoryEnabled: true,
@@ -82,6 +90,8 @@ const OPTIONAL = {
   countryInterest: country.nullable().optional(),
   decisions: optionalText(200),
   affiliation: oneLine(AFFILIATION_MAX),
+  homeCountry: z.string().refine(isHomeCountry, "Not a country in the list").nullable().optional(),
+  preferredLanguage: oneLine(LANGUAGE_MAX),
   resultsPref: z.enum(RESULTS_PREFS).optional(),
   reportFormat: z.enum(EXPORT_FORMATS).optional(),
 };

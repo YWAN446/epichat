@@ -1,10 +1,10 @@
 import { notFound, redirect } from "next/navigation";
-import { AffiliationTable } from "@/components/admin/AffiliationTable";
+import { AffiliationTable, HOME_COUNTRY, LANGUAGE } from "@/components/admin/AffiliationTable";
 import { CostTable } from "@/components/admin/CostTable";
 import { SuggestionUseTable } from "@/components/admin/SuggestionUseTable";
 import { TutorialTable } from "@/components/admin/TutorialTable";
 import { Brand } from "@/components/Brand";
-import { loadAffiliations, summarizeAffiliations } from "@/lib/admin/affiliations";
+import { loadAffiliations, summarizeAffiliations, summarizeHomeCountries, summarizeLanguages } from "@/lib/admin/affiliations";
 import { loadTurnCosts, loadUsageDays, previousMonthStart, summarizeCost } from "@/lib/admin/cost";
 import { loadUseEvents, researcherUserIds, sinceFor, weeklySuggestionUse } from "@/lib/admin/suggestionUse";
 import { loadTutorialEvents, summarizeTutorial } from "@/lib/admin/tutorialUse";
@@ -29,7 +29,7 @@ export default async function AdminPage() {
     console.error("cost read failed", error instanceof Error ? error.message : "unknown error");
     return null;
   });
-  // As the cost: when this read fails (the column comes with migration 0011), its section says so and the rest stands.
+  // As the cost: when this read fails (the columns come with migrations 0011 and 0013), its sections say so and the rest stands.
   const affiliationRead = loadAffiliations(admin).catch((error: unknown) => {
     console.error("affiliation read failed", error instanceof Error ? error.message : "unknown error");
     return null;
@@ -73,6 +73,18 @@ export default async function AdminPage() {
         What people answered to the questionnaire&apos;s optional question, every account included except researcher accounts. Answers that differ only in capitals or spacing are counted together; different names for one place are not. The question was added in December 2026: people who saved the questionnaire before then were not asked, and can answer in the Profile tab, so the people without an answer are not all people who chose to give none.
       </p>
       {affiliationRows ? <AffiliationTable summary={summarizeAffiliations(affiliationRows, researchers)} /> : <p className="text-sm font-semibold">The answers could not be read just now. Reload the page to try again.</p>}
+      <h3 className="mt-10 text-lg font-semibold">Countries and preferred languages</h3>
+      <p className="mt-1 mb-3 text-sm text-ink-soft">
+        The country people say they are based in and the language they prefer: two more optional questions of the questionnaire, counted as the institutions are. They were added later in December 2026, so people who saved the questionnaire before then were not asked either. A language outside the questionnaire&apos;s list is shown as the person typed it.
+      </p>
+      {affiliationRows ? (
+        <div className="grid gap-8 md:grid-cols-2">
+          <AffiliationTable summary={summarizeHomeCountries(affiliationRows, researchers)} labels={HOME_COUNTRY} />
+          <AffiliationTable summary={summarizeLanguages(affiliationRows, researchers)} labels={LANGUAGE} />
+        </div>
+      ) : (
+        <p className="text-sm font-semibold">The answers could not be read just now. Reload the page to try again.</p>
+      )}
     </main>
   );
 }
