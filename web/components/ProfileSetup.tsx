@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AFFILIATION_NOTE, COUNTRY_OPTIONS, WHERE_NOTE, countryIso3For, countryLabel, diseaseLabel } from "@/lib/client/profile";
+import { AFFILIATION_NOTE, COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, WHERE_NOTE, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For } from "@/lib/client/profile";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
@@ -21,7 +21,7 @@ import {
   type ResultsPref,
   type Role,
 } from "@/lib/enums";
-import { LANGUAGES, LANGUAGE_MAX, languageLabel } from "@/lib/languages";
+import { LANGUAGES, LANGUAGE_MAX, languageLabel, languageOption } from "@/lib/languages";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 
@@ -76,7 +76,7 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
     event.preventDefault();
     setError(null);
     const iso3 = countryIso3For(country);
-    const homeIso3 = countryIso3For(homeCountry);
+    const homeIso3 = homeCountryIso3For(homeCountry);
     const missing: Field | null = !role ? "role" : !experience ? "experience" : goals.length === 0 ? "goals" : country.trim() && !iso3 ? "countryInterest" : homeCountry.trim() && !homeIso3 ? "homeCountry" : null;
     setProblem(missing);
     if (missing) return;
@@ -196,7 +196,12 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
             <label htmlFor="home-country" className="text-sm font-medium">
               Country you are based in <span className="font-normal text-ink-faint">(optional)</span>
             </label>
-            <input id="home-country" list="country-options" value={homeCountry} onChange={(e) => setHomeCountry(e.target.value)} aria-invalid={problem === "homeCountry"} autoComplete="country-name" aria-describedby="where-note" className={`${INPUT} mt-1`} />
+            <input id="home-country" list="home-country-options" value={homeCountry} onChange={(e) => setHomeCountry(e.target.value)} aria-invalid={problem === "homeCountry"} autoComplete="off" aria-describedby="where-note" className={`${INPUT} mt-1`} />
+            <datalist id="home-country-options">
+              {HOME_COUNTRY_OPTIONS.map((option) => (
+                <option key={option.iso3} value={option.name} />
+              ))}
+            </datalist>
             {problem === "homeCountry" && <p className={PROBLEM}>{PROBLEMS.homeCountry}</p>}
           </div>
           <div>
@@ -206,7 +211,7 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
             <input id="language" list="language-options" value={language} onChange={(e) => setLanguage(e.target.value)} maxLength={LANGUAGE_MAX} autoComplete="off" aria-describedby="where-note" className={`${INPUT} mt-1`} />
             <datalist id="language-options">
               {LANGUAGES.map((option) => (
-                <option key={option.code} value={option.name} label={option.native} />
+                <option key={option.code} value={option.name} label={languageOption(option)} />
               ))}
             </datalist>
           </div>

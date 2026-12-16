@@ -28,6 +28,8 @@ export function countryIso3For(text: string): string | null {
   return COUNTRY_OPTIONS.find((country) => country.name.toLowerCase() === wanted)?.iso3 ?? null;
 }
 
+export { HOME_COUNTRY_OPTIONS, homeCountryIso3For } from "@/lib/profile/homeCountry";
+
 /** The name for a stored code; "" for none. */
 export function countryLabel(iso3: string | null): string {
   return iso3 ? (COUNTRY_NAMES[iso3] ?? iso3) : "";

@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import names from "@/data/country_names.json";
+import { isHomeCountry } from "./homeCountry";
 import { knownDiseases, lookup } from "@/lib/disease/db";
 import { LANGUAGE_MAX } from "@/lib/languages";
 import { AFFILIATION_MAX, EXPERIENCES, EXPORT_FORMATS, GOALS, RESULTS_PREFS, ROLES, type Experience, type ExportFormat, type Goal, type ParticipantType, type ResultsPref, type Role } from "@/lib/enums";
@@ -89,7 +90,7 @@ const OPTIONAL = {
   countryInterest: country.nullable().optional(),
   decisions: optionalText(200),
   affiliation: oneLine(AFFILIATION_MAX),
-  homeCountry: country.nullable().optional(),
+  homeCountry: z.string().refine(isHomeCountry, "Not a country in the list").nullable().optional(),
   preferredLanguage: oneLine(LANGUAGE_MAX),
   resultsPref: z.enum(RESULTS_PREFS).optional(),
   reportFormat: z.enum(EXPORT_FORMATS).optional(),

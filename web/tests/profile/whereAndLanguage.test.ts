@@ -12,14 +12,16 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refres
 import { PATCH } from "@/app/api/profile/route";
 import { POST } from "@/app/api/profile/setup/route";
 import { AffiliationTable, HOME_COUNTRY, LANGUAGE } from "@/components/admin/AffiliationTable";
+import { draftOf, patchOf } from "@/components/panel/ProfilePanel";
 import { ProfileSetup } from "@/components/ProfileSetup";
 import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
 import { summarizeAffiliations, summarizeHomeCountries, summarizeLanguages, type AffiliationRow } from "@/lib/admin/affiliations";
-import { WHERE_NOTE } from "@/lib/client/profile";
+import { COUNTRY_OPTIONS, WHERE_NOTE, countryIso3For } from "@/lib/client/profile";
 import { loadSettings } from "@/lib/config";
-import { LANGUAGES, LANGUAGE_MAX, languageCodeFor, languageCodeOrText, languageLabel } from "@/lib/languages";
+import { LANGUAGES, LANGUAGE_MAX, languageCodeFor, languageCodeOrText, languageLabel, languageOption } from "@/lib/languages";
 import { requireParticipant } from "@/lib/participant.server";
 import { aboutBlock } from "@/lib/profile/about";
+import { HOME_COUNTRIES, HOME_COUNTRY_OPTIONS, homeCountryIso3For, isHomeCountry } from "@/lib/profile/homeCountry";
 import { EMPTY_PROFILE, ProfilePatch, SetupInput, type ProfileFields } from "@/lib/profile/schema";
 import { supabaseProfileStore } from "@/lib/profiles";
 import { adminClient } from "@/lib/supabase/admin";
@@ -40,15 +42,36 @@ describe("the list of languages", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
     for (const language of LANGUAGES) expect(language.native.length).toBeGreaterThan(0);
-    for (const code of ["en", "es", "fr", "pt", "ar", "zh", "hi", "sw"]) expect(codes).toContain(code);
+    for (const code of ["en", "es", "fr", "pt", "ar", "zh", "hi", "sw", "ht", "rw", "ps", "si"]) expect(codes).toContain(code);
+    // no two languages answer to the same name, in English, in the language itself or by another name
+    const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const every = LANGUAGES.flatMap((language) => [...new Set([language.name, language.native, ...(language.also ?? [])].map(fold))]);
+    expect(new Set(every).size).toBe(every.length);
+    for (const name of every) expect(codes).not.toContain(name);
   });
 
-  it("finds a language by its code, its English name or its own name, whatever the capitals", () => {
-    for (const typed of ["es", "ES", "Spanish", " spanish ", "Español", "ESPAÑOL"]) expect(languageCodeFor(typed)).toBe("es");
+  it("finds a language by its English name, its own name or another name it goes by, whatever the capitals and accents", () => {
+    for (const typed of ["Spanish", " spanish ", "Español", "ESPAÑOL", "espanol", "Castellano"]) expect(languageCodeFor(typed)).toBe("es");
     expect(languageCodeFor("中文")).toBe("zh");
     expect(languageCodeFor("Kiswahili")).toBe("sw");
+    // other names for one language are counted as that language
+    for (const [typed, code] of [["Bangla", "bn"], ["farsi", "fa"], ["Tagalog", "tl"], ["Mandarin", "zh"], ["Melayu", "ms"], ["Kreyòl", "ht"], ["हिंदी", "hi"]]) expect(languageCodeFor(typed)).toBe(code);
     expect(languageCodeFor("Klingon")).toBeNull();
     expect(languageCodeFor("   ")).toBeNull();
+  });
+
+  it("takes a code only exactly as it is stored: two capital letters are a name, not a code", () => {
+    for (const language of LANGUAGES) expect(languageCodeFor(language.code)).toBe(language.code);
+    // Ha and So are languages of their own, not Hausa and Somali
+    for (const typed of ["Ha", "So", "ES", "Id", "IT"]) expect(languageCodeFor(typed)).toBeNull();
+    expect(languageCodeOrText("Ha")).toBe("Ha");
+  });
+
+  it("suggests each language by its English name, with its own name beside it", () => {
+    expect(languageOption({ name: "Spanish", native: "Español" })).toBe("Spanish (Español)");
+    expect(languageOption({ name: "English", native: "English" })).toBe("English");
+    // the line some browsers show and search alone holds the English name too
+    for (const language of LANGUAGES) expect(languageOption(language).startsWith(language.name)).toBe(true);
   });
 
   it("keeps a language outside the list as typed, and shows a stored answer by name", () => {
@@ -59,6 +82,46 @@ describe("the list of languages", () => {
     expect(languageLabel(null)).toBe("");
     // what the box shows for a stored answer is found again when the form is saved unchanged
     for (const language of LANGUAGES) expect(languageCodeFor(languageLabel(language.code))).toBe(language.code);
+  });
+});
+
+describe("the countries a person can be based in", () => {
+  it("are the list's countries and areas, without the groups of countries a simulation can be about", () => {
+    expect(Object.keys(HOME_COUNTRIES)).toHaveLength(237);
+    expect(HOME_COUNTRY_OPTIONS).toHaveLength(237);
+    for (const group of ["WLD", "HIC", "AFR", "LDC", "SP1"]) {
+      // still a place to simulate, and never where a person lives
+      expect(COUNTRY_OPTIONS.some((option) => option.iso3 === group)).toBe(true);
+      expect(isHomeCountry(group)).toBe(false);
+      expect(SetupInput.safeParse({ ...ANSWERS, homeCountry: group }).success).toBe(false);
+      expect(ProfilePatch.safeParse({ homeCountry: group }).success).toBe(false);
+      expect(ProfilePatch.safeParse({ countryInterest: group }).success).toBe(true);
+    }
+    expect(homeCountryIso3For("World")).toBeNull();
+    expect(countryIso3For("World")).toBe("WLD");
+    for (const iso3 of ["KEN", "USA", "BRA", "TWN", "XKX", "PSE"]) expect(isHomeCountry(iso3)).toBe(true);
+  });
+
+  it("every one the form accepts is a code the column accepts", () => {
+    // the column's check in migration 0013
+    for (const iso3 of Object.keys(HOME_COUNTRIES)) {
+      expect(iso3).toMatch(/^[A-Z]{3}$/);
+      expect(SetupInput.safeParse({ ...ANSWERS, homeCountry: iso3 }).success).toBe(true);
+    }
+    expect(read("supabase/migrations/0013_home_country_language.sql")).toContain("home_country ~ '^[A-Z]{3}$'");
+  });
+
+  it("are found by code, by the list's name or by the name people use, whatever the capitals and accents", () => {
+    for (const typed of ["KEN", "ken", "Kenya", " kenya "]) expect(homeCountryIso3For(typed)).toBe("KEN");
+    for (const [typed, iso3] of [
+      ["United States of America", "USA"], ["United States", "USA"], ["usa", "USA"], ["US", "USA"], ["UK", "GBR"], ["United Kingdom", "GBR"],
+      ["Russia", "RUS"], ["South Korea", "KOR"], ["Vietnam", "VNM"], ["Viet Nam", "VNM"], ["Turkey", "TUR"], ["Türkiye", "TUR"], ["Turkiye", "TUR"],
+      ["Taiwan", "TWN"], ["Iran", "IRN"], ["Tanzania", "TZA"], ["Cote d'Ivoire", "CIV"], ["Côte d\u2019Ivoire", "CIV"], ["Ivory Coast", "CIV"],
+      ["DR Congo", "COD"], ["Congo", "COG"], ["Czech Republic", "CZE"], ["Czechia", "CZE"], ["The Netherlands", "NLD"],
+    ]) expect([typed, homeCountryIso3For(typed)]).toEqual([typed, iso3]);
+    for (const typed of ["", "   ", "Atlantis", "Georgia, USA"]) expect(homeCountryIso3For(typed)).toBeNull();
+    // every name in the suggestion list is found again when the form is saved unchanged
+    for (const option of HOME_COUNTRY_OPTIONS) expect(homeCountryIso3For(option.name)).toBe(option.iso3);
   });
 });
 
@@ -88,7 +151,13 @@ describe("the two questions", () => {
     expect(html).toMatch(/<input id="language"[^>]*value="Swahili"/);
     expect(html).toMatch(/<input id="language"[^>]*maxLength="40"/);
     expect(html).not.toMatch(/<input id="(home-country|language)"[^>]*required/);
-    expect(html).toContain('<option value="Spanish" label="Español"');
+    expect(html).toContain('<option value="Spanish" label="Spanish (Español)"');
+    // its own list of countries, without the groups; and the browser's saved address is not offered, whose names the list may not have
+    expect(html).toMatch(/<input id="home-country" list="home-country-options"[^>]*autoComplete="off"/);
+    const homeList = html.slice(html.indexOf('<datalist id="home-country-options">'), html.indexOf("</datalist>", html.indexOf('<datalist id="home-country-options">')));
+    expect(homeList).toContain('<option value="Kenya"');
+    expect(homeList).not.toContain('value="World"');
+    expect(homeList.match(/<option /g)).toHaveLength(237);
     expect(html).toContain(WHERE_NOTE.replace(/'/g, "&#x27;"));
     expect(WHERE_NOTE).toBe("These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant, and EpiChat's pages stay in English for now.");
     // the country of interest is still its own question
@@ -96,22 +165,47 @@ describe("the two questions", () => {
     const form = read("components/ProfileSetup.tsx");
     expect(form).toContain("homeCountry: homeIso3, preferredLanguage: language.trim() || null");
     expect(form).toContain('homeCountry.trim() && !homeIso3 ? "homeCountry"');
+    expect(form).toContain("const homeIso3 = homeCountryIso3For(homeCountry);");
   });
 
   it("can be changed in the Profile tab, and show in the practice run's profile", () => {
     const panel = read("components/panel/ProfilePanel.tsx");
     for (const piece of [
       "Country you are based in", "Preferred language", 'set("homeCountry", e.target.value)', 'set("language", e.target.value)', "maxLength={LANGUAGE_MAX}", "{WHERE_NOTE}",
-      "if (homeIso3 !== profile.homeCountry) patch.homeCountry = homeIso3;",
-      "if (draft.language.trim() !== languageLabel(profile.preferredLanguage)) patch.preferredLanguage = draft.language.trim() || null;",
-      "Pick the country you are based in from the list.",
+      "const homeIso3 = homeCountryIso3For(draft.homeCountry);", 'list="panel-home-country-options"', "Pick the country you are based in from the list.",
     ]) expect(panel).toContain(piece);
+    expect(panel).not.toContain('autoComplete="country-name"');
     const summary = (profile: ProfileFields) => renderToStaticMarkup(createElement(ProfileSummary, { profile, diseases: [] }));
     const filled = summary({ ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" });
     expect(filled).toMatch(/Country you are based in<\/dt><dd[^>]*>Kenya/);
     expect(filled).toMatch(/Preferred language<\/dt><dd[^>]*>Swahili/);
     expect(summary(EMPTY_PROFILE)).toMatch(/Country you are based in<\/dt><dd[^>]*>Not set/);
     expect(summary(EMPTY_PROFILE)).toMatch(/Preferred language<\/dt><dd[^>]*>Not set/);
+  });
+});
+
+describe("saving the Profile tab", () => {
+  const SAVED: ProfileFields = { ...EMPTY_PROFILE, role: "student", experience: "none", goals: ["learning"], completedAt: "2026-12-16T10:00:00Z" };
+  const patch = (profile: ProfileFields, change: Partial<ReturnType<typeof draftOf>> = {}) => {
+    const draft = { ...draftOf(profile, []), ...change };
+    return patchOf(draft, profile, [], countryIso3For(draft.country), homeCountryIso3For(draft.homeCountry));
+  };
+
+  it("sends nothing when nothing was changed, whatever is stored", () => {
+    expect(patch(SAVED)).toEqual({});
+    expect(patch({ ...SAVED, homeCountry: "KEN", preferredLanguage: "sw" })).toEqual({});
+    expect(patch({ ...SAVED, homeCountry: "TWN", preferredLanguage: "Wolof" })).toEqual({});
+    for (const language of LANGUAGES) expect(patch({ ...SAVED, preferredLanguage: language.code })).toEqual({});
+    for (const iso3 of Object.keys(HOME_COUNTRIES)) expect(patch({ ...SAVED, homeCountry: iso3 })).toEqual({});
+  });
+
+  it("sends only the answer that was changed or cleared", () => {
+    const stored = { ...SAVED, homeCountry: "KEN", preferredLanguage: "sw" };
+    expect(draftOf(stored, [])).toMatchObject({ homeCountry: "Kenya", language: "Swahili" });
+    expect(patch(stored, { homeCountry: "south korea" })).toEqual({ homeCountry: "KOR" });
+    expect(patch(stored, { language: " Français " })).toEqual({ preferredLanguage: "Français" });
+    expect(patch(stored, { homeCountry: "  ", language: "" })).toEqual({ homeCountry: null, preferredLanguage: null });
+    expect(patch(SAVED, { homeCountry: "Brazil", language: "Wolof" })).toEqual({ homeCountry: "BRA", preferredLanguage: "Wolof" });
   });
 });
 
@@ -165,6 +259,24 @@ describe("where the answers go", () => {
     await PATCH(new Request("http://localhost/api/profile", { method: "PATCH", body: JSON.stringify({ homeCountry: null, preferredLanguage: "  " }) }));
     const emptied = callOn(cleared.recorded, "profiles", "update")?.[0] as Record<string, unknown>;
     expect([emptied.home_country, emptied.preferred_language]).toEqual([null, null]);
+  });
+
+  it("a language of the list typed in the Profile tab is kept as its code, by whichever name", async () => {
+    for (const typed of [" Français ", "french", "Bangla", "Kiswahili"]) {
+      const admin = fakeAdmin({ profiles: [{ data: null }, { data: ROW }], step_events: [{ data: null }] });
+      vi.mocked(adminClient).mockReturnValue(admin.client);
+      expect((await PATCH(new Request("http://localhost/api/profile", { method: "PATCH", body: JSON.stringify({ preferredLanguage: typed }) }))).status).toBe(200);
+      const update = callOn(admin.recorded, "profiles", "update")?.[0] as Record<string, unknown>;
+      expect(update.preferred_language).toBe(languageCodeFor(typed));
+      expect(update.preferred_language).toMatch(/^[a-z]{2}$/);
+    }
+  });
+
+  it("a group of countries is refused as where a person is based, in the questionnaire and in the Profile tab", async () => {
+    const refused = await POST(new Request("http://localhost/api/profile/setup", { method: "POST", body: JSON.stringify({ ...ANSWERS, homeCountry: "SP1" }) }));
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ code: "bad_request", field: "homeCountry" });
+    expect((await PATCH(new Request("http://localhost/api/profile", { method: "PATCH", body: JSON.stringify({ homeCountry: "WLD" }) }))).status).toBe(400);
   });
 
   it("are read with the profile, from their own columns", async () => {
