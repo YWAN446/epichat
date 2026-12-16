@@ -34,6 +34,16 @@
   }
 }
 
+/* Chinese text: Newsreader and JetBrains Mono have no Chinese letters, so name Chinese faces before the generic
+   family. The block above is @theme, not @theme inline, so font-serif and font-mono read these variables in the
+   browser and a new value here reaches them; the base layer comes after Tailwind's theme layer, so it wins. */
+@layer base {
+  :lang(zh-Hans) {
+    --font-serif: var(--font-newsreader), "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+    --font-mono: var(--font-jetbrains), ui-monospace, Menlo, "Noto Sans Mono CJK SC", monospace;
+  }
+}
+
 /* Tailwind resets list and heading styles; restore them inside rendered markdown. */
 .prose-epichat { line-height: 1.6; }
 .prose-epichat > :first-child { margin-top: 0; }
