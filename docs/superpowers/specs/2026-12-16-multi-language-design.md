@@ -1,6 +1,6 @@
 # EpiChat in other languages: the interface, the assistant and the app's own sentences
 
-Date: 2026-12-16. Size: a project in six stages, one pull request each, about 1,000 texts in three new languages. No database migration. One point awaits the owner: how numbers are written (marked below).
+Date: 2026-12-16. Size: a project in six stages, one pull request each, about 1,000 texts in three new languages. No database migration. Approved by the owner on 2026-12-16, with one number format for every language.
 
 ## Why
 
@@ -48,14 +48,14 @@ The owner chose how far the first version goes (2026-12-16): **everything a pers
 - **What stays English, and says so.** The whole agreement part of the first-steps page stays in English: the consent form, the links to the terms and the privacy notice, and the controls under them ("I am 18 or older", "I agree to the terms of use…", "Join the study", "Use EpiChat without joining"), so that a person agrees under exactly the wording that was approved (builder check 3; my call, until the review board answers item 5 of the to-discuss list). A line in the person's language above it says this part is in English. The same line appears wherever the terms or the privacy notice are linked. Technical detail of a failure is shown in English under a translated heading: the simulation service's message, Starsim's error in "Repairs", and a refused setting (`CONFIG ERROR…`, which names internal fields and is written for the assistant; the assistant explains it in the person's language) (builder check 5; my call).
 - **Dates** follow the language. **Numbers:** see "Numbers" below.
 
-## Numbers (awaiting the owner)
+## Numbers (decided by the owner, 2026-12-16)
 
 Spanish does not have one way to write a number: Spain and most of South America write 12.345,6, while Mexico, Central America and Peru write 12,345.6. French writes 12 345,6. A person who meets "1.234" or "1,234" cannot always tell one and a bit from twelve hundred, and the counts a person attaches are read the English way today ("1.234" is one and a bit). Two ways:
 
-- **Proposed: one way of writing numbers in every language, the one used today (12,345.6).** It is what the data files, the charts, the Starsim code and the attached counts already use, and it cannot differ between what the person reads, what the assistant writes and what the app reads in. The assistant is told to write numbers this way in every language. It looks foreign in French and in the Spanish of Spain.
+- **Chosen by the owner: one way of writing numbers in every language, the one used today (12,345.6).** It is what the data files, the charts, the Starsim code and the attached counts already use, and it cannot differ between what the person reads, what the assistant writes and what the app reads in. The assistant is told to write numbers this way in every language. It looks foreign in French and in the Spanish of Spain.
 - *Each language's own way.* Reads naturally in French, splits Spanish readers, and needs the reading of attached counts and of numbers in button messages to follow the language too, with a warning when a file is ambiguous.
 
-The rest of this design assumes the proposed way. With the other, stage 1 gains a formatter per language, and stage 3 a change to how counts are read (`lib/counts/table.ts`) with its tests.
+The owner chose the first on 2026-12-16 ("Let's use one number format for every language").
 
 ## Approaches
 
@@ -107,7 +107,7 @@ The fenced blocks the code parses (`next`, `recap`) and `stage:` lines keep thei
 
 **Privacy and the profile.** The survey answer "Preferred language" stays what the privacy notice says it is: collected, not given to the assistant, not used to set anything. What is new is the interface language: a cookie on the person's browser, and one line told to the assistant. The privacy notice gains a sentence on that, and the profile's note loses "EpiChat's pages stay in English for now" (see "Wording for the owner"). The notice's date and `TERMS_VERSION` stay as they are unless the owner says otherwise, as with the sentences added on 16 December; moving them sends every person through the agreement again (builder check 7).
 
-**Numbers and dates.** Under the proposed way, numbers keep today's helpers and format in every language, and the reading of attached counts does not change. Dates use the language's long form in place of the fixed en-GB one. Plural forms follow the language (`Intl.PluralRules`).
+**Numbers and dates.** Numbers keep today's helpers and format in every language, and the reading of attached counts does not change. Dates use the language's long form in place of the fixed en-GB one. Plural forms follow the language (`Intl.PluralRules`).
 
 **Text from the simulation service.** Diagnostic titles are translated in the web app by the diagnostic's id and its evidence (15 ids). "Try next" options are rebuilt in the person's language from the lever's structure where the web app can; an option it cannot rebuild is shown in English whole, never in a mixed sentence. The diagram's flow names are translated by id. Error text and Starsim's exception text are technical detail.
 
