@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
+import { zh } from "@/lib/i18n/catalogue/zh";
+import { ENGLISH_NAMES, LOCALES } from "@/lib/i18n/locales";
 import { TOOLS } from "@/lib/tools";
 import promptFile from "@/data/system_prompt.json";
 
@@ -256,11 +260,16 @@ describe("disease scope (2026-12-04)", () => {
   });
 });
 
+const OTHERS = LOCALES.filter((locale) => locale !== "en");
+
 describe("the interface language block", () => {
   it("leaves the instructions untouched in English", () => {
     expect(systemBlocks("en")).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);
     expect(systemBlocks()).toEqual(systemBlocks("en"));
     expect(languageBlock("en")).toBeNull();
+    // the recording of what English said before the other languages (tests/i18n/englishUnchanged.test.ts): the prompt cache depends on every byte
+    const recording = readFileSync(new URL("../fixtures/english/system.txt", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    expect(systemBlocks("en").map((block) => block.text).join("\n\n")).toBe(recording);
   });
 
   it("adds the language after the cached instructions, never inside them", () => {
@@ -271,7 +280,64 @@ describe("the interface language block", () => {
     expect(languageBlock("es")).toContain("shown in Spanish (Español)");
     expect(languageBlock("zh")).toContain("shown in Simplified Chinese (简体中文)");
     expect(languageBlock("fr")).toContain("12,345.6");
-    expect(languageBlock("fr")).toContain('Name a run as the pages do: "Run 3".');
-    expect(languageBlock("fr")).not.toMatch(/[{}\r]/);
+    for (const locale of OTHERS) expect(languageBlock(locale)).not.toMatch(/[{}\r]|undefined/);
+  });
+
+  it.each(OTHERS)("names the parts of the screen as the person sees them, from the catalogue (%s)", (locale) => {
+    const t = catalogueFor(locale);
+    const block = languageBlock(locale)!;
+    const is = (english: string, shown: string) => `"${english}" is "${shown}"`;
+    const pairs = <K extends string>(english: Record<K, string>, shown: Record<K, string>) => (Object.keys(english) as K[]).map((key) => is(english[key], shown[key]));
+    expect(block).toContain("These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.");
+    for (const name of [
+      is(en.header.dashboard, t.header.dashboard),
+      ...pairs(en.dashboard.tabs, t.dashboard.tabs),
+      ...pairs(en.dashboard.sections, t.dashboard.sections),
+      ...pairs(en.chat.stages, t.chat.stages),
+      ...pairs(en.charts.views, t.charts.views),
+      is(en.charts.modelDiagram, t.charts.modelDiagram),
+      is(en.dashboard.downloads.starsimCode, t.dashboard.downloads.starsimCode),
+      is(en.data.references.use, t.data.references.use),
+      // named in the instructions besides the brief's list: the comparison's buttons, the share button, the account menu's study item
+      ...pairs(en.charts.compareViews, t.charts.compareViews),
+      is(en.header.share, t.header.share),
+      is(en.sidebar.account.usabilityStudy, t.sidebar.account.usabilityStudy),
+    ]) expect(block).toContain(name);
+    // the button's message stays the English sentence the instructions describe
+    expect(block).toContain(`${is(en.data.references.use, t.data.references.use)}, and the message it sends stays in English, as these instructions give it.`);
+    expect(block).toContain("Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial and the notes of a fit. Name or quote those in English.");
+  });
+
+  it.each(OTHERS)("writes a report in English for now, and names a run by the language's word in a reply only (%s)", (locale) => {
+    const block = languageBlock(locale)!;
+    expect(block).not.toContain(`Write a report in ${ENGLISH_NAMES[locale]}, every section of it`);
+    expect(block).toContain("- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. Say so in one sentence when you offer or write one.");
+    // the report's check of run numbers reads "Run 3" until stage 4
+    expect(block).toContain(`- In a reply, name a run as the pages do: "${catalogueFor(locale).common.run(3)}". In a report, in any language, a run is "Run 3".`);
+  });
+
+  it("says which part is meant where two parts of the screen have the same name in a language", () => {
+    const named = <K extends string>(part: string, english: Record<K, string>, shown: Record<K, string>) => (Object.keys(english) as K[]).map((key) => ({ part: `${part} "${english[key]}"`, shown: shown[key] }));
+    let found = 0;
+    for (const locale of OTHERS) {
+      const t = catalogueFor(locale);
+      const parts = [
+        ...named("the Dashboard's section", en.dashboard.sections, t.dashboard.sections),
+        ...named("the stage", en.chat.stages, t.chat.stages),
+        ...named("a run's view", en.charts.views, t.charts.views),
+        ...named("the comparison's view", en.charts.compareViews, t.charts.compareViews),
+      ];
+      const line = languageBlock(locale)!.split("\n").find((text) => text.startsWith("- One name for two parts: ")) ?? "";
+      for (const { part, shown } of parts) {
+        if (parts.filter((other) => other.shown === shown).length < 2) continue;
+        found++;
+        expect(line, `${locale}: "${shown}"`).toContain(`"${shown}" is `);
+        expect(line).toContain(part);
+      }
+      expect(line === "" || line.endsWith(" Say which one you mean.")).toBe(true);
+    }
+    // today: "Currently infected" in every language, and Chinese "报告" for the Report stage and section
+    expect(found).toBeGreaterThan(0);
+    expect(languageBlock("zh")).toContain(`"${zh.dashboard.sections.report}" is the Dashboard's section "Report" and the stage "Report"`);
   });
 });
