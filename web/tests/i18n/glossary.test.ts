@@ -19,7 +19,7 @@ const TERMS = [
   "warning", "source", "citation", "estimate",
   // the parts of the screen, as the Dashboard, its tabs and its sections name them
   "Dashboard", "This conversation", "Profile", "Scenario", "Data", "Parameters", "Runs", "Report", "Activity",
-  // the six stages under the message box
+  // the six stages above the message box
   "Understand", "Configure", "Ground in data", "Run", "Interpret", "Report",
 ];
 
