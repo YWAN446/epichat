@@ -1,0 +1,1 @@
+Report written: "COVID-19 in Lombardy: three runs", version 1, covering Run 1, 2 and 3, 8 sections, ~71 words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.

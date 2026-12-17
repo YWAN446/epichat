@@ -33,7 +33,7 @@ describe("the header", () => {
 describe("the account menu", () => {
   it("sits at the bottom of the left column as the email behind an avatar, opening a real menu", () => {
     const menu = read("components/AccountMenu.tsx");
-    for (const piece of ['aria-haspopup="menu"', "aria-expanded", 'role="menu"', 'role="menuitem"', "initialOf(", "{email}", '"Escape"', '"ArrowDown"', '"ArrowUp"', '"Home"', '"End"']) {
+    for (const piece of ['aria-haspopup="menu"', "aria-expanded", 'role="menu" aria-label="Account"', 'role="menuitem"', "initialOf(", "{email}", '"Escape"', '"ArrowDown"', '"ArrowUp"', '"Home"', '"End"']) {
       expect(menu).toContain(piece);
     }
   });

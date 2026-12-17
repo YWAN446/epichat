@@ -1,0 +1,294 @@
+
+<div class="space-y-2">
+<ul class="space-y-2">
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="true" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 1
+</span>
+<span class="text-xs text-ink-faint">4 s
+</span>
+</button>
+<div class="space-y-3 px-3 pb-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 66
+</dd>
+<dd class="font-mono text-xs text-ink-faint">61 to 70
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">236,500
+</dd>
+<dd class="font-mono text-xs text-ink-faint">220,000 to 253,000
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">25.8%
+</dd>
+<dd class="font-mono text-xs text-ink-faint">24.0% to 27.6%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">9,783
+</dd>
+<dd class="font-mono text-xs text-ink-faint">9,100 to 10,465
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak in hospital
+</dt>
+<dd class="font-mono text-base font-semibold">14,000
+</dd>
+<dd class="font-mono text-xs text-ink-faint">day 76
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak in intensive care
+</dt>
+<dd class="font-mono text-base font-semibold">2,100
+</dd>
+<dd class="font-mono text-xs text-ink-faint">day 79
+</dd>
+</div>
+</dl>
+<p class="mt-1.5 text-xs text-ink-faint">1 of 3 replicates died out early. The numbers are the median of the 2 that took off, with the lowest and highest, and the chart draws the middle one of them.
+</p>
+<p class="mt-1.5 text-xs text-ink-faint">1 agent = 500 people, so counts move in steps of 500.
+</p>
+</div>
+<div role="group" aria-label="Chart view" class="flex flex-wrap gap-1">
+<button type="button" data-tutorial="view-infected" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" data-tutorial="view-compartments" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Compartments
+</button>
+<button type="button" data-tutorial="view-incidence" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Incidence
+</button>
+<button type="button" data-tutorial="view-cumulative" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative
+</button>
+<button type="button" data-tutorial="view-deaths" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Disease deaths
+</button>
+<button type="button" data-tutorial="view-hospital" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Hospital
+</button>
+</div>
+<div class="flex flex-wrap gap-x-4 text-xs text-ink-soft">
+<label class="flex items-center gap-1">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<div data-tutorial="chart">
+<figure>
+<svg viewBox="0 0 320 240" class="w-full touch-pan-y" role="img" aria-label="Currently infected">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="256" y1="200" y2="200" stroke="var(--color-line)">
+</line>
+<text x="-8" y="204" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="133.33333333333334" y2="133.33333333333334" stroke="var(--color-line)">
+</line>
+<text x="-8" y="137.33333333333334" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">100k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="66.66666666666669" y2="66.66666666666669" stroke="var(--color-line)">
+</line>
+<text x="-8" y="70.66666666666669" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">200k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">300k
+</text>
+</g>
+<text x="0" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.32967032967034" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">50
+</text>
+<text x="140.65934065934067" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="210.98901098901098" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">150
+</text>
+<path d="M0 200 L1.4 200 L2.8 200 L4.2 200 L5.6 200 L7 200 L8.4 200 L9.8 199.9 L11.3 199.9 L12.7 199.9 L14.1 199.9 L15.5 199.8 L16.9 199.8 L18.3 199.7 L19.7 199.7 L21.1 199.6 L22.5 199.5 L23.9 199.4 L25.3 199.3 L26.7 199.1 L28.1 198.9 L29.5 198.7 L30.9 198.4 L32.4 198 L33.8 197.6 L35.2 197.2 L36.6 196.7 L38 196 L39.4 195.3 L40.8 194.5 L42.2 193.6 L43.6 192.5 L45 191.3 L46.4 189.9 L47.8 188.3 L49.2 186.6 L50.6 184.7 L52 182.5 L53.5 180.2 L54.9 177.6 L56.3 174.7 L57.7 171.6 L59.1 168.3 L60.5 164.7 L61.9 160.8 L63.3 156.7 L64.7 152.4 L66.1 147.8 L67.5 143 L68.9 138 L70.3 132.9 L71.7 127.5 L73.1 122.1 L74.5 116.6 L76 111 L77.4 105.5 L78.8 100 L80.2 94.6 L81.6 89.3 L83 84.2 L84.4 79.4 L85.8 74.8 L87.2 70.6 L88.6 66.7 L90 63.3 L91.4 60.3 L92.8 57.8 L94.2 55.9 L95.6 54.5 L97.1 53.6 L98.5 53.3 L99.9 53.6 L101.3 54.5 L102.7 55.9 L104.1 57.8 L105.5 60.3 L106.9 63.3 L108.3 66.7 L109.7 70.6 L111.1 74.8 L112.5 79.4 L113.9 84.2 L115.3 89.3 L116.7 94.6 L118.2 100 L119.6 105.5 L121 111 L122.4 116.6 L123.8 122.1 L125.2 127.5 L126.6 132.9 L128 138 L129.4 143 L130.8 147.8 L132.2 152.4 L133.6 156.7 L135 160.8 L136.4 164.7 L137.8 168.3 L139.3 171.6 L140.7 174.7 L142.1 177.6 L143.5 180.2 L144.9 182.5 L146.3 184.7 L147.7 186.6 L149.1 188.3 L150.5 189.9 L151.9 191.3 L153.3 192.5 L154.7 193.6 L156.1 194.5 L157.5 195.3 L158.9 196 L160.4 196.7 L161.8 197.2 L163.2 197.6 L164.6 198 L166 198.4 L167.4 198.7 L168.8 198.9 L170.2 199.1 L171.6 199.3 L173 199.4 L174.4 199.5 L175.8 199.6 L177.2 199.7 L178.6 199.7 L180 199.8 L181.5 199.8 L182.9 199.9 L184.3 199.9 L185.7 199.9 L187.1 199.9 L188.5 200 L189.9 200 L191.3 200 L192.7 200 L194.1 200 L195.5 200 L196.9 200 L198.3 200 L199.7 200 L201.1 200 L202.5 200 L204 200 L205.4 200 L206.8 200 L208.2 200 L209.6 200 L211 200 L212.4 200 L213.8 200 L215.2 200 L216.6 200 L218 200 L219.4 200 L220.8 200 L222.2 200 L223.6 200 L225.1 200 L226.5 200 L227.9 200 L229.3 200 L230.7 200 L232.1 200 L233.5 200 L234.9 200 L236.3 200 L237.7 200 L239.1 200 L240.5 200 L241.9 200 L243.3 200 L244.7 200 L246.2 200 L247.6 200 L249 200 L250.4 200 L251.8 200 L253.2 200 L254.6 200 L256 200" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:var(--color-accent)">
+</span>Currently infected
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</div>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters
+</summary>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd>COVID-19 (Starsim library)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd>0.05%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Susceptibility, relative to adults
+</dt>
+<dd>0-4: 0.5, 5-14: 1, 15-34: 1, 35-59: 1, 60-79: 1.5, 80+: 2.9
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectiousness of people without symptoms, relative to the transmission rate
+</dt>
+<dd>1
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectiousness of people with symptoms, relative to the transmission rate
+</dt>
+<dd>0.2
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Mean time from infection to being infectious
+</dt>
+<dd>3.3 days
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Mean time without symptoms
+</dt>
+<dd>1.9 days
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Mean time with symptoms
+</dt>
+<dd>0-4: 7, 5-14: 7, 15-34: 7.1, 35-59: 6.9, 60-79: 6.8, 80+: 6.8 (days)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Mean time with severe disease
+</dt>
+<dd>0-4: 5, 5-14: 5, 15-34: 5.9, 35-59: 7.6, 60-79: 8.5, 80+: 11 (days)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Mean time with critical disease
+</dt>
+<dd>0-4: 7, 5-14: 7, 15-34: 6.9, 35-59: 17.4, 60-79: 17.1, 80+: 11.6 (days)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fraction of people without symptoms who go on to have symptoms
+</dt>
+<dd>0-4: 0.75, 5-14: 0.75, 15-34: 0.8, 35-59: 0.8, 60-79: 0.8, 80+: 0.8
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fraction of symptomatic cases that become severe
+</dt>
+<dd>0-4: 0.0075, 5-14: 0.0075, 15-34: 0.019, 35-59: 0.0615, 60-79: 0.165, 80+: 0.225
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fraction of severe cases that become critical
+</dt>
+<dd>0-4: 0.075, 5-14: 0.075, 15-34: 0.075, 35-59: 0.15, 60-79: 0.3, 80+: 0.4
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fraction of critical cases who die
+</dt>
+<dd>0-4: 0.05, 5-14: 0.05, 15-34: 0.14, 35-59: 0.14, 60-79: 0.4, 80+: 0.6
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd>random
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contacts per day
+</dt>
+<dd>4
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd>not modelled
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd>Italy
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd>20,000
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd>0.5 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Replicates
+</dt>
+<dd>3
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd>agents (simulated people)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">population
+</dt>
+<dd>10,000,000 (scale 500)
+</dd>
+</div>
+</dl>
+</details>
+<div class="mt-2">
+<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Download Starsim code
+</button>
+<span class="text-xs text-ink-faint">A Python script that runs this simulation again in Starsim.
+</span>
+</div>
+</div>
+<p class="text-xs text-warn-ink">R₀ ≈ 2.5 is outside the literature range for covid19 (5.5–24). Source: https://pmc.ncbi.nlm.nih.gov/articles/PMC8992231/#sec3
+</p>
+</div>
+</li>
+</ul>
+</div>

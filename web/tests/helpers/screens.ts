@@ -4,7 +4,7 @@
  * every screen of the interface as a static render can reach it.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createElement as h, type ReactNode } from "react";
+import { createElement as h, createRef, type ReactNode } from "react";
 import { expect, vi } from "vitest";
 
 const page = vi.hoisted(() => ({ participant: null as unknown }));
@@ -20,6 +20,7 @@ import ConsentPage from "@/app/consent/page";
 import ProfilePage from "@/app/profile/page";
 import { Chart } from "@/components/Chart";
 import { Chat } from "@/components/Chat";
+import { Composer } from "@/components/Composer";
 import { ConsentForm } from "@/components/ConsentForm";
 import { OwnRunsProvider } from "@/components/RunCode";
 import { ShareDialog } from "@/components/ShareDialog";
@@ -57,10 +58,10 @@ import { fetchVaccinationCoverage } from "@/lib/tools/fetchVaccinationCoverage";
 import { lookupDisease } from "@/lib/tools/lookupDisease";
 import { runSimulation } from "@/lib/tools/runSimulation";
 import type { CardPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
-import { writeReport } from "@/lib/tools/writeReport";
+import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
 import { renderIn } from "./i18n";
-import { makeDeps, rf } from "../tools/helpers";
+import { makeDeps, rf, type FakeDeps } from "../tools/helpers";
 
 /* The recordings */
 
@@ -137,7 +138,7 @@ const CASES = [12, 30, 75, 160, 310, 520, 640, 560, 380, 210, 110, 50];
 const DEATHS = [0, 0, 1, 2, 4, 7, 9, 8, 6, 3, 2, 1];
 const CALIBRATION = {
   r0: 14.2, r0_before: 15, r0_low: 13.6, r0_high: 14.8, interval_method: "curvature", interval_df: 21, reporting_rate: 0.25, start_day: 0, period_days: 7, population: 4_400_000, series: ["cases", "deaths"],
-  dispersion: 8.4, deaths_dispersion: 30, death_reporting_rate: 0.8, fitted: ["r0"], converged: true, stand_in: "compartmental", at_bound: [], generation_days: 11.5,
+  dispersion: 8.4, deaths_dispersion: 30, death_reporting_rate: 0.8, death_delay_days: 7, fitted: ["r0"], converged: true, stand_in: "compartmental", at_bound: [], generation_days: 11.5,
   days: CASES.map((_, i) => i * 7), observed: CASES, expected: CASES.map((v) => Math.round(v * 1.05)), expected_low: CASES.map((v) => Math.round(v * 0.85)), expected_high: CASES.map((v) => Math.round(v * 1.25)), error: 0.08,
   deaths_observed: DEATHS, deaths_expected: DEATHS.map((v) => v * 1.1), deaths_expected_low: DEATHS.map((v) => v * 0.7), deaths_expected_high: DEATHS.map((v) => v * 1.5), deaths_error: 0.2,
 } as CalibrationResult;
@@ -207,15 +208,26 @@ const NARRATIVE = {
 };
 
 type Step = { label: string; outcome: ToolOutcome };
-/** steps: what each tool told the assistant; turns: the Nairobi conversation as the page shows it; runs: its runs as stored; state: the Georgia conversation. */
-export type Conversation = { steps: Step[]; turns: DisplayTurn[]; runs: RunRecord[]; report: ReportDocument; state: DisplayTurn[] };
+/** steps: what each tool told the assistant; turns: the Nairobi conversation as the page shows it; runs: its runs as stored; report: its report; state: the Georgia conversation; library: the COVID-19 one, and its report. */
+export type Conversation = { steps: Step[]; turns: DisplayTurn[]; runs: RunRecord[]; report: ReportDocument; state: DisplayTurn[]; library: DisplayTurn[]; libraryReport: ReportDocument };
 
 /** The tool results recorded, in the order the conversation makes them; each is `tool-<label>.txt`. */
 export const TOOL_STEPS = [
   "lookup_disease", "configure_simulation", "fetch_demographics", "run_simulation-baseline", "configure_simulation-refused", "configure_simulation-calibration", "fetch_health_system",
   "fetch_vaccination_coverage", "run_simulation", "configure_simulation-change", "run_simulation-compartmental", "describe_parameters", "describe_parameters-interventions", "write_report",
   "configure_simulation-state", "fetch_demographics-fallback", "fetch_vaccination_coverage-state",
+  "lookup_disease-unknown", "configure_simulation-library", "run_simulation-library", "configure_simulation-fit-start", "run_simulation-fit-start", "configure_simulation-seed", "run_simulation-unfinished", "write_report-library",
 ] as const;
+
+/** write_report at the fixed time: the report's date is the time it is written. */
+async function reportAt(chat: ReturnType<typeof recorder>, label: string, narrative: WriteReportArgs, deps: ToolDeps) {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) });
+  try {
+    await chat.step("write_report", label, narrative, writeReport, deps);
+  } finally {
+    vi.useRealTimers();
+  }
+}
 
 /** A conversation's turns as they are made: each step adds its tool call and its result to the turn in progress. */
 function recorder(steps: Step[]) {
@@ -238,10 +250,10 @@ function recorder(steps: Step[]) {
   };
 }
 
-async function measlesInNairobi(steps: Step[]) {
-  const deps = makeDeps({ unWpp: KENYA_UN, wbData360: KENYA_WB, unicef: KENYA_UNICEF, contextText: "measles in Nairobi, Kenya" });
-  let next: (sent: SimParams, popScale: number) => SimSuccess = () => { throw new Error("no run expected"); };
-  deps.sim = { ...deps.sim, async simulate(sent, popScale) { deps.sent.push(sent); return next(sent, popScale); } };
+/** A conversation's runs as the chat handler keeps them: the service answers with `service.next`, each run is stored, numbered and compared with the one before. */
+function withService(deps: FakeDeps, title: string) {
+  const service = { next: ((): SimSuccess => { throw new Error("no run expected"); }) as (sent: SimParams, popScale: number) => SimSuccess };
+  deps.sim = { ...deps.sim, async simulate(sent, popScale) { deps.sent.push(sent); return service.next(sent, popScale); } };
   deps.onRun = async (run) => { deps.runs.push(run); return `run-${deps.runs.length}`; };
   deps.runNumber = async () => deps.runs.length;
   deps.previousRun = async () => {
@@ -252,7 +264,7 @@ async function measlesInNairobi(steps: Step[]) {
   };
   deps.reports = {
     ...deps.reports,
-    conversationTitle: "Measles in Nairobi",
+    conversationTitle: title,
     async runs(): Promise<ReportRun[]> {
       return deps.runs.map((run, i) => {
         const result = run.result as SimSuccess;
@@ -260,6 +272,12 @@ async function measlesInNairobi(steps: Step[]) {
       });
     },
   };
+  return service;
+}
+
+async function measlesInNairobi(steps: Step[]) {
+  const deps = makeDeps({ unWpp: KENYA_UN, wbData360: KENYA_WB, unicef: KENYA_UNICEF, contextText: "measles in Nairobi, Kenya" });
+  const service = withService(deps, "Measles in Nairobi");
   const chat = recorder(steps);
 
   chat.say("Measles is spreading in Nairobi. What would an epidemic look like?", { kind: "stage", stage: "configure" });
@@ -274,7 +292,7 @@ async function measlesInNairobi(steps: Step[]) {
     past_infection: { share: 0.12, min_age: 15, source_title: "A serosurvey of measles in Nairobi (2022)", source_url: "https://example.org/survey", year: 2022 },
   } as never, configureSimulation, deps);
   await chat.step("fetch_demographics", "fetch_demographics", { country_iso3: "KEN" }, fetchDemographics, deps);
-  next = (sent, popScale) => answer(sent, popScale, { peak: 300_000, day: 60, total: 1_300_000, deaths: 5200, solver: "ode", stats: { r0_model: 14.6, fit: { target: "attack_rate", wanted: 0.3, achieved: 0.29, lever: "disease.beta", value: 41.5, runs: 5 } } as Partial<SimStats>, series: { rt: RT } });
+  service.next = (sent, popScale) => answer(sent, popScale, { peak: 300_000, day: 60, total: 1_300_000, deaths: 5200, solver: "ode", stats: { r0_model: 14.6, fit: { target: "attack_rate", wanted: 0.3, achieved: 0.29, lever: "disease.beta", value: 41.5, runs: 5 } } as Partial<SimStats>, series: { rt: RT } });
   await chat.step("run_simulation", "run_simulation-baseline", {}, runSimulation, deps);
   chat.add({ kind: "text", text: "Without measures, about a quarter of Nairobi is infected in six months." }, { kind: "suggestions", items: ["Add vaccination", "Fit to the reported cases"] }, { kind: "recap", items: ["Measles in Nairobi, R0 15"] });
 
@@ -289,7 +307,7 @@ async function measlesInNairobi(steps: Step[]) {
     { type: "behavior_response", half_prevalence: 0.01 },
     { type: "seasonality", scale: 0.2, peak_day: 30 },
   ];
-  const CALIBRATE = { cases: CASES, deaths: DEATHS, reporting_rate: 0.25, death_reporting_rate: 0.8, period_days: 7 };
+  const CALIBRATE = { cases: CASES, deaths: DEATHS, reporting_rate: 0.25, death_reporting_rate: 0.8, death_delay_days: 7, period_days: 7 };
   chat.say("Fit it to the weekly cases and deaths, and add every measure the city could take.");
   await chat.step("configure_simulation", "configure_simulation-refused", { fit: null, calibration: CALIBRATE, interventions: [{ type: "treatment", coverage: 0.5, delay_days: 2 }] } as never, configureSimulation, deps);
   await chat.step("configure_simulation", "configure_simulation-calibration", {
@@ -297,13 +315,13 @@ async function measlesInNairobi(steps: Step[]) {
   } as never, configureSimulation, deps);
   await chat.step("fetch_health_system", "fetch_health_system", { country_iso3: "KEN" }, fetchHealthSystem, deps);
   await chat.step("fetch_vaccination_coverage", "fetch_vaccination_coverage", { country_iso3: "KEN", disease: "measles" }, fetchVaccinationCoverage, deps);
-  next = measuresRun;
+  service.next = measuresRun;
   await chat.step("run_simulation", "run_simulation", {}, runSimulation, deps);
   chat.add({ kind: "text", text: "With the measures, the fitted epidemic is less than half as large." });
 
   chat.say("Now without the school closure, as a compartmental run, and write it up.");
   await chat.step("configure_simulation", "configure_simulation-change", { solver: "ode", remove_interventions: ["contact_reduction"], seed_count: 40 } as never, configureSimulation, deps);
-  next = (sent, popScale) => answer(sent, popScale, {
+  service.next = (sent, popScale) => answer(sent, popScale, {
     peak: 330_000, day: 52, total: 1_450_000, deaths: 6100, solver: "ode", diagnostics: WHAT_IF,
     stats: { rt_missing: "measures", posterior: { n: 100, level: 95, of: ["r0"], peak_day: [49, 55], peak_infections: [300_000, 360_000], total_infected: [1_380_000, 1_510_000], total_deaths: [5700, 6500] } } as Partial<SimStats>,
     series: { n_infected_low95: bump(300_000, 52), n_infected_high95: bump(360_000, 52) },
@@ -311,15 +329,87 @@ async function measlesInNairobi(steps: Step[]) {
   await chat.step("run_simulation", "run_simulation-compartmental", {}, runSimulation, deps);
   await chat.step("describe_parameters", "describe_parameters", {}, describeParameters, deps);
   await chat.step("describe_parameters", "describe_parameters-interventions", { module: "interventions" } as never, describeParameters, deps);
-  // the report's date is the time it is written
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) });
-  try {
-    await chat.step("write_report", "write_report", NARRATIVE, writeReport, deps);
-  } finally {
-    vi.useRealTimers();
-  }
+  await reportAt(chat, "write_report", NARRATIVE, deps);
   chat.add({ kind: "text", text: "The report is in the Dashboard." }, { kind: "notice", message: "This reply was stopped before it finished. What it had done up to here is kept." });
   return { turns: chat.turns, runs: deps.runs, report: deps.reportsWritten[0].document };
+}
+
+const COVID_CASES = [40, 90, 210, 480, 900, 1400, 1650, 1300, 800, 420];
+const COVID_DEATHS = [0, 1, 2, 6, 14, 30, 48, 52, 40, 22];
+const near = (counts: number[], f: number) => counts.map((v) => Math.round(v * f));
+/** A fit of the start day and of the deaths' delay beside R0, with a case delay and a reporting rate. */
+const FIT_START = {
+  r0: 2.6, r0_before: 2.5, r0_low: 2.4, r0_high: 2.8, interval_method: "curvature", interval_df: 16, reporting_rate: 0.3, start_day: 14, start_searches: 3, period_days: 7, population: 10_000_000,
+  series: ["cases", "deaths"], dispersion: 12, deaths_dispersion: 25, death_reporting_rate: 0.9, fitted: ["r0", "start_day", "death_delay"], converged: true, stand_in: "well_mixed", at_bound: [], generation_days: 6.2,
+  days: COVID_CASES.map((_, i) => 14 + i * 7), observed: COVID_CASES, expected: near(COVID_CASES, 1.04), expected_low: near(COVID_CASES, 0.8), expected_high: near(COVID_CASES, 1.3), error: 0.1,
+  deaths_observed: COVID_DEATHS, deaths_expected: near(COVID_DEATHS, 1.1), deaths_expected_low: near(COVID_DEATHS, 0.7), deaths_expected_high: near(COVID_DEATHS, 1.5), deaths_error: 0.3,
+  death_delay_days: 9.5, death_delay_sd_days: 4.8, case_delay_days: 5, case_delay_sd_days: 2,
+} as CalibrationResult;
+/** A fit of the seed and the reporting rate beside R0, to cases alone, whose curve is far from them. */
+const FIT_SEED = {
+  r0: 2.4, r0_before: 2.6, r0_low: 2.2, r0_high: 2.6, interval_method: "curvature", interval_df: 7, reporting_rate: 0.22, reporting_rate_low: 0.18, reporting_rate_high: 0.27, seed: 0.0004, seed_low: 0.0002, seed_high: 0.0007,
+  start_day: 0, period_days: 7, population: 10_000_000, series: ["cases"], dispersion: 3, fitted: ["r0", "seed", "reporting_rate"], converged: true, stand_in: "well_mixed", at_bound: [], generation_days: 6.2,
+  days: COVID_CASES.map((_, i) => i * 7), observed: COVID_CASES, expected: near(COVID_CASES, 1.7), error: 0.6, skipped: 1, case_delay_days: 5,
+} as CalibrationResult;
+
+/** Replicates of a run as agents, those of `died` out early. */
+function replicatesOf(peak: number, day: number, total: number, deaths: number, died: number[]): SimSuccess["replicates"] {
+  return {
+    n: 3, seeds: [1, 2, 3], representative: 2, curves: [1, 2, 3],
+    stats: [0.9, 1, 1.15].map((f, k) => ({
+      peak_infections: died.includes(k) ? 12 : Math.round(peak * f), peak_day: died.includes(k) ? 3 : Math.round(day / f), total_infected: died.includes(k) ? 30 : Math.round(total * f), total_deaths: died.includes(k) ? 0 : Math.round(deaths * f),
+      n_agents: 20_000, sim_days: 183, ...(died.includes(k) ? { died_out: true } : {}),
+    }) as SimStats),
+  } as SimSuccess["replicates"];
+}
+
+/**
+ * COVID-19 in Lombardy: a run of Starsim's library model, then (as a library model takes no calibration) the standard model fitted
+ * for the start day and the deaths' delay, then for the seed and the reporting rate on a run that ends before its epidemic.
+ */
+async function covidInLombardy(steps: Step[]) {
+  const deps = makeDeps({ contextText: "COVID-19 in Lombardy, Italy" });
+  const service = withService(deps, "COVID-19 in Lombardy");
+  const chat = recorder(steps);
+  chat.say("Is dragon pox in your database? If not, COVID-19 in Lombardy with Starsim's own model, fitted to the weekly counts.");
+  await chat.step("lookup_disease", "lookup_disease-unknown", { disease_name: "dragon pox" }, lookupDisease, deps);
+  await chat.step("configure_simulation", "configure_simulation-library", {
+    disease: "covid19", library: "covid", r0: 2.5, country_iso3: "ITA", n_agents: 20000, sim_dur_years: 0.5, advanced: { "run.n_replicates": 3 },
+    area: { name: "Lombardy", population: 10_000_000, source_title: "ISTAT, 2024", source_url: "https://example.org/istat" },
+  } as never, configureSimulation, deps);
+  service.next = (sent, popScale) => answer(sent, popScale, {
+    peak: 220_000, day: 70, total: 2_400_000, deaths: 9100, solver: "abm",
+    stats: { library: "covid", peak_hospital: 14_000, peak_hospital_day: 76, peak_icu: 2100, peak_icu_day: 79, total_hospital: 61_000, total_icu: 9800 } as Partial<SimStats>,
+    series: { n_hospital: bump(14_000, 76), n_icu: bump(2100, 79) },
+    replicates: replicatesOf(220_000, 70, 2_400_000, 9100, [0]),
+  });
+  await chat.step("run_simulation", "run_simulation-library", {}, runSimulation, deps);
+  chat.say("Fit it to the weekly cases and deaths; they start some weeks into the outbreak, and a case is reported about 5 days after the infection.");
+  await chat.step("configure_simulation", "configure_simulation-fit-start", {
+    disease: "covid19", library: "none", dur_exp_days: 5, dur_inf_days: 7, p_asymp: 0.4, p_death: 0.01,
+    calibration: { cases: COVID_CASES, deaths: COVID_DEATHS, fit_start: true, fit_death_delay: true, case_delay_days: 5, reporting_rate: 0.3, death_reporting_rate: 0.9 },
+  } as never, configureSimulation, deps);
+  service.next = (sent, popScale) => answer(sent, popScale, { peak: 230_000, day: 74, total: 2_500_000, deaths: 9600, solver: "abm", stats: { calibration: FIT_START } as Partial<SimStats>, replicates: replicatesOf(230_000, 74, 2_500_000, 9600, []) });
+  await chat.step("run_simulation", "run_simulation-fit-start", {}, runSimulation, deps);
+  await chat.step("configure_simulation", "configure_simulation-seed", { sim_dur_years: 0.25, calibration: { cases: COVID_CASES, fit_seed: true, fit_start: false, fit_death_delay: false, fit_reporting_rate: true, case_delay_days: 5 } } as never, configureSimulation, deps);
+  service.next = (sent, popScale) => answer(sent, popScale, {
+    peak: 180_000, day: 91, total: 2_900_000, deaths: 7600, solver: "abm",
+    stats: {
+      calibration: FIT_SEED, repeat_infections: true,
+      by_age: { groups: AGES, people: [500_000, 1_400_000, 6_100_000, 2_000_000], infections: [200_000, 700_000, 1_600_000, 400_000], deaths: [0, 10, 1900, 5690] },
+    } as Partial<SimStats>,
+    replicates: replicatesOf(180_000, 91, 2_900_000, 7600, [0, 1]),
+    diagnostics: [{ id: "unfinished", severity: "warning", title: "The epidemic is still going", evidence: { still_rising: true }, levers: [] } as unknown as Diagnostic],
+  });
+  await chat.step("run_simulation", "run_simulation-unfinished", {}, runSimulation, deps);
+  await reportAt(chat, "write_report-library", {
+    title: "COVID-19 in Lombardy: three runs",
+    summary: "COVID-19 in Lombardy, run with Starsim's library model and then with the standard model fitted to ten weeks of reported cases and deaths.",
+    meaning: "- Run 1 shows the library model's hospital and intensive care peaks.\n- Run 3 ended before its epidemic did.",
+    limitations: "The counts start some weeks into the outbreak, and the reporting rate of one wave is weakly determined.",
+    next_steps: "Extend Run 3 to see the end of the epidemic.",
+  }, deps);
+  return { turns: chat.turns, report: deps.reportsWritten[0].document };
 }
 
 /** A US state: nothing from the UN service (the built-in fallback) and the state's own vaccination coverage. */
@@ -341,7 +431,8 @@ export function conversation(): Promise<Conversation> {
     const steps: Step[] = [];
     const nairobi = await measlesInNairobi(steps);
     const georgia = await measlesInGeorgia(steps);
-    return { steps, ...nairobi, state: georgia.turns };
+    const lombardy = await covidInLombardy(steps);
+    return { steps, ...nairobi, state: georgia.turns, library: lombardy.turns, libraryReport: lombardy.report };
   })();
   return built;
 }
@@ -377,7 +468,7 @@ function details(turns: { id: string; blocks: Block[] }[]): ReactNode {
   }));
 }
 
-/** The same turns with their runs as stored before some of their parts: no ages, no diagram, parameters that no longer read, a series kept elsewhere or lost; and a data step from WHO, as stored before its API was retired. */
+/** The same turns with their runs as stored before some of their parts: no ages, no diagram, a summary of means, parameters that no longer read, a series kept elsewhere or lost; and a data step from WHO, as stored before its API was retired. */
 function stored(turns: DisplayTurn[]): DisplayTurn[] {
   let runs = 0;
   const older = (payload: CardPayload): CardPayload => {
@@ -387,7 +478,13 @@ function stored(turns: DisplayTurn[]): DisplayTurn[] {
     delete stats.by_age;
     delete stats.diagram;
     if (runs === 1) return { ...payload, series: undefined, stats };                                    // loaded from the run
-    if (runs === 2) return { ...payload, stats, effective_params: { schema_version: 1 } as unknown as SimParams };
+    if (runs === 2) {
+      // a summary stored before the median (2026-12-07): means with the lowest and highest
+      const old = (x: { mean: number; min: number; max: number }) => ({ mean: x.mean, min: x.min, max: x.max });
+      const s = stats.replicate_summary!;
+      stats.replicate_summary = { n: s.n, peak_day: old(s.peak_day), peak_infections: old(s.peak_infections), total_infected: old(s.total_infected), total_deaths: old(s.total_deaths), attack_rate_pct: old(s.attack_rate_pct) } as typeof s;
+      return { ...payload, stats, effective_params: { schema_version: 1 } as unknown as SimParams };
+    }
     return { ...payload, run_id: null, run_number: 4, series: undefined, stats };                       // nowhere to load it from
   };
   const who: Block = { kind: "tool_result", id: "toolu_who", name: "fetch_vaccination_coverage", ok: true, payload: { kind: "data", source: "who_gho", iso3: "KEN", applied: { mcv1_coverage: 88, applied_vaccine_coverage: 0.88 }, citations: ["WHO GHO, KEN, 2023"] } };
@@ -413,7 +510,7 @@ async function pageFor(render: () => Promise<ReactNode>, participant: Participan
 
 /** Every screen of the interface by name, as React nodes, in the state a static render reaches; what it cannot reach is rendered through the inner component. */
 export async function screens(): Promise<Record<string, ReactNode>> {
-  const { turns, state } = await conversation();
+  const { turns, state, library } = await conversation();
   const recording = loadRecording()!;
   const diseases = diseaseOptions();
   const consent = await loadConsent();
@@ -433,11 +530,20 @@ export async function screens(): Promise<Record<string, ReactNode>> {
     "details-panel": details(turns),
     "details-panel-stored": details(stored(turns)),
     "details-panel-state": details(state),
+    "details-panel-library": details(library),
+    "details-panel-library-model": details(library.slice(0, 1)),
   };
   // a run's section open, as the newest run's is: each run of the conversation, and each as stored before some of its parts
   const runSection = (run: (typeof runs)[number]) => h(OwnRunsProvider, { value: true }, h(RunsSection, { runs: [run], onChartView: NOTHING }));
   for (const run of runs) out[`run-${run.index}`] = runSection(run);
   for (const run of deriveArtifacts(stored(turns)).runs) out[`run-stored-${run.index}`] = runSection(run);
+  for (const run of deriveArtifacts(library).runs) out[`run-library-${run.index}`] = runSection(run);
+  out["run-library-3-by-age"] = h(OwnRunsProvider, { value: true }, h(RunsSection, { runs: [deriveArtifacts(library).runs.at(-1)!], onChartView: NOTHING, view: "age" }));
+  // the message box while a reply runs, while it stops, and while an attachment is read
+  const composer = (over: Partial<Parameters<typeof Composer>[0]>) => h(Composer, { value: "", onChange: NOTHING, onSubmit: NOTHING, onKeyDown: NOTHING, disabled: true, maxLength: 6000, inputRef: createRef<HTMLTextAreaElement>(), onAttach: NOTHING, ...over });
+  out["composer-stop"] = composer({ onStop: NOTHING });
+  out["composer-stopping"] = composer({ onStop: NOTHING, stopping: true });
+  out["composer-attaching"] = composer({ disabled: false, attaching: true });
   for (const view of CHART_VIEWS) {
     out[`chart-${view}`] = h(Chart, { series: measures.series!, view, replicates: 3, replicateTotal: 3, ageGroups: AGES, spans: [{ start: 40, end: 82, label: "Schools closed" }], reference: view === "hospital" ? { value: 1500, label: "Hospital beds" } : undefined });
   }

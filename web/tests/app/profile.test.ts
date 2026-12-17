@@ -53,11 +53,15 @@ describe("the Profile tab", () => {
       "Remember things about me across conversations",
       "Nothing remembered yet. The assistant adds what you tell it about your role, your situation, and your preferences; you can add your own.",
       "Forget everything", "Memory could not be loaded.", "Retry", "Could not save. Please try again.",
+      'Forget all {items.length === 1 ? "1 memory" : `${items.length} memories`}?',
       "loadMemories(", "patchProfile(", "addMemory(", "updateMemory(", "removeMemory(", "forgetAll(", "memoryAddedLine(", "memoryWrites",
       "<datalist", "countryIso3For(", 'role="switch"', "onSectionOpen(",
     ]) {
       expect(panel).toContain(piece);
     }
+    // the confirmation's two buttons, each its word alone
+    expect(panel).toMatch(/>\s*Forget\s*</);
+    expect(panel).toMatch(/>\s*Keep\s*</);
     expect(panel).not.toContain("window.confirm");
   });
 

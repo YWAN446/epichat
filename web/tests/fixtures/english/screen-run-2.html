@@ -342,7 +342,7 @@
 <figcaption class="text-xs text-ink-soft">
 <span class="block text-ink">R₀ 14.2 (95% interval 13.6 to 14.8) fitted to 12 weeks of reported cases and deaths.
 </span>
-<span class="mt-1 block">The deaths are fitted with the share of infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+<span class="mt-1 block">The deaths are fitted with the share of infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and a reported death was taken to come 7 days after that, as set; the run&#x27;s own curve of deaths has no such delay, so it is that much earlier than the reported one.
 </span>
 <span class="mt-1 block">The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.
 </span>
@@ -557,7 +557,7 @@
 <div class="contents">
 <dt class="text-ink-faint">Calibrated to
 </dt>
-<dd>12 weeks of reported cases and deaths from day 0 (3,057 cases and 43 deaths in all), 25% of infections reported, 80% of deaths reported
+<dd>12 weeks of reported cases and deaths from day 0 (3,057 cases and 43 deaths in all), 25% of infections reported, 80% of deaths reported, deaths 7 days after the infectious period
 </dd>
 </div>
 <div class="contents">
