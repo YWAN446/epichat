@@ -335,9 +335,11 @@ describe("references behind a parameter", () => {
 
   it("lists the consensus source first, then every estimate with its link, value, and study line", () => {
     const list = read("components/panel/ReferenceList.tsx");
-    for (const piece of ["loadReferences(", "referenceHref(", "referenceMeta(", "referenceValue(", "r.consensusFrom", "{r.loading}", "{r.unavailable}", 'rel="noreferrer"']) {
+    for (const piece of ["loadReferences(", "referenceHref(", "referenceDetail(", "r.consensusFrom", "{r.loading}", "{r.unavailable}", 'rel="noreferrer"']) {
       expect(list).toContain(piece);
     }
+    // the study line: the estimate's value, then the line about the study, in parts (lib/client/references.ts)
+    expect(read("lib/client/references.ts")).toMatch(/export function referenceDetail[\s\S]*?referenceValue\(t, ref, unit\)[\s\S]*?metaParts\(t, ref\)/);
     expect([en.data.references.consensusFrom("x"), en.data.references.loading, en.data.references.unavailable]).toEqual(["Consensus value from x", "Loading references…", "References unavailable."]);
   });
 

@@ -104,12 +104,15 @@ export function scenarioRows(t: Catalogue, c: ConfigPayload["config"], diseaseNa
 
 /**
  * EpiChat's own words in a population's place and source (lib/tools/population.ts writes them in English, and a stored payload
- * keeps them so) in the page's language; a source's own title, a place's name, stay as they are.
+ * keeps them so) in the page's language: a data source EpiChat names (sourceOfCitation) is named as the Data section names it.
+ * A source's own title, a place's name, stay as they are.
  */
 function ownPopulationWords(t: Catalogue, view: PopulationView): { place: string; origin: string } {
   const english = en.parameters.populationView;
   const own = t.parameters.populationView;
-  const origin = view.origin === english.user ? own.user : view.origin === english.countryTotal ? own.countryTotal : view.origin === english.source ? own.source : view.origin;
+  const source = (Object.keys(en.data.sources) as (keyof Catalogue["data"]["sources"])[]).find((code) => en.data.sources[code] === view.origin);
+  const origin =
+    view.origin === english.user ? own.user : view.origin === english.countryTotal ? own.countryTotal : view.origin === english.source ? own.source : source ? t.data.sources[source] : view.origin;
   return { place: view.place === english.country ? own.country : view.place, origin };
 }
 
@@ -294,16 +297,20 @@ export function formatRange(t: Catalogue, min: number, max: number, unit?: strin
 
 /**
  * How a field's value is written: in a unit of quantities.units, in the field's own unit ("own": data.values names it), or by
- * its kind; a field with neither is a plain number.
+ * its kind; a field with neither is a plain number. A "flag" is yes or no (data.flags); a "note" is a tool's sentence, stored in
+ * English and shown so.
  */
 type FieldSpec = {
   unit?: "per 1,000 per year" | "people" | "percentage" | "own";
-  kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "calibration" | "interventions" | "intervention_keys";
+  kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "calibration" | "interventions" | "intervention_keys" | "flag" | "note";
 };
 
 type FieldKey = keyof Catalogue["data"]["fields"];
 
-/** Every field the demographics, health-system, and vaccination tools can apply (lib/data, lib/tools); t.data.fields names each. */
+/**
+ * Every field the demographics, health-system, and vaccination tools can apply (lib/data, lib/tools); t.data.fields names each.
+ * tests/client/format.test.ts reads the tools for the keys they write, so a new one is named here before it reaches a page.
+ */
 const FIELDS: Record<FieldKey, FieldSpec> = {
   birth_rate: { unit: "per 1,000 per year" },
   death_rate: { unit: "per 1,000 per year" },
@@ -330,6 +337,13 @@ const FIELDS: Record<FieldKey, FieldSpec> = {
   hiv_prevalence: {},
   diabetes_prevalence: { unit: "own" },
   hepb_prevalence: { unit: "percentage" },
+  // English shows these as before they were named: plain numbers, True or False, the note as stored
+  household_size_kept: {},
+  contact_matrix_note: { kind: "note" },
+  r0_unreachable_on_new_network: {},
+  area_cleared: { kind: "flag" },
+  vaccine_efficacy_not_applied: {},
+  pab_coverage: { unit: "percentage" },
 };
 
 /** Every field a data tool can apply, by its key (the tests describe each). */
@@ -379,7 +393,7 @@ function calibrationFieldText(t: Catalogue, value: unknown): string {
     return n === null ? stored : write(n);
   };
   const caseDelay = (days: number): string => (days > 0 ? (typeof c.case_delay_sd_days === "number" ? w.caseDelaySpread(days, c.case_delay_sd_days) : w.caseDelay(days)) : w.noCaseDelay);
-  const deathDelay = (days: number): string => (days > 0 ? (typeof c.death_delay_sd_days === "number" ? w.deathDelaySpread(days, c.death_delay_sd_days) : w.deathDelay(days)) : w.noDeathDelay);
+  const deathDelay = (days: number): string => (days > 0 ? (typeof c.death_delay_sd_days === "number" ? w.deathDelaySpread(days, c.death_delay_sd_days) : t.parameters.calibration.deathDelay(days)) : w.noDeathDelay);
   const parts = [
     counts(c.cases, typeof c.deaths === "string" ? w.countsOfCases : w.counts),
     counts(c.deaths, w.countsOfDeaths),
@@ -401,11 +415,14 @@ function calibrationFieldText(t: Catalogue, value: unknown): string {
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
 const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction", past_infection: "fraction" };
 
+/** A field in words: `english` is set when the value is shown as a tool stored it, in English, whatever the page's language. */
+export type DescribedField = { label: string; value: string; english?: true };
+
 /**
  * A label and a readable value for a field a data tool applied, in the catalogue's language; an unknown field is shown as its
  * key in words and its value as it is.
  */
-export function describeField(t: Catalogue, key: string, value: unknown): { label: string; value: string } {
+export function describeField(t: Catalogue, key: string, value: unknown): DescribedField {
   const d = t.data;
   const percentage = t.quantities.units.percentage;
   const vaccine = /^([a-z0-9]+)_coverage$/.exec(key);
@@ -438,6 +455,8 @@ export function describeField(t: Catalogue, key: string, value: unknown): { labe
   if (spec.kind === "contacts") return { label, value: contactsSourceLabel(t, String(value)) };
   if (spec.kind === "age_source") return { label, value: entryOf<string>(t.parameters.ageSources, String(value)) ?? String(value) };
   if (spec.kind === "percent_of_one") return { label, value: percentage(Number(value) * 100) };
+  if (spec.kind === "flag") return { label, value: typeof value === "boolean" ? d.flags[value ? "true" : "false"] : fmtValue(value) };
+  if (spec.kind === "note") return { label, value: fmtValue(value), english: true };
   if (spec.kind === "reduction") return { label, value: percentage(Math.round((1 - Number(value)) * 1000) / 10) };          // a factor of 0.53 is a reduction of 47%
   if (spec.unit === "own") return { label, value: inUnit(value, entryOf<(n: number) => string>(d.values, key)) };
   return { label, value: spec.unit ? inUnit(value, t.quantities.units[spec.unit]) : fmtValue(value) };

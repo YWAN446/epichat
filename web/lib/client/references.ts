@@ -56,22 +56,47 @@ export function referenceHref(ref: Reference): string | null {
   return null;
 }
 
+/** A part of the line under a study; `english` is set for the study's own words, which stay as the literature writes them. */
+export type DetailPart = { text: string; english?: true };
+
 /**
- * One line about the study: year, country, population, and the kind of source, whichever are known. The country and the
- * population are the literature's own words and stay as they are; a kind of source the catalogue does not name is shown by
- * its code in words.
+ * The line about the study in parts: year, country, population, and the kind of source, whichever are known. The country and the
+ * population are the literature's own words and stay as they are; a kind of source the catalogue does not name is shown by its
+ * code in words, as English.
  */
+function metaParts(t: Catalogue, ref: Reference): DetailPart[] {
+  const parts: DetailPart[] = [];
+  if (ref.year !== undefined) parts.push({ text: String(ref.year) });
+  for (const own of [ref.country, ref.population]) if (own !== undefined && own !== "") parts.push({ text: own, english: true });
+  if (ref.source_type !== undefined && ref.source_type !== "") {
+    const kind = entryOf<string>(t.data.references.sourceTypes, ref.source_type);
+    parts.push(kind !== undefined ? { text: kind } : { text: ref.source_type.replace(/_/g, " "), english: true });
+  }
+  return parts;
+}
+
+/** One line about the study: year, country, population, and the kind of source, whichever are known (metaParts). */
 export function referenceMeta(t: Catalogue, ref: Reference): string {
-  const kind = ref.source_type === undefined ? undefined : (entryOf<string>(t.data.references.sourceTypes, ref.source_type) ?? ref.source_type.replace(/_/g, " "));
-  return [ref.year, ref.country, ref.population, kind].filter((part) => part !== undefined && part !== "").join(" · ");
+  return metaParts(t, ref).map((part) => part.text).join(" · ");
+}
+
+/**
+ * The line under a study's title in parts: its estimate (referenceValue), then the line about it (referenceMeta). Joined by
+ * " · " they read as the two do; the page marks the study's own words as English.
+ */
+export function referenceDetail(t: Catalogue, ref: Reference, unit?: string): DetailPart[] {
+  const value = referenceValue(t, ref, unit);
+  const named = ref.special_value ? entryOf<string>(t.data.references.specialValues, ref.special_value) !== undefined : true;
+  return [...(value ? [named ? { text: value } : { text: value, english: true as const }] : []), ...metaParts(t, ref)];
 }
 
 /**
  * The estimate in the parameter's unit: "15 (12–18)", "10 days", "0.1–0.3%", "CFR 10%" when the study names its metric, or a
- * special value such as "lifelong". The metric and the special value are the study's own words and stay as they are.
+ * special value such as "lifelong" (data.references.specialValues names it; one it does not name stays as the study writes it).
+ * The metric is the study's own word and stays as it is.
  */
 export function referenceValue(t: Catalogue, ref: Reference, unit?: string): string {
-  if (ref.special_value) return ref.special_value;
+  if (ref.special_value) return entryOf<string>(t.data.references.specialValues, ref.special_value) ?? ref.special_value;
   const r = t.data.references;
   const range = ref.range ? formatRange(t, ref.range[0], ref.range[1], unit) : null;
   const estimate = ref.value !== undefined ? (range ? r.withRange(formatQuantity(t, ref.value, unit), range) : formatQuantity(t, ref.value, unit)) : range;

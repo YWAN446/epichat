@@ -94,7 +94,7 @@ export const parameters: Catalogue["parameters"] = {
   ageGroups: { children: "enfants", adults: "adultes", elderly: "personnes âgées" },
   solvers: { ode: "un modèle compartimental", abm: "des agents (personnes simulées)" },
   levers: { beta: "le taux de transmission", network_beta: "le multiplicateur du réseau", rel_sus_cv: "la variation de la susceptibilité", behavior_response: "la réponse comportementale" },
-  ageSources: { default: "âges par défaut de Starsim", shares: "les trois proportions", un_wpp: "pyramide des âges UN WPP 2024" },
+  ageSources: { default: "âges par défaut de Starsim", shares: "les trois proportions", un_wpp: "pyramide des âges UN WPP 2024", us_census_state: "âges par État du recensement des États-Unis" },
   contactsDistributions: { poisson: "loi de Poisson", constant: "constante" },
   layers: { household: "Ménage", school: "École", work: "Travail", community: "Communauté" },
   layerColumns: { layer: "Couche", contacts: "Contacts par jour", transmissibility: "Transmissibilité" },
@@ -151,7 +151,7 @@ export const parameters: Catalogue["parameters"] = {
     infectionsReported: (share: string) => `${share} des infections sont déclarées`,
     caseDelay: (n: number) => `cas déclarés ${fmtValue(n)} ${days(n)} après l'infection`,
     deathsReported: (share: string) => `${share} des décès sont déclarés`,
-    deathDelay: (n: number) => `décès déclarés ${fmtValue(n)} ${days(n)} après la période de contagiosité`,
+    deathDelay: (n: number) => `décès ${fmtValue(n)} ${days(n)} après la période de contagiosité`,
     alsoFitted: (setting: string, fitted: string[]) => `${setting} ; autres valeurs ajustées : ${fitted.join(", ")}`,
     fitted: {
       reporting_rate: "le taux de déclaration",

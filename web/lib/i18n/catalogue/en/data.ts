@@ -50,7 +50,17 @@ export const data = {
     hiv_prevalence: "HIV prevalence",
     diabetes_prevalence: "Diabetes prevalence",
     hepb_prevalence: "Hepatitis B prevalence",
+    // named as English showed them before they were named here, by their keys in words (the owner may reword them)
+    household_size_kept: "Household size kept",
+    contact_matrix_note: "Contact matrix note",
+    r0_unreachable_on_new_network: "R0 unreachable on new network",
+    area_cleared: "Area cleared",
+    vaccine_efficacy_not_applied: "Vaccine efficacy not applied",
+    /** WHO and UNICEF's share of newborns protected against tetanus at birth: not a vaccine's coverage, so it has a name of its own. */
+    pab_coverage: "Tetanus, protected at birth (PAB) coverage",
   },
+  /** A field's value that is yes or no (Area cleared), as English showed it before. */
+  flags: { true: "True", false: "False" },
   /** A field's value in its unit, by the field's key, for the units the quantities area does not have. */
   values: {
     treatment_capacity: (n: number) => `${fmtValue(n)} per 1,000 people`,
@@ -76,7 +86,6 @@ export const data = {
     hpv: "HPV",
     menga: "Meningococcal A (MenA)",
     yfv: "Yellow fever",
-    pab: "Tetanus, protected at birth (PAB)",
   },
   /** `vaccine` is one of vaccines. */
   vaccineCoverage: (vaccine: string) => `${vaccine} coverage`,
@@ -125,7 +134,7 @@ export const data = {
     /** `sd` is the delay's standard deviation, in days. */
     caseDelaySpread: (days: number, sd: number) => `cases reported ${fmtValue(days)} days after infection (sd ${fmtValue(sd)})`,
     noCaseDelay: "no case delay",
-    deathDelay: (days: number) => `deaths ${fmtValue(days)} days after the infectious period`,
+    /** The delay of the deaths without its spread is parameters.calibration.deathDelay. */
     deathDelaySpread: (days: number, sd: number) => `deaths ${fmtValue(days)} days after the infectious period (sd ${fmtValue(sd)})`,
     noDeathDelay: "no death delay",
     weekly: "weekly",
@@ -160,6 +169,8 @@ export const data = {
     withRange: (value: string, range: string) => `${value} (${range})`,
     /** `metric` is the study's own name for what it measured (CFR, IFR), which stays as it is. */
     withMetric: (metric: string, value: string) => `${metric} ${value}`,
+    /** An estimate that is not a number, by the literature's own word; one not named here is shown as the study writes it. */
+    specialValues: { lifelong: "lifelong" },
     /** The kind of study, by its code in the literature data; one not named here is shown by its code in words. */
     sourceTypes: {
       systematic_review: "systematic review",

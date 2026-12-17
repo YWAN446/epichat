@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ReferenceItems, ReferenceList } from "@/components/panel/ReferenceList";
-import { referenceMessage, referenceMeta, referenceValue, type ParameterReferences } from "@/lib/client/references";
+import { referenceDetail, referenceMessage, type ParameterReferences } from "@/lib/client/references";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { elementsOf, treeOf } from "../helpers/elements";
@@ -37,13 +37,18 @@ describe("the reference list's Use this value button (follow-up spec 9.2)", () =
 });
 
 const OTHERS = ["es", "fr", "zh"] as const;
-/** A consensus source and three studies: one with its kind, country, population and notes, one a range alone, one a value alone. */
+/**
+ * A consensus source and five studies: one with its kind, country, population and notes, one a range alone, one a value alone,
+ * one lifelong, and one with a special value and a kind of its own.
+ */
 const studies: ParameterReferences = {
   source: "https://pubmed.ncbi.nlm.nih.gov/28757186/",
   estimates: [
     { title: "The basic reproduction number (R0) of measles: a systematic review", value: 15, range: [12, 18], year: 2017, country: "Multiple countries", population: "General", source_type: "systematic_review", notes: "58 estimates", url: "https://pubmed.ncbi.nlm.nih.gov/28757186/" },
     { title: "A range only", range: [10, 20], year: 2010, source_type: "outbreak_investigation" },
     { title: "A second study", value: 14, year: 2019 },
+    { title: "Lifelong immunity", special_value: "lifelong", year: 1999, country: "Faroe Islands" },
+    { title: "Waning immunity", special_value: "Long-term (waning)", source_type: "new_kind_of_study" },
   ],
 };
 const items = (onUse?: (message: string) => void) => createElement(ReferenceItems, { param: studies, parameter: "r0", disease: "Measles", onUse });
@@ -60,9 +65,15 @@ describe("the references in every language (multi-language stage 2)", () => {
     expect(read).toContain(t.data.references.consensusFrom('<a href="https://pubmed.ncbi.nlm.nih.gov/28757186/" target="_blank" rel="noreferrer" class="underline underline-offset-2 hover:text-accent text-ink">pubmed.ncbi.nlm.nih.gov</a>'));
     expect(html.match(new RegExp(`>${t.data.references.use}</button>`, "g"))).toHaveLength(2);
     for (const ref of studies.estimates) {
-      const detail = [referenceValue(t, ref), referenceMeta(t, ref)].filter(Boolean).join(" · ");
+      // the study's own words, each marked English, between the parts in the language
+      const detail = referenceDetail(t, ref).map((part) => (part.english ? `<span lang="en">${part.text}</span>` : part.text)).join(" · ");
       expect(read).toContain(`<span class="block text-ink-faint">${detail}</span>`);
     }
+    const kind = t.data.references.sourceTypes.systematic_review;
+    const estimate = locale === "zh" ? "15（12–18）" : "15 (12–18)";
+    expect(read).toContain(`<span class="block text-ink-faint">${estimate} · 2017 · <span lang="en">Multiple countries</span> · <span lang="en">General</span> · ${kind}</span>`);
+    expect(read).toContain(`<span class="block text-ink-faint">${t.data.references.specialValues.lifelong} · 1999 · <span lang="en">Faroe Islands</span></span>`);
+    expect(read).toContain('<span class="block text-ink-faint"><span lang="en">Long-term (waning)</span> · <span lang="en">new kind of study</span></span>');
     expect(html).toContain('<a href="https://pubmed.ncbi.nlm.nih.gov/28757186/" target="_blank" rel="noreferrer" class="underline underline-offset-2 hover:text-accent" lang="en">The basic reproduction number (R0) of measles: a systematic review</a>');
     expect(html).toContain('<span lang="en">A range only</span>');
     expect(html).toContain('<span lang="en" class="block text-ink-faint">58 estimates</span>');
@@ -88,5 +99,8 @@ describe("the references in every language (multi-language stage 2)", () => {
     expect(html).not.toContain("lang=");
     expect(html).toContain('<p class="text-ink-faint">Consensus value from <a href="https://pubmed.ncbi.nlm.nih.gov/28757186/"');
     expect(html).toContain("A range only<span");
+    expect(html).toContain('<span class="block text-ink-faint">15 (12–18) · 2017 · Multiple countries · General · systematic review</span>');
+    expect(html).toContain('<span class="block text-ink-faint">lifelong · 1999 · Faroe Islands</span>');
+    expect(html).toContain('<span class="block text-ink-faint">Long-term (waning) · new kind of study</span>');
   });
 });

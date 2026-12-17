@@ -1,5 +1,12 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import indicators from "@/data/vaccine_indicators.json";
+import stateCoverage from "@/data/us_state_vaccination.json";
+import { UNICEF_INDICATOR_MAP } from "@/lib/data/unicef";
+import { WB_INDICATOR_MAP } from "@/lib/data/wbData360";
+import { HEALTH_CODES } from "@/lib/tools/fetchHealthSystem";
 import {
   FIELD_KEYS, ageStructure, configurationRows, contactsSourceLabel, countryName, describeField, durationText, fitText, fitValueText, formatQuantity, formatRange, importsText, interventionLines, nationalNote,
   networkLabel, populationText, parameterLabel, populationRow, scenarioRows, seedText, sourceLabel, sourceOfCitation, type ViewRow,
@@ -526,6 +533,8 @@ describe("intervention lines in each language", () => {
 
 describe("the Data section's fields in every language (multi-language stage 2)", () => {
   type FieldKey = (typeof FIELD_KEYS)[number];
+  /** A note fetch_demographics writes, in English (lib/tools/fetchDemographics.ts). */
+  const NOTE = "No contact matrix exists for this place: the contacts by age stay the illustrative default, with the place's own ages.";
   /** A value of every field a data tool can apply, as the tools store it. */
   const SAMPLE: Record<FieldKey, unknown> = {
     birth_rate: 28.1, death_rate: 7.9, total_population: 55_100_586, age_structure_pct: { "0-17": 42.13, "18-64": 53.4, "65+": 4.47 }, network_type: "age_structured",
@@ -535,6 +544,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     calibration: { cases: "12 counts", deaths: "12 counts", period_days: 7, reporting_rate: 0.3, fit_seed: true, fit_start: false },
     interventions: [{ type: "contact_reduction", layer: "school" }, { type: "vaccine", layer: "all" }], remove_interventions: ["contact_reduction:work", "isolation"],
     tb_incidence: 233, malaria_incidence: 80.2, hiv_prevalence: 4.2, diabetes_prevalence: 4.5, hepb_prevalence: 6.1,
+    household_size_kept: 4.5, contact_matrix_note: NOTE, r0_unreachable_on_new_network: 14.9, area_cleared: true, vaccine_efficacy_not_applied: 0.97, pab_coverage: 85,
   };
   /** The English the Data section wrote before the languages, word for word: it must not change. */
   const ENGLISH: Record<FieldKey, [string, string]> = {
@@ -563,7 +573,17 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     hiv_prevalence: ["HIV prevalence", "4.2"],
     diabetes_prevalence: ["Diabetes prevalence", "4.5% of adults"],
     hepb_prevalence: ["Hepatitis B prevalence", "6.1%"],
+    household_size_kept: ["Household size kept", "4.5"],
+    contact_matrix_note: ["Contact matrix note", NOTE],
+    r0_unreachable_on_new_network: ["R0 unreachable on new network", "14.9"],
+    area_cleared: ["Area cleared", "True"],
+    vaccine_efficacy_not_applied: ["Vaccine efficacy not applied", "0.97"],
+    pab_coverage: ["Tetanus, protected at birth (PAB) coverage", "85%"],
   };
+  /** The fields named since the languages came; English wrote each before, its key in words (a vaccine's coverage for PAB). */
+  const ADDED: FieldKey[] = ["household_size_kept", "contact_matrix_note", "r0_unreachable_on_new_network", "area_cleared", "vaccine_efficacy_not_applied", "pab_coverage"];
+  /** Values a tool stores in English, which every page shows as they are, marked English: a tool's note. */
+  const KEPT: FieldKey[] = ["contact_matrix_note"];
   const AREAS = { data: en.data, quantities: en.quantities, parameters: en.parameters, interventions: en.interventions };
   /** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
   const SAME_WORDS: Partial<Record<Other, string[]>> = {
@@ -580,8 +600,25 @@ describe("the Data section's fields in every language (multi-language stage 2)",
   const SAME_VALUES: FieldKey[] = ["contact_matrix"];
 
   it("writes every field in English as before", () => {
-    expect(FIELD_KEYS).toHaveLength(25);
-    for (const key of FIELD_KEYS) expect(describeField(en, key, SAMPLE[key]), key).toEqual({ label: ENGLISH[key][0], value: ENGLISH[key][1] });
+    expect(FIELD_KEYS).toHaveLength(31);
+    for (const key of FIELD_KEYS) {
+      const { label, value } = describeField(en, key, SAMPLE[key]);
+      expect({ label, value }, key).toEqual({ label: ENGLISH[key][0], value: ENGLISH[key][1] });
+    }
+  });
+
+  it("writes the fields named since the languages came in English word for word as it did before", () => {
+    // this test passes on the code before they were named: English shows them as it always has
+    for (const key of ADDED) {
+      const { label, value } = describeField(en, key, SAMPLE[key]);
+      expect({ label, value }, key).toEqual({ label: ENGLISH[key][0], value: ENGLISH[key][1] });
+    }
+  });
+
+  it.each(["en", ...OTHERS] as const)("in %s, says which values are kept in English: a tool's note alone", (locale) => {
+    const t = locale === "en" ? en : catalogueFor(locale);
+    for (const key of FIELD_KEYS) expect(describeField(t, key, SAMPLE[key]).english, key).toBe(KEPT.includes(key) ? true : undefined);
+    expect(describeField(t, "contact_matrix_note", NOTE)).toEqual({ label: t.data.fields.contact_matrix_note, value: NOTE, english: true });
   });
 
   it.each(OTHERS)("in %s, names every field and writes its value in the language, with no English word and nothing undefined", (locale) => {
@@ -591,11 +628,44 @@ describe("the Data section's fields in every language (multi-language stage 2)",
       const field = describeField(t, key, SAMPLE[key]);
       expect(field.label, key).toBe(t.data.fields[key]);
       if (!sameAllowed(locale, `data.fields.${key}`)) expect(field.label, key).not.toBe(ENGLISH[key][0]);
-      // a value of numbers alone ("55,100,586", "14.9") is the same in every language
-      if (/\p{L}/u.test(field.value) && !SAME_VALUES.includes(key)) expect(field.value, key).not.toBe(ENGLISH[key][1]);
+      // a value of numbers alone ("55,100,586", "14.9") is the same in every language; a value kept in English is English's
+      if (KEPT.includes(key)) expect(field.value, key).toBe(ENGLISH[key][1]);
+      else if (/\p{L}/u.test(field.value) && !SAME_VALUES.includes(key)) expect(field.value, key).not.toBe(ENGLISH[key][1]);
       expect(`${field.label} ${field.value}`, key).not.toMatch(/undefined|NaN|null|None|\[object/);
-      expect(englishShown(`${field.label}\n${field.value}`, english), `${key}: ${field.label} ${field.value}`).toEqual([]);
+      const shown = KEPT.includes(key) ? field.label : `${field.label}\n${field.value}`;
+      expect(englishShown(shown, english), `${key}: ${field.label} ${field.value}`).toEqual([]);
     }
+  });
+
+  /** Every key a data tool can write into what it applied (the Data section lists them): by an assignment, or an adapter's field. */
+  function keysTheToolsWrite(): { written: Set<string>; dynamic: number } {
+    const written = new Set<string>();
+    let dynamic = 0;
+    for (const tool of ["fetchDemographics", "fetchHealthSystem", "fetchVaccinationCoverage"]) {
+      const source = readFileSync(path.join(process.cwd(), "lib", "tools", `${tool}.ts`), "utf8");
+      for (const match of source.matchAll(/\bapplied(?:\.(\w+)|\["(\w+)"\])\s*=(?!=)/g)) written.add(match[1] ?? match[2]);
+      // a key that is not written out: an adapter's field
+      dynamic += [...source.matchAll(/\bapplied\[(?!")|Object\.fromEntries\(fields\.map/g)].length;
+    }
+    // fetch_demographics: the birth and the death rate under their own keys (the other fields of the UN's table it renames)
+    for (const key of ["birth_rate", "death_rate"]) written.add(key);
+    // fetch_health_system: the World Bank's fields of its codes
+    for (const code of HEALTH_CODES) written.add(WB_INDICATOR_MAP[code][0]);
+    // fetch_vaccination_coverage: each disease's codes, from UNICEF or the World Bank (any UNICEF code may be added), or a US state's own figure
+    for (const [field] of Object.values(UNICEF_INDICATOR_MAP)) written.add(field);
+    for (const code of Object.values(indicators.indicators).flat()) written.add((UNICEF_INDICATOR_MAP[code] ?? WB_INDICATOR_MAP[code])[0]);
+    for (const measure of Object.values(stateCoverage.measures)) written.add(measure.field);
+    return { written, dynamic };
+  }
+
+  it("names every key a data tool can write, so none shows in English on another page", () => {
+    const { written, dynamic } = keysTheToolsWrite();
+    // the adapters' fields are counted above: a new place that writes one needs a line there
+    expect(dynamic).toBe(3);
+    expect(readFileSync(path.join(process.cwd(), "lib", "tools", "fetchDemographics.ts"), "utf8")).toContain('f.field === "birth_rate" || f.field === "death_rate"');
+    for (const key of ["household_size_kept", "contact_matrix_note", "r0_unreachable_on_new_network", "area_cleared", "vaccine_efficacy_not_applied", "applied_to_ages_under"]) expect(written).toContain(key);
+    const named = (key: string) => (FIELD_KEYS as string[]).includes(key) || Object.hasOwn(en.data.vaccines, /^([a-z0-9]+)_coverage$/.exec(key)?.[1] ?? "");
+    expect([...written].filter((key) => !named(key))).toEqual([]);
   });
 
   it.each(OTHERS)("in %s, names each vaccine's coverage in the language", (locale) => {
@@ -624,6 +694,11 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     ["calibration", null],
     ["interventions", [{ type: "contact_reduction", layer: "school" }, { type: "vaccine", layer: "all" }]],
     ["remove_interventions", ["contact_reduction:work", "isolation"]],
+    ["pab_coverage", 85],
+    ["area_cleared", true],
+    ["area_cleared", false],
+    ["calibration", { cases: "12 counts", deaths: "12 counts", death_delay_days: 10 }],
+    ["calibration", { deaths: "12 counts", death_delay_days: 10, death_delay_sd_days: 3 }],
   ];
   const WRITTEN: Record<"en" | Other, [string, string][]> = {
     en: [
@@ -641,6 +716,11 @@ describe("the Data section's fields in every language (multi-language stage 2)",
       ["Calibration", "ended"],
       ["Interventions set", "contact reduction (school), vaccine"],
       ["Interventions removed", "contact reduction (work), isolation"],
+      ["Tetanus, protected at birth (PAB) coverage", "85%"],
+      ["Area cleared", "True"],
+      ["Area cleared", "False"],
+      ["Calibration", "12 counts of cases, 12 counts of deaths, deaths 10 days after the infectious period"],
+      ["Calibration", "12 counts of deaths, deaths 10 days after the infectious period (sd 3)"],
     ],
     es: [
       ["Cobertura de vacunación: sarampión, primera dosis (MCV1)", "89\u00a0%"],
@@ -652,11 +732,16 @@ describe("the Data section's fields in every language (multi-language stage 2)",
       ["Ajuste", "tasa de ataque del 30\u00a0%"],
       ["Ajuste", "eliminado"],
       ["Calibración", "12 recuentos, se notifica el 30\u00a0% de las infecciones, con ajuste de las infecciones iniciales"],
-      ["Calibración", "casos notificados 6 días después de la infección (DE 2), sin retraso de notificación de las defunciones, cada 3 días, desde el día 14, sin intervalo"],
+      ["Calibración", "casos notificados 6 días después de la infección (DE 2), sin retraso de las defunciones, cada 3 días, desde el día 14, sin intervalo"],
       ["Calibración", "definida"],
       ["Calibración", "finalizada"],
       ["Intervenciones definidas", "reducción de contactos (escuela), vacunación"],
       ["Intervenciones eliminadas", "reducción de contactos (trabajo), aislamiento"],
+      ["Protección al nacer contra el tétanos (PAB)", "85\u00a0%"],
+      ["Zona eliminada", "Sí"],
+      ["Zona eliminada", "No"],
+      ["Calibración", "12 recuentos de casos, 12 recuentos de defunciones, defunciones 10 días después del período infeccioso"],
+      ["Calibración", "12 recuentos de defunciones, defunciones 10 días después del período infeccioso (DE 3)"],
     ],
     fr: [
       ["Couverture vaccinale\u00a0: rougeole, première dose (MCV1)", "89\u00a0%"],
@@ -668,11 +753,16 @@ describe("the Data section's fields in every language (multi-language stage 2)",
       ["Ajustement", "taux d'attaque de 30\u00a0%"],
       ["Ajustement", "supprimé"],
       ["Calibration", "12\u00a0décomptes, 30\u00a0% des infections sont déclarées, avec ajustement des infections initiales"],
-      ["Calibration", "cas déclarés 6\u00a0jours après l'infection (écart-type 2), aucun délai de déclaration des décès, tous les 3\u00a0jours, à partir du jour 14, sans intervalle"],
+      ["Calibration", "cas déclarés 6\u00a0jours après l'infection (écart-type 2), aucun délai pour les décès, tous les 3\u00a0jours, à partir du jour 14, sans intervalle"],
       ["Calibration", "définie"],
       ["Calibration", "terminée"],
       ["Interventions définies", "réduction des contacts (école), vaccination"],
       ["Interventions supprimées", "réduction des contacts (travail), isolement"],
+      ["Protection à la naissance contre le tétanos (PAB)", "85\u00a0%"],
+      ["Zone supprimée", "Oui"],
+      ["Zone supprimée", "Non"],
+      ["Calibration", "12\u00a0décomptes de cas, 12\u00a0décomptes de décès, décès 10\u00a0jours après la période de contagiosité"],
+      ["Calibration", "12\u00a0décomptes de décès, décès 10\u00a0jours après la période de contagiosité (écart-type 3)"],
     ],
     zh: [
       ["含麻疹成分疫苗第一剂（MCV1）接种率", "89%"],
@@ -684,15 +774,20 @@ describe("the Data section's fields in every language (multi-language stage 2)",
       ["拟合", "罹患率 30%"],
       ["拟合", "已清除"],
       ["校准", "12 个计数，30% 的感染得到报告，拟合初始感染"],
-      ["校准", "病例在感染后 6 天报告（标准差 2），死亡报告无延迟，每 3 天，从第 3 天起，不计算区间".replace("第 3 天起", "第 14 天起")],
+      ["校准", "病例在感染后 6 天报告（标准差 2），死亡无延迟，每 3 天，从第 14 天起，不计算区间"],
       ["校准", "已设定"],
       ["校准", "已结束"],
       ["设定的干预措施", "减少接触（学校），疫苗接种"],
       ["移除的干预措施", "减少接触（工作场所），隔离"],
+      ["破伤风出生时保护率（PAB）", "85%"],
+      ["地区已移除", "是"],
+      ["地区已移除", "否"],
+      ["校准", "12 个病例计数，12 个死亡计数，传染期结束后 10 天死亡"],
+      ["校准", "12 个死亡计数，传染期结束后 10 天死亡（标准差 3）"],
     ],
   };
 
-  it.each(["en", ...OTHERS] as const)("in %s, writes a vaccine, a fitted lever, a chosen value, a fit, a calibration and interventions word for word", (locale) => {
+  it.each(["en", ...OTHERS] as const)("in %s, writes a vaccine, a fitted lever, a chosen value, a fit, a calibration, interventions and a flag word for word", (locale) => {
     const t = locale === "en" ? en : catalogueFor(locale);
     expect(KINDS.map(([key, value]) => describeField(t, key, value)).map(({ label, value }) => [label, value])).toEqual(WRITTEN[locale]);
   });
@@ -703,7 +798,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     expect(describeField(t, "constructor", 2)).toEqual({ label: "Constructor", value: "2" });
     expect(describeField(t, "xyz_coverage", 50)).toEqual({ label: "Xyz coverage", value: "50" });
     expect(describeField(t, "rel_sus_fitted_to_new_target", 2).label).toBe(t.data.fittedTo("Rel sus", "new target"));
-    expect(describeField(t, "interventions", [{ type: "new_measure", layer: "market" }]).value).toBe("new measure (market)".replace("new measure (market)", t.data.inLayer("new measure", "market")));
+    expect(describeField(t, "interventions", [{ type: "new_measure", layer: "market" }]).value).toBe(locale === "zh" ? "new measure（market）" : "new measure (market)");
     expect(describeField(t, "network_type", "small_world").value).toBe("small-world");
     expect(sourceLabel(t, "new_source")).toBe("new_source");
   });

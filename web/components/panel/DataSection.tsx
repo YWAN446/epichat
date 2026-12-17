@@ -38,7 +38,7 @@ function Citation({ text }: { text: string }) {
 
 /**
  * The literature behind the disease, then every data fetch applied to the current scenario, each field in words with its unit.
- * A citation and a tool's warning are stored in English and stay so.
+ * A citation, a tool's warning and a tool's note (describeField's `english`) are stored in English and stay so.
  */
 export function DataSection({ data, disease, onReferencesOpen, references, onUseReference, busy, population, countryIso3, chosen = [] }: Props) {
   const texts = useTexts();
@@ -81,7 +81,9 @@ export function DataSection({ data, disease, onReferencesOpen, references, onUse
                   return (
                     <div key={key} className="contents">
                       <dt className="text-ink-faint">{field.label}</dt>
-                      <dd className="font-mono">{field.value}</dd>
+                      <dd {...(field.english ? english : {})} className="font-mono">
+                        {field.value}
+                      </dd>
                     </div>
                   );
                 })}

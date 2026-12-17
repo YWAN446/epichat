@@ -112,7 +112,13 @@ export const parameters = {
   /** What a fit moved to reach its target, by the lever. */
   levers: { beta: "the transmission rate", network_beta: "the network multiplier", rel_sus_cv: "the variation in susceptibility", behavior_response: "the behaviour response" },
   /** Where the ages came from, by the age source. */
-  ageSources: { default: "Starsim's default ages", shares: "the three shares", un_wpp: "UN WPP 2024 pyramid" },
+  ageSources: {
+    default: "Starsim's default ages",
+    shares: "the three shares",
+    un_wpp: "UN WPP 2024 pyramid",
+    /** A US state's ages, from the Census Bureau's estimates: English shows the code, as it did before it was named here (the owner may reword it). */
+    us_census_state: "us_census_state",
+  },
   /** How many contacts a person has each day, by the distribution's name. */
   contactsDistributions: { poisson: "Poisson", constant: "constant" },
   /** The hybrid network's layers, in the first column of its table. */

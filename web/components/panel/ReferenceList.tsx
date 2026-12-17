@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { placed } from "@/components/i18n/placed";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish } from "@/components/i18n/useEnglish";
-import { loadReferences, referenceHref, referenceMessage, referenceMeta, referenceUsable, referenceValue, type DiseaseReferences, type ParameterReferences } from "@/lib/client/references";
+import { loadReferences, referenceDetail, referenceHref, referenceMessage, referenceUsable, type DetailPart, type DiseaseReferences, type ParameterReferences } from "@/lib/client/references";
 
 type Use = {
   /** Follow-up spec 9.2: sends the message that applies an estimate; absent where nothing can be applied (the share page). */
@@ -23,6 +23,32 @@ function hostOf(url: string): string {
   } catch {
     return url;
   }
+}
+
+/**
+ * The line under a study, its parts joined by " · ". On an English page it is one text, as it always was; on another, the
+ * study's own words are marked English and the page's words between them are one text each.
+ */
+function detailLine(parts: DetailPart[], english: { lang?: string }): ReactNode {
+  if (!english.lang) return parts.map((part) => part.text).join(" · ");
+  const nodes: ReactNode[] = [];
+  let words = "";
+  parts.forEach((part, index) => {
+    if (index > 0) words += " · ";
+    if (!part.english) {
+      words += part.text;
+      return;
+    }
+    if (words) nodes.push(words);
+    words = "";
+    nodes.push(
+      <span key={index} {...english}>
+        {part.text}
+      </span>,
+    );
+  });
+  if (words) nodes.push(words);
+  return nodes;
 }
 
 /**
@@ -50,7 +76,7 @@ export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }:
         <ol className="list-decimal space-y-1 pl-4">
           {param.estimates.map((ref, index) => {
             const href = referenceHref(ref);
-            const detail = [referenceValue(texts, ref, unit), referenceMeta(texts, ref)].filter(Boolean).join(" · ");
+            const parts = referenceDetail(texts, ref, unit);
             return (
               <li key={index}>
                 {href ? (
@@ -62,7 +88,7 @@ export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }:
                 ) : (
                   ref.title
                 )}
-                {detail && <span className="block text-ink-faint">{detail}</span>}
+                {parts.length > 0 && <span className="block text-ink-faint">{detailLine(parts, english)}</span>}
                 {ref.notes && <span {...english} className="block text-ink-faint">{ref.notes}</span>}
                 {onUse && referenceUsable(ref) && (
                   <button type="button" disabled={busy} onClick={() => onUse(referenceMessage(parameter, index + 1, ref, unit, disease))} className={USE}>

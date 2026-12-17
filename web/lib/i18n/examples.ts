@@ -281,7 +281,6 @@ export function examplesFor(t: Catalogue): Examples {
           countsOfDeaths: counts,
           caseDelay: VALUES,
           caseDelaySpread: [...eachCount((n): [number, number] => [n, 2.4]), [1.5, 2.4], ...eachCount((n): [number, number] => [6, n])],
-          deathDelay: VALUES,
           deathDelaySpread: [...eachCount((n): [number, number] => [n, 4]), [1.5, 4], ...eachCount((n): [number, number] => [12, n])],
           every: [[2], [3], [14], [31]],
           fromDay: [[0], [14]],
