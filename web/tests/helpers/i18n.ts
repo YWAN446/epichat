@@ -255,11 +255,21 @@ export function fixedParts(value: unknown): string[] {
   return text.split(new RegExp(`${MARK_OPEN}|NaN`)).map((part) => part.trim());
 }
 
+/** The page's text with the entities React writes read. */
+const entitiesRead = (html: string) => html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+/** `words` as words, made once for each, and tried only where the text holds them: a page's check looks for some 2,000 texts of the catalogue in every screen. */
+const AS_WORDS = new Map<string, RegExp>();
+function asWords(words: string): RegExp {
+  let pattern = AS_WORDS.get(words);
+  if (!pattern) AS_WORDS.set(words, (pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u")));
+  return pattern;
+}
+
 /** Whether the page's text shows `words` as words: not inside a longer word ("Chat" in "EpiChat"), entities read. */
 export function showsText(html: string, words: string): boolean {
-  const text = html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-  const escaped = words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u").test(text);
+  const text = entitiesRead(html);
+  return text.includes(words) && asWords(words).test(text);
 }
 
 /**
@@ -306,8 +316,8 @@ const CODE_VALUES = /(<(?:option\b|input type="(?:radio|checkbox)")[^>]*?)\svalu
 
 /** The words of `english` that the page shows (showsText), less the names of its elements and the values its choices send. */
 export function englishShown(html: string, english: readonly string[]): string[] {
-  const shown = html.replace(CODE_VALUES, "$1").replace(CODE_NAMES, "");
-  return english.filter((words) => showsText(shown, words));
+  const shown = entitiesRead(html.replace(CODE_VALUES, "$1").replace(CODE_NAMES, ""));
+  return english.filter((words) => shown.includes(words) && asWords(words).test(shown));
 }
 
 const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);

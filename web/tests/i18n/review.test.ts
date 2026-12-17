@@ -72,29 +72,42 @@ describe("the readers' rows", () => {
 
 /** Text as renderToStaticMarkup writes it inside an element. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-const pattern = (text: string) => escaped(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** A table cell holding exactly this text, with or without the language's `lang`. */
-const cell = (text: string, lang?: string) => new RegExp(`<td${lang ? `(?=[^>]* lang="${lang}")` : "(?![^>]* lang=)"}[^>]*>${pattern(text)}</td>`);
+/** A table cell holding exactly this text, with the language's `lang` or with none, as `cellsOf` writes each. */
+const cell = (text: string, lang?: string) => `${lang ? ` lang="${lang}"` : ""}>${escaped(text)}`;
+/**
+ * The page's cells, each written as `cell` writes it, with where the first such cell starts; read once: the page holds
+ * thousands, and a search of the whole page for each of some 3,300 texts took 14 s.
+ */
+function cellsOf(html: string): Map<string, number> {
+  const cells = new Map<string, number>();
+  for (const match of html.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)) {
+    const key = `${/ lang="[^"]*"/.exec(match[1])?.[0] ?? ""}>${match[2]}`;
+    if (!cells.has(key)) cells.set(key, match.index);
+  }
+  return cells;
+}
 
 describe("the readers' page", () => {
   it("shows the glossary, then each text with where it appears; the page is English, and each cell of the language says so", async () => {
     const { default: TextsPage } = await import("@/app/admin/texts/page");
     const html = renderToStaticMarkup(await TextsPage({ searchParams: Promise.resolve({ lang: "zh" }) }));
     expect(html).toMatch(/<main lang="en" /);
+    const cells = cellsOf(html);
+    const shows = (text: string, lang?: string) => cells.has(cell(text, lang));
     const terms = GLOSSARIES.zh;
     for (const term of terms) {
-      expect(html, term.en).toMatch(cell(term.en));
-      expect(html, term.en).toMatch(cell(term.text, "zh-Hans"));
-      if (term.avoid) expect(html, term.en).toMatch(cell(term.avoid.join(", "), "zh-Hans"));
-      if (term.note) expect(html, term.en).toMatch(cell(term.note));
+      expect(shows(term.en), term.en).toBe(true);
+      expect(shows(term.text, "zh-Hans"), term.en).toBe(true);
+      if (term.avoid) expect(shows(term.avoid.join(", "), "zh-Hans"), term.en).toBe(true);
+      if (term.note) expect(shows(term.note), term.en).toBe(true);
     }
     expect(html).toContain(">Where it appears</th>");
     const rows = reviewRows("zh");
     for (const row of rows) {
-      expect(html, row.key).toMatch(cell(row.text, "zh-Hans"));
-      expect(html, row.key).toMatch(cell(row.note!));
+      expect(shows(row.text, "zh-Hans"), row.key).toBe(true);
+      expect(shows(row.note!), row.key).toBe(true);
     }
-    expect(html.search(cell(terms.at(-1)!.text, "zh-Hans"))).toBeLessThan(html.indexOf(`>${rows[0].key}</td>`));
+    expect(cells.get(cell(terms.at(-1)!.text, "zh-Hans"))).toBeLessThan(html.indexOf(`>${rows[0].key}</td>`));
   });
 
   it("is English inside a page of any language, and so is the Researcher view", () => {

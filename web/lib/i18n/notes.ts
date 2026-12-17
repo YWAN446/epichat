@@ -185,7 +185,8 @@ export const NOTES: Record<string, string> = {
   "parameters.populationView": "EpiChat's own words in the Scenario section's Population row: where the number came from (you set it, the country's total, a source) and the country as the place. A source's own title stays as it is.",
   "parameters.effective": "A heading on a run's card in the Runs section, in small capitals: the run's parameters, closed until pressed.",
   "parameters.stale": "In place of a run's parameters, for a run saved in a form that can no longer be read.",
-  "parameters.runPopulation": "The last row of a run's parameters: the people the run stands for, and how many people each simulated person stands for (scale).",
+  "parameters.runPopulation": "The last row of a run's parameters: the people the run stands for, and its scale.",
+  "parameters.populationAndScale": "That row's value: the people the run stands for, and in brackets the scale, the factor from the population simulated to them. On a run of agents it is the people each agent stands for; a compartmental run, which has no agents, is scaled the same way, so the words must be true of both.",
   "parameters.ranAs": "A small line under a run's numbers in the conversation: how the run was made (parameters.solvers).",
 
   data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The report and the downloaded script keep the English. A study's title and notes, a citation, a country's name and a source's own title stay as they are.",

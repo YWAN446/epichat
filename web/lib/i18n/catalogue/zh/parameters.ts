@@ -90,7 +90,7 @@ export const parameters: Catalogue["parameters"] = {
   ageGroups: { children: "儿童", adults: "成人", elderly: "老年人" },
   solvers: { ode: "仓室模型", abm: "模拟个体（基于个体的模型）" },
   levers: { beta: "传播率", network_beta: "网络传播乘数", rel_sus_cv: "易感性差异", behavior_response: "行为反应" },
-  ageSources: { default: "Starsim 默认年龄结构", shares: "三个年龄组比例", un_wpp: "UN WPP 2024 人口金字塔", us_census_state: "美国人口普查的州年龄结构" },
+  ageSources: { default: "Starsim 默认年龄结构", shares: "三个年龄组比例", un_wpp: "联合国 WPP 2024 人口金字塔", us_census_state: "美国人口普查的州年龄结构" },
   contactsDistributions: { poisson: "泊松分布", constant: "固定" },
   layers: { household: "家庭", school: "学校", work: "工作场所", community: "社区" },
   layerColumns: { layer: "接触层", contacts: "每日接触数", transmissibility: "传播力" },
@@ -188,6 +188,6 @@ export const parameters: Catalogue["parameters"] = {
   effective: "实际参数",
   stale: "此次运行的参数以旧格式保存，已无法列出。",
   runPopulation: "人口",
-  populationAndScale: (people: number, scale: number) => `${fmtValue(people)}（每个模拟个体代表 ${fmtValue(scale)} 人）`,
+  populationAndScale: (people: number, scale: number) => `${fmtValue(people)}（按 1:${fmtValue(scale)} 缩放）`,
   ranAs: (solver: string) => `运行方式：${solver}。`,
 };

@@ -110,7 +110,7 @@ export const charts: Catalogue["charts"] = {
     },
     share: (share: string) => `${share} %`,
     note: {
-      people: "Les personnes sont celles de chaque classe d'âge au début de la simulation ; les infections ne comprennent pas les personnes infectées au départ.",
+      people: "Les personnes sont celles de chaque classe d'âge au début de la simulation ; les infections ne comprennent pas les personnes infectées pour lancer la flambée.",
       overHundred: (note: string) =>
         `${note} Une part supérieure à 100 % : pendant la simulation, des personnes vieillissent ou naissent dans une classe d'âge, qui compte alors plus d'infections que de personnes au début.`,
       ofShownReplicate: (note: string) => `De la seule répétition affichée, et non de la médiane des répétitions. ${note}`,

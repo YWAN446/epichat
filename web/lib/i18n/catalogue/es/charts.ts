@@ -113,7 +113,7 @@ export const charts: Catalogue["charts"] = {
       people: "Las personas son las de cada grupo al inicio de la simulación; las infecciones no incluyen a las personas infectadas para iniciar el brote.",
       overHundred: (note: string) =>
         `${note} Un porcentaje superior al 100 %: durante la simulación hay personas que pasan a un grupo al envejecer o que nacen en él, así que el grupo tuvo más infecciones que personas al inicio.`,
-      ofShownReplicate: (note: string) => `De la única réplica mostrada, no la mediana de las réplicas. ${note}`,
+      ofShownReplicate: (note: string) => `De la única réplica mostrada, no de la mediana de las réplicas. ${note}`,
     },
   },
   diagram: {
