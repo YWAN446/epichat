@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { placed } from "@/components/i18n/placed";
 import { useEnglish } from "@/components/i18n/useEnglish";
@@ -14,6 +14,9 @@ export function ModelDiagram({ diagram }: { diagram: Diagram }) {
   const english = useEnglish();
   const d = texts.charts.diagram;
   const layout = layoutDiagram(texts, diagram);
+  // a state or an arrow the catalogue has no words for is shown by Starsim's own name, which is English
+  const own = (starsim: boolean) => (starsim ? english : {});
+  const kept = (text: string, starsim: boolean): ReactNode => (starsim && english.lang ? <span {...english}>{text}</span> : text);
   return (
     <figure>
       <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="w-full" style={{ maxWidth: layout.width * 1.15 }} role="img" aria-label={d.statesLabel(texts.quantities.list(layout.nodes.map((node) => node.label)))}>
@@ -28,13 +31,13 @@ export function ModelDiagram({ diagram }: { diagram: Diagram }) {
         {layout.nodes.map((node) => (
           <g key={node.id} data-state={node.id}>
             <rect x={node.x - NODE.w / 2} y={node.y - NODE.h / 2} width={NODE.w} height={NODE.h} rx={8} fill="var(--color-surface)" stroke="var(--color-ink-soft)" />
-            <text x={node.x} y={node.y + 4} textAnchor="middle" fontSize={11.5} fill="var(--color-ink)">
+            <text x={node.x} y={node.y + 4} textAnchor="middle" fontSize={11.5} fill="var(--color-ink)" {...own(node.starsim)}>
               {node.label}
             </text>
           </g>
         ))}
         {layout.flows.map((flow, i) => (
-          <text key={i} x={flow.lx} y={flow.ly} textAnchor={labelAnchor(flow, layout.width)} fontSize={10} fill="var(--color-ink-soft)" stroke="var(--color-paper)" strokeWidth={3} paintOrder="stroke">
+          <text key={i} x={flow.lx} y={flow.ly} textAnchor={labelAnchor(flow, layout.width)} fontSize={10} fill="var(--color-ink-soft)" stroke="var(--color-paper)" strokeWidth={3} paintOrder="stroke" {...own(flow.starsim)}>
             {flow.label}
           </text>
         ))}
@@ -50,7 +53,10 @@ export function ModelDiagram({ diagram }: { diagram: Diagram }) {
               return (
                 <li key={i}>
                   {placed(
-                    (detail: string) => d.transition(words.name, words.from, words.to, detail),
+                    d.transition,
+                    kept(words.name, words.starsim.name),
+                    kept(words.from, words.starsim.from),
+                    kept(words.to, words.starsim.to),
                     <span className="font-mono" {...english}>
                       {flow.detail}
                     </span>,

@@ -37,8 +37,8 @@ export const charts: Catalogue["charts"] = {
     new_infections: "每日新发感染",
     cum_infections: "累计感染",
     cum_deaths: "累计因病死亡",
-    n_hospital: "住院",
-    n_icu: "重症监护",
+    n_hospital: "住院人数",
+    n_icu: "重症监护人数",
     rt: "有效再生数（Rt）",
   },
   age: (ages: string) => `${ages} 岁`,
@@ -49,8 +49,8 @@ export const charts: Catalogue["charts"] = {
   replicates: {
     each: (drawn: number) => `${commaInt(drawn)} 次重复，各一条曲线`,
     eachOf: (drawn: number, total: number) => `${commaInt(total)} 次重复中的 ${commaInt(drawn)} 次，各一条曲线`,
-    eachWithDiedOut: (drawn: number) => `${commaInt(drawn)} 次重复（含疫情早早平息的），各一条曲线`,
-    eachOfWithDiedOut: (drawn: number, total: number) => `${commaInt(total)} 次重复中的 ${commaInt(drawn)} 次（含疫情早早平息的），各一条曲线`,
+    eachWithDiedOut: (drawn: number) => `${commaInt(drawn)} 次重复（含疫情过早消退的），各一条曲线`,
+    eachOfWithDiedOut: (drawn: number, total: number) => `${commaInt(total)} 次重复中的 ${commaInt(drawn)} 次（含疫情过早消退的），各一条曲线`,
   },
   band: {
     replicates: (replicates: number) => `${commaInt(replicates)} 次重复的 10% 至 90% 范围`,

@@ -119,7 +119,7 @@ describe("the model's diagram", () => {
   });
   it("names the states in plain words and lists each rate as Starsim states it", () => {
     expect([stateName(en, "S"), stateName(en, "ISev"), stateName(en, "X9")]).toEqual(["Susceptible", "Severe (in hospital)", "X9"]);
-    expect(flowWords(en, { from: "A", to: "R", name: "asymp_recovery" })).toEqual({ name: "asymp recovery", from: "Asymptomatic", to: "Recovered" });
+    expect(flowWords(en, { from: "A", to: "R", name: "asymp_recovery" })).toMatchObject({ name: "asymp recovery", from: "Asymptomatic", to: "Recovered" });
     expect(flowWords(en, { from: "I", to: null, name: "death" }).to).toBe("Death");
     const html = renderToStaticMarkup(createElement(ModelDiagram, { diagram: SEIRS }));
     expect(html.match(/data-state=/g)).toHaveLength(4);
@@ -248,15 +248,19 @@ describe("the ages and the diagram in every language (multi-language stage 2)", 
     const t = catalogueFor(locale);
     const d = t.charts.diagram;
     expect([stateName(t, "S"), stateName(t, "ISev"), stateName(t, "X9"), stateName(t, "toString")]).toEqual([d.states.S, d.states.ISev, "X9", "toString"]);
-    expect(flowWords(t, { from: "A", to: "R", name: "asymp_recovery" })).toEqual({ name: d.flows.asymp_recovery, from: d.states.A, to: d.states.R });
-    expect(flowWords(t, { from: "I", to: null, name: "death" })).toEqual({ name: d.flows.death, from: d.states.I, to: d.death });
+    const known = { name: false, from: false, to: false };
+    expect(flowWords(t, { from: "A", to: "R", name: "asymp_recovery" })).toEqual({ name: d.flows.asymp_recovery, from: d.states.A, to: d.states.R, starsim: known });
+    expect(flowWords(t, { from: "I", to: null, name: "death" })).toEqual({ name: d.flows.death, from: d.states.I, to: d.death, starsim: known });
+    expect(flowWords(t, { from: "Q", to: "R", name: "new_flow" }).starsim).toEqual({ name: true, from: true, to: false });
     expect(flowWords(t, { from: "I", to: "R", name: "new_flow" }).name).toBe("new flow");
     expect(flowWords(t, { from: "I", to: "R", name: "constructor" }).name).toBe("constructor");
     const layout = layoutDiagram(t, SEIRS);
     expect(layout.nodes.map((node) => node.label)).toEqual(["S", "E", "I", "R"].map((id) => d.states[id as keyof typeof d.states]));
     expect(layout.flows.map((flow) => flow.label)).toEqual(["infection", "onset", "recovery", "death", "waning"].map((name) => d.flows[name as keyof typeof d.flows]));
-    // the same places in every language, the labels kept inside the drawing
-    expect(layout.nodes.map(({ x, y }) => [x, y])).toEqual(layoutDiagram(en, SEIRS).nodes.map(({ x, y }) => [x, y]));
+    expect(layout.nodes.map((node) => node.starsim)).toEqual([false, false, false, false]);
+    expect(layoutDiagram(t, { states: ["S", "Q"], flows: [flow("S", "Q", "new_flow", "x", true)] }).nodes.map((node) => node.starsim)).toEqual([false, true]);
+    // the same rows in every language (a bend's long name can widen its side: tests/client/diagramLabels.test.ts), the labels kept inside the drawing
+    expect(layout.nodes.map(({ y }) => y)).toEqual(layoutDiagram(en, SEIRS).nodes.map(({ y }) => y));
     for (const model of [SEIRS, COVID, SEIAR]) {
       const drawn = layoutDiagram(t, model);
       for (const flow of drawn.flows.filter((f) => f.kind !== "death")) { expect(flow.lx - flow.label.length * 3 - 4, `${locale} ${flow.label}`).toBeGreaterThanOrEqual(-4); expect(flow.lx + flow.label.length * 3 + 4).toBeLessThanOrEqual(drawn.width + 4); }
@@ -275,6 +279,20 @@ describe("the ages and the diagram in every language (multi-language stage 2)", 
     expect(html).toContain(`<span class="font-mono" lang="en">200 days</span>`.replace(' lang="en"', locale === "en" ? "" : ' lang="en"'));
     const withBackground = renderIn(locale, createElement(ModelDiagram, { diagram: { ...SEIAR, flows: [...SEIAR.flows, ...SEIAR.states.map((state) => ({ from: state, to: null, name: "deaths", detail: "7 per 1,000 per year", transmission: false }))] } })).replaceAll("&#x27;", "'");
     expect(withBackground).toContain(`>${d.captionWithBackground}<details`);
+  });
+
+  it.each(LOCALES)("in %s, marks a state or an arrow the catalogue has no words for as Starsim's own name, in English", (locale) => {
+    const t = catalogueFor(locale);
+    const d = t.charts.diagram;
+    const html = renderIn(locale, createElement(ModelDiagram, { diagram: { states: ["S", "I", "Q"], flows: [flow("S", "I", "infection", "x", true), flow("I", "Q", "new_flow", "1 day")] } })).replaceAll("&#x27;", "'");
+    const lang = locale === "en" ? "" : ' lang="en"';
+    expect(html).toContain(`fill="var(--color-ink)">${d.states.S}</text>`);
+    expect(html).toContain(`fill="var(--color-ink)"${lang}>Q</text>`);
+    expect(html).toContain(`paint-order="stroke">${d.flows.infection}</text>`);
+    expect(html).toContain(`paint-order="stroke"${lang}>new flow</text>`);
+    const kept = (text: string) => (locale === "en" ? text : `<span lang="en">${text}</span>`);
+    expect(html).toContain(`<li>${d.transition(kept("new flow"), d.states.I, kept("Q"), `<span class="font-mono"${lang}>1 day</span>`)}</li>`);
+    if (locale === "en") expect(html).not.toContain("lang=");
   });
 
   it.each(LOCALES)("in %s, a run with no diagram, no ages and no series shows the page's words for it", (locale) => {
