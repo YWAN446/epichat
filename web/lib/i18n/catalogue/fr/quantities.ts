@@ -52,7 +52,7 @@ export const quantities: Catalogue["quantities"] = {
     none: (country: string) => `Les âges, les profils de contact et la couverture vaccinale reprennent les chiffres nationaux du pays (${country}).`,
   },
   networks: { random: "aléatoire", age_structured: "structuré par âge", hybrid: "hybride (ménages, écoles, lieux de travail, communauté)" },
-  contactSources: { illustrative: "illustrative par défaut (pas celle d'un pays)", user: "définie par l'utilisateur" },
+  contactSources: { illustrative: "illustrative par défaut (pas celle d'un pays)", user: "définie dans la conversation" },
   fit: {
     attack_rate: (value: string) => `taux d'attaque de ${value}`,
     peak_day: (value: string) => `jour du pic ${value}`,

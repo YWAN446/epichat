@@ -17,7 +17,7 @@ import type { ToolOutcome } from "@/lib/tools/types";
 // Each tool, at each place it uses a builder the catalogue will take over, in a conversation made once (tests/helpers/screens.ts).
 const TOOL_CALLS: [string, () => Promise<ToolOutcome>][] = TOOL_STEPS.map((label) => [label, async () => (await conversation()).steps.find((step) => step.label === label)!.outcome]);
 
-const SCREENS = await screens();
+const SCREENS = await screens("en");
 /** The recordings besides the tools' and the screens'. */
 const OTHERS = ["system.txt", "about.txt", "status.txt", "report.md.txt", "report.html.txt", "report-conversation.md.txt", "report-conversation.html.txt", "report-library.md.txt", "report-library.html.txt", "script.txt"];
 

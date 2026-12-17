@@ -311,7 +311,7 @@ describe("the interface language block", () => {
   it.each(OTHERS)("answers a message the app wrote in English in the conversation's language, and recognises it in its English form (%s)", (locale) => {
     const block = languageBlock(locale)!;
     // review: a Spanish person who starts from an example draft sends a full English sentence
-    expect(block).toContain(`A message that is one of them word for word is the app's, and so are a lever's label from under a run and the messages of "${en.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`);
+    expect(block).toContain(`A message that is one of them word for word (in a first message, the text after the date and the About block) is the app's, and so are a lever's label from under a run and the messages of "${en.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`);
     expect(block).toContain(`A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${ENGLISH_NAMES[locale]} when it opens the conversation.`);
   });
 

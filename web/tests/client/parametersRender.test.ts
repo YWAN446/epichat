@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 import { TextsContext } from "@/components/i18n/TextsContext";
 import { ParametersSection } from "@/components/panel/ParametersSection";
 import { parameterGroups } from "@/lib/client/parameters";
-import { UNITS_TITLE, US_STATES_TITLE } from "@/lib/data/adminUnits";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { duplicateKeys, treeOf } from "../helpers/elements";
-import { elementById, englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 import { screens } from "../helpers/screens";
 import { params } from "../tools/helpers";
 
@@ -105,30 +104,10 @@ const SAMPLES: Record<string, string> = {
   "Clinical Overview of Measles (2026)": "a reference's title, as published",
   "UN WPP": "a data source's name, as it calls itself",
   "Prem 2021, Kenya": "a published contact matrix, named as cited",
-  "Prem 2021, United States of America": "a published contact matrix, named as cited",
   Italy: "the country's name, English for now (stage 3)",
-  "United States of America": "the country's name, English for now (stage 3)",
-  [`5,143,866, Nairobi, Kenya (${UNITS_TITLE})`]: "a number, a place and its source's title in brackets, written as English writes them (quantities.population.inBrackets)",
-  [`11,029,227, Georgia, United States of America (${US_STATES_TITLE})`]: "the same, for a state",
-  "10,000,000, Lombardy, Italy (ISTAT, 2024)": "the same, for a region whose number the person gave with its source",
-  Covid19: "the disease's name as the screens' data gives it, for a disease the database does not name",
-  "A serosurvey of measles in Nairobi (2022) (2022)": "a chosen reference's title, as the screens' data gives it, and its year",
-};
-/** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
-const SAME_WORDS: Partial<Record<(typeof OTHERS)[number], string[]>> = {
-  es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-  fr: [
-    "contacts", // "Contacts par jour": the French word, which English writes in "Market contacts" (interventions.otherContacts)
-    "gamma", // "loi gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-  ],
 };
 /** The English of the areas a page in `locale` must not show. */
-const englishOfAreas = (locale: (typeof OTHERS)[number]) => englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
-/**
- * A source's own title, which stays as it is (the controller's ruling, 2026-12-16): the population's source in the
- * Scenario section, as the place data names itself and the report cites it.
- */
-const withoutSourceTitles = (html: string) => [UNITS_TITLE, US_STATES_TITLE].reduce((text, title) => text.replaceAll(title.replaceAll("'", "&#x27;"), ""), html);
+const englishOfAreas = (locale: (typeof OTHERS)[number]) => englishOf(locale, AREAS);
 const grids = (html: string) => [...html.matchAll(/<table[\s\S]*?<\/table>/g)].map((match) => match[0]);
 
 describe("the Parameters section in every language (multi-language stage 2)", () => {
@@ -205,7 +184,7 @@ describe("the Parameters section in every language (multi-language stage 2)", ()
 describe("a run's parameters in every language (multi-language stage 2)", () => {
   it.each(OTHERS)("in %s, lists a run's parameters in the language, and says so of parameters stored in a form that no longer reads", async (locale) => {
     const t = catalogueFor(locale);
-    const all = await screens();
+    const all = await screens(locale);
     const effective = (name: string, lang: Locale) => {
       const html = renderIn(lang, all[name]);
       const at = html.indexOf(`>${catalogueFor(lang).parameters.effective}</summary>`);
@@ -223,22 +202,6 @@ describe("a run's parameters in every language (multi-language stage 2)", () => 
     for (const name of ["run-1", "run-2", "run-3", "run-library-1"].filter((key) => key in all)) {
       const ownHtml = effective(name, locale);
       expect(sameAsEnglish(locale, effective(name, "en"), ownHtml, SAMPLES), `${name}\n\n${ownHtml}`).toEqual([]);
-    }
-  });
-});
-
-describe("the Scenario and Parameters sections of the whole Dashboard in every language (multi-language stage 2)", () => {
-  it.each(OTHERS)("in %s, show no English of their areas, and no text in the very words of the English page", async (locale) => {
-    const all = await screens();
-    const english = englishOfAreas(locale);
-    for (const name of ["details-panel", "details-panel-stored", "details-panel-state", "details-panel-library", "details-panel-library-model"]) {
-      for (const id of ["panel-scenario", "panel-parameters"]) {
-        const ours = elementById(renderIn(locale, all[name]), id);
-        const theirs = elementById(renderIn("en", all[name]), id);
-        expect(ours, `${name}: ${id}`).not.toBe("");
-        expect(englishShown(withoutSourceTitles(withoutKeptText(ours)), english), `${name}: ${id}\n\n${ours}`).toEqual([]);
-        expect(sameAsEnglish(locale, theirs, ours, SAMPLES), `${name}: ${id}\n\n${ours}`).toEqual([]);
-      }
     }
   });
 });

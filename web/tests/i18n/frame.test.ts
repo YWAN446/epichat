@@ -1,6 +1,6 @@
 import { createElement as h, createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, escaped, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
@@ -70,7 +70,10 @@ const chat = (over: Partial<Parameters<typeof Chat>[0]> = {}) =>
     initialProfile: EMPTY_PROFILE, diseases: [], tutorialOffer: false, researcher: true, languages: LANGUAGES, ...over,
   });
 
-/** Every component of the frame in every state its props reach, and the inner parts that only a press or the browser's clock reaches. */
+/**
+ * Every component of the frame in every state its props reach, and the inner parts that only a press or the browser's
+ * clock reaches; the share dialog's two states are screens of their own (tests/i18n/pagesInLanguages.test.ts).
+ */
 function frame(locale: Locale): [string, ReactNode][] {
   const t = catalogueFor(locale);
   return [
@@ -95,8 +98,6 @@ function frame(locale: Locale): [string, ReactNode][] {
     ["EpiChat's drafts", h(Suggestions, { items: DRAFTS.configure, source: "draft", disabled: false, onPick: NOTHING })],
     ["welcome with the offer and EpiChat's own problem", welcome({ offer: { onTake: NOTHING, onDecline: NOTHING }, error: { text: t.chat.reply.interrupted, english: false } })],
     ["welcome with a route's message", welcome({ contactEmail: "", error: { text: "The model is busy.", english: true } })],
-    ["share dialog, no link yet", h(ShareDialog, { open: true, conversationId: "c-1", share: null, onChange: NOTHING, onClose: NOTHING })],
-    ["share dialog, a link", h(ShareDialog, { open: true, conversationId: "c-1", share: SHARE, onChange: NOTHING, onClose: NOTHING })],
     ["copy, pressed", h(CopyButton, { copied: true, onCopy: NOTHING })],
     ["shell with the list open", shell({ drawerOpen: true })],
     ["shell with the Dashboard open", shell({ sheetOpen: true })],
@@ -117,8 +118,6 @@ const SAMPLES: Record<string, string> = {
   DASH: "the Dashboard's place in the shell, a stand-in",
   MAIN: "the middle column's place in the shell, a stand-in",
 };
-/** As the page writes a text: what React escapes, escaped. */
-const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 
 describe("the frame of the workspace in another language", () => {
   it.each(OTHERS)("in %s, no part of the frame shows an English sentence of its areas, or the fixed words of one", (locale) => {

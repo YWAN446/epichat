@@ -471,13 +471,6 @@ describe("intervention lines in each language", () => {
     parsed({ type: "seasonality", scale: 0.3, shift: 0.25 }),
   ];
   const p = { ...params({ schema_version: 2 }), interventions: EVERY } as SimParams;
-  /** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
-  const SAME_WORDS: Partial<Record<Other, string[]>> = {
-    fr: [
-      "contacts", // "Tous les contacts": the French word, which English writes in "School contacts reduced by…"
-      "protection", // "protection de 180 jours": the French word, which English writes in "protection 180 days"
-    ],
-  };
   const FIRST: Record<Other, [string, string]> = {
     es: [
       "Campaña de vacunación: cobertura del 70\u00a0%, días 10\u201340, eficacia del 80\u00a0%, de 5 a 17 años, protección de 180 días, todo o nada",
@@ -505,7 +498,7 @@ describe("intervention lines in each language", () => {
     const lines = interventionLines(catalogueFor(locale), p);
     expect(lines).toHaveLength(EVERY.length);
     expect([lines[0], lines[8]]).toEqual(FIRST[locale]);
-    const english = englishOf(locale, { quantities: en.quantities, interventions: en.interventions }).filter((words) => !SAME_WORDS[locale]?.includes(words));
+    const english = englishOf(locale, { quantities: en.quantities, interventions: en.interventions });
     for (const line of lines) {
       expect(englishShown(line, english), line).toEqual([]);
       expect(line).not.toMatch(/undefined|NaN|null|None|\[object/);
@@ -515,7 +508,7 @@ describe("intervention lines in each language", () => {
 
   it.each(OTHERS)("%s: the rows built from the same words, with no English word", (locale) => {
     const t = catalogueFor(locale);
-    const english = englishOf(locale, { quantities: en.quantities }).filter((words) => !SAME_WORDS[locale]?.includes(words));
+    const english = englishOf(locale, { quantities: en.quantities });
     const texts = [
       importsText(t, 0), importsText(t, 2.5), importsText(t, 0.2), seedText(t, { mode: "count", value: 20, day: 5 }), seedText(t, { mode: "fraction", value: 0.001, day: 0 }),
       networkLabel(t, { ...params({}).network, network_type: "hybrid" }), networkLabel(t, { ...params({}).network, network_type: "age_structured" }),
@@ -585,16 +578,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
   /** Values a tool stores in English, which every page shows as they are, marked English: a tool's note. */
   const KEPT: FieldKey[] = ["contact_matrix_note"];
   const AREAS = { data: en.data, quantities: en.quantities, parameters: en.parameters, interventions: en.interventions };
-  /** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
-  const SAME_WORDS: Partial<Record<Other, string[]>> = {
-    es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-    // "Contacts par jour" (interventions.otherContacts); "loi gamma" (quantities.distributions.gamma); "tétanos, protection à
-    // la naissance": the French word, which English writes before a vaccine's days of protection (interventions.vaccination.protection);
-    // "(500 agents)": the glossary's French word for simulated people, as English writes it before the bracket (data.fit.peopleAndAgents)
-    fr: ["contacts", "gamma", "protection", "agents)"],
-    zh: ["DTP3", "Hib3"], // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
-  };
-  const englishOfAreas = (locale: Other) => englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
+  const englishOfAreas = (locale: Other) => englishOf(locale, AREAS);
   const sameAllowed = (locale: Other, key: string) => SAME_AS_ENGLISH[locale]?.includes(key) ?? false;
   /** Values the same in every language: a published contact matrix, named as cited. */
   const SAME_VALUES: FieldKey[] = ["contact_matrix"];

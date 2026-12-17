@@ -25,10 +25,6 @@ const EVERY = v2([
 ]);
 /** A layer the catalogue has no word for, as stored parameters of another version could hold. */
 const UNKNOWN_LAYER = { interventions: [{ ...EVERY.interventions[0], layer: "market" }] } as unknown as SimParams;
-/** Words a language writes as English does, where they are a part of an entry of the area: each with why. */
-const SAME_WORDS: Partial<Record<"es" | "fr" | "zh", string[]>> = {
-  fr: ["contacts"], // "réduction des contacts": the French word, which English writes in "School contacts reduced by…"
-};
 
 describe("the measures of a run as spans", () => {
   it("gives a span to each measure with a window, and none to those that act all along", () => {
@@ -96,7 +92,7 @@ describe("the measures of a run as spans", () => {
     expect(spans.map((span) => span.label)).toEqual(labels);
     expect(spans.map(({ start, end }) => [start, end])).toEqual(interventionSpans(en, EVERY, 182).map(({ start, end }) => [start, end]));
     expect(interventionSpans(t, UNKNOWN_LAYER, 182).map((span) => span.label)).toEqual([unknown]);
-    const english = englishOf(locale, { interventions: en.interventions }).filter((words) => !SAME_WORDS[locale]?.includes(words));
+    const english = englishOf(locale, { interventions: en.interventions });
     for (const span of spans) {
       expect(englishShown(span.label, english), span.label).toEqual([]);
       expect(span.label).not.toMatch(/undefined|NaN|null|None|\[object/);

@@ -9,27 +9,18 @@ import { en } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { lookupDisease } from "@/lib/tools/lookupDisease";
 import type { ChosenSource, DataPayload, DiseasePayload } from "@/lib/tools/types";
-import { elementById, englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
-import { screens } from "../helpers/screens";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 import { makeDeps } from "../tools/helpers";
 
 const OTHERS = ["es", "fr", "zh"] as const;
 type Other = (typeof OTHERS)[number];
 const AREAS = { data: en.data, quantities: en.quantities, parameters: en.parameters, interventions: en.interventions };
-/** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
-const SAME_WORDS: Partial<Record<Other, string[]>> = {
-  // "contacts par jour": the French word, which English writes in "Market contacts" (interventions.otherContacts); "11 sources":
-  // the French word, the glossary's, which English writes after the count (data.references.count)
-  fr: ["contacts", "sources"],
-};
-const englishOfAreas = (locale: Other) => englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
+const englishOfAreas = (locale: Other) => englishOf(locale, AREAS);
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
-  Kenya: "the country's name, English for now (stage 3)",
-  "· Kenya": "the country's name after its source, English for now (stage 3)",
-  "· United States of America": "the same, for another country",
+  Kenya: "the country's name, English for now (stage 3), also after its source",
+  "United States of America": "the same, for another country",
   "Prem 2021, Kenya": "a published contact matrix, named as cited",
-  "Prem 2021, United States of America": "the same, for another country",
   "pubmed.ncbi.nlm.nih.gov": "the address of a source, a link",
 };
 /** A note fetch_demographics stores in English (lib/tools/fetchDemographics.ts): every page shows it so. */
@@ -140,19 +131,5 @@ describe("the Data section in every language (multi-language stage 2)", () => {
       ["Age source", "us_census_state"], ["Household size kept", "2.5"], ["Contact matrix note", NOTE], ["R0 unreachable on new network", "14.9"], ["Area cleared", "True"],
       ["Vaccine efficacy not applied", "0.97"], ["Tetanus, protected at birth (PAB) coverage", "85%"],
     ]) expect(full).toContain(`<dt class="text-ink-faint">${label}</dt><dd class="font-mono">${value}</dd>`);
-  });
-});
-
-describe("the Data section of the whole Dashboard in every language (multi-language stage 2)", () => {
-  it.each(OTHERS)("in %s, shows no English of its areas, and no text in the very words of the English page", async (locale) => {
-    const all = await screens();
-    const english = englishOfAreas(locale);
-    for (const name of ["details-panel", "details-panel-stored", "details-panel-state", "details-panel-library", "details-panel-library-model"]) {
-      const ours = elementById(renderIn(locale, all[name]), "panel-data");
-      const theirs = elementById(renderIn("en", all[name]), "panel-data");
-      expect(ours, name).not.toBe("");
-      expect(englishShown(withoutKeptText(ours), english), `${name}\n\n${ours}`).toEqual([]);
-      expect(sameAsEnglish(locale, theirs, ours, SAMPLES), `${name}\n\n${ours}`).toEqual([]);
-    }
   });
 });

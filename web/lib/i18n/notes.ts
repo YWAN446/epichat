@@ -117,7 +117,7 @@ export const NOTES: Record<string, string> = {
   "quantities.population": "The population in the Scenario section, with its place and where the number came from: EpiChat's own words (parameters.populationView), or a source's title, which stays as it is.",
   "quantities.national": "A note at the top of the Data section for an area smaller than a country: which figures are the area's own and which are the country's. The country's name stays English for now.",
   "quantities.networks": "The Parameters section's Contact network: how the simulated people meet.",
-  "quantities.contactSources": "The Parameters section's Contact matrix, when it is not a published one (a published one is named as cited: \"Prem 2021, Kenya\").",
+  "quantities.contactSources": "The Parameters section's Contact matrix, when it is not a published one (a published one is named as cited: \"Prem 2021, Kenya\"). \"user-set\": numbers of contacts given in the conversation, as the person asked, like a value tagged \"set in chat\" (parameters.sourceTags.chat); the words name no person.",
   "quantities.fit": "The Parameters section's Fitted to: the outcome a run was fitted to and its value, already in its unit.",
   "quantities.fitTargets": "A fit's target by name, where it stands alone: in the Data section, after the lever fitted to it (data.fittedTo: \"Transmission rate fitted to attack rate\").",
   "quantities.ageBand": "One band of an age structure and its share of the population, in percent: \"0–17: 40%\".",

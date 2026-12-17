@@ -23,7 +23,7 @@ import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { SECTION_HEADINGS, type ReportDocument, type ReportPayload, type SectionId } from "@/lib/report/document";
 import type { CardPayload } from "@/lib/tools/types";
 import { loadRecording } from "@/lib/tutorial/recording";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 const OTHERS = ["es", "fr", "zh"] as const;
 const NOTHING = () => {};
@@ -69,7 +69,10 @@ const RECORDING = loadRecording()!;
 const shared = (turns: { id: string; userText: string; blocks: Block[]; notice: string | null }[], report: ReportDocument | null) =>
   h(SharedConversation, { snapshot: { version: 1, title: "Measles in Nairobi", takenAt: TAKEN, turns, report }, token: "AbCdEfGhIjKlMnOpQrStUv", takenAt: TAKEN });
 
-/** The Dashboard's frame and the steps of a reply in every state, with the inner parts that only a press reaches. */
+/**
+ * The Dashboard's frame and the steps of a reply in every state, with the inner parts that only a press reaches; the shared
+ * page of the tutorial's recording is a screen of its own (tests/i18n/pagesInLanguages.test.ts).
+ */
 function dashboard(locale: Locale): [string, ReactNode][] {
   const t = catalogueFor(locale);
   return [
@@ -100,53 +103,28 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["a reply that was stopped", h(Turn, { turn: { id: "t-2", userText: "Measles in Nairobi, please", blocks: [result("write_report", REPORT)], notice: STOPPED_NOTICE }, status: null })],
     ["a shared conversation, every kind of step, no report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: null }], null)],
     ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: STOPPED_NOTICE }], RECORDING.report)],
-    ["a shared conversation: the tutorial's recording, whole", shared(RECORDING.turns, RECORDING.report)],
   ];
 }
 
 const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results, share: { page: en.share.page } };
-/** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
-const SAME_WORDS: Partial<Record<Locale, string[]>> = {
-  es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-  fr: [
-    // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which
-    // English writes after the count of a parameter's studies (data.references.count)
-    "Version",
-    "sources",
-    "gamma", // "loi gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-    "1 agent =", // "1 agent = 5,864 personnes": "agent" is also the French word, the glossary's (results.scale)
-  ],
-};
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
-  "🔧 something_new": "a tool the catalogue has no word for is named by its own name, after the wrench",
-  "⚠ 🔧 something_new": "the same tool, failed",
   Measles: "the disease's name in the Scenario section, as the disease database writes it (its own names are Task 8's)",
   SIR: "the model's name in the Scenario section: the letters of its compartments, the same in every language",
   Kenya: "the country's name in the Scenario section, as the UN writes it in English (UN country names are not translated yet)",
-  "· Kenya": "the same, after a data source's name in the Data section",
-  something_new: "the same tool, alone in the line that sums up the steps",
+  something_new: "a tool the catalogue has no word for is named by its own name: after the wrench, and alone in the line that sums up the steps",
   "Show all (12)": "the label of the rest of a list, given by the section that has the list (Data and Parameters, translated in Tasks 7 and 8)",
   ABOUT: "what the list is of, for a screen reader, a stand-in: given by the same section",
   DETAILS: "the tab This conversation's place, a stand-in",
   PROFILE: "the Profile tab's place, a stand-in",
   BODY: "a section's place, a stand-in",
   ROWS: "the rest of a list, a stand-in",
-  "UN WPP 2024 — KEN (2022)": "the recording's source of its demographic data, as the source is cited, in the Parameters section (demographics_source)",
 };
-/** A number on a chart's axis, written by compact (500k, 1.5M): one way in every language (the controller's decision). */
-const isCompact = (text: string) => /^-?[\d.]+[kM]?$/.test(text);
-/** As each language writes the same as English in these renders, with why. */
-const OWN_SAMPLES: Partial<Record<Locale, Record<string, string>>> = {
-  fr: { "▶️ Simulation": "French names the simulation tool as English does, after its icon", "⚠ ▶️ Simulation": "the same, failed" },
-};
-/** As the page writes a text: what React escapes, escaped. */
-const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 const plain = (html: string) => html.replaceAll("<!-- -->", "");
 
 describe("the Dashboard's frame and the steps of a reply in another language", () => {
   it.each(OTHERS)("in %s, show no English sentence of their areas, or the fixed words of one", (locale) => {
-    const english = englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
+    const english = englishOf(locale, AREAS);
     for (const [name, node] of dashboard(locale)) {
       const html = withoutKeptText(renderIn(locale, node));
       expect(englishShown(html, english), `${name}\n\n${html}`).toEqual([]);
@@ -157,7 +135,7 @@ describe("the Dashboard's frame and the steps of a reply in another language", (
     const english = dashboard("en");
     dashboard(locale).forEach(([name, node], index) => {
       const shown = renderIn(locale, node);
-      expect(sameAsEnglish(locale, renderIn("en", english[index][1]), shown, { ...SAMPLES, ...OWN_SAMPLES[locale] }).filter((text) => !isCompact(text)), `${name}\n\n${shown}`).toEqual([]);
+      expect(sameAsEnglish(locale, renderIn("en", english[index][1]), shown, SAMPLES).filter((text) => !isCompact(text)), `${name}\n\n${shown}`).toEqual([]);
     });
   });
 });

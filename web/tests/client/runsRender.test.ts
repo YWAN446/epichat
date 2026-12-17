@@ -8,8 +8,7 @@ import { deriveArtifacts } from "@/lib/client/artifacts";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
-import { screens } from "../helpers/screens";
+import { renderIn } from "../helpers/i18n";
 import { params } from "../tools/helpers";
 
 const RUN_NUMBERS_SKIP = en.charts.runs.numbersSkip;
@@ -71,41 +70,7 @@ describe("the runs panel as it renders (review of phase C)", () => {
 });
 
 const OTHERS = ["es", "fr", "zh"] as const;
-/** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
-const SAME_WORDS: Partial<Record<Locale, string[]>> = {
-  fr: ["1 agent ="], // "1 agent = 5,900 personnes": "agent" is also the French word, the glossary's (results.scale)
-};
-/** The test's own data, the same on every page: each with why. */
-const SAMPLES: Record<string, string> = {
-  "Hospital beds": "the hospital chart's level as the screens' data names it, already in the page's language where a run names it (charts.reference.beds)",
-  "Schools closed": "a shaded measure as the screens' data names it, already in the page's language where a run names it (interventions.spans)",
-  SIR: "the model's name, its compartments' letters",
-  SEIR: "the model's name, its compartments' letters",
-  SEIRS: "the model's name, its compartments' letters",
-  SEIAR: "the model's name, its compartments' letters",
-  Kenya: "the country's name, English for now (stage 3)",
-  Italy: "the country's name, English for now (stage 3)",
-  "4 s": "how long the run took: s is the symbol of the second in Spanish too (activity.seconds)",
-};
-/** A number on an axis or in the readout, written by compact (1.2k, 3M): one way in every language (the controller's decision). */
-const isCompact = (text: string) => /^-?[\d.]+[kM]?$/.test(text);
-
 describe("the charts, the comparison and the Runs section in every language (multi-language stage 2)", () => {
-  it.each(OTHERS)("in %s, show no English of their areas, and no text in the very words of the English page", async (locale) => {
-    const all = await screens();
-    const english = englishOf(locale, { charts: en.charts, common: en.common, results: en.results }).filter((words) => !SAME_WORDS[locale]?.includes(words));
-    const names = Object.keys(all).filter((key) => /^(chart|compare|run)-/.test(key));
-    expect(names.length).toBeGreaterThan(20);
-    const found = names.flatMap((name) => {
-      const ours = renderIn(locale, all[name]);
-      const theirs = renderIn("en", all[name]);
-      // (the test's data can hold the area's words, "Hospital beds": the data is not the page's English)
-      const withoutSamples = Object.keys(SAMPLES).reduce((html, text) => html.replaceAll(text, ""), withoutKeptText(ours));
-      return [...englishShown(withoutSamples, english), ...sameAsEnglish(locale, theirs, ours, SAMPLES).filter((text) => !isCompact(text))].map((text) => `${name}: ${text}`);
-    });
-    expect(found).toEqual([]);
-  });
-
   it.each(["en", ...OTHERS] as Locale[])("in %s, names a run, its views, its options, its measures and the time it took", (locale) => {
     const t = catalogueFor(locale);
     const coverage = params({ schema_version: 2, interventions: [{ type: "vaccine", coverage: 0.8, start_day: 30 }, { type: "seasonality", scale: 0.3 }] });

@@ -318,16 +318,8 @@ const everyRow = (model: string, network: string): SimParams => params({
 const CALIBRATED = params({ schema_version: 2, disease: { p_death: 0.01 }, run: { calibration: { cases: [3, 9, 20, 41, 60], deaths: [0, 1, 1, 2, 4], death_reporting_rate: 0.8, death_delay_days: 10, case_delay_days: 3, reporting_rate: 0.3, start_day: 14, fit_seed: true } } });
 const LIBRARY = params({ schema_version: 2, disease: { library: "covid", r0_target: 2.5 } });
 const AREAS = { parameters: en.parameters, quantities: en.quantities, interventions: en.interventions };
-/** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
-const SAME_WORDS: Partial<Record<(typeof OTHERS)[number], string[]>> = {
-  es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-  fr: [
-    "contacts", // "Contacts par jour": the French word, which English writes in "Market contacts" (interventions.otherContacts)
-    "gamma", // "loi gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
-  ],
-};
 /** The English of the areas a page in `locale` must not show. */
-const englishOfAreas = (locale: (typeof OTHERS)[number]) => englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
+const englishOfAreas = (locale: (typeof OTHERS)[number]) => englishOf(locale, AREAS);
 /** The dotted key of a row's label: a library value's by its name, any other row's by its id. */
 const labelKey = (id: string) => (id.startsWith("library_") ? `parameters.library.${id.slice("library_".length)}` : `parameters.rows.${id}`);
 

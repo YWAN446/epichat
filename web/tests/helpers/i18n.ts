@@ -261,15 +261,36 @@ export function showsText(html: string, words: string): boolean {
 }
 
 /**
+ * Words a language writes as English does where they are a part of an entry (English writes them alone or in another
+ * entry): by language, each with why. englishOf leaves them out.
+ */
+const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
+  es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+  fr: [
+    // "Contacts par jour", "réduction des contacts": the French word, which English writes in "Market contacts"
+    // (interventions.otherContacts) and "School contacts reduced by…"
+    "contacts",
+    "gamma", // "loi gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+    "protection", // "protection de 180 jours": the French word, which English writes before a vaccine's days of protection (interventions.vaccination.protection)
+    "agents)", // "(500 agents)": the glossary's French word for simulated people, as English writes it before the bracket (data.fit.peopleAndAgents)
+    "sources", // "11 sources": the French word, the glossary's, which English writes after the count of a parameter's studies (data.references.count)
+    "Version", // "Version 2 · 8 sections · …": the French word for a report's version (dashboard.report.facts)
+    "1 agent =", // "1 agent = 5,864 personnes": "agent" is also the French word, the glossary's (results.scale)
+  ],
+  zh: ["DTP3", "Hib3"], // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
+};
+
+/**
  * The English a reader of `locale` would notice in these areas of the catalogue (an object of areas, such as
  * { chat: en.chat }): each sentence, and each function's fixed words, less the shared names, words of three letters or
- * fewer, and the entries the language may keep as in English. A page in `locale` shows none of them.
+ * fewer, the entries the language may keep as in English and the words it writes as English does (SAME_WORDS). A page in
+ * `locale` shows none of them.
  */
 export function englishOf(locale: Locale, areas: object): string[] {
   return leaves(areas)
     .filter(([key]) => !SAME_AS_ENGLISH[locale]?.includes(key))
     .flatMap(([, value]) => fixedParts(value))
-    .filter((words) => !SHARED.includes(words) && words.length > 3);
+    .filter((words) => !SHARED.includes(words) && !SAME_WORDS[locale]?.includes(words) && words.length > 3);
 }
 
 /**
@@ -288,14 +309,6 @@ export function englishShown(html: string, english: readonly string[]): string[]
 }
 
 const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-
-/** The markup of the element whose start tag has this id, contents and all; "" when there is none. */
-export function elementById(html: string, id: string): string {
-  const at = html.indexOf(` id="${id}"`);
-  if (at < 0) return "";
-  const rest = html.slice(html.lastIndexOf("<", at));
-  return rest.slice(0, rest.length - withoutElements(rest, (tag) => tag.includes(` id="${id}"`)).length);
-}
 
 /** The markup without each element whose start tag `drop` picks, contents and all (an element of the same name inside it included). */
 export function withoutElements(html: string, drop: (startTag: string) => boolean): string {
@@ -332,6 +345,15 @@ export function withoutKeptText(html: string): string {
   return withoutElements(html, (tag) => /\slang="(en)?"/.test(tag));
 }
 
+/** As the page writes a text: what React escapes, escaped. */
+export const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+
+/**
+ * A number on a chart's axis or in its readout, written by compact (lib/client/chart.ts: 500k, 1.5M, -352.3k): one way in
+ * every language (the controller's decision). Its plain numbers (12, 3.5) have no letter, so no check sees them.
+ */
+export const isCompact = (text: string) => /^-?\d+(?:\.\d)?[kM]$/.test(text);
+
 const SHOWN_ATTRIBUTES = /\s(?:aria-label|title|placeholder|alt)="([^"]*)"/g;
 const decoded = (text: string) => text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
@@ -358,10 +380,10 @@ const keptAsEnglish = (locale: Locale): string[] =>
  * What the `locale` render of an element tree shows in the very words of the English render of the same tree: a text or a
  * name that never reached the catalogue, which englishShown cannot see. Not counted: what says it is in another language
  * (withoutKeptText), the shared names, the entries the language keeps as in English, and the test's own sample data
- * (`samples`: each text with why it is the same in every language).
+ * (`samples`: each text with why it is the same in every language), each also after an icon or a bullet ("▶️ Simulation").
  */
 export function sameAsEnglish(locale: Locale, english: string, translated: string, samples: Readonly<Record<string, string>>): string[] {
   const kept = new Set<string>([...SHARED, ...keptAsEnglish(locale), ...Object.keys(samples)]);
   const inEnglish = new Set(shownTexts(withoutKeptText(english)));
-  return [...new Set(shownTexts(withoutKeptText(translated)))].filter((text) => inEnglish.has(text) && !kept.has(text));
+  return [...new Set(shownTexts(withoutKeptText(translated)))].filter((text) => inEnglish.has(text) && !kept.has(text) && !kept.has(text.replace(/^[^\p{L}\p{N}]+/u, "")));
 }

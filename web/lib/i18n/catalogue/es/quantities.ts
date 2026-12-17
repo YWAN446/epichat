@@ -50,7 +50,7 @@ export const quantities: Catalogue["quantities"] = {
     none: (country: string) => `Las edades, los patrones de contacto y la cobertura de vacunación son las cifras nacionales de ${country}.`,
   },
   networks: { random: "aleatoria", age_structured: "estructurada por edad", hybrid: "híbrida (hogares, escuelas, lugares de trabajo, comunidad)" },
-  contactSources: { illustrative: "ilustrativa por defecto (no la de un país)", user: "definida por el usuario" },
+  contactSources: { illustrative: "ilustrativa por defecto (no la de un país)", user: "fijada en la conversación" },
   fit: {
     attack_rate: (value: string) => `tasa de ataque del ${value}`,
     peak_day: (value: string) => `día del pico ${value}`,

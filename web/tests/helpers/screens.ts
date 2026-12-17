@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createElement as h, createRef, type ReactNode } from "react";
 import { expect, vi } from "vitest";
 
-const page = vi.hoisted(() => ({ participant: null as unknown }));
+const page = vi.hoisted(() => ({ participant: null as unknown, locale: "en" as "en" | "es" | "fr" | "zh" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }),
   redirect: (to: string) => { throw new Error(`redirected to ${to}`); },
@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
 vi.mock("@/lib/participant.server", () => ({ loadParticipant: async () => page.participant }));
+vi.mock("@/lib/i18n/server", () => ({ requestLocale: async () => page.locale }));
 
 import ConsentPage from "@/app/consent/page";
 import ProfilePage from "@/app/profile/page";
@@ -40,6 +41,7 @@ import { loadSettings } from "@/lib/config";
 import { loadConsent, withContact } from "@/lib/consent";
 import type { ReportRun } from "@/lib/db/runs";
 import { CHART_VIEWS, MEMORY_KINDS } from "@/lib/enums";
+import type { Locale } from "@/lib/i18n/locales";
 import type { Participant } from "@/lib/participant.server";
 import type { Memory } from "@/lib/profile/about";
 import { diseaseOptions } from "@/lib/profile/options";
@@ -502,14 +504,19 @@ function storedProfile(consentVersion: string, over: Partial<Profile> = {}): Pro
   };
 }
 
-/** A page of the app as its server renders it, for one participant. */
-async function pageFor(render: () => Promise<ReactNode>, participant: Participant): Promise<ReactNode> {
+/** A page of the app as its server renders it, for one participant, in the language of the request. */
+async function pageFor(render: () => Promise<ReactNode>, participant: Participant, locale: Locale): Promise<ReactNode> {
   page.participant = participant;
+  page.locale = locale;
   return render();
 }
 
-/** Every screen of the interface by name, as React nodes, in the state a static render reaches; what it cannot reach is rendered through the inner component. */
-export async function screens(): Promise<Record<string, ReactNode>> {
+/**
+ * Every screen of the interface by name, as React nodes, in the state a static render reaches; what it cannot reach is
+ * rendered through the inner component. A page the server renders is made in `locale`, the language of its request; the
+ * rest take theirs from the provider they are rendered in (renderIn).
+ */
+export async function screens(locale: Locale): Promise<Record<string, ReactNode>> {
   const { turns, state, library } = await conversation();
   const recording = loadRecording()!;
   const diseases = diseaseOptions();
@@ -559,12 +566,12 @@ export async function screens(): Promise<Record<string, ReactNode>> {
     }
   }
   out["consent-form-terms-changed"] = h(ConsentForm, { markdown, ask: { terms: true, study: false }, links: { terms: `${WEBSITE}terms.html`, privacy: `${WEBSITE}privacy.html` }, member: true, termsChangedOn: "14 December 2026" });
-  out["consent-page-member"] = await pageFor(ConsentPage, stamp("ok", storedProfile(consent.version), consent));
-  out["consent-page-not-member"] = await pageFor(ConsentPage, stamp("ok", storedProfile(consent.version, { studyChoice: "declined", consentVersion: null, consentedAt: null }), consent));
-  out["consent-page-first-steps"] = await pageFor(ConsentPage, stamp("consent", null, consent));
-  out["consent-page-terms-changed"] = await pageFor(ConsentPage, stamp("consent", storedProfile(consent.version, { termsVersion: "2026-10-01" }), consent));
-  out["profile-page-new"] = await pageFor(ProfilePage, stamp("profile", storedProfile(consent.version, { fields: EMPTY_PROFILE }), consent));
-  out["profile-page-completed"] = await pageFor(ProfilePage, stamp("ok", storedProfile(consent.version), consent));
+  out["consent-page-member"] = await pageFor(ConsentPage, stamp("ok", storedProfile(consent.version), consent), locale);
+  out["consent-page-not-member"] = await pageFor(ConsentPage, stamp("ok", storedProfile(consent.version, { studyChoice: "declined", consentVersion: null, consentedAt: null }), consent), locale);
+  out["consent-page-first-steps"] = await pageFor(ConsentPage, stamp("consent", null, consent), locale);
+  out["consent-page-terms-changed"] = await pageFor(ConsentPage, stamp("consent", storedProfile(consent.version, { termsVersion: "2026-10-01" }), consent), locale);
+  out["profile-page-new"] = await pageFor(ProfilePage, stamp("profile", storedProfile(consent.version, { fields: EMPTY_PROFILE }), consent), locale);
+  out["profile-page-completed"] = await pageFor(ProfilePage, stamp("ok", storedProfile(consent.version), consent), locale);
   out["profile-panel"] = h(ProfilePanel, { profile: FULL_PROFILE, diseases, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING });
   out["profile-panel-memory-off"] = h(ProfilePanel, { profile: { ...EMPTY_PROFILE, memoryEnabled: false }, diseases, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING });
   out["profile-preferences"] = h(Preferences, { profile: FULL_PROFILE, onProfileChange: NOTHING });
