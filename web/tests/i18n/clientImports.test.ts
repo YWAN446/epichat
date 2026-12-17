@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, posix } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LOCALES } from "@/lib/i18n/locales";
+import { catalogueFile, computedImports, isClient, resolveImport, valueImports, type Read } from "../helpers/imports";
 
 /** Every .ts and .tsx file under a folder, by its path from web/. */
 function sources(folder: string): string[] {
@@ -12,31 +12,9 @@ function sources(folder: string): string[] {
   });
 }
 
-/** The modules a file takes values from: every import, export-from and import() except `import type` and `export type`. */
-function valueImports(source: string): string[] {
-  const found: string[] = [];
-  for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^"';]*?\s+from\s+)?["']([^"']+)["']/gm)) if (!match[1]) found.push(match[2]);
-  for (const match of source.matchAll(/\bimport\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) found.push(match[1]);
-  return found;
-}
-
-/** A file whose first statement is "use client", after any comments. */
-const isClient = (source: string) => /^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*["']use client["']/.test(source);
-
-type Read = (path: string) => string | undefined;
-
-/** The TypeScript file of web/ an import names, as the bundler finds it (a file before a folder); null for a package or another kind of file. */
-function resolve(from: string, spec: string, read: Read): string | null {
-  const base = spec.startsWith("@/") ? spec.slice(2) : spec.startsWith(".") ? posix.join(posix.dirname(from), spec) : null;
-  if (base === null) return null;
-  return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((path) => /\.tsx?$/.test(path) && read(path) !== undefined) ?? null;
-}
-
-const INDEX = /^lib\/i18n\/catalogue\/index\.ts$/;
-/** A language's file or one of its areas: catalogue/<code>.ts, catalogue/<code>/<area>.ts. */
-const LANGUAGE = new RegExp(`^lib/i18n/catalogue/(${LOCALES.join("|")})(?:/[^/]+)?\\.ts$`);
 // Each language's provider is the one component that takes its texts, and English is the context's default. A module in
-// lib/ may take English as a value too, for text that stays English: English is in every page's bundle already.
+// lib/ may take English as a value too, for text that stays English: English is in every page's bundle already. A
+// language's own files take its areas.
 const PROVIDERS: Record<string, string> = {
   "components/i18n/TextsContext.tsx": "en",
   "components/i18n/EnTexts.tsx": "en",
@@ -46,21 +24,26 @@ const PROVIDERS: Record<string, string> = {
 };
 
 /**
- * Every module a client file reaches through value imports inside web/, and each import of the catalogue that would put
- * the index or another language into the browser, with the path that reached it. The catalogue's own files end a path.
+ * Every module a client file reaches through value imports inside web/, and each import that would put the catalogue's
+ * index or another language into the browser, or that no test can follow, with the path that reached it.
  */
 function follow(client: string, read: Read): { reached: string[]; problems: string[] } {
   const paths = new Map<string, string[]>([[client, [client]]]);
   const problems: string[] = [];
   for (const [file, path] of paths) {
-    for (const spec of valueImports(read(file) ?? "")) {
-      const target = resolve(file, spec, read);
+    const source = read(file) ?? "";
+    for (const call of computedImports(source)) problems.push(`${path.join(" → ")} has ${call}, which no test can follow`);
+    for (const spec of valueImports(source)) {
+      const target = resolveImport(file, spec, read);
       if (target === null) continue;
-      const language = LANGUAGE.exec(target)?.[1];
-      if (INDEX.test(target) || language !== undefined) {
-        const allowed = language !== undefined && (PROVIDERS[file] === language || (language === "en" && file.startsWith("lib/")));
-        if (!allowed) problems.push([...path, target].join(" → "));
-      } else if (!paths.has(target)) paths.set(target, [...path, target]);
+      if (target === "missing") {
+        problems.push(`${path.join(" → ")} imports ${spec}, which is no file`);
+        continue;
+      }
+      const part = catalogueFile(target);
+      const allowed = part === null || (part !== "index" && (PROVIDERS[file] === part || catalogueFile(file) === part || (part === "en" && file.startsWith("lib/"))));
+      if (!allowed) problems.push([...path, target].join(" → "));
+      else if (!paths.has(target)) paths.set(target, [...path, target]);
     }
   }
   return { reached: [...paths.keys()], problems };
@@ -68,7 +51,7 @@ function follow(client: string, read: Read): { reached: string[]; problems: stri
 
 const cache = new Map<string, string | undefined>();
 const readWeb: Read = (path) => {
-  if (!cache.has(path)) cache.set(path, existsSync(path) ? readFileSync(path, "utf8") : undefined);
+  if (!cache.has(path)) cache.set(path, statSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, "utf8") : undefined);
   return cache.get(path);
 };
 
@@ -77,6 +60,7 @@ describe("the catalogue in the browser", () => {
     const clients = [...sources("components"), ...sources("app")].filter((file) => isClient(readWeb(file) ?? ""));
     expect(clients).toContain("components/SignInForm.tsx");
     expect(follow("components/SignInForm.tsx", readWeb).reached).toContain("lib/signIn/flows.ts");
+    expect(follow("components/i18n/Texts.tsx", readWeb).reached).toEqual(expect.arrayContaining(["lib/i18n/catalogue/es.ts", "lib/i18n/catalogue/es/common.ts", "lib/i18n/catalogue/en/common.ts"]));
     expect(clients.flatMap((file) => follow(file, readWeb).problems)).toEqual([]);
   });
 
@@ -91,33 +75,44 @@ describe("the catalogue in the browser", () => {
       'import type { Catalogue } from "@/lib/i18n/catalogue";',
       'import {\n  catalogueFor,\n} from "../lib/i18n/catalogue";',
       'const es = await import("@/lib/i18n/catalogue/es");',
+      "const fr = await import(`@/lib/i18n/catalogue/fr`);",
     ].join("\n");
     expect(isClient(source)).toBe(true);
     expect(isClient('import { x } from "y";\n"use client";')).toBe(false);
-    expect(valueImports(source)).toEqual(["@/lib/i18n/catalogue/en", "../lib/i18n/catalogue", "@/lib/i18n/catalogue/es"]);
+    expect(valueImports(source)).toEqual(["@/lib/i18n/catalogue/en", "../lib/i18n/catalogue", "@/lib/i18n/catalogue/es", "@/lib/i18n/catalogue/fr"]);
+    expect(computedImports(source)).toEqual([]);
+    expect(computedImports('const t = await import(`./catalogue/${code}`);\nconst u = await import(name);')).toEqual(["import(`./catalogue/${code}`);", "import(name);"]);
   });
 
   it("follows a client file through the modules it takes values from, to the catalogue's index or a language's area", () => {
     const files: Record<string, string> = {
       "components/Form.tsx": '"use client";\nimport { words } from "@/lib/client/words";\nimport { en } from "@/lib/i18n/catalogue/en";',
       "lib/client/words.ts": 'import { helper } from "./helper";\nimport { common } from "../i18n/catalogue/en/common";\nexport { words } from "./helper";',
-      "lib/client/helper.ts": 'import type { Catalogue } from "@/lib/i18n/catalogue";\nimport { common } from "@/lib/i18n/catalogue/es/common";\nimport { catalogueFor } from "../i18n/catalogue";',
+      "lib/client/helper.ts":
+        'import type { Catalogue } from "@/lib/i18n/catalogue";\nimport { common } from "@/lib/i18n/catalogue/es/common";\nimport { catalogueFor } from "../i18n/catalogue";\nimport { gone } from "./gone";\nconst late = import(`./${name}`);',
       "components/i18n/EsTexts.tsx": '"use client";\nimport { es } from "@/lib/i18n/catalogue/es";',
       "lib/i18n/catalogue/index.ts": "",
       "lib/i18n/catalogue/en.ts": "",
       "lib/i18n/catalogue/en/common.ts": "",
-      "lib/i18n/catalogue/es.ts": "",
-      "lib/i18n/catalogue/es/common.ts": "",
+      "lib/i18n/catalogue/es.ts": 'import { common } from "./es/common";\nimport { fr } from "./fr";',
+      "lib/i18n/catalogue/es/common.ts": 'import { catalogueFor } from "..";',
+      "lib/i18n/catalogue/fr.ts": "",
     };
     const read: Read = (path) => files[path];
     expect(follow("components/Form.tsx", read)).toEqual({
-      reached: ["components/Form.tsx", "lib/client/words.ts", "lib/client/helper.ts"],
+      reached: ["components/Form.tsx", "lib/client/words.ts", "lib/client/helper.ts", "lib/i18n/catalogue/en/common.ts"],
       problems: [
         "components/Form.tsx → lib/i18n/catalogue/en.ts",
+        "components/Form.tsx → lib/client/words.ts → lib/client/helper.ts has import(`./${name}`);, which no test can follow",
         "components/Form.tsx → lib/client/words.ts → lib/client/helper.ts → lib/i18n/catalogue/es/common.ts",
         "components/Form.tsx → lib/client/words.ts → lib/client/helper.ts → lib/i18n/catalogue/index.ts",
+        "components/Form.tsx → lib/client/words.ts → lib/client/helper.ts imports ./gone, which is no file",
       ],
     });
-    expect(follow("components/i18n/EsTexts.tsx", read).problems).toEqual([]);
+    // A provider's language is followed into its files, which may take its own areas and nothing else.
+    expect(follow("components/i18n/EsTexts.tsx", read).problems).toEqual([
+      "components/i18n/EsTexts.tsx → lib/i18n/catalogue/es.ts → lib/i18n/catalogue/fr.ts",
+      "components/i18n/EsTexts.tsx → lib/i18n/catalogue/es.ts → lib/i18n/catalogue/es/common.ts → lib/i18n/catalogue/index.ts",
+    ]);
   });
 });

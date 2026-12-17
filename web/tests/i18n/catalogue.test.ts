@@ -1,5 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { posix } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -13,79 +12,115 @@ import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { examplesFor } from "@/lib/i18n/examples";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
-import { BARE_NUMBERS, SAME_AS_ENGLISH, SPELLED_OUT, leaves } from "../helpers/i18n";
+import { BARE_NUMBERS, NARROW_COUNTS, SAME_AS_ENGLISH, SPELLED_OUT, leaves } from "../helpers/i18n";
+import { catalogueFile, computedImports, resolveImport, valueImports } from "../helpers/imports";
 
 type Entry = (...args: unknown[]) => string;
-/** A function entry with the values the readers' page fills it with (lib/i18n/examples.ts). */
-type Call = { key: string; entry: Entry; examples: unknown[][] };
-type Lists = { bare: Record<string, string | undefined>; spelledOut: Record<string, string | undefined> };
+/** A function entry of one language, with the values the readers' page fills it with (lib/i18n/examples.ts). */
+type Call = { locale: Locale; key: string; entry: Entry; examples: unknown[][] };
+/** The lists of tests/helpers/i18n.ts, read by entry and by the place of a number among its arguments. */
+type Places<V> = Partial<Record<string, Partial<Record<number, V>>>>;
+type Lists = { bare: Places<string>; spelledOut: Places<Partial<Record<Locale, string>>>; narrow: Places<string> };
 
-function callsOf(texts: object, examples: object, path = ""): Call[] {
+function callsOf(locale: Locale, texts: object, examples: object, path = ""): Call[] {
   return Object.entries(texts).flatMap(([name, value]): Call[] => {
     const key = `${path}${name}`;
     const own = (examples as Record<string, unknown>)[name];
-    if (typeof value === "function") return [{ key, entry: value as Entry, examples: Array.isArray(own) ? (own as unknown[][]) : [] }];
-    return value && typeof value === "object" ? callsOf(value, (own ?? {}) as object, `${key}.`) : [];
+    if (typeof value === "function") return [{ locale, key, entry: value as Entry, examples: Array.isArray(own) ? (own as unknown[][]) : [] }];
+    return value && typeof value === "object" ? callsOf(locale, value, (own ?? {}) as object, `${key}.`) : [];
   });
 }
-const callsIn = (locale: Locale) => callsOf(catalogueFor(locale), examplesFor(catalogueFor(locale)));
+const callsIn = (locale: Locale) => callsOf(locale, catalogueFor(locale), examplesFor(catalogueFor(locale)));
 
 const LARGE = 12345;
-const LISTS: Lists = { bare: BARE_NUMBERS, spelledOut: SPELLED_OUT };
+const LISTS: Lists = { bare: BARE_NUMBERS, spelledOut: SPELLED_OUT, narrow: NARROW_COUNTS };
+const NONE: Lists = { bare: {}, spelledOut: {}, narrow: {} };
 const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** How many times a number is written in one of its forms, not as a piece of a longer number. */
-const timesWritten = (text: string, forms: string[]) =>
-  [...new Set(forms)].reduce((sum, form) => sum + (text.match(new RegExp(`(?<!\\d)(?<!\\d[.,])${escaped(form)}(?![.,]?\\d)`, "g")) ?? []).length, 0);
+/** How many times a number is written in this form, not as a piece of a longer number. */
+const timesWritten = (text: string, form: string) => (text.match(new RegExp(`(?<!\\d)(?<!\\d[.,])${escaped(form)}(?![.,]?\\d)`, "g")) ?? []).length;
 const shown = (key: string, args: unknown[]) => `${key}(${args.map((arg) => JSON.stringify(arg)).join(", ")})`;
+const isBare = (lists: Lists, key: string, place: number) => lists.bare[key]?.[place] !== undefined;
+/** A number as an entry writes it: bare if it is listed so, else commaInt for a whole number and fmtValue for another. */
+const formOf = (n: number, bare: boolean) => (bare ? String(n) : Number.isInteger(n) ? commaInt(n) : fmtValue(n));
+/** The places of an entry's arguments where its examples give a number. */
+const numberPlaces = ({ examples }: Call) => [...new Set(examples.flatMap((args) => args.flatMap((arg, place) => (typeof arg === "number" ? [place] : []))))];
+const RULES = LOCALES.map((locale) => ({ locale, rules: new Intl.PluralRules(locale) }));
+/** The plural classes of the four languages that none of these values reaches, as "fr many". */
+const classesMissed = (values: number[]) =>
+  RULES.flatMap(({ locale, rules }) => rules.resolvedOptions().pluralCategories.filter((category) => !values.some((n) => rules.select(n) === category)).map((category) => `${locale} ${category}`)).sort();
 
-/** A text given that is dropped or repeated, and a number not written once in its form (bare only if listed). */
+/** A text given that is dropped or repeated, a number not written once in its form, a value of another kind. */
 function valueProblems(calls: Call[], lists: Lists): string[] {
-  return calls.flatMap(({ key, entry, examples }) => {
+  return calls.flatMap((call) => {
+    const { locale, key, entry, examples } = call;
     if (examples.length === 0) return [`${key} has no examples`];
     return examples.flatMap((args) => {
       const text = entry(...args);
-      return args.flatMap((arg) => {
-        if (typeof arg === "string") {
-          const times = text.split(arg).length - 1;
-          return times === 1 ? [] : [`${shown(key, args)} writes "${arg}" ${times} times`];
-        }
-        if (typeof arg !== "number") return [];
-        const times = timesWritten(text, key in lists.bare ? [String(arg)] : [commaInt(arg), fmtValue(arg)]);
-        return times === 1 || (times === 0 && key in lists.spelledOut) ? [] : [`${shown(key, args)} writes ${arg} ${times} times: "${text}"`];
+      const once = (words: string) => {
+        const times = text.split(words).length - 1;
+        return times === 1 ? [] : [`${shown(key, args)} writes "${words}" ${times} times`];
+      };
+      return args.flatMap((arg, place) => {
+        if (typeof arg === "string") return once(arg);
+        if (Array.isArray(arg) && arg.every((item) => typeof item === "string")) return arg.flatMap(once);
+        if (typeof arg !== "number") return [`${shown(key, args)} takes ${JSON.stringify(arg)}: an entry takes strings, numbers and lists of strings`];
+        const form = formOf(arg, isBare(lists, key, place));
+        const times = timesWritten(text, form);
+        return times === 1 || (times === 0 && lists.spelledOut[key]?.[place]?.[locale] !== undefined) ? [] : [`${shown(key, args)} writes ${form} ${times} times: "${text}"`];
       });
     });
   });
 }
 
-/** Each number of each example, made large in turn: 12,345, or 12345 for an entry of BARE_NUMBERS. */
+/** Each number of each example, made large in turn: 12,345, or 12345 where it is bare. The first problem of each number. */
 function largeProblems(calls: Call[], lists: Lists): string[] {
-  const problems = calls.flatMap(({ key, entry, examples }) =>
-    examples.flatMap((args) =>
-      args.flatMap((arg, place) => {
-        if (typeof arg !== "number") return [];
+  const found = new Map<string, string>();
+  for (const { key, entry, examples } of calls) {
+    for (const args of examples) {
+      args.forEach((arg, place) => {
+        if (typeof arg !== "number" || found.has(`${key}#${place}`)) return;
         const large = args.map((value, other) => (other === place ? LARGE : value));
         const text = entry(...large);
-        const [want, not] = key in lists.bare ? [String(LARGE), commaInt(LARGE)] : [commaInt(LARGE), String(LARGE)];
-        if (timesWritten(text, [want]) === 1 && timesWritten(text, [not]) === 0) return [];
-        return [key in lists.bare ? `${shown(key, large)} is in BARE_NUMBERS but writes "${text}"` : `${shown(key, large)} writes "${text}", not ${want}`];
-      }),
-    ),
-  );
-  return [...new Set(problems)];
+        const bare = isBare(lists, key, place);
+        const [want, not] = bare ? [String(LARGE), commaInt(LARGE)] : [commaInt(LARGE), String(LARGE)];
+        if (timesWritten(text, want) === 1 && timesWritten(text, not) === 0) return;
+        found.set(`${key}#${place}`, bare ? `${shown(key, large)} is in BARE_NUMBERS but writes "${text}"` : `${shown(key, large)} writes "${text}", not ${want}`);
+      });
+    }
+  }
+  return [...found.values()];
 }
 
-/** Items of the lists that no entry needs: a bare entry with no number, a spelled-out one that writes every count it is given. */
+/** A count whose examples miss a plural class of one of the four languages, so the readers' page would not show that form. */
+function pluralProblems(calls: Call[], lists: Lists): string[] {
+  return calls.flatMap((call) =>
+    numberPlaces(call).flatMap((place) => {
+      if (isBare(lists, call.key, place) || lists.narrow[call.key]?.[place] !== undefined) return [];
+      const missed = classesMissed(call.examples.map((args) => args[place]).filter((arg): arg is number => typeof arg === "number"));
+      return missed.length === 0 ? [] : [`${call.key}, argument ${place}: no example is ${missed.join(", ")} (0, 1, 2 and 1,000,000 reach every class)`];
+    }),
+  );
+}
+
+/** Items of the lists that no entry needs. */
 function unneeded(calls: Call[], lists: Lists): string[] {
-  const takesNumber = (key: string) => calls.some((call) => call.key === key && call.examples.some((args) => args.some((arg) => typeof arg === "number")));
-  const leavesOne = (key: string) =>
-    calls.some(
-      (call) =>
-        call.key === key &&
-        call.examples.some((args) => args.some((arg) => typeof arg === "number" && timesWritten(call.entry(...args), [commaInt(arg), fmtValue(arg)]) === 0)),
+  const items = <V>(list: Places<V>) => Object.entries(list).flatMap(([key, places]) => Object.entries(places ?? {}).map(([place, value]) => ({ key, place: Number(place), value: value as V })));
+  const callsOfKey = (key: string) => calls.filter((call) => call.key === key);
+  const takesNumber = (key: string, place: number) => callsOfKey(key).some((call) => numberPlaces(call).includes(place));
+  const leavesOut = (key: string, place: number, locale: string) =>
+    callsOfKey(key).some(
+      (call) => call.locale === locale && call.examples.some((args) => typeof args[place] === "number" && timesWritten(call.entry(...args), formOf(args[place], isBare(lists, key, place))) === 0),
     );
   return [
-    ...Object.keys(lists.bare).flatMap((key) => (takesNumber(key) ? [] : [`${key} is in BARE_NUMBERS but takes no number`])),
-    ...Object.keys(lists.spelledOut).flatMap((key) => (leavesOne(key) ? [] : [`${key} is in SPELLED_OUT but writes every count it is given`])),
+    ...items(lists.bare).flatMap(({ key, place }) => (takesNumber(key, place) ? [] : [`${key}, argument ${place}: is in BARE_NUMBERS but is no number`])),
+    ...items(lists.spelledOut).flatMap(({ key, place, value }) =>
+      Object.keys(value ?? {}).flatMap((locale) => (leavesOut(key, place, locale) ? [] : [`${key}, argument ${place}: is in SPELLED_OUT for ${locale}, which writes it for every value`])),
+    ),
+    ...items(lists.narrow).flatMap(({ key, place }) => {
+      const values = callsOfKey(key).flatMap((call) => call.examples.map((args) => args[place]).filter((arg): arg is number => typeof arg === "number"));
+      if (!takesNumber(key, place)) return [`${key}, argument ${place}: is in NARROW_COUNTS but is no number`];
+      return classesMissed(values).length === 0 ? [`${key}, argument ${place}: is in NARROW_COUNTS but its examples reach every plural class`] : [];
+    }),
   ];
 }
 
@@ -98,47 +133,110 @@ describe.each(LOCALES)("the %s catalogue's sentences with values", (locale) => {
     expect(largeProblems(callsIn(locale), LISTS)).toEqual([]);
   });
 
+  it("are shown with a count of each plural class, for the readers", () => {
+    expect(pluralProblems(callsIn(locale), LISTS)).toEqual([]);
+  });
+
   it("belong to a catalogue that names its own language", () => {
     expect(catalogueFor(locale).locale).toBe(locale);
   });
 });
 
 describe("the lists of numbers written another way", () => {
-  it("hold only entries that need them, in some language", () => {
+  const call = (key: string, entry: Entry, examples: unknown[][], locale: Locale = "en"): Call => ({ locale, key, entry, examples });
+  const COUNTS = [[0], [1], [2], [1_000_000]];
+  const mixed = call("mixed", (day, count) => `from day ${day} (${commaInt(count as number)} in all)`, [[3, 0], [3, 1], [3, 2], [3, 1_000_000]]);
+  const oneRun = call("oneRun", (n) => (n === 1 ? "one run" : `${commaInt(n as number)} runs`), COUNTS);
+
+  it("hold only entries that need them", () => {
     expect(unneeded(LOCALES.flatMap(callsIn), LISTS)).toEqual([]);
   });
 
-  it("are checked: a dropped or repeated text, a raw or a bare number, and an item no entry needs each fail", () => {
-    const calls: Call[] = [
-      { key: "fine", entry: (n, name) => `${name}: ${commaInt(n as number)}`, examples: [[1, "Ana"]] },
-      { key: "raw", entry: (n) => `${n} people`, examples: [[5]] },
-      { key: "dropped", entry: () => "Nobody", examples: [["Ana"]] },
-      { key: "twice", entry: (name) => `${name} and ${name}`, examples: [["Ana"]] },
-      { key: "run", entry: (n) => `Run ${n}`, examples: [[3]] },
-      { key: "oneRun", entry: (n) => (n === 1 ? "one run" : `${commaInt(n as number)} runs`), examples: [[1], [2]] },
+  it("are checked: a text dropped or repeated, and a value of another kind, fail", () => {
+    const calls = [
+      call("dropped", () => "Nobody", [["Ana"]]),
+      call("twice", (name) => `${name} and ${name}`, [["Ana"]]),
+      call("list", (names) => (names as string[]).slice(1).join(", "), [[["Ana", "Ben"]]]),
+      call("object", () => "x", [[{ n: 1 }]]),
     ];
-    const none: Lists = { bare: {}, spelledOut: {} };
-    expect(valueProblems(calls, none)).toEqual(['dropped("Ana") writes "Ana" 0 times', 'twice("Ana") writes "Ana" 2 times', 'oneRun(1) writes 1 0 times: "one run"']);
-    expect(largeProblems(calls, none)).toEqual(['raw(12345) writes "12345 people", not 12,345', 'run(12345) writes "Run 12345", not 12,345']);
-    const listed: Lists = { bare: { run: "a run", fine: "not bare", gone: "no entry" }, spelledOut: { oneRun: "one run", fine: "writes all" } };
-    expect(valueProblems(calls, listed)).toEqual(['dropped("Ana") writes "Ana" 0 times', 'twice("Ana") writes "Ana" 2 times']);
-    expect(largeProblems(calls, listed)).toEqual(['fine(12345, "Ana") is in BARE_NUMBERS but writes "Ana: 12,345"', 'raw(12345) writes "12345 people", not 12,345']);
-    expect(unneeded(calls, listed)).toEqual(["gone is in BARE_NUMBERS but takes no number", "fine is in SPELLED_OUT but writes every count it is given"]);
+    expect(valueProblems(calls, NONE)).toEqual([
+      'dropped("Ana") writes "Ana" 0 times',
+      'twice("Ana") writes "Ana" 2 times',
+      'list(["Ana","Ben"]) writes "Ana" 0 times',
+      'object({"n":1}) takes {"n":1}: an entry takes strings, numbers and lists of strings',
+    ]);
+  });
+
+  it("are checked: a number written raw, a fraction cut to a whole number, and a count spelled out where the language is not listed, fail", () => {
+    const calls = [
+      call("grouped", (n) => `${commaInt(n as number)} people`, COUNTS),
+      call("raw", (n) => `${n} people`, COUNTS),
+      call("cut", (n) => `${commaInt(n as number)} days`, [[1.5]]),
+      oneRun,
+      call("oneRun", (n) => (n === 1 ? "une simulation" : `${commaInt(n as number)} simulations`), COUNTS, "fr"),
+    ];
+    const spelledInEnglish: Lists = { ...NONE, spelledOut: { oneRun: { 0: { en: "one run" } } } };
+    expect(valueProblems(calls, spelledInEnglish)).toEqual(['raw(1000000) writes 1,000,000 0 times: "1000000 people"', 'cut(1.5) writes 1.5 0 times: "1 days"', 'oneRun(1) writes 1 0 times: "une simulation"']);
+    expect(largeProblems(calls, spelledInEnglish)).toEqual(['raw(12345) writes "12345 people", not 12,345']);
+  });
+
+  it("are checked by the place of a number: a bare day beside a grouped count", () => {
+    expect(valueProblems([mixed], { ...NONE, bare: { mixed: { 0: "a day" } } })).toEqual([]);
+    expect(largeProblems([mixed], { ...NONE, bare: { mixed: { 0: "a day" } } })).toEqual([]);
+    expect(largeProblems([mixed], NONE)).toEqual(['mixed(12345, 0) writes "from day 12345 (0 in all)", not 12,345']);
+    expect(largeProblems([mixed], { ...NONE, bare: { mixed: { 1: "the wrong place" } } })).toEqual([
+      'mixed(12345, 0) writes "from day 12345 (0 in all)", not 12,345',
+      'mixed(3, 12345) is in BARE_NUMBERS but writes "from day 3 (12,345 in all)"',
+    ]);
+  });
+
+  it("are checked: a count whose examples miss a plural class fails, unless it is bare or narrow", () => {
+    const calls = [mixed, call("counted", (n) => `${commaInt(n as number)} people`, COUNTS), call("r0", (n) => `R₀ ${fmtValue(n)}`, [[1], [2.5]])];
+    expect(pluralProblems(calls, NONE)).toEqual([
+      "mixed, argument 0: no example is en one, es many, es one, fr many, fr one (0, 1, 2 and 1,000,000 reach every class)",
+      "r0, argument 0: no example is es many, fr many (0, 1, 2 and 1,000,000 reach every class)",
+    ]);
+    expect(pluralProblems(calls, { ...NONE, bare: { mixed: { 0: "a day" } }, narrow: { r0: { 0: "a reproduction number is never a million" } } })).toEqual([]);
+  });
+
+  it("are checked: an item no entry needs fails", () => {
+    const calls = [mixed, oneRun, call("counted", (n) => `${commaInt(n as number)} people`, COUNTS)];
+    const lists: Lists = {
+      bare: { mixed: { 0: "a day", 1: "a count" }, gone: { 0: "no entry" } },
+      spelledOut: { oneRun: { 0: { en: "one run", fr: "no French entry spells it" } } },
+      narrow: { counted: { 0: "reaches every class" } },
+    };
+    expect(unneeded(calls, lists)).toEqual([
+      "gone, argument 0: is in BARE_NUMBERS but is no number",
+      "oneRun, argument 0: is in SPELLED_OUT for fr, which writes it for every value",
+      "counted, argument 0: is in NARROW_COUNTS but its examples reach every plural class",
+    ]);
+    // a listed number that is written grouped fails where it is written
+    expect(largeProblems(calls, lists)).toEqual(['mixed(3, 12345) is in BARE_NUMBERS but writes "from day 3 (12,345 in all)"']);
   });
 });
 
 describe.each(LOCALES)("the %s catalogue's files", (locale) => {
-  it("take the language's areas from its own folder, and write its plurals in its own language", () => {
-    const folder = `lib/i18n/catalogue/${locale}`;
-    for (const file of [`${folder}.ts`, ...readdirSync(folder).map((name) => `${folder}/${name}`)]) {
-      const source = readFileSync(file, "utf8");
-      for (const [, from] of source.matchAll(/^import\s+(?!type\s)[^;]*?\sfrom\s+["']([^"']+)["']/gm)) {
-        const path = from.startsWith("@/") ? from.slice(2) : posix.join(posix.dirname(file), from);
-        const language = /^lib\/i18n\/catalogue\/([^/]+)/.exec(path)?.[1];
-        if (language !== undefined) expect(language, `${file} imports ${from}`).toBe(locale);
+  const folder = `lib/i18n/catalogue/${locale}`;
+  const files = [`${folder}.ts`, ...readdirSync(folder).map((name) => `${folder}/${name}`)];
+  const read = (path: string) => (statSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, "utf8") : undefined);
+
+  it("take the language's areas from its own folder, never the index, and write its plurals in its own language", () => {
+    for (const file of files) {
+      const source = read(file) ?? "";
+      expect(computedImports(source), file).toEqual([]);
+      for (const spec of valueImports(source)) {
+        const target = resolveImport(file, spec, read);
+        expect(target, `${file} imports ${spec}`).not.toBe("missing");
+        const part = typeof target === "string" ? catalogueFile(target) : null;
+        if (part !== null) expect(part, `${file} imports ${spec}`).toBe(locale);
       }
       for (const [, code] of source.matchAll(/\bplural\(\s*["']([^"']*)["']/g)) expect(code, `${file} writes a plural in ${code}`).toBe(locale);
     }
+  });
+
+  it("write numbers only through commaInt and fmtValue", () => {
+    for (const file of files) expect(read(file), file).not.toMatch(/\.toLocaleString\(|\.toFixed\(|\.toPrecision\(|Intl\.NumberFormat/);
   });
 });
 
@@ -161,7 +259,7 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (
       if (typeof value === "string" && value === english.get(key)) expect(SHARED, key).toContain(value);
     }
     // A function entry is compared on what it writes: the English examples in, a different sentence out.
-    const theirs = new Map(callsOf(en, examplesFor(en)).map((call) => [call.key, call]));
+    const theirs = new Map(callsIn("en").map((call) => [call.key, call]));
     for (const { key, entry } of callsIn(locale)) {
       if (kept.includes(key)) continue;
       for (const args of theirs.get(key)?.examples ?? []) {

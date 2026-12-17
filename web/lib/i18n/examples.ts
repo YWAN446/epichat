@@ -20,7 +20,8 @@ const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21], [1_000_000]
 // Each example is built from the language's own catalogue, as the pages build it (app/sign-in/page.tsx,
 // components/SignInForm.tsx, components/ForbiddenNotice.tsx): a sentence passed in is that language's sentence, a link or
 // a bold piece is its words in square brackets. Values that are not texts are samples. The catalogue test calls each
-// function with these: each text given must be written once, and each number once, as commaInt or fmtValue writes it.
+// function with these: each text given must be written once, each number once, as commaInt or fmtValue writes it, and
+// a count's examples must reach each plural class (COUNTS does).
 export function examplesFor(t: Catalogue): Examples {
   const s = t.signIn;
   const email = "[name@example.org]";
