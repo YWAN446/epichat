@@ -163,7 +163,7 @@ export const data = {
     none: "No references for this parameter.",
     /** `source` is the address of the consensus value's source (its host name), a link. */
     consensusFrom: (source: string) => `Consensus value from ${source}`,
-    /** Under an estimate that is one number: the message it sends stays English. */
+    /** Under an estimate that is one number: the message it sends is suggestions.reference. */
     use: "Use this value",
     /** A study's estimate and its range, each already in its unit. */
     withRange: (value: string, range: string) => `${value} (${range})`,

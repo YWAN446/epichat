@@ -168,6 +168,14 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "charts.compare.moreShare": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
   "results.onDay": { 0: "the day of a peak in hospital, bare as English writes it today: day 12345" },
   "results.fit.also.start": { 0: "the day of the run the counts start on, bare as English writes it today: counts starting on day 12345" },
+  "suggestions.options.campaign": { 1: "a day of the run, bare as the service writes it in its option: from day 12345", 2: "a day of the run, bare as the service writes it in its option: to day 12345" },
+  "suggestions.options.closeSchools": { 0: "a day of the run, bare as the service writes it in its option: from day 12345" },
+  "suggestions.options.cutContacts": { 1: "a day of the run, bare as the service writes it in its option: from day 12345" },
+  "suggestions.options.cutCommunityContacts": { 1: "a day of the run, bare as the service writes it in its option: from day 12345" },
+  "suggestions.options.masks": { 1: "a day of the run, bare as the service writes it in its option: from day 12345" },
+  "suggestions.reference.use": { 1: "an estimate is named by its number in the reference list, bare as English writes it today: reference 12345" },
+  "suggestions.reference.useWithoutDisease": { 0: "an estimate is named by its number in the reference list, bare as English writes it today: reference 12345" },
+  "suggestions.counts.column": { 0: "a column is named by its place in the table, bare as English writes it today: column 12345" },
 };
 
 /**
@@ -230,6 +238,12 @@ export const NARROW_COUNTS: ByPlace<string> = {
     1: "a run's replicates in all, more than those drawn: never one, never a million",
   },
   "charts.card.withCoverage": { 1: "a coverage in percent, 0 to 100, before the percent sign: no noun agrees with it" },
+  "suggestions.options.campaign": { 0: "a share in percent, 0 to 100, before the percent sign: no noun agrees with it" },
+  "suggestions.options.cutContacts": { 0: "a share in percent, 0 to 100, before the percent sign: no noun agrees with it" },
+  "suggestions.options.cutCommunityContacts": { 0: "a share in percent, 0 to 100, before the percent sign: no noun agrees with it" },
+  "suggestions.options.masks": { 0: "a share in percent, 0 to 100, before the percent sign: no noun agrees with it" },
+  "suggestions.counts.fromFile": { 1: "the rows of a table added to a message, 1 to 400 (MAX_ROWS; a longer one is refused): never a million" },
+  "suggestions.counts.fromPicture": { 1: "the rows of a table added to a message, 1 to 400 (MAX_ROWS; a longer one is refused): never a million" },
   "results.replicates.mean": { 0: REPLICATES },
   "results.replicates.median": { 0: REPLICATES },
   "results.replicates.allDiedOut": { 0: REPLICATES },
@@ -323,9 +337,9 @@ export function englishOf(locale: Locale, areas: object): string[] {
 
 /**
  * The attributes that are the code's, never shown or read: an element's names ("panel-parameters" is no English a reader
- * sees) and its styling (class="leading-none", fill="none").
+ * sees), its kind (type="file") and its styling (class="leading-none", fill="none").
  */
-const CODE_NAMES = /\s(?:id|for|class|style|fill|stroke|aria-controls|aria-labelledby|aria-describedby|data-[\w-]+)="[^"]*"/g;
+const CODE_NAMES = /\s(?:id|for|type|class|style|fill|stroke|aria-controls|aria-labelledby|aria-describedby|data-[\w-]+)="[^"]*"/g;
 
 /** The value of a choice in a list or of a box to tick: what the form sends (an id such as "none"), never what it shows. */
 const CODE_VALUES = /(<(?:option\b|input type="(?:radio|checkbox)")[^>]*?)\svalue="[^"]*"/g;

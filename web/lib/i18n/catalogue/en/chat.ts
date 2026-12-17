@@ -63,7 +63,7 @@ export const chat = {
     backInTheBox: (stopped: string) => `${stopped} Your message is back in the box.`,
   },
 
-  /** Counts attached from a file or a picture: the button, the note under the box, and why nothing was added. The lines added to the message stay English. */
+  /** Counts attached from a file or a picture: the button, the note under the box, and why nothing was added. The lines added to the message are suggestions.counts. */
   attach: {
     label: "Attach counts: a CSV or text file, or a picture of a table",
     reading: "Reading what was attached",

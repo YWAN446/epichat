@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ReferenceItems, ReferenceList } from "@/components/panel/ReferenceList";
+import { diseaseNameInText } from "@/lib/client/format";
 import { referenceDetail, referenceMessage, type ParameterReferences } from "@/lib/client/references";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
@@ -51,7 +52,7 @@ const studies: ParameterReferences = {
     { title: "Waning immunity", special_value: "Long-term (waning)", source_type: "new_kind_of_study" },
   ],
 };
-const items = (onUse?: (message: string) => void) => createElement(ReferenceItems, { param: studies, parameter: "r0", disease: "Measles", onUse });
+const items = (onUse?: (message: string) => void, disease = "Measles") => createElement(ReferenceItems, { param: studies, parameter: "r0", disease, onUse });
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
   "pubmed.ncbi.nlm.nih.gov": "the address of the consensus value's source, a link",
@@ -81,13 +82,17 @@ describe("the references in every language (multi-language stage 2)", () => {
     expect(sameAsEnglish(locale, renderIn("en", items(() => {})), html, SAMPLES), html).toEqual([]);
   });
 
-  it.each(["en", ...OTHERS] as const)("in %s, a Use this value button sends the English message the assistant is told to recognise", (locale) => {
+  it.each(["en", ...OTHERS] as const)("in %s, a Use this value button sends the message in the page's language, the study's title as published (multi-language stage 3)", (locale) => {
+    const t = catalogueFor(locale);
+    // ReferenceList names the disease as a sentence of the page writes it
+    const disease = diseaseNameInText(t, "measles", "Measles");
     const sent: string[] = [];
-    const buttons = elementsOf(treeOf(items((message) => sent.push(message)), inLanguage(locale)), (shape) => shape.type === "button");
+    const buttons = elementsOf(treeOf(items((message) => sent.push(message), disease), inLanguage(locale)), (shape) => shape.type === "button");
     expect(buttons).toHaveLength(2);
     for (const button of buttons) (button.props.onClick as () => void)();
-    expect(sent).toEqual([referenceMessage("r0", 1, studies.estimates[0], undefined, "Measles"), referenceMessage("r0", 3, studies.estimates[2], undefined, "Measles")]);
-    expect(sent[0]).toBe("Use Measles reference 1 for R₀: 15 (The basic reproduction number (R0) of measles: a systematic review, 2017).");
+    expect(sent).toEqual([referenceMessage(t, "r0", 1, studies.estimates[0], undefined, disease), referenceMessage(t, "r0", 3, studies.estimates[2], undefined, disease)]);
+    expect(sent[0]).toBe(t.suggestions.reference.use(disease, 1, t.quantities.parameterLabels.r0, "15", "The basic reproduction number (R0) of measles: a systematic review, 2017"));
+    if (locale === "en") expect(sent[0]).toBe("Use Measles reference 1 for R₀: 15 (The basic reproduction number (R0) of measles: a systematic review, 2017).");
   });
 
   it.each(["en", ...OTHERS] as const)("in %s, says the list is loading in the language", (locale) => {

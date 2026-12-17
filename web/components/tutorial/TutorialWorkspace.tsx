@@ -167,7 +167,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
           : { step: state.step, text: part.text, onSkip: skipStep, onEnd: end };
 
   const stage = lastStage(settled);
-  const chips = appearing || state.turnsShown === 0 ? { items: [], source: "draft" as const } : chipsFor(stage, lastSuggestions(settled));
+  const chips = appearing || state.turnsShown === 0 ? { items: [], source: "draft" as const } : chipsFor(texts, stage, lastSuggestions(settled));
   const tryNext = { key: tryNextKey(settled, appearing), onPick: (label: string) => label === recording.press.option && did({ type: "option" }) };
   const composer = <Composer value="" onChange={NOTHING} onSubmit={(event) => event.preventDefault()} onKeyDown={NOTHING} disabled maxLength={1} inputRef={inputBox} placeholder="Typing is off in the practice run." large={state.turnsShown === 0} />;
 

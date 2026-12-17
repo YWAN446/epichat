@@ -1,12 +1,12 @@
 "use client";
 
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import { useWritten } from "@/components/i18n/useEnglish";
 import type { ChipSource } from "@/lib/client/drafts";
 
 type Props = {
   items: string[];
-  /** model: the assistant's own words, in whatever language it wrote them; otherwise EpiChat's drafts, English for now. */
+  /** model: the assistant's own words, in whatever language it wrote them; otherwise EpiChat's drafts, in the page's language. */
   source: ChipSource;
   disabled: boolean;
   onPick: (reply: string) => void;
@@ -17,7 +17,6 @@ type Props = {
 /** The assistant's suggested replies, or the stage's drafts, as buttons above the message box. */
 export function Suggestions({ items, source, disabled, onPick, target }: Props) {
   const t = useTexts().chat;
-  const english = useEnglish();
   const written = useWritten();
   if (items.length === 0) return null;
   return (
@@ -25,7 +24,7 @@ export function Suggestions({ items, source, disabled, onPick, target }: Props) 
       {items.map((reply) => (
         <button
           key={reply}
-          {...(source === "model" ? written : english)}
+          {...(source === "model" ? written : {})}
           type="button"
           data-tutorial={reply === target ? "reply" : undefined}
           disabled={disabled}

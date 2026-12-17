@@ -97,14 +97,14 @@ export async function attachCounts(t: Catalogue, file: File, deps: { readPicture
     const parsed = readTable(text);
     if (!parsed.ok) return own(tableProblem(t, parsed, file.name));
     const from = { name: file.name, source: "file" as const };
-    const block = countsBlock(parsed.table, from);
+    const block = countsBlock(t, parsed.table, from);
     return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(countsProblem(t, block, from));
   }
   if (file.size > MAX_PICTURE_BYTES) return own(t.chat.attach.pictureTooLarge(file.name));
   const read = await deps.readPicture(t, file);
   if (!read.ok) return read;
   const from = { name: file.name, source: "picture" as const };
-  const block = countsBlock(read.table, from);
+  const block = countsBlock(t, read.table, from);
   return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(countsProblem(t, block, from));
 }
 

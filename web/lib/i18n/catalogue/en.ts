@@ -18,6 +18,7 @@ import { results } from "./en/results";
 import { profile } from "./en/profile";
 import { firstSteps } from "./en/firstSteps";
 import { chat } from "./en/chat";
+import { suggestions } from "./en/suggestions";
 import { data } from "./en/data";
 import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
@@ -46,6 +47,7 @@ export const en = {
     dashboardShort: "Dashboard",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,

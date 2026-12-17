@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { runViews, type Series } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
+import type { TryNextOption } from "@/lib/client/tryNext";
 import { bandRuns, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
 import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
@@ -56,8 +57,8 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
   );
 }
 
-/** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest, and a line here names it. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send the reply. */
-export function RunSummary({ payload, options, onPick, optionTarget }: { payload: RunPayload; options?: string[]; onPick?: (label: string) => void; /** The tutorial: the option it asks the participant to press. */ optionTarget?: string }) {
+/** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest, and a line here names it. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send what they read. */
+export function RunSummary({ payload, options, onPick, optionTarget }: { payload: RunPayload; options?: TryNextOption[]; onPick?: (label: string) => void; /** The tutorial: the option it asks the participant to press. */ optionTarget?: string }) {
   const texts = useTexts();
   const english = useEnglish();
   const series = useRunSeries(payload);
@@ -85,13 +86,13 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
       {options && options.length > 0 && onPick && (
         <div aria-label={texts.results.tryNext} className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-ink-faint">{texts.results.tryNext}</span>
-          {/* the options stay English until stage 3 rebuilds them; the tutorial finds its option by the English */}
-          {options.map((label) => (
+          {/* in the page's language, or the service's English where the page cannot write the option (lib/client/tryNext.ts) */}
+          {options.map(({ label, english: kept }) => (
             <button
               key={label}
               type="button"
               data-tutorial={label === optionTarget ? "option" : undefined}
-              {...english}
+              {...(kept ? english : {})}
               onClick={() => onPick(label)}
               className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash"
             >

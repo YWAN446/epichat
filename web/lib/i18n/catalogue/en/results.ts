@@ -9,7 +9,7 @@ import { commaInt, fmtValue } from "../../../sim/pyformat";
 export const results = {
   /** The name of a run's card in the conversation, for a screen reader. */
   label: "Simulation results",
-  /** Before the buttons under the latest run, which stay English. */
+  /** Before the buttons under the latest run (suggestions.options). */
   tryNext: "Try next",
   /** Each tile's label, and the same for a run that ended before the epidemic did (soFar). */
   tiles: {

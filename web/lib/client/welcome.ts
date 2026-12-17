@@ -1,4 +1,8 @@
-/** The empty conversation's introduction questions; they stay English for now. The heading is the catalogue's (chat.welcome). */
+/** The empty conversation's introduction questions, in the page's language (the catalogue's suggestions.introQuestions). The heading is the catalogue's (chat.welcome). */
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 
-/** Four questions a newcomer can press before describing an outbreak; the prompt's About section answers them. */
-export const INTRO_QUESTIONS: string[] = ["What is EpiChat?", "What can EpiChat do?", "How does a simulation work?", "What data does it use?"];
+/** Four questions a newcomer can press before describing an outbreak; the prompt's About section answers them. A button reads what it sends. */
+export function introQuestions(t: Catalogue): string[] {
+  const q = t.suggestions.introQuestions;
+  return [q.what, q.can, q.how, q.data];
+}

@@ -34,6 +34,16 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(readPicture).not.toHaveBeenCalled();
   });
 
+  it("writes the lines in the page's language: a file on a Chinese page, a picture on a French one (multi-language stage 3)", async () => {
+    const readPicture = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "", values: ["4", "9"] }] } }));
+    const zh = catalogueFor("zh");
+    expect(await attachCounts(zh, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: "来自文件“liberia.csv”的计数（2 行）：\nweek: 1, 2\ncases: 4, 9" });
+    // a column the picture's table gives no name is named in the page's language, here and not on the server
+    const fr = catalogueFor("fr");
+    expect(await attachCounts(fr, file("…", "table.png", "image/png"), { readPicture })).toEqual({ ok: true, kind: "picture", rows: 2, text: `${fr.suggestions.counts.fromPicture("table.png", 2)}\ncolonne 1: 4, 9` });
+    expect((await attachCounts(en, file("…", "table.png", "image/png"), { readPicture })).ok && readPicture.mock.calls.length).toBe(2);
+  });
+
   it("has a picture read, and writes that the counts came from a picture", async () => {
     const readPicture = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "cases", values: ["4", "9"] }] } }));
     const attached = await attachCounts(en, file("…", "table.png", "image/png"), { readPicture });
@@ -68,7 +78,7 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(attachedNote(en, { kind: "picture", rows: 3 }, "")).toBe("Read 3 rows from the picture. A reading can be wrong: check every number against the picture before you send.");
   });
 
-  it("says what was added, and why nothing was, in the page's language; the lines added to the message stay English", async () => {
+  it("says what was added, and why nothing was, in the page's language, and adds the lines in it", async () => {
     const t = catalogueFor("fr");
     expect(attachedNote(t, { kind: "table", rows: 18 }, "liberia.csv")).toBe("18 lignes ajoutées depuis liberia.csv. Indiquez de quoi il s'agit (cas ou décès, où, par jour ou par semaine), puis envoyez.");
     expect(attachedNote(t, { kind: "picture", rows: 1 }, "")).toBe("1 ligne lue dans l'image. La lecture peut comporter des erreurs\u00a0: vérifiez chaque nombre par rapport à l'image avant d'envoyer.");
@@ -76,7 +86,7 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(await attachCounts(t, file("PK", "book.xlsx"), { readPicture })).toEqual({ ok: false, problem: { text: t.chat.attach.unsupported, english: false } });
     expect(await attachCounts(t, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans notes.txt.", english: false } });
     expect(await attachCounts(t, file("date,cases\n2024-01-01,1,234\n", "raw.csv"), { readPicture })).toMatchObject({ ok: false, problem: { english: false, text: expect.stringMatching(/^La ligne 2 de raw\.csv /) } });
-    expect(await attachCounts(t, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: 'Counts from the file "liberia.csv" (2 rows):\nweek: 1, 2\ncases: 4, 9' });
+    expect(await attachCounts(t, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: "Décomptes du fichier «\u00a0liberia.csv\u00a0» (2 lignes)\u00a0:\nweek: 1, 2\ncases: 4, 9" });
     // a picture that came without a name: the refusal has the picture as its subject, in the page's language
     const words = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "note", values: ["a", "b"] }] } }));
     expect(await attachCounts(t, file("…", "", "image/png"), { readPicture: words })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans l'image.", english: false } });

@@ -62,6 +62,31 @@ export function examplesFor(t: Catalogue): Examples {
         countsTooLong: [[6004, 6000], [1, 0], [2, 1], [1_000_000, 6000]],
       },
     },
+    suggestions: {
+      // the options the service offers today (tests/helpers/whatIf.ts), and one at the ends of a run
+      options: {
+        campaign: [[70, 23, 53], [70, 160, 182], [100, 0, 365]],
+        closeSchools: [[23], [0]],
+        cutContacts: [[30, 160], [5, 0]],
+        cutCommunityContacts: [[30, 23], [5, 0]],
+        masks: [[20, 23], [20, 160]],
+      },
+      // the study's title stays as published, in English
+      reference: {
+        use: [
+          [t.names.diseasesInText.measles, 1, q.parameterLabels.infectious_days, q.units.days(8), "A clinical overview, 2026"],
+          [t.names.diseasesInText.mumps, 2, q.parameterLabels.r0, "14", "An outbreak in a closed community"],
+          [t.names.diseasesInText.covid19, 3, q.parameterLabels.immunity_duration, q.units.months(10), "Quantifying the risk of SARS-CoV-2 reinfection over time, 2022"],
+        ],
+        useWithoutDisease: [[2, q.parameterLabels.r0, "14", "An outbreak in a closed community"]],
+      },
+      counts: {
+        fromFile: [["nairobi-weekly.csv", 4], ["cases.csv", 1], ["kibera.txt", 2], ["daily.csv", 400]],
+        fromPicture: [["table.png", 5], ["Screenshot 2026-12-17.png", 1], ["photo.jpg", 400]],
+        column: [[1], [2]],
+        span: [["2024-W01", "2024-W04"], ["Kibera", "Mathare"]],
+      },
+    },
     sidebar: {
       deleteLabel: [["Measles in Nairobi"]],
       confirmDeleteLabel: [["Measles in Nairobi"]],

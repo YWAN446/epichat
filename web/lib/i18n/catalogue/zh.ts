@@ -8,6 +8,7 @@ import { results } from "./zh/results";
 import { profile } from "./zh/profile";
 import { firstSteps } from "./zh/firstSteps";
 import { chat } from "./zh/chat";
+import { suggestions } from "./zh/suggestions";
 import { data } from "./zh/data";
 import { common } from "./zh/common";
 import { dashboard } from "./zh/dashboard";
@@ -33,6 +34,7 @@ export const zh: Catalogue = {
     dashboardShort: "仪表板",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,

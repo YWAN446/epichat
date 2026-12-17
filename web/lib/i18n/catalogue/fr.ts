@@ -8,6 +8,7 @@ import { results } from "./fr/results";
 import { profile } from "./fr/profile";
 import { firstSteps } from "./fr/firstSteps";
 import { chat } from "./fr/chat";
+import { suggestions } from "./fr/suggestions";
 import { data } from "./fr/data";
 import { common } from "./fr/common";
 import { dashboard } from "./fr/dashboard";
@@ -33,6 +34,7 @@ export const fr: Catalogue = {
     dashboardShort: "Tableau",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,

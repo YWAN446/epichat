@@ -50,7 +50,7 @@ describe("the practice hooks in the workspace components (tutorial spec)", () =>
     const welcome = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(Welcome, { disabled: false, contactEmail: "", error: null, onPick: () => {}, ...props } as unknown as Parameters<typeof Welcome>[0], "COMPOSER"));
     expect(welcome({ target: "Model a measles outbreak in Kenya" }).match(/data-tutorial="example"/g)).toHaveLength(1);
     expect(welcome({})).not.toContain("data-tutorial");
-    const summary = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(RunSummary, { payload: run, options: ["Add a vaccination campaign", "Close schools"], onPick: () => {}, ...props }));
+    const summary = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(RunSummary, { payload: run, options: ["Add a vaccination campaign", "Close schools"].map((label) => ({ label, english: false })), onPick: () => {}, ...props }));
     expect(summary({ optionTarget: "Add a vaccination campaign" }).match(/data-tutorial="option"/g)).toHaveLength(1);
     expect(summary({})).not.toContain("data-tutorial");
     const header = renderToStaticMarkup(createElement(ChatHeader, { busy: false, onShare: () => {}, canShare: false, onMenu: () => {}, onDashboard: () => {}, menuOpen: false, dashboardOpen: false, unseen: false, languages: ["en"] }));

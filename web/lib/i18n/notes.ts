@@ -27,7 +27,7 @@ export const NOTES: Record<string, string> = {
   "chat.stagesLabel": "Not shown: the name of the row of stages, read by a screen reader.",
   "chat.welcome": "The empty conversation: the heading above the message box, and the lines around it.",
   "chat.welcome.tutorialOffer": "A card above the heading, offered once to someone who has conversations but has not seen the tutorial, with the two buttons below.",
-  "chat.welcome.tryAnExample": "Small capitals above the example messages under the box (the examples stay English for now).",
+  "chat.welcome.tryAnExample": "Small capitals above the example messages under the box (suggestions.drafts.understand).",
   "chat.welcome.questions": "A small line under the examples; the address is the team's.",
   "chat.recap": "A bar above the stages with the decisions the assistant has recorded, closed to the first one until pressed.",
   "chat.recap.more": "After the first decision while the bar is closed: how many more there are.",
@@ -41,13 +41,30 @@ export const NOTES: Record<string, string> = {
   "chat.composer.stoppingReply": "Not shown: the Stop button's name once pressed, read by a screen reader.",
   "chat.composer.tooLong": "Above the box when a message is longer than the box takes; the number is the limit.",
   "chat.reply": "Above the box when a reply fails, or under it when a reply will not stop or stopped before doing anything.",
-  "chat.attach": "The paperclip button beside the box, which attaches reported counts of cases or deaths from a file or a picture of a table; the note under the box once they are added; and why nothing was added, above the box. The counts are added to the message in English.",
+  "chat.attach": "The paperclip button beside the box, which attaches reported counts of cases or deaths from a file or a picture of a table; the note under the box once they are added; and why nothing was added, above the box. The lines added to the message are suggestions.counts.",
   "chat.attach.label": "Not shown: the paperclip button's name, read by a screen reader, and shown as its tooltip.",
   "chat.attach.reading": "Not shown: the paperclip button's name while an attachment is read, read by a screen reader.",
   "chat.attach.readingPicture": "Under the box while a picture is read, which can take half a minute.",
   "chat.attach.unnamedPictureNoNumbers": "Above the box, for a picture that came without a name (some pasted ones): the picture is the subject, where the other refusals name the file.",
   "chat.attach.unnamedPictureTooManyRows": "Above the box, for a picture that came without a name: the picture is the subject, at the start of the sentence.",
   "chat.shell": "Not shown: the names of the handles that resize the side columns on a wide screen, read by a screen reader.",
+
+  suggestions:
+    "What EpiChat's own buttons send in the person's name: each button reads the very text it sends, which the assistant reads as the person's message and knows as the app's. Keep each a message a person could have typed, and keep its numbers as they are.",
+  "suggestions.introQuestions": "Four buttons under the empty conversation's message box. The assistant answers each from what it is told about EpiChat.",
+  "suggestions.drafts": "Buttons above the message box, three at each stage, offered when the assistant suggested no reply of its own; the first stage's three are also the examples under the empty conversation's box. Each asks the assistant for something, as the person would.",
+  "suggestions.drafts.understand": "Also the examples under the empty conversation's message box, below “Or try an example”. A disease and a country of the database, as a sentence writes them.",
+  "suggestions.options":
+    "Buttons under the latest run's card, after “Try next”: a change to try, which the assistant makes before it runs the scenario again. A day is the run's, from its start; the share is in percent; the lengths (six weeks, eight weeks, 90 days) are the simulation service's. An option that the page cannot write in the language keeps the service's English.",
+  "suggestions.reference":
+    "The message sent by “Use this value” under a study's estimate in the Dashboard's Data section: the number is the estimate's in the list, the parameter's name and the value are as the list shows them, and the study's title stays as published, with its year.",
+  "suggestions.reference.useWithoutDisease": "The same, when the list does not say which disease it is.",
+  "suggestions.counts":
+    "The lines that attached counts add to the message box, which the person can read and change before sending: a heading, a line for each column (its name, a colon and its values, as the file has them), and a note for each kind of cell that is not a plain number.",
+  "suggestions.counts.unnamedFile": "In the heading, in place of the name of a file that came without one.",
+  "suggestions.counts.unnamedPicture": "In the heading, in place of the name of a picture that came without one (some pasted ones).",
+  "suggestions.counts.column": "In place of the name of a column the table gives none, at the start of its line.",
+  "suggestions.counts.span": "After the name of a column of labels (dates, weeks, a place): its first and last value.",
 
   sidebar: "The left column: a button for a new conversation, the person's conversations under the day they were last written in, and the account menu at its foot.",
   "sidebar.today": "Above the conversations of the day, in small capitals; older days are dates.",
@@ -223,7 +240,7 @@ export const NOTES: Record<string, string> = {
   "data.references.count": "The button in the References column: how many studies give an estimate.",
   "data.references.consensus": "The same button, when the only source is the one of the typical value.",
   "data.references.consensusFrom": "Above the studies: the source of the typical value, its address a link.",
-  "data.references.use": "A button under a study's estimate that applies it to the scenario. It sends an English message in the person's name, which the assistant reads.",
+  "data.references.use": "A button under a study's estimate that applies it to the scenario. It sends a message in the person's name, which the assistant reads (suggestions.reference).",
   "data.references.withRange": "Under a study's title: its estimate and, in brackets, its range, each in the parameter's unit.",
   "data.references.withMetric": "The same, after the name of what the study measured (CFR, IFR), which stays as the study writes it.",
   "data.references.specialValues": "Under a study's title, in place of a number: an estimate the study gives in words. One not named here is shown as the study writes it, marked English.",
@@ -278,7 +295,7 @@ export const NOTES: Record<string, string> = {
   results:
     "A run's numbers: the tiles on its card in the conversation and in the Dashboard's Runs section, the notes under them, and the chart of a fit to reported counts with what was fitted. A tile is narrow (two on a row on a phone), so its words are short. \"Runs\" means three things here: a numbered run; the replicates inside one, where the English says \"runs\" for them (the glossary's word for a replicate); and the simulations behind a fit's band (\"95% of 200 runs\"), written with the word for a simulation (simulaciones, simulations, 次模拟), never the word for a replicate. The report and what the assistant reads keep the English.",
   "results.label": "Not shown: the name of a run's card in the conversation, read by a screen reader.",
-  "results.tryNext": "Under the latest run's card in the conversation, before buttons with the measures to try next, which stay English for now.",
+  "results.tryNext": "Under the latest run's card in the conversation, before buttons with the measures to try next (suggestions.options).",
   "results.tiles": "The label of each tile, small, above its number. soFar is the same label on a run that ended before the epidemic did, whose numbers are those so far. The tile's number is written by other entries: its day as charts.day, a share as charts.byAge.share.",
   "results.tiles.peak_hospital": "A library disease with hospital care: the most people in hospital at once. Its soFar is not shown today (the peaks in hospital and in intensive care are never marked so far); it is there for when they are.",
   "results.tiles.peak_icu": "The same, for intensive care. Its soFar is not shown today either.",

@@ -21,11 +21,11 @@ import { CONVERSATION_INVALID, CONVERSATION_NOT_FOUND, CUT_OFF_NOTICE, DISCARD_M
 import { systemBlocks } from "@/lib/chat/prompt";
 import { parseChatRequest } from "@/lib/chat/request";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TOOL_LIMIT_RESULT, eventOfBlock } from "@/lib/chat/runTurn";
-import { DRAFTS } from "@/lib/client/drafts";
+import { draftsOf } from "@/lib/client/drafts";
 import { referenceMessage } from "@/lib/client/references";
 import { tryNextLabels } from "@/lib/client/tryNext";
 import { statusText } from "@/lib/client/turn";
-import { INTRO_QUESTIONS } from "@/lib/client/welcome";
+import { introQuestions } from "@/lib/client/welcome";
 import { loadSettings } from "@/lib/config";
 import { readCountsImage } from "@/lib/counts/readImage";
 import { countsBlock, parseTable, type CountsSource } from "@/lib/counts/table";
@@ -52,8 +52,8 @@ vi.mock("@/lib/counts/readImage", async (importOriginal) => ({ ...(await importO
 // The builders the catalogue will take over, each called in one place only.
 const notesOf = (c: CalibrationResult) => calibrationNotes(c);
 const rateWarning = (p: SimParams) => rateNotInCounts(p);
-const referenceOf = (r: (typeof REFERENCE_CASES)[number]) => referenceMessage(r.parameter, r.index, r.ref, r.unit, r.disease);
-const countsOf = (raw: string, from: { name: string; source: CountsSource }) => countsBlock(parseTable(raw)!, from);
+const referenceOf = (r: (typeof REFERENCE_CASES)[number]) => referenceMessage(en, r.parameter, r.index, r.ref, r.unit, r.disease);
+const countsOf = (raw: string, from: { name: string; source: CountsSource }) => countsBlock(en, parseTable(raw)!, from);
 
 /** What the assistant reads of a tool's result; a held run also shows the person a message of its own, which is added. */
 function toolText(outcome: ToolOutcome): string {
@@ -343,8 +343,8 @@ describe("what English says today, word for word", () => {
   it("what the buttons send", () => {
     const sections: string[] = [];
     const section = (title: string, lines: string[]) => sections.push([`== ${title}`, ...lines].join("\n"));
-    section("the questions on the welcome screen", INTRO_QUESTIONS);
-    for (const [stage, drafts] of Object.entries(DRAFTS)) section(`the drafts offered at the stage ${stage}`, drafts.length > 0 ? drafts : ["(none)"]);
+    section("the questions on the welcome screen", introQuestions(en));
+    for (const [stage, drafts] of Object.entries(draftsOf(en))) section(`the drafts offered at the stage ${stage}`, drafts.length > 0 ? drafts : ["(none)"]);
     for (const r of REFERENCE_CASES) section(`"Use this value" on a reference: ${r.name}`, [referenceOf(r)]);
     for (const c of COUNTS_CASES) {
       const block = countsOf(c.raw, c.from);
@@ -352,7 +352,7 @@ describe("what English says today, word for word", () => {
     }
     for (const [name, diagnostic] of WHAT_IF_PAYLOADS) {
       const offered = diagnostic.levers.map((lever) => `- ${lever.label}\n  ${lever.rationale}`);
-      const buttons = tryNextLabels({ diagnostics: [diagnostic] } as RunPayload).map((label) => `[${label}]`);
+      const buttons = tryNextLabels(en, { diagnostics: [diagnostic] } as RunPayload).map(({ label }) => `[${label}]`);
       section(`the interventions to try after a run (epichat/sim/diagnostics.py _what_if), ${name}`, [...offered, `buttons: ${buttons.join(" ")}`]);
     }
     recorded("buttons.txt", sections.join("\n\n"));

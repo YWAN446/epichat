@@ -218,7 +218,7 @@ export function Chat({ email, accountId, conversations: initialConversations, in
 
   const stage = live?.progress.stage ?? lastStage(turns);
   const empty = turns.length === 0 && !live;
-  const chips = live || empty ? { items: [], source: "draft" as ChipSource } : chipsFor(stage, lastSuggestions(turns));
+  const chips = live || empty ? { items: [], source: "draft" as ChipSource } : chipsFor(texts, stage, lastSuggestions(turns));
   const recap = lastRecap(turns);
   // Follow-up spec 7.4: what_if's replies as buttons under the latest run; none while a reply streams or the page is leaving.
   const tryNext = { key: tryNextKey(turns, locked), onPick: (label: string) => void send(label, "option") };

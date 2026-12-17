@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import refs from "@/data/disease_refs.json";
+import { diseaseNameInText, formatQuantity, parameterLabel } from "@/lib/client/format";
 import { referenceMessage, referenceUsable } from "@/lib/client/references";
 import { estimateAt, references } from "@/lib/disease/refs";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { LOCALES } from "@/lib/i18n/locales";
 import { chosenReference, referenceUnit, toSimulationUnit } from "@/lib/tools/chosenReference";
 import { approxR0 } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
@@ -275,7 +278,7 @@ describe("units, on every estimate of the database (review of phase D)", () => {
     expect(toSimulationUnit("r0", 14, "dimensionless")).toBe(14);
   });
 
-  it("gives the tool the estimate the list numbers, for every disease, parameter and estimate", () => {
+  it("gives the tool the estimate the list numbers, for every disease, parameter and estimate, from the message in every language", () => {
     const MODEL: Record<string, string> = { incubation_days: "seir", asymptomatic_fraction: "seiar", immunity_duration: "sirs" };
     let usable = 0;
     for (const [disease, entry] of Object.entries(ALL)) {
@@ -295,9 +298,19 @@ describe("units, on every estimate of the database (review of phase D)", () => {
           expect(result.estimate).toBe(estimateAt(disease, parameter, index));
           expect(Number.isFinite(result.value) && result.value >= 0, `${disease} ${parameter} ${index}`).toBe(true);
           expect(result.value, `${disease} ${parameter} ${index}: float noise`).toBe(Number(result.value.toPrecision(12)));
-          const message = referenceMessage(parameter, index, estimate as never, referenceUnit(disease, parameter), name);
-          expect(message.startsWith(`Use ${name} reference ${index} for `), message).toBe(true);
-          expect(message.length).toBeLessThanOrEqual(240);
+          const unit = referenceUnit(disease, parameter);
+          expect(referenceMessage(catalogueFor("en"), parameter, index, estimate as never, unit, name).startsWith(`Use ${name} reference ${index} for `)).toBe(true);
+          // the whole way, on a page in each language: the message names the disease as the page writes it in a sentence (as
+          // ReferenceList passes it), the parameter as the page names it and the value as the list shows it; the assistant
+          // passes the disease as the message names it, the number and the value, and the tool reads them in the page's language
+          for (const locale of LOCALES) {
+            const t = catalogueFor(locale);
+            const named = diseaseNameInText(t, disease, name);
+            const message = referenceMessage(t, parameter, index, estimate as never, unit, named);
+            for (const part of [named, parameterLabel(t, parameter), formatQuantity(t, estimate.value!, unit)]) expect(message, `${locale}: ${part}`).toContain(part);
+            expect(message.length).toBeLessThanOrEqual(240);
+            expect(chosenReference({ disease: named, parameter, index, value: estimate.value }, disease, MODEL[parameter] ?? "sir", "random", locale), `${locale}: ${message}`).toEqual(result);
+          }
         });
       }
     }
