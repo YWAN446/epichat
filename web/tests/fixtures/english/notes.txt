@@ -10,6 +10,11 @@
 == a curve further from the counts than their mean, no interval made
 - The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it. Consider fitting the seed or the start day, or checking the reporting rate.
 
+== curves further from the cases and the deaths than their mean
+- The fitted curve is on average 140% of the mean count away from the case counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider fitting the seed or the start day, or checking the reporting rate.
+- The fitted curve is on average 130% of the mean count away from the death counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
 == a curve further from the counts than their mean, with an interval, the seed, the reporting rate and the start day fitted
 - The fitted curve is on average 120% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Its interval says nothing, however narrow.
 - The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
@@ -174,5 +179,203 @@
 == a sampler's interval whose sampler had not settled
 - The interval covers the scatter of the counts around this model and is approximate (its sampler had not fully settled). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
 
-== built directly: rateNotInCounts (lib/tools/shared.ts) for weekly counts fewer than two, which no tool call reaches
-- The reporting rate is fitted, but the counts do not end well below their peak (there are fewer than two). Counts tell the share reported only where the outbreak turns for lack of susceptible people: before that, a large outbreak reported at a low rate and a small one reported at a high rate give the same counts, with the seed fitted to match. The fitted rate can then end anywhere, also at the lowest value the search allows with most of the population infected. Give a reporting rate (calibration.reporting_rate; 1 takes every infection as reported) with fit_reporting_rate false, and fit the rate only on counts that cover the fall.
+== a curve far from the counts of cases alone, no option
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== a curve far from the counts of cases alone, the seed or the start day
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider fitting the seed or the start day.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== a curve far from the counts of cases alone, the reporting rate
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider checking the reporting rate.
+
+== a curve far from the counts of cases alone, both options
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider fitting the seed or the start day, or checking the reporting rate.
+
+== a curve far from the counts of deaths alone, the share that die
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one).
+
+== a curve far from the counts of deaths alone, the seed or the start day and the share that die
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider fitting the seed or the start day, or checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it.
+
+== a curve far from the case counts, no option
+- The fitted curve is far from the case counts (on average 80% of the mean count away), so this R₀ is not a good description of them.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+
+== a curve far from the case counts, the seed or the start day
+- The fitted curve is far from the case counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider fitting the seed or the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+
+== a curve far from the case counts, the reporting rate
+- The fitted curve is far from the case counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider checking the reporting rate.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== a curve far from the case counts, both options
+- The fitted curve is far from the case counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider fitting the seed or the start day, or checking the reporting rate.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== a curve far from the death counts, the share that die
+- The fitted curve is far from the death counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== a curve further than their mean from the counts of cases alone, no option, no interval made
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== a curve further than their mean from the counts of cases alone, the seed or the start day, an interval
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Its interval says nothing, however narrow. Consider fitting the seed or the start day.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+- The interval is a normal approximation around the best fit. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period or the other settings.
+
+== a curve further than their mean from the counts of cases alone, the reporting rate, no interval
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider checking the reporting rate.
+
+== a curve further than their mean from the counts of cases alone, both options, no interval made
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it. Consider fitting the seed or the start day, or checking the reporting rate.
+
+== a curve further than their mean from the counts of deaths alone, the share that die, an interval
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Its interval says nothing, however narrow. Consider checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one).
+- The interval is a normal approximation around the best fit. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the share of infections that die or the other settings.
+
+== a curve further than their mean from the counts of deaths alone, the seed or the start day and the share that die, no interval
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider fitting the seed or the start day, or checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it.
+
+== a curve further than their mean from the case counts, no option, no interval made
+- The fitted curve is on average 140% of the mean count away from the case counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+
+== a curve further than their mean from the case counts, the seed or the start day, an interval
+- The fitted curve is on average 140% of the mean count away from the case counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Its interval says nothing, however narrow. Consider fitting the seed or the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+- The interval is a normal approximation around the best fit. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the share of infections that die or the other settings.
+
+== a curve further than their mean from the case counts, the reporting rate, no interval
+- The fitted curve is on average 140% of the mean count away from the case counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider checking the reporting rate.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== a curve further than their mean from the case counts, both options, no interval made
+- The fitted curve is on average 140% of the mean count away from the case counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it. Consider fitting the seed or the start day, or checking the reporting rate.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== a curve further than their mean from the death counts, the share that die, an interval
+- The fitted curve is on average 140% of the mean count away from the death counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Its interval says nothing, however narrow. Consider checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The interval is a normal approximation around the best fit. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.
+
+== the first day of the cases left out
+- The first day of the cases was left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+
+== the first week of the cases left out
+- The first week of the cases was left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+
+== the first 3-day period of the cases left out
+- The first 3-day period of the cases was left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+
+== the first 2 days of the cases left out
+- The first 2 days of the cases were left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+
+== the first 2 weeks of the cases left out
+- The first 2 weeks of the cases were left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+
+== the first 2 3-day periods of the cases left out
+- The first 2 3-day periods of the cases were left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+
+== the first day of the deaths left out
+- The first day of the deaths was left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the first week of the deaths left out
+- The first week of the deaths was left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the first 3-day period of the deaths left out
+- The first 3-day period of the deaths was left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the first 2 days of the deaths left out
+- The first 2 days of the deaths were left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the first 2 weeks of the deaths left out
+- The first 2 weeks of the deaths were left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the first 2 3-day periods of the deaths left out
+- The first 2 3-day periods of the deaths were left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the deaths of infections, every death reported
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the deaths of infections, 80% of deaths reported
+- The deaths are fitted with the share of infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the deaths of symptomatic infections, every death reported
+- The deaths are fitted with the share of symptomatic infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the deaths of symptomatic infections, 80% of deaths reported
+- The deaths are fitted with the share of symptomatic infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== at the edge of the range searched: r0
+- The fitted R₀ is at the edge of the range searched: the counts do not pin it down with the other settings as they are.
+
+== at the edge of the range searched: reporting_rate
+- The fitted reporting rate is at the edge of the range searched: the counts do not pin it down with the other settings as they are.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== at the edge of the range searched: seed
+- The fitted seed is at the edge of the range searched: the counts do not pin it down with the other settings as they are.
+
+== at the edge of the range searched: r0, reporting_rate
+- The fitted R₀ and reporting rate are at the edge of the range searched: the counts do not pin them down with the other settings as they are.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== at the edge of the range searched: r0, seed
+- The fitted R₀ and seed are at the edge of the range searched: the counts do not pin them down with the other settings as they are.
+
+== at the edge of the range searched: reporting_rate, seed
+- The fitted reporting rate and seed are at the edge of the range searched: the counts do not pin them down with the other settings as they are.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== at the edge of the range searched: r0, reporting_rate, seed
+- The fitted R₀ and reporting rate and seed are at the edge of the range searched: the counts do not pin them down with the other settings as they are.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== a sampler's interval
+- The interval covers the scatter of the counts around this model. It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, made with fewer draws
+- The interval covers the scatter of the counts around this model and is approximate (made with fewer draws, because each run of this scenario's model is slow). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, its sampler not settled
+- The interval covers the scatter of the counts around this model and is approximate (its sampler had not fully settled). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, the scatter held
+- The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, the scatter held, made with fewer draws
+- The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted, and is approximate (made with fewer draws, because each run of this scenario's model is slow). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, the scatter held, its sampler not settled
+- The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted, and is approximate (its sampler had not fully settled). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, the reporting rate fitted
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+- The interval covers the scatter of the counts around this model. It does not cover doubt about the model itself, the infectious period or the other settings.
+
+== a sampler's interval of deaths alone
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it.
+- The interval covers the scatter of the counts around this model. It does not cover doubt about the model itself, the infectious period, the share of infections that die or the other settings.
+
+== a sampler's interval of cases and deaths
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The interval covers the scatter of the counts around this model. It does not cover doubt about the model itself, the infectious period, the reporting rate, the share of infections that die or the other settings.

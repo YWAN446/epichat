@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
+import { COUNTS_CALLS, COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
 import { fakeAdmin } from "../helpers/fakeAdmin";
 import { searchError } from "../chat/helpers";
 import { FIXTURE } from "../report/fixture";
@@ -66,7 +66,7 @@ const TOOL_CALLS: [string, () => Promise<ToolOutcome>][] = TOOL_STEPS.map((label
 
 const SCREENS = await screens("en");
 /** The recordings besides the tools' and the screens'. */
-const OTHERS = ["system.txt", "about.txt", "status.txt", "report.md.txt", "report.html.txt", "report-conversation.md.txt", "report-conversation.html.txt", "report-library.md.txt", "report-library.html.txt", "script.txt", "notes.txt", "messages.txt", "buttons.txt"];
+const OTHERS = ["system.txt", "about.txt", "status.txt", "report.md.txt", "report.html.txt", "report-conversation.md.txt", "report-conversation.html.txt", "report-library.md.txt", "report-library.html.txt", "script.txt", "notes.txt", "warnings-built-directly.txt", "messages.txt", "buttons.txt"];
 
 /** The static pieces of the string literals and templates in a stretch of TypeScript, comments left out. */
 function literalPieces(source: string): string[] {
@@ -120,11 +120,34 @@ function literalPieces(source: string): string[] {
 const CALIBRATION_SOURCE = readFileSync(new URL("../../lib/sim/calibration.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 /** calibrationNotes and the delay words it uses: from `const delayWords` to calibrationTold. */
 const NOTES_SOURCE = CALIBRATION_SOURCE.slice(CALIBRATION_SOURCE.indexOf("const delayWords"), CALIBRATION_SOURCE.indexOf("/** What the assistant reads after a run"));
-/** The endings chosen between bare words, which literalPieces cannot tell from the keys the code compares: each as the notes write it. */
-const BARE_ENDINGS = ["is at the edge", "are at the edge", "pin it down", "pin them down", "was left out", "were left out", "To use it,", "To use them,", "a case reported then", "a death reported then", "for 1 count beyond", "for 4 counts beyond", "The case counts lie", "The death counts lie"];
+/**
+ * The endings chosen between bare words, which literalPieces leaves out with the keys the code compares, each as the notes write
+ * it. Kept by hand, by line of calibration.ts; the test counts the choices between bare words in the source (10 ternaries and
+ * `??`, besides the series' names of the first periods left out and the names of the values at the edge), so a new one fails it.
+ */
+const BARE_ENDINGS = [
+  // the counts a curve is far from, or further than their mean from: case, death or all the counts
+  "far from the counts (", "far from the case counts", "far from the death counts", "away from the counts:", "away from the case counts", "away from the death counts",
+  // the counts given the most scatter
+  "gave the counts the most", "gave the case counts", "gave the death counts",
+  // the first periods left out: the series, one or more, a case or a death, it or them
+  "of the cases was left out", "of the cases were left out", "of the deaths was left out", "of the deaths were left out", "a case reported then", "a death reported then", "To use it,", "To use them,",
+  // the values at the edge: the seed (the other names are not bare), one or more, it or them
+  "The fitted seed is at the edge", "is at the edge", "are at the edge", "pin it down", "pin them down",
+  // the tries of a search for the start day, counted or not
+  "after 12 tries", "after some tries",
+  // the counts on the curve: case, death or all the counts; the counts beyond the values fitted: one or more
+  "The counts lie", "The case counts lie", "The death counts lie", "for 1 count beyond", "for 4 counts beyond",
+];
 
 describe("what English says today, word for word", () => {
   it.each(TOOL_CALLS)("the assistant reads the same result of %s", async (name, call) => recorded(`tool-${name}.txt`, toolText(await call())));
+
+  // each combination of the choices in the counts' warnings is in the call made for it, so a recording cannot lose one unnoticed
+  it.each(COUNTS_CALLS)("%s says the variant it is for", async (label, _input, says) => {
+    const { content } = (await conversation()).steps.find((step) => step.label === label)!.outcome;
+    for (const words of says) expect(content, words).toContain(words);
+  });
 
   it("the assistant's instructions and the About block", () => {
     recorded("system.txt", systemBlocks("en").map((block) => block.text).join("\n\n"));
@@ -161,22 +184,16 @@ describe("what English says today, word for word", () => {
 
   describe("a fit's notes (calibrationNotes), one result per branch", () => {
     it("reads the same", () => {
-      const fits = FIT_BRANCHES.map(([name, fit]) => [`== ${name}`, ...notesOf(fit).map((note) => `- ${note}`)].join("\n"));
-      // no configure_simulation reaches this ending: a calibration needs at least four counts, and weekly counts give a step each
-      const valid = validateParams({ schema_version: 2, disease: { model: "sir" }, run: { calibration: { cases: [12, 30, 75, 160], period_days: 7, fit_reporting_rate: true, fit_seed: true } } });
-      if (!valid.ok) throw new Error(valid.error);
-      const weekly = valid.params;
-      const one = { ...weekly, run: { ...weekly.run, calibration: { ...weekly.run.calibration!, cases: [12] } } };
-      const direct = `== built directly: rateNotInCounts (lib/tools/shared.ts) for weekly counts fewer than two, which no tool call reaches\n- ${rateWarning(one)}`;
-      recorded("notes.txt", [...fits, direct].join("\n\n"));
+      recorded("notes.txt", FIT_BRANCHES.map(([name, fit]) => [`== ${name}`, ...notesOf(fit).map((note) => `- ${note}`)].join("\n")).join("\n\n"));
     });
 
     // 25 notes.push calls in calibrationNotes; 105 pieces of their sentences (literal text with a space, a capital or punctuation),
-    // and 14 endings chosen between bare words (BARE_ENDINGS)
+    // and the 29 endings chosen between bare words of BARE_ENDINGS
     it("reaches every note and every ending, both in notes.txt and in what the assistant reads after a fitted run", async () => {
       expect(NOTES_SOURCE.match(/notes\.push\(/g)).toHaveLength(25);
       const pieces = [...new Set(literalPieces(NOTES_SOURCE).filter((piece) => /[^a-z0-9_]/.test(piece)))];
       expect(pieces).toHaveLength(105);
+      expect(NOTES_SOURCE.match(/\? "[a-z]+" : "[a-z]+"|\?\? "[a-z]+"/g)).toHaveLength(10);
       const notes = readFileSync(new URL("../fixtures/english/notes.txt", import.meta.url), "utf8");
       const { steps } = await conversation();
       const told = FIT_RUNS.map(([label]) => steps.find((step) => step.label === label)!.outcome.content).join("\n");
@@ -185,6 +202,18 @@ describe("what English says today, word for word", () => {
         expect(told, piece).toContain(piece);
       }
     });
+  });
+
+  // no configure_simulation reaches this ending of rateNotInCounts: a calibration needs at least four counts, and weekly counts give a step each
+  it("the warnings no tool call reaches, built directly", () => {
+    const valid = validateParams({ schema_version: 2, disease: { model: "sir" }, run: { calibration: { cases: [12, 30, 75, 160], period_days: 7, fit_reporting_rate: true } } });
+    if (!valid.ok) throw new Error(valid.error);
+    const weekly = valid.params;
+    const lines = (["fit_seed", "fit_start"] as const).map((free) => {
+      const one = { ...weekly, run: { ...weekly.run, calibration: { ...weekly.run.calibration!, cases: [12], [free]: true } } };
+      return `== rateNotInCounts (lib/tools/shared.ts), weekly counts fewer than two, ${free}\n${rateWarning(one)}`;
+    });
+    recorded("warnings-built-directly.txt", lines.join("\n\n"));
   });
 
   describe("what a route or the chat answers with", () => {

@@ -90,6 +90,8 @@ export function recorded(name: string, text: string): void {
   const file = new URL(name, FOLDER);
   const now = text.replaceAll("\r\n", "\n");
   if (process.env.WRITE_ENGLISH === "1") {
+    // a recording whose text is the same is left as it is, line endings and all, so git shows only what changed
+    if (existsSync(file) && readFileSync(file, "utf8").replaceAll("\r\n", "\n") === now) return;
     mkdirSync(FOLDER, { recursive: true });
     writeFileSync(file, now, "utf8");
     return;
@@ -219,22 +221,6 @@ const NARRATIVE = {
 type Step = { label: string; outcome: ToolOutcome };
 /** steps: what each tool told the assistant; turns: the Nairobi conversation as the page shows it; runs: its runs as stored; report: its report; state: the Georgia conversation; library: the COVID-19 one, and its report. */
 export type Conversation = { steps: Step[]; turns: DisplayTurn[]; runs: RunRecord[]; report: ReportDocument; state: DisplayTurn[]; library: DisplayTurn[]; libraryReport: ReportDocument };
-
-/** The tool results recorded, in the order the conversation makes them; each is `tool-<label>.txt`. */
-export const TOOL_STEPS = [
-  "lookup_disease", "configure_simulation", "fetch_demographics", "run_simulation-baseline", "configure_simulation-refused", "configure_simulation-calibration", "fetch_health_system",
-  "fetch_vaccination_coverage", "run_simulation", "configure_simulation-change", "run_simulation-compartmental", "describe_parameters", "describe_parameters-interventions", "write_report",
-  "configure_simulation-state", "fetch_demographics-fallback", "fetch_vaccination_coverage-state",
-  "lookup_disease-unknown", "configure_simulation-library", "run_simulation-library", "configure_simulation-fit-start", "run_simulation-fit-start", "configure_simulation-seed", "run_simulation-unfinished", "write_report-library",
-  // the app's own notes and warnings, in conversations of their own (no page shows them)
-  "configure_simulation-literature", "configure_simulation-asymptomatic", "configure_simulation-asymptomatic-fraction", "configure_simulation-reference", "configure_simulation-reference-r0",
-  "configure_simulation-web-values", "configure_simulation-web-values-r0", "configure_simulation-fit-ended", "run_simulation-small-seed", "run_simulation-timeout", "run_simulation-timeout-compartmental",
-  "fetch_demographics-matrix-dropped", "fetch_demographics-area-larger", "fetch_demographics-matrix-by-hand",
-  "configure_simulation-counts-daily", "configure_simulation-counts-wave", "configure_simulation-counts-fortnights", "configure_simulation-counts-rising", "configure_simulation-counts-days", "configure_simulation-counts-spans",
-  "run_simulation-fit-cases", "run_simulation-fit-cases-and-deaths", "run_simulation-fit-not-fitted", "run_simulation-fit-not-fitted-interval", "run_simulation-fit-most-scatter", "run_simulation-fit-scatter-and-floor",
-  "run_simulation-fit-deaths", "run_simulation-fit-deaths-seed", "run_simulation-fit-delay-fitted", "run_simulation-fit-delay-shortest", "run_simulation-fit-delay-set", "run_simulation-fit-sampler-fewer",
-  "run_simulation-fit-sampler-unsettled", "run_simulation-fit-sampler-held", "run_simulation-fit-sampler",
-] as const;
 
 /** write_report at the fixed time: the report's date is the time it is written. */
 async function reportAt(chat: ReturnType<typeof recorder>, label: string, narrative: WriteReportArgs, deps: ToolDeps) {
@@ -526,32 +512,79 @@ async function placesWithoutMatrix(steps: Step[]) {
   await chat.step("fetch_demographics", "fetch_demographics-matrix-by-hand", { country_iso3: "SOM" }, fetchDemographics, deps);
 }
 
-/** Counts that rise from 0 a day for four weeks; rise and fall over 3-day periods; and over fortnights; only rise, weekly; for ten days. */
+/*
+ * The warnings counts call for before a fit (lib/tools/shared.ts), one configure_simulation each, in a scenario of Example City of
+ * its own: every combination of the choices inside each sentence.
+ */
+const RISING = [1, 2, 4, 7, 12, 20, 33, 55];
 const DAILY_RISE = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 9, 11, 14, 17, 20, 25, 30, 36, 44, 53, 64, 77, 93, 112, 135, 163, 196, 236];
-const THREE_DAY_WAVE = [1, 2, 3, 5, 8, 12, 30, 45, 60, 40, 25, 10, 4, 2, 1];
-const FORTNIGHT_WAVE = [10, 40, 160, 90, 30, 10];
 const WEEKLY_RISE = [5, 12, 30, 70, 160, 350];
 const TEN_COUNTS = [1, 2, 2, 3, 5, 6, 9, 12, 15, 20];
+const WAVE = [10, 40, 160, 90, 30, 10];
+const THREE_DAY_WAVE = [1, 2, 3, 5, 8, 12, 30, 45, 60, 40, 25, 10, 4, 2, 1];
+const pairs = <A, B>(as: readonly A[], bs: readonly B[]): [A, B][] => as.flatMap((a) => bs.map((b): [A, B] => [a, b]));
+const product = <A, B, C>(as: readonly A[], bs: readonly B[], cs: readonly C[]): [A, B, C][] => pairs(pairs(as, bs), cs).map(([[a, b], c]) => [a, b, c]);
 
-/** The first configure_simulation of a scenario of Example City with counts: what the counts and their settings call for before a fit. */
-async function countsCall(steps: Step[], label: string, input: Record<string, unknown>) {
-  const deps = makeDeps({ contextText: "an outbreak in Example City" });
-  const chat = recorder(steps);
-  chat.say("Here are the counts.");
-  await chat.step("configure_simulation", label, { model: "seir", dur_exp_days: 4, dur_inf_days: 10, area: CITY, n_agents: 20000, ...input } as never, configureSimulation, deps);
-}
+/** A configure_simulation of counts: its label, its input, and the words that tell the variant it is for. */
+type CountsCall = [label: string, input: Record<string, unknown>, says: string[]];
+/**
+ * seedAboveFirstCount, with the start day fitted and a seed of 100 to counts that rise: its period (a day, a week, 3 days) ×
+ * whether the first count is above zero × the clause on the rate (the rate given, the rate fitted, every infection reported).
+ */
+const SEED_ABOVE = product([[1, "day", "in its first day "], [7, "week", "in its first week "], [3, "3-days", "in its first 3 days "]] as const, [
+  [RISING, "first", "and the first count is 1"], [[0, ...RISING], "zero", "and the first count above zero is 1"],
+] as const, [
+  [{ reporting_rate: 0.5 }, "rate", "1, about 2 infections at the reporting rate given, so"],
+  [{ fit_reporting_rate: true }, "fitted-rate", "1, so the model starts above the counts: the fit may then hold the start at day 0, or give too low an R0 or too low a reporting rate."],
+  [{ reporting_rate: 1 }, "all-reported", "1, so the model starts above the counts: the fit may then hold the start at day 0, or give too low an R0. Set"],
+] as const).map(([[period, p, a], [cases, first, b], [rate, r, c]]): CountsCall => [
+  `configure_simulation-seed-above-${p}-${first}-${r}`, { seed_count: 100, calibration: { cases, period_days: period, fit_start: true, ...rate } }, [a, b, c],
+]);
+/**
+ * turnWithoutCause, for a wave that turns with few infected: the step it is read in (a week, 14 days, 3-day counts added up) ×
+ * the rate given or every infection reported × everybody susceptible or half immune.
+ */
+const TURN = product([[7, WAVE, "week", " a week in "], [14, WAVE, "14-days", " per 14 days in "], [3, THREE_DAY_WAVE, "3-day-counts", " per 9 days (3 counts added up) in "]] as const, [
+  [0.5, "rate", " infections at the reporting rate given: "], [1, "all-reported", " infections with every infection taken as reported: "],
+] as const, [[{}, "susceptible", " people, who all start susceptible."], [{ vaccine_coverage: 0.5 }, "immune", " people who start susceptible."]] as const)
+  .map(([[period, cases, p, a], [rate, r, b], [immune, i, c]]): CountsCall => [
+    `configure_simulation-turn-${p}-${r}-${i}`, { ...immune, calibration: { cases, period_days: period, reporting_rate: rate } }, [a, b, c],
+  ]);
+/**
+ * rateNotInCounts, with the reporting rate fitted to counts that do not come down: how they end (the last two weeks, two spans of
+ * 8 days or two weeks of their own average a share of the peak; they cover less than two weeks or two spans) × the seed or the
+ * start day fitted with it. Its ending for weekly counts fewer than two is reached by no tool call (warnings-built-directly.txt).
+ */
+const RATE_NOT_IN_COUNTS = pairs([
+  [DAILY_RISE, 1, "last-two-weeks", "(the last two weeks average "], [TEN_COUNTS, 2, "last-two-spans", "(the last two spans of 8 days average "], [WEEKLY_RISE, 7, "last-two", "(the last two average "],
+  [TEN_COUNTS, 1, "under-two-weeks", "(they cover less than two weeks)"], [RISING.slice(0, 6), 2, "under-two-spans", "(they cover less than two spans of 8 days)"],
+] as const, [[{ fit_seed: true }, "seed", "with the seed fitted to match"], [{ fit_start: true }, "start", "with the start day fitted to match"]] as const)
+  .map(([[cases, period, last, a], [free, f, b]]): CountsCall => [`configure_simulation-rate-${last}-${f}`, { calibration: { cases, period_days: period, fit_reporting_rate: true, ...free } }, [a, b]]);
+export const COUNTS_CALLS: CountsCall[] = [...SEED_ABOVE, ...TURN, ...RATE_NOT_IN_COUNTS];
+
+/** The tool results recorded, by the label of each; each is `tool-<label>.txt`. */
+export const TOOL_STEPS = [
+  "lookup_disease", "configure_simulation", "fetch_demographics", "run_simulation-baseline", "configure_simulation-refused", "configure_simulation-calibration", "fetch_health_system",
+  "fetch_vaccination_coverage", "run_simulation", "configure_simulation-change", "run_simulation-compartmental", "describe_parameters", "describe_parameters-interventions", "write_report",
+  "configure_simulation-state", "fetch_demographics-fallback", "fetch_vaccination_coverage-state",
+  "lookup_disease-unknown", "configure_simulation-library", "run_simulation-library", "configure_simulation-fit-start", "run_simulation-fit-start", "configure_simulation-seed", "run_simulation-unfinished", "write_report-library",
+  // the app's own notes and warnings, in conversations of their own (no page shows them)
+  "configure_simulation-literature", "configure_simulation-asymptomatic", "configure_simulation-asymptomatic-fraction", "configure_simulation-reference", "configure_simulation-reference-r0",
+  "configure_simulation-web-values", "configure_simulation-web-values-r0", "configure_simulation-fit-ended", "run_simulation-small-seed", "run_simulation-timeout", "run_simulation-timeout-compartmental",
+  "fetch_demographics-matrix-dropped", "fetch_demographics-area-larger", "fetch_demographics-matrix-by-hand",
+  ...COUNTS_CALLS.map(([label]) => label),
+  "run_simulation-fit-cases", "run_simulation-fit-cases-and-deaths", "run_simulation-fit-not-fitted", "run_simulation-fit-not-fitted-interval", "run_simulation-fit-most-scatter", "run_simulation-fit-scatter-and-floor",
+  "run_simulation-fit-deaths", "run_simulation-fit-deaths-seed", "run_simulation-fit-delay-fitted", "run_simulation-fit-delay-shortest", "run_simulation-fit-delay-set", "run_simulation-fit-sampler-fewer",
+  "run_simulation-fit-sampler-unsettled", "run_simulation-fit-sampler-held", "run_simulation-fit-sampler",
+] as const;
 
 async function countsThatMislead(steps: Step[]) {
-  // a seed above the first count above zero of daily counts, with the start day and the reporting rate fitted to a rise
-  await countsCall(steps, "configure_simulation-counts-daily", { seed_count: 50, calibration: { cases: DAILY_RISE, period_days: 1, fit_start: true, fit_reporting_rate: true } });
-  // a seed above the first count of 3-day periods, every infection reported; a wave that turns with few infected, half the city immune
-  await countsCall(steps, "configure_simulation-counts-wave", { seed_count: 30, vaccine_coverage: 0.5, calibration: { cases: THREE_DAY_WAVE, period_days: 3, fit_start: true } });
-  // a wave of fortnights, half of the infections reported
-  await countsCall(steps, "configure_simulation-counts-fortnights", { calibration: { cases: FORTNIGHT_WAVE, period_days: 14, reporting_rate: 0.5 } });
-  // the reporting rate fitted with the seed to counts that only rise: weekly; ten days, less than two weeks; 2-day periods, two spans of 8 days
-  await countsCall(steps, "configure_simulation-counts-rising", { calibration: { cases: WEEKLY_RISE, fit_seed: true, fit_reporting_rate: true } });
-  await countsCall(steps, "configure_simulation-counts-days", { calibration: { cases: TEN_COUNTS, period_days: 1, fit_seed: true, fit_reporting_rate: true } });
-  await countsCall(steps, "configure_simulation-counts-spans", { calibration: { cases: TEN_COUNTS, period_days: 2, fit_seed: true, fit_reporting_rate: true } });
+  for (const [label, input] of COUNTS_CALLS) {
+    const deps = makeDeps({ contextText: "an outbreak in Example City" });
+    const chat = recorder(steps);
+    chat.say("Here are the counts.");
+    await chat.step("configure_simulation", label, { model: "seir", dur_exp_days: 4, dur_inf_days: 10, area: CITY, n_agents: 20000, ...input } as never, configureSimulation, deps);
+  }
 }
 
 /* A fit's notes (calibrationNotes): one result per branch for notes.txt, and runs that carry every branch to the assistant (calibrationTold) */
@@ -575,6 +608,7 @@ const FIT = {
   far: branch("a curve far from the counts", { error: 0.8 }),
   farBoth: branch("curves far from the cases and the deaths, the seed and the reporting rate fitted", { ...DEATHS_TOO, error: 0.7, deaths_error: 0.9, fitted: ["seed", "reporting_rate"], seed: 0.001 }),
   lost: branch("a curve further from the counts than their mean, no interval made", { error: 1.4, no_fit: ["cases"], interval_note: "no_fit" }),
+  lostBoth: branch("curves further from the cases and the deaths than their mean", { ...DEATHS_TOO, error: 1.4, deaths_error: 1.3, no_fit: ["cases", "deaths"] }),
   lostInterval: branch("a curve further from the counts than their mean, with an interval, the seed, the reporting rate and the start day fitted", { ...CURVATURE, error: 1.2, no_fit: ["cases"], fitted: ["seed", "reporting_rate", "start_day"], seed: 0.002 }),
   scatter: branch("the most scatter the search allows", { at_bound: ["dispersion"] }),
   scatterBoth: branch("the most scatter for the cases and for the deaths, no interval made", { ...DEATHS_TOO, at_bound: ["dispersion", "deaths_dispersion"], interval_note: "no_fit" }),
@@ -635,13 +669,57 @@ function fitOf(...branches: Partial<CalibrationResult>[]): CalibrationResult {
   return out as CalibrationResult;
 }
 
-/** One result for each branch of calibrationNotes, under its name (notes.txt). */
-export const FIT_BRANCHES: [string, CalibrationResult][] = Object.values(FIT).map(({ name, over }) => [name, fitOf(over)]);
+/*
+ * Every combination of the choices inside one sentence of a note, for the sentences with more than one choice (notes.txt only: the
+ * runs above carry each piece of them to the assistant).
+ */
+type Series = "cases" | "deaths";
+/** The counts a curve is far from, and the options the note offers, which the values fitted take away. */
+const FAR_FROM: [string, Series, Partial<CalibrationResult>][] = [
+  ["the counts of cases alone, no option", "cases", { fitted: ["seed", "reporting_rate"], seed: 0.001 }],
+  ["the counts of cases alone, the seed or the start day", "cases", { fitted: ["reporting_rate"] }],
+  ["the counts of cases alone, the reporting rate", "cases", { fitted: ["seed"], seed: 0.001 }],
+  ["the counts of cases alone, both options", "cases", {}],
+  ["the counts of deaths alone, the share that die", "deaths", { ...DEATHS_ALONE, fitted: ["seed"], seed: 0.001 }],
+  ["the counts of deaths alone, the seed or the start day and the share that die", "deaths", { ...DEATHS_ALONE }],
+  ["the case counts, no option", "cases", { ...DEATHS_TOO, fitted: ["seed", "reporting_rate"], seed: 0.001 }],
+  ["the case counts, the seed or the start day", "cases", { ...DEATHS_TOO, fitted: ["reporting_rate"] }],
+  ["the case counts, the reporting rate", "cases", { ...DEATHS_TOO, fitted: ["seed"], seed: 0.001 }],
+  ["the case counts, both options", "cases", { ...DEATHS_TOO }],
+  ["the death counts, the share that die", "deaths", { ...DEATHS_TOO }],
+];
+const gap = (series: Series, error: number): Partial<CalibrationResult> => (series === "cases" ? { error } : { deaths_error: error });
+/** The ways a curve further from the counts than their mean speaks of the interval, taken in turn. */
+const NO_FIT_INTERVALS: [string, Partial<CalibrationResult>][] = [["no interval made", { interval_note: "no_fit" }], ["an interval", { r0_low: 2.2, r0_high: 2.6, interval_method: "curvature" }], ["no interval", {}]];
+const PERIODS: [string, string, number][] = [["day", "days", 1], ["week", "weeks", 7], ["3-day period", "3-day periods", 3]];
+const COMBINATIONS: [string, Partial<CalibrationResult>][] = [
+  ...FAR_FROM.map(([name, series, over]): [string, Partial<CalibrationResult>] => [`a curve far from ${name}`, { ...over, ...gap(series, 0.8) }]),
+  ...FAR_FROM.map(([name, series, over], i): [string, Partial<CalibrationResult>] => {
+    const [interval, said] = NO_FIT_INTERVALS[i % NO_FIT_INTERVALS.length];
+    return [`a curve further than their mean from ${name}, ${interval}`, { ...over, ...gap(series, 1.4), no_fit: [series], ...said }];
+  }),
+  ...product(["cases", "deaths"] as const, [1, 2], PERIODS).map(([series, n, [one, many, period]]): [string, Partial<CalibrationResult>] => [
+    `the first ${n === 1 ? one : `2 ${many}`} of the ${series} left out`, series === "cases" ? { period_days: period, skipped: n } : { ...DEATHS_TOO, period_days: period, deaths_skipped: n },
+  ]),
+  ...pairs([["infections", {}], ["symptomatic infections", { deaths_of_symptomatic: true }]] as const, [["every death reported", {}], ["80% of deaths reported", { death_reporting_rate: 0.8 }]] as const)
+    .map(([[share, a], [reported, b]]): [string, Partial<CalibrationResult>] => [`the deaths of ${share}, ${reported}`, { ...DEATHS_TOO, ...a, ...b }]),
+  ...[["r0"], ["reporting_rate"], ["seed"], ["r0", "reporting_rate"], ["r0", "seed"], ["reporting_rate", "seed"], ["r0", "reporting_rate", "seed"]].map((edge): [string, Partial<CalibrationResult>] => [
+    `at the edge of the range searched: ${edge.join(", ")}`, { fitted: edge.filter((name) => name !== "r0"), at_bound: edge, seed: 0.01, reporting_rate: 0.4 },
+  ]),
+  ...pairs([["", {}], [", the scatter held", { interval_at_dispersion: true }]] as const, [["", {}], [", made with fewer draws", { interval_note: "fewer_draws" }], [", its sampler not settled", { interval_converged: false }]] as const)
+    .map(([[held, a], [rough, b]]): [string, Partial<CalibrationResult>] => [`a sampler's interval${held}${rough}`, { ...SAMPLER, ...a, ...b }]),
+  ["a sampler's interval, the reporting rate fitted", { ...SAMPLER, fitted: ["reporting_rate"] }],
+  ["a sampler's interval of deaths alone", { ...SAMPLER, ...DEATHS_ALONE }],
+  ["a sampler's interval of cases and deaths", { ...SAMPLER, ...DEATHS_TOO }],
+];
+
+/** One result for each branch of calibrationNotes, under its name, then one for each combination of choices in a sentence (notes.txt). */
+export const FIT_BRANCHES: [string, CalibrationResult][] = [...Object.values(FIT).map(({ name, over }) => [name, over] as const), ...COMBINATIONS].map(([name, over]) => [name, fitOf(over)]);
 /** Runs that together carry every branch to the assistant: each puts together branches that leave one another's notes as they are. */
 export const FIT_RUNS: [label: string, branches: (keyof typeof FIT)[]][] = [
   ["run_simulation-fit-cases", ["far", "firstWeek", "r0Top", "unsettled", "wellMixed", "nearCases", "generation"]],
   ["run_simulation-fit-cases-and-deaths", ["farBoth", "firstDays", "compartments", "seedRaised", "cutUncounted", "slow"]],
-  ["run_simulation-fit-not-fitted", ["lost", "lasting"]],
+  ["run_simulation-fit-not-fitted", ["lost", "lostBoth", "lasting"]],
   ["run_simulation-fit-not-fitted-interval", ["lostInterval", "rateFitted", "edgeTwo", "startLateFalling"]],
   ["run_simulation-fit-most-scatter", ["scatterBoth", "delayFittedStart", "delayLongest", "rateFloorDeaths"]],
   ["run_simulation-fit-scatter-and-floor", ["scatter", "rateFloor", "startZero", "atEdge"]],
