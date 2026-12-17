@@ -1,0 +1,2761 @@
+
+<link rel="preload" as="image" href="/logo.png"/>
+<div class="flex h-dvh flex-col overflow-clip">
+<header class="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
+<div class="flex items-center gap-2 px-3 py-2">
+<button type="button" data-tutorial="menu-button" aria-expanded="false" aria-label="Conversations" class="relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">☰
+</button>
+<div class="flex items-center gap-2">
+<img alt="" loading="eager" width="32" height="32" decoding="async" data-nimg="1" class="rounded-lg" style="color:transparent" src="/logo.png"/>
+<h1 class="leading-none font-semibold tracking-tight text-[1.3rem] max-[349px]:sr-only">EpiChat
+</h1>
+</div>
+<nav aria-label="Chat" class="ml-auto flex items-center gap-1">
+<select aria-label="Language" class="max-w-32 rounded-full bg-transparent px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50">
+<option value="en" lang="en" selected="">English
+</option>
+<option value="es" lang="es">Español
+</option>
+<option value="fr" lang="fr">Français
+</option>
+<option value="zh" lang="zh-Hans">简体中文
+</option>
+</select>
+<a class="rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink" href="/admin">Researcher view
+</a>
+<button type="button" class="rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink">Share
+</button>
+<button type="button" data-tutorial="dashboard-button" aria-expanded="false" aria-label="Dashboard" class="relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">
+<span>Dashboard
+</span>
+</button>
+</nav>
+</div>
+</header>
+<div class="relative flex min-h-0 flex-1">
+<aside aria-label="Conversations" data-tutorial="column-list" style="--column:256px" class="hidden xl:flex absolute inset-y-0 left-0 z-20 w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-line bg-paper xl:relative xl:z-auto xl:w-(--column) xl:max-w-none">
+<div class="flex min-h-0 flex-1 flex-col">
+<div class="min-h-0 flex-1 overflow-y-auto">
+<div class="flex flex-col px-3 py-4">
+<a class="mb-3 block rounded-full border border-line bg-surface px-3.5 py-1.5 text-center text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash" href="/chat">New conversation
+</a>
+<section class="mb-3">
+<ul>
+<li class="flex items-center gap-1 px-1">
+<a aria-current="page" class="flex min-w-0 flex-1 flex-col gap-0.5 py-2 text-sm hover:text-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent" href="/chat/c-1">
+<span class="truncate">Measles in Nairobi
+</span>
+</a>
+<button type="button" aria-label="Delete the conversation &quot;Measles in Nairobi&quot;" class="rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap text-ink-faint hover:bg-warn-wash hover:text-warn-ink">Delete
+</button>
+</li>
+<li class="flex items-center gap-1 px-1">
+<a class="flex min-w-0 flex-1 flex-col gap-0.5 py-2 text-sm hover:text-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent" href="/chat/c-2">
+<span class="truncate">Influenza in a boarding school
+</span>
+</a>
+<button type="button" aria-label="Delete the conversation &quot;Influenza in a boarding school&quot;" class="rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap text-ink-faint hover:bg-warn-wash hover:text-warn-ink">Delete
+</button>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<div class="relative border-t border-line p-2">
+<button type="button" aria-haspopup="menu" aria-expanded="false" class="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-paper-2">
+<span aria-hidden="true" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">S
+</span>
+<span class="min-w-0 flex-1 truncate text-sm text-ink">student@example.org
+</span>
+<span aria-hidden="true" class="text-ink-faint">▴
+</span>
+</button>
+</div>
+</div>
+</aside>
+<div role="separator" aria-orientation="vertical" aria-label="Resize the conversations column" aria-valuenow="256" aria-valuemin="192" aria-valuemax="448" tabindex="0" class="hidden w-1.5 shrink-0 cursor-col-resize hover:bg-accent-wash focus-visible:bg-accent-wash focus-visible:outline-none xl:block">
+</div>
+<main data-tutorial="column-conversation" class="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
+<div class="mx-auto flex w-full max-w-[46rem] flex-1 flex-col px-4 py-6">
+<article class="py-4">
+<p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">Model a measles outbreak in Kenya
+</p>
+<div class="mt-4">
+<div class="my-2">
+<button type="button" aria-expanded="false" class="text-sm text-ink-soft rounded px-1 text-left hover:bg-paper-2 disabled:hover:bg-transparent">Looked up Measles · Configured the simulation
+<span aria-hidden="true" class="ml-1 text-ink-faint">▸
+</span>
+</button>
+</div>
+<div class="prose-epichat break-words">
+<p>I&#x27;ve set up a draft scenario for measles in Kenya. Please check these settings before I fetch the country data:
+</p>
+
+<table>
+<thead>
+<tr>
+<th>Setting
+</th>
+<th>Value
+</th>
+<th>Basis
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model
+</td>
+<td>SEIR (lifelong immunity, so no return to susceptible)
+</td>
+<td>Database: immunity is lifelong after infection or two doses
+</td>
+</tr>
+<tr>
+<td>R0
+</td>
+<td>15
+</td>
+<td>Database consensus 12–18. Single studies range from 6.95 (a primary-school outbreak in a partly vaccinated population) to 103.5 (a serology and surveillance review of urban African and Indian populations)
+</td>
+</tr>
+<tr>
+<td>Latent period
+</td>
+<td>12 days
+</td>
+<td>Database typical; consensus 7–21 days, single studies 10–16
+</td>
+</tr>
+<tr>
+<td>Infectious period
+</td>
+<td>8 days
+</td>
+<td>CDC; every estimate in the database is 8 days
+</td>
+</tr>
+<tr>
+<td>Case fatality ratio
+</td>
+<td>1.5%
+</td>
+<td>Systematic review range 0.5–6%. The extremes are 0.1% (general population) and 29% (infants with intense exposure in an urban community), so CFR in low-resource settings is a major sensitivity
+</td>
+</tr>
+<tr>
+<td>Agents / duration
+</td>
+<td>10,000 agents, 1 year
+</td>
+<td>Default
+</td>
+</tr>
+<tr>
+<td>Network
+</td>
+<td>Random for now; becomes age-structured with Kenya&#x27;s Prem 2021 matrix once demographics are fetched
+</td>
+<td>
+</td>
+</tr>
+<tr>
+<td>Seeding
+</td>
+<td>Default 0.05% of agents
+</td>
+<td>Default
+</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+<strong>Planned data fetches
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>UN World Population Prospects for Kenya:
+</strong> age structure, births, deaths and total population.
+</li>
+
+<li>
+<strong>WHO/UNICEF measles vaccination coverage for Kenya:
+</strong> this adds a vaccine entry at the reported coverage. Coverage is what decides whether an outbreak happens at all with R0 ≈ 15, because the herd-immunity threshold is about 93%.
+</li>
+
+</ul>
+
+<p>
+<strong>Questions on scope
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Area:
+</strong> whole country, or a county such as Nairobi or a northern ASAL county where coverage tends to be lower? If you pick a county, ages, contacts and coverage stay national.
+</li>
+
+<li>
+<strong>Exploration:
+</strong> do you want to compare R0 12 against 18, or a reactive campaign against the baseline?
+</li>
+
+</ul>
+</div>
+</div>
+</article>
+<article class="py-4">
+<p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">Yes, fetch the data
+</p>
+<div class="mt-4">
+<div class="my-2">
+<button type="button" aria-expanded="false" class="text-sm text-ink-soft rounded px-1 text-left hover:bg-paper-2 disabled:hover:bg-transparent">Fetched 2 data sources
+<span aria-hidden="true" class="ml-1 text-ink-faint">▸
+</span>
+</button>
+</div>
+<div class="prose-epichat break-words">
+<p>The data is applied. Here is the final setup:
+</p>
+
+<p>
+<strong>Demographics (UN World Population Prospects 2024)
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Population:
+</strong> 58.6 million.
+</li>
+
+<li>
+<strong>Age structure:
+</strong> 43.9% under 18, 53.1% aged 18–64, 3% aged 65 and over.
+</li>
+
+<li>
+<strong>Births and deaths:
+</strong> about 27.1 births and 7.2 deaths per 1,000 people per year, so new unvaccinated people are added throughout the run.
+</li>
+
+<li>
+<strong>Contacts:
+</strong> the network is now age-structured, using Kenya&#x27;s Prem 2021 contact matrix. Beta was recalculated so R0 stays at 15. No literature warnings came back.
+</li>
+
+</ul>
+
+<p>
+<strong>Vaccination (WHO/UNICEF estimates, 2025)
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Reported coverage:
+</strong> first dose 80%, second dose 81%.
+</li>
+
+<li>
+<strong>What the model uses:
+</strong> 80% of people start immune on day 0, with no campaign during the run. This is a simplification. The database has no vaccine efficacy, so every vaccinated person is treated as fully protected. Real immunity is lower because one dose works about 93% of the time, coverage differs by age group, and unvaccinated people cluster in some communities. So this setup probably 
+<strong>understates
+</strong> how many people can still catch measles.
+</li>
+
+<li>
+<strong>Data check:
+</strong> second-dose coverage being higher than first-dose coverage is odd, because hardly anyone can get the second dose without the first. It usually points to denominator or reporting problems in administrative data.
+</li>
+
+</ul>
+
+<p>
+<strong>What to expect
+</strong>
+</p>
+
+<ul>
+
+<li>With 80% immune, the effective reproduction number at the start is about 15 × 0.2 ≈ 3. That is well above 1, so expect a large outbreak among the 20% who are not immune.
+</li>
+
+<li>Births keep adding susceptible people, which matters if you later run this for several years.
+</li>
+
+</ul>
+
+<p>
+<strong>Choice of mode
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Recommendation:
+</strong> run as agents (simulated individual people). Nothing in this setup depends on chance, so the compartmental model would give essentially the same epidemic.
+</li>
+
+<li>
+<strong>What agents add:
+</strong> fade-out by chance, uncertainty bands if you add replicates, and room for heterogeneity later.
+</li>
+
+<li>
+<strong>What the compartmental model offers:
+</strong> one exact average curve, the R0 formula exactly, and the same result every time.
+</li>
+
+<li>
+<strong>Run size:
+</strong> at 10,000 agents each agent stands for about 5,900 people, so the default seeding is a few thousand initial infections nationally.
+</li>
+
+</ul>
+</div>
+</div>
+</article>
+<article class="py-4">
+<p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">Run as agents (recommended)
+</p>
+<div class="mt-4">
+<div class="my-2">
+<button type="button" aria-expanded="false" class="text-sm text-ink-soft rounded px-1 text-left hover:bg-paper-2 disabled:hover:bg-transparent">Configured the simulation · Ran the simulation, 10 s
+<span aria-hidden="true" class="ml-1 text-ink-faint">▸
+</span>
+</button>
+</div>
+<section aria-label="Simulation results" class="my-3 rounded-xl border border-line bg-surface p-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 94
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">1,741,501
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">19.3%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">170,046
+</dd>
+</div>
+</dl>
+<p class="mt-1.5 text-xs text-ink-faint">1 agent = 5,864 people, so counts move in steps of 5,864.
+</p>
+</div>
+<div class="mt-3">
+<figure>
+<svg viewBox="0 0 640 200" class="w-full touch-pan-y" role="img" aria-label="Currently infected">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="576" y1="160" y2="160" stroke="var(--color-line)">
+</line>
+<text x="-8" y="164" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="120" y2="120" stroke="var(--color-line)">
+</line>
+<text x="-8" y="124" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">500k
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="80" y2="80" stroke="var(--color-line)">
+</line>
+<text x="-8" y="84" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">1M
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="40" y2="40" stroke="var(--color-line)">
+</line>
+<text x="-8" y="44" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">1.5M
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">2M
+</text>
+</g>
+<text x="0" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="157.8082191780822" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="315.6164383561644" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">200
+</text>
+<text x="473.42465753424653" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">300
+</text>
+<path d="M0 157.7 L1.6 157.7 L3.2 157.7 L4.7 157.7 L6.3 157.7 L7.9 157.7 L9.5 158.1 L11 158.1 L12.6 159.1 L14.2 159.1 L15.8 159.5 L17.4 159.1 L18.9 159.1 L20.5 158.6 L22.1 158.1 L23.7 157.7 L25.2 157.7 L26.8 156.7 L28.4 155.3 L30 154.4 L31.6 153.4 L33.1 152.5 L34.7 152 L36.3 151.6 L37.9 153 L39.5 152 L41 152.5 L42.6 151.6 L44.2 152 L45.8 151.1 L47.3 150.6 L48.9 148.7 L50.5 146.9 L52.1 147.8 L53.7 145.9 L55.2 146.4 L56.8 146.9 L58.4 147.3 L60 148.3 L61.5 147.3 L63.1 145 L64.7 143.6 L66.3 143.1 L67.9 141.2 L69.4 140.3 L71 136.1 L72.6 136.1 L74.2 133.7 L75.7 131.9 L77.3 129 L78.9 128.1 L80.5 125.8 L82.1 124.8 L83.6 124.3 L85.2 121.5 L86.8 118.3 L88.4 115.9 L90 113.6 L91.5 110.3 L93.1 107.5 L94.7 103.2 L96.3 102.3 L97.8 98.5 L99.4 94.3 L101 87.3 L102.6 81.7 L104.2 81.2 L105.7 76.5 L107.3 74.6 L108.9 71.3 L110.5 67.1 L112 65.2 L113.6 63.4 L115.2 59.6 L116.8 58.2 L118.4 50.2 L119.9 46 L121.5 44.1 L123.1 36.2 L124.7 37.6 L126.2 33.3 L127.8 33.8 L129.4 36.2 L131 37.6 L132.6 38 L134.1 31.5 L135.7 28.7 L137.3 31 L138.9 31.9 L140.4 34.3 L142 28.2 L143.6 24.9 L145.2 22.6 L146.8 22.1 L148.3 20.7 L149.9 22.6 L151.5 21.1 L153.1 24.4 L154.7 27.2 L156.2 31.5 L157.8 39 L159.4 41.8 L161 47.9 L162.5 54.5 L164.1 54.5 L165.7 60.1 L167.3 60.6 L168.9 66.7 L170.4 73.2 L172 81.2 L173.6 84.9 L175.2 86.4 L176.7 98.1 L178.3 100.9 L179.9 106.5 L181.5 108.9 L183.1 116.8 L184.6 116.8 L186.2 118.3 L187.8 121.5 L189.4 126.2 L190.9 130 L192.5 129.5 L194.1 128.1 L195.7 129.5 L197.3 131.4 L198.8 135.6 L200.4 137 L202 138.9 L203.6 145.9 L205.2 146.4 L206.7 147.3 L208.3 149.2 L209.9 153.9 L211.5 153 L213 153.4 L214.6 153 L216.2 152 L217.8 153.4 L219.4 153.4 L220.9 153.9 L222.5 154.4 L224.1 154.4 L225.7 154.4 L227.2 154.8 L228.8 156.2 L230.4 156.7 L232 156.7 L233.6 156.2 L235.1 156.2 L236.7 157.2 L238.3 157.2 L239.9 157.7 L241.4 157.7 L243 157.7 L244.6 158.1 L246.2 158.6 L247.8 158.1 L249.3 158.1 L250.9 157.7 L252.5 158.1 L254.1 158.1 L255.6 158.6 L257.2 159.1 L258.8 159.1 L260.4 159.5 L262 159.5 L263.5 159.5 L265.1 159.5 L266.7 159.1 L268.3 159.1 L269.9 159.1 L271.4 159.5 L273 159.5 L274.6 160 L276.2 160 L277.7 160 L279.3 160 L280.9 160 L282.5 160 L284.1 160 L285.6 159.5 L287.2 159.5 L288.8 159.5 L290.4 159.5 L291.9 159.5 L293.5 159.5 L295.1 159.5 L296.7 159.5 L298.3 159.5 L299.8 159.5 L301.4 159.5 L303 159.5 L304.6 159.5 L306.1 159.5 L307.7 160 L309.3 160 L310.9 160 L312.5 160 L314 160 L315.6 160 L317.2 160 L318.8 160 L320.4 160 L321.9 160 L323.5 160 L325.1 160 L326.7 160 L328.2 160 L329.8 160 L331.4 160 L333 160 L334.6 160 L336.1 160 L337.7 160 L339.3 160 L340.9 160 L342.4 160 L344 160 L345.6 160 L347.2 160 L348.8 160 L350.3 160 L351.9 160 L353.5 160 L355.1 160 L356.6 160 L358.2 160 L359.8 160 L361.4 160 L363 160 L364.5 160 L366.1 160 L367.7 160 L369.3 160 L370.8 160 L372.4 160 L374 160 L375.6 160 L377.2 160 L378.7 160 L380.3 160 L381.9 160 L383.5 160 L385.1 160 L386.6 160 L388.2 160 L389.8 160 L391.4 160 L392.9 160 L394.5 160 L396.1 160 L397.7 160 L399.3 160 L400.8 160 L402.4 160 L404 160 L405.6 160 L407.1 160 L408.7 160 L410.3 160 L411.9 160 L413.5 160 L415 160 L416.6 160 L418.2 160 L419.8 160 L421.3 160 L422.9 160 L424.5 160 L426.1 160 L427.7 160 L429.2 160 L430.8 160 L432.4 160 L434 160 L435.6 160 L437.1 160 L438.7 160 L440.3 160 L441.9 160 L443.4 160 L445 160 L446.6 160 L448.2 160 L449.8 160 L451.3 160 L452.9 160 L454.5 160 L456.1 160 L457.6 160 L459.2 160 L460.8 160 L462.4 160 L464 160 L465.5 160 L467.1 160 L468.7 160 L470.3 160 L471.8 160 L473.4 160 L475 160 L476.6 160 L478.2 160 L479.7 160 L481.3 160 L482.9 160 L484.5 160 L486 160 L487.6 160 L489.2 160 L490.8 160 L492.4 160 L493.9 160 L495.5 160 L497.1 160 L498.7 160 L500.3 160 L501.8 160 L503.4 160 L505 160 L506.6 160 L508.1 160 L509.7 160 L511.3 160 L512.9 160 L514.5 160 L516 160 L517.6 160 L519.2 160 L520.8 160 L522.3 160 L523.9 160 L525.5 160 L527.1 160 L528.7 160 L530.2 160 L531.8 160 L533.4 160 L535 160 L536.5 160 L538.1 160 L539.7 160 L541.3 160 L542.9 160 L544.4 160 L546 160 L547.6 160 L549.2 160 L550.8 160 L552.3 160 L553.9 160 L555.5 160 L557.1 160 L558.6 160 L560.2 160 L561.8 160 L563.4 160 L565 160 L566.5 160 L568.1 160 L569.7 160 L571.3 160 L572.8 160 L574.4 160 L576 160" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:var(--color-accent)">
+</span>Currently infected
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</div>
+<p class="mt-2 text-xs text-ink-faint">More views of this run in the Runs section: 
+<span class="text-ink-soft">Compartments, Incidence, Cumulative, Disease deaths
+</span>.
+</p>
+<p class="mt-2 text-xs text-ink-faint">Ran as agents (simulated people).
+</p>
+</section>
+<div class="prose-epichat break-words">
+<p>Run 1 is a worst case: almost everyone who was not immune at the start got infected.
+</p>
+
+<p>
+<strong>What happened
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Size:
+</strong> 19.3% of Kenyans were infected over the year. That is nearly all of the 20% who started without immunity, plus a share of newborns. With an effective reproduction number of about 3 at the start, the final-size equation predicts about 94% of those susceptible people get infected, and the run matches that.
+</li>
+
+<li>
+<strong>Peak:
+</strong> day 94, with about 1.7 million people infected at the same time.
+</li>
+
+<li>
+<strong>Deaths:
+</strong> about 170,000. This is the 1.5% case fatality ratio applied to every case, so the CFR&#x27;s range (0.5–6% in the review) changes this number roughly in proportion.
+</li>
+
+<li>
+<strong>R0:
+</strong> 15 as calibrated. Starsim&#x27;s own estimate agrees at 14.99, but this is a run as agents, so treat R0 as approximate.
+</li>
+
+</ul>
+
+<p>
+<strong>Why this overstates a real Kenyan outbreak
+</strong>
+Real Kenyan measles outbreaks are far smaller than this. The biggest reasons:
+</p>
+
+<ol>
+
+<li>
+<strong>Where immunity sits.
+</strong> The 80% immunity is spread evenly across all ages. In reality most adults are immune from past infection, and susceptible people are concentrated in under-5s and in pockets of low coverage. So 20% of adults are wrongly counted as susceptible here, and the pool of susceptible people is too big.
+</li>
+
+<li>
+<strong>No geography.
+</strong> The contact network mixes the whole country. Real transmission is limited by distance, so outbreaks stay local (in ASAL counties, informal settlements and refugee camps) instead of spreading nationwide at once.
+</li>
+
+<li>
+<strong>Seeding.
+</strong> The default seeding starts about 29,000 people infected on day 0 across the country, which is far from a single introduction. This brings the peak earlier, though it barely changes the final size.
+</li>
+
+<li>
+<strong>No response.
+</strong> There is no reactive campaign, no supplementary immunisation activity (SIA), and nobody changes behaviour as cases rise.
+</li>
+
+<li>
+<strong>One replicate.
+</strong> There are no uncertainty bands.
+</li>
+
+</ol>
+
+<p>
+<strong>Suggested next steps
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Fix the baseline first.
+</strong> Either use a smaller area with a realistic number of initial cases, or add 
+<code class="rounded bg-paper-2 px-1 py-0.5 font-mono text-[0.9em]">rel_sus_cv
+</code>, which gives people different levels of susceptibility so the most susceptible are infected first. Its value would be an illustrative assumption, not a database figure.
+</li>
+
+<li>
+<strong>Then compare interventions.
+</strong> Test a reactive vaccination campaign against this baseline. Its coverage and 90% efficacy would also be illustrative assumptions.
+</li>
+
+</ul>
+</div>
+</div>
+</article>
+<article class="py-4">
+<p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">Vaccinate 70% in a campaign from day 30 to day 60 and rerun
+</p>
+<div class="mt-4">
+<div class="my-2">
+<button type="button" aria-expanded="false" class="text-sm text-ink-soft rounded px-1 text-left hover:bg-paper-2 disabled:hover:bg-transparent">Configured the simulation · Ran the simulation, 7 s
+<span aria-hidden="true" class="ml-1 text-ink-faint">▸
+</span>
+</button>
+</div>
+<section aria-label="Simulation results" class="my-3 rounded-xl border border-line bg-surface p-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 65
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">504,273
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">7.2%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">58,636
+</dd>
+<dd class="font-mono text-xs text-ink-faint">in steps of 5,864
+</dd>
+</div>
+</dl>
+<p class="mt-1.5 text-xs text-ink-faint">1 agent = 5,864 people, so counts move in steps of 5,864.
+</p>
+</div>
+<div class="mt-3">
+<figure>
+<svg viewBox="0 0 640 200" class="w-full touch-pan-y" role="img" aria-label="Currently infected">
+<g transform="translate(52 12)">
+<rect data-span="vaccination, days 30 to 60" x="47.342465753424655" width="47.342465753424655" y="0" height="160" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<g>
+<line x1="0" x2="576" y1="160" y2="160" stroke="var(--color-line)">
+</line>
+<text x="-8" y="164" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="106.66666666666667" y2="106.66666666666667" stroke="var(--color-line)">
+</line>
+<text x="-8" y="110.66666666666667" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">200k
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="53.33333333333334" y2="53.33333333333334" stroke="var(--color-line)">
+</line>
+<text x="-8" y="57.33333333333334" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">400k
+</text>
+</g>
+<g>
+<line x1="0" x2="576" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">600k
+</text>
+</g>
+<text x="0" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="157.8082191780822" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="315.6164383561644" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">200
+</text>
+<text x="473.42465753424653" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">300
+</text>
+<path d="M0 152.2 L1.6 152.2 L3.2 152.2 L4.7 152.2 L6.3 152.2 L7.9 152.2 L9.5 153.7 L11 153.7 L12.6 156.9 L14.2 156.9 L15.8 158.4 L17.4 156.9 L18.9 156.9 L20.5 155.3 L22.1 153.7 L23.7 152.2 L25.2 152.2 L26.8 149.1 L28.4 144.4 L30 141.2 L31.6 138.1 L33.1 135 L34.7 133.4 L36.3 131.9 L37.9 136.5 L39.5 133.4 L41 135 L42.6 131.9 L44.2 133.4 L45.8 130.3 L47.3 128.7 L48.9 122.5 L50.5 116.2 L52.1 119.3 L53.7 113.1 L55.2 114.7 L56.8 116.2 L58.4 117.8 L60 120.9 L61.5 117.8 L63.1 110 L64.7 105.3 L66.3 103.7 L67.9 99 L69.4 97.5 L71 84.9 L72.6 88.1 L74.2 81.8 L75.7 77.1 L77.3 70.9 L78.9 69.3 L80.5 66.2 L82.1 66.2 L83.6 70.9 L85.2 59.9 L86.8 58.4 L88.4 59.9 L90 56.8 L91.5 49 L93.1 44.3 L94.7 42.7 L96.3 41.2 L97.8 36.5 L99.4 34.9 L101 38 L102.6 25.5 L104.2 28.7 L105.7 27.1 L107.3 33.3 L108.9 36.5 L110.5 36.5 L112 44.3 L113.6 47.4 L115.2 49 L116.8 45.9 L118.4 52.1 L119.9 53.7 L121.5 67.7 L123.1 66.2 L124.7 72.4 L126.2 74 L127.8 69.3 L129.4 70.9 L131 69.3 L132.6 66.2 L134.1 67.7 L135.7 74 L137.3 75.6 L138.9 78.7 L140.4 80.3 L142 81.8 L143.6 88.1 L145.2 84.9 L146.8 83.4 L148.3 84.9 L149.9 89.6 L151.5 81.8 L153.1 81.8 L154.7 81.8 L156.2 74 L157.8 81.8 L159.4 88.1 L161 94.3 L162.5 94.3 L164.1 97.5 L165.7 99 L167.3 99 L168.9 95.9 L170.4 95.9 L172 102.1 L173.6 103.7 L175.2 100.6 L176.7 99 L178.3 105.3 L179.9 111.5 L181.5 117.8 L183.1 120.9 L184.6 117.8 L186.2 120.9 L187.8 116.2 L189.4 120.9 L190.9 124 L192.5 125.6 L194.1 128.7 L195.7 125.6 L197.3 127.2 L198.8 130.3 L200.4 127.2 L202 128.7 L203.6 139.7 L205.2 141.2 L206.7 145.9 L208.3 144.4 L209.9 147.5 L211.5 149.1 L213 149.1 L214.6 149.1 L216.2 142.8 L217.8 138.1 L219.4 138.1 L220.9 139.7 L222.5 136.5 L224.1 138.1 L225.7 139.7 L227.2 141.2 L228.8 144.4 L230.4 150.6 L232 153.7 L233.6 153.7 L235.1 152.2 L236.7 150.6 L238.3 149.1 L239.9 150.6 L241.4 149.1 L243 147.5 L244.6 144.4 L246.2 144.4 L247.8 144.4 L249.3 145.9 L250.9 147.5 L252.5 147.5 L254.1 147.5 L255.6 149.1 L257.2 152.2 L258.8 152.2 L260.4 152.2 L262 152.2 L263.5 153.7 L265.1 152.2 L266.7 150.6 L268.3 150.6 L269.9 150.6 L271.4 150.6 L273 149.1 L274.6 152.2 L276.2 149.1 L277.7 150.6 L279.3 149.1 L280.9 149.1 L282.5 150.6 L284.1 152.2 L285.6 149.1 L287.2 150.6 L288.8 150.6 L290.4 152.2 L291.9 152.2 L293.5 152.2 L295.1 156.9 L296.7 156.9 L298.3 156.9 L299.8 155.3 L301.4 153.7 L303 153.7 L304.6 152.2 L306.1 152.2 L307.7 147.5 L309.3 147.5 L310.9 149.1 L312.5 149.1 L314 149.1 L315.6 149.1 L317.2 152.2 L318.8 153.7 L320.4 155.3 L321.9 153.7 L323.5 155.3 L325.1 156.9 L326.7 155.3 L328.2 156.9 L329.8 156.9 L331.4 156.9 L333 156.9 L334.6 156.9 L336.1 156.9 L337.7 156.9 L339.3 156.9 L340.9 156.9 L342.4 156.9 L344 156.9 L345.6 155.3 L347.2 156.9 L348.8 155.3 L350.3 155.3 L351.9 156.9 L353.5 156.9 L355.1 156.9 L356.6 156.9 L358.2 156.9 L359.8 155.3 L361.4 155.3 L363 155.3 L364.5 156.9 L366.1 156.9 L367.7 156.9 L369.3 156.9 L370.8 156.9 L372.4 158.4 L374 160 L375.6 160 L377.2 160 L378.7 158.4 L380.3 158.4 L381.9 158.4 L383.5 158.4 L385.1 158.4 L386.6 158.4 L388.2 156.9 L389.8 158.4 L391.4 158.4 L392.9 158.4 L394.5 158.4 L396.1 158.4 L397.7 158.4 L399.3 158.4 L400.8 160 L402.4 158.4 L404 156.9 L405.6 155.3 L407.1 155.3 L408.7 153.7 L410.3 153.7 L411.9 153.7 L413.5 155.3 L415 156.9 L416.6 156.9 L418.2 156.9 L419.8 156.9 L421.3 156.9 L422.9 156.9 L424.5 156.9 L426.1 156.9 L427.7 156.9 L429.2 156.9 L430.8 155.3 L432.4 156.9 L434 156.9 L435.6 156.9 L437.1 156.9 L438.7 156.9 L440.3 158.4 L441.9 158.4 L443.4 158.4 L445 160 L446.6 160 L448.2 160 L449.8 160 L451.3 158.4 L452.9 158.4 L454.5 158.4 L456.1 158.4 L457.6 158.4 L459.2 158.4 L460.8 158.4 L462.4 158.4 L464 160 L465.5 160 L467.1 160 L468.7 160 L470.3 160 L471.8 160 L473.4 160 L475 160 L476.6 160 L478.2 160 L479.7 160 L481.3 160 L482.9 158.4 L484.5 158.4 L486 158.4 L487.6 158.4 L489.2 158.4 L490.8 158.4 L492.4 158.4 L493.9 158.4 L495.5 158.4 L497.1 158.4 L498.7 158.4 L500.3 160 L501.8 160 L503.4 160 L505 160 L506.6 160 L508.1 160 L509.7 160 L511.3 160 L512.9 160 L514.5 160 L516 160 L517.6 160 L519.2 160 L520.8 160 L522.3 160 L523.9 160 L525.5 160 L527.1 160 L528.7 160 L530.2 160 L531.8 160 L533.4 160 L535 160 L536.5 160 L538.1 160 L539.7 160 L541.3 160 L542.9 160 L544.4 160 L546 160 L547.6 160 L549.2 160 L550.8 160 L552.3 160 L553.9 160 L555.5 160 L557.1 160 L558.6 160 L560.2 160 L561.8 160 L563.4 160 L565 160 L566.5 160 L568.1 160 L569.7 160 L571.3 160 L572.8 160 L574.4 160 L576 160" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:var(--color-accent)">
+</span>Currently infected
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-3 bg-ink align-middle opacity-10">
+</span>Shaded: vaccination, days 30 to 60
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</div>
+<p class="mt-2 text-xs text-ink-faint">More views of this run in the Runs section: 
+<span class="text-ink-soft">Compartments, Incidence, Cumulative, Disease deaths
+</span>.
+</p>
+<p class="mt-2 text-xs text-ink-faint">Ran as agents (simulated people).
+</p>
+</section>
+<div class="prose-epichat break-words">
+<p>The reactive campaign (Run 2) cut infections and deaths by about two thirds compared with Run 1. The only change between the runs is the campaign: 70% coverage and 90% efficacy from day 30 to day 60. Both numbers are illustrative assumptions, not database values.
+</p>
+
+<table>
+<thead>
+<tr>
+<th>
+</th>
+<th>Run 1 (no campaign)
+</th>
+<th>Run 2 (campaign)
+</th>
+<th>Change
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Peak infections
+</td>
+<td>1.74 M
+</td>
+<td>0.50 M
+</td>
+<td>−71%
+</td>
+</tr>
+<tr>
+<td>Peak day
+</td>
+<td>94
+</td>
+<td>65
+</td>
+<td>29 days earlier
+</td>
+</tr>
+<tr>
+<td>Total infected
+</td>
+<td>11.3 M (19.3%)
+</td>
+<td>4.2 M (7.2%)
+</td>
+<td>−7.1 M (−63%)
+</td>
+</tr>
+<tr>
+<td>Deaths
+</td>
+<td>170,000
+</td>
+<td>58,600
+</td>
+<td>−111,000 (−66%)
+</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+<strong>How to read it
+</strong>
+</p>
+
+<ul>
+
+<li>
+<strong>Why the peak comes earlier.
+</strong> The campaign cut the rise short: once enough susceptible people were vaccinated, the effective reproduction number fell below 1 and the epidemic turned around on day 65. That is not an epidemic speeding up.
+</li>
+
+<li>
+<strong>What the doses bought.
+</strong> The campaign gave 41.6 million doses, offered to everyone whether already vaccinated or not. With 80% already immune, most of those doses went to people who were protected anyway. Only about one in five reached someone susceptible. That works out to roughly 160 infections averted per 1,000 doses.
+</li>
+
+<li>
+<strong>What this suggests.
+</strong> A campaign aimed at under-5s or at the counties with the lowest coverage would probably avert most of these infections with far fewer doses. That is the question worth testing next with an age-limited campaign (
+<code class="rounded bg-paper-2 px-1 py-0.5 font-mono text-[0.9em]">age_max
+</code>).
+</li>
+
+<li>
+<strong>What it could not prevent.
+</strong> The roughly 4 million infections left are mostly those that happened before and during days 30–60, while protection was still building. Starting earlier is the main lever.
+</li>
+
+</ul>
+
+<p>
+<strong>Why these numbers are still too high
+</strong>
+Run 1&#x27;s caveats still apply to both runs: immunity is spread evenly across ages, the country mixes as one population, the national seeding is large, and there is one replicate with no bands. Read the absolute numbers as inflated. The relative effect of the campaign is the more robust finding.
+</p>
+</div>
+</div>
+</article>
+<article class="py-4">
+<p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">Create a report
+</p>
+<div class="mt-4">
+<div class="my-2">
+<button type="button" aria-expanded="false" class="text-sm text-ink-soft rounded px-1 text-left hover:bg-paper-2 disabled:hover:bg-transparent">Wrote the report, version 1
+<span aria-hidden="true" class="ml-1 text-ink-faint">▸
+</span>
+</button>
+</div>
+<section aria-label="Report" class="my-3 rounded-xl border border-line bg-surface p-3">
+<p class="text-sm">
+<span class="font-medium">Report ready:
+</span> Measles in Kenya: unmitigated outbreak vs. reactive vaccination campaign (SEIR, agent-based, 1 year), version 1
+</p>
+<div class="mt-2">
+<div>
+<div class="flex flex-wrap gap-2">
+<a href="/api/reports/practice?format=md" download="" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Markdown
+</a>
+<a href="/api/reports/practice?format=html&amp;download=1" download="" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">HTML
+</a>
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Word
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">PDF
+</button>
+<a href="/api/reports/practice?format=html" target="_blank" rel="noreferrer" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Open
+</a>
+</div>
+</div>
+</div>
+</section>
+<div class="prose-epichat break-words">
+<p>I&#x27;ve written the report comparing Run 1 (no response) and Run 2 (reactive campaign). You can download it as HTML, Markdown, Word or PDF from the Report section of the Dashboard.
+</p>
+
+<p>It explains why the outbreak is so large, says the campaign&#x27;s relative effect is the more reliable finding, and lists the limits. The main ones are:
+</p>
+
+<ul>
+
+<li>Immunity is spread evenly across ages and assumed to work in everyone.
+</li>
+
+<li>The whole country mixes as one population, with no geography.
+</li>
+
+<li>Many people are infected on day 0.
+</li>
+
+<li>The campaign&#x27;s coverage, efficacy and timing are illustrative assumptions.
+</li>
+
+<li>Each run is a single replicate, so there are no uncertainty bands.
+</li>
+
+</ul>
+
+<p>The next steps it suggests are to run one high-risk county with a small number of initial cases, compare campaigns limited by age and started on different days, and test the range of R0 and case fatality ratio.
+</p>
+</div>
+</div>
+</article>
+</div>
+<footer class="sticky bottom-0 border-t border-line bg-paper/95 backdrop-blur-sm">
+<div class="mx-auto max-w-[46rem] px-4 pt-2.5">
+<div class="mb-2.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+<button type="button" aria-expanded="false" class="flex w-full items-baseline gap-2 text-left">
+<span class="shrink-0 font-semibold">Decisions so far
+</span>
+<span class="min-w-0 truncate text-ink-soft">Measles in Kenya, SEIR, 1 year, whole country, run as agents
+<span class="text-ink-faint"> +5 more
+</span>
+</span>
+<span aria-hidden="true" class="ml-auto text-ink-faint">▸
+</span>
+</button>
+</div>
+<nav aria-label="Workflow stage" class="mb-2.5">
+<ol class="flex gap-1 overflow-x-auto text-xs font-medium whitespace-nowrap">
+<li class="rounded-full bg-accent-wash px-2.5 py-1 text-accent">Understand
+</li>
+<li class="rounded-full bg-accent-wash px-2.5 py-1 text-accent">Configure
+</li>
+<li class="rounded-full bg-accent-wash px-2.5 py-1 text-accent">Ground in data
+</li>
+<li class="rounded-full bg-accent-wash px-2.5 py-1 text-accent">Run
+</li>
+<li class="rounded-full bg-accent-wash px-2.5 py-1 text-accent">Interpret
+</li>
+<li aria-current="step" class="rounded-full bg-accent px-2.5 py-1 text-white">Report
+</li>
+</ol>
+<p class="mt-1 text-xs text-ink-faint">The report is ready. Download it from the Dashboard&#x27;s Report section, or ask for changes.
+</p>
+</nav>
+<div aria-label="Suggested replies" class="mb-2.5 flex flex-wrap gap-2 px-1 pb-0.5">
+<button type="button" class="max-w-full rounded-2xl border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Limit the campaign to under-18s and rerun
+</button>
+<button type="button" class="max-w-full rounded-2xl border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Start the campaign on day 10 instead and rerun
+</button>
+<button type="button" class="max-w-full rounded-2xl border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Model a single high-risk county with 10 initial cases
+</button>
+</div>
+</div>
+<div class="mx-auto w-full max-w-[46rem] px-4 pb-3">
+<form class="flex w-full items-end gap-2">
+<input type="file" accept=".csv,.tsv,.tab,.txt,text/csv,text/plain,text/tab-separated-values,image/png,image/jpeg,image/webp,image/gif" class="hidden" tabindex="-1" aria-hidden="true"/>
+<button type="button" aria-label="Attach counts: a CSV or text file, or a picture of a table" title="Attach counts: a CSV or text file, or a picture of a table" class="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:border-accent hover:text-accent disabled:text-ink-faint disabled:hover:border-line">
+<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M21 11.5 12.4 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.8a3.7 3.7 0 0 1 5.2 5.2l-8.8 8.8a1.8 1.8 0 0 1-2.6-2.6l8-8">
+</path>
+</svg>
+</button>
+<textarea rows="1" maxLength="6000" placeholder="Message EpiChat" aria-label="Message" class="flex-1 resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 disabled:text-ink-faint min-h-11">
+</textarea>
+<button type="submit" disabled="" class="rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint">Send
+</button>
+</form>
+<p role="status" class="sr-only">
+</p>
+</div>
+</footer>
+<dialog class="m-auto w-[min(92vw,28rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-lg backdrop:bg-ink/30">
+<div class="space-y-4 p-5">
+<h2 class="text-lg font-semibold">Share this conversation
+</h2>
+<p class="text-sm text-ink-soft">Anyone with the link can read this conversation as it is now. Your email is not shown.
+</p>
+<div class="flex gap-2">
+<input readOnly="" aria-label="Share link" class="min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm" value="/s/tok-123"/>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Copy
+</button>
+</div>
+<p class="text-xs text-ink-faint">Snapshot taken 9 October 2026 · 5 turns
+</p>
+<div class="flex flex-wrap gap-2">
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Update snapshot
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Stop sharing
+</button>
+</div>
+<div class="flex justify-end">
+<button type="button" class="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">Close
+</button>
+</div>
+</div>
+</dialog>
+</main>
+<div role="separator" aria-orientation="vertical" aria-label="Resize the dashboard column" aria-valuenow="384" aria-valuemin="288" aria-valuemax="640" tabindex="0" class="hidden w-1.5 shrink-0 cursor-col-resize hover:bg-accent-wash focus-visible:bg-accent-wash focus-visible:outline-none lg:block">
+</div>
+<aside aria-label="Dashboard" data-tutorial="column-dashboard" style="--column:384px" class="hidden lg:flex absolute inset-y-0 right-0 z-20 w-96 max-w-[92vw] flex-col overflow-y-auto border-l border-line bg-paper lg:relative lg:z-auto lg:w-(--column) lg:max-w-[calc(100vw-30rem)]">
+<div class="flex min-h-0 flex-1 flex-col">
+<div role="tablist" aria-label="Dashboard" class="flex shrink-0 border-b border-line px-2 pt-1">
+<button type="button" role="tab" id="tab-details" aria-selected="true" aria-controls="panel-details" tabindex="0" class="-mb-px px-3 py-2 text-sm font-semibold border-b-2 border-accent text-ink">This conversation
+</button>
+<button type="button" role="tab" id="tab-profile" aria-selected="false" aria-controls="panel-profile" tabindex="-1" class="-mb-px px-3 py-2 text-sm font-semibold text-ink-soft hover:text-ink">Profile
+</button>
+</div>
+<div role="tabpanel" id="panel-details" aria-labelledby="tab-details" class="min-h-0 flex-1">
+<div class="text-sm">
+<p class="border-b border-line px-4 py-2.5 text-xs text-ink-faint">What this conversation has set up and produced: the scenario, its data, every run, and the report.
+</p>
+<section data-tutorial="panel-scenario-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-scenario" aria-expanded="true" aria-controls="panel-scenario" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Scenario
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-scenario" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Disease
+</dt>
+<dd class="font-medium">Measles
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd class="font-medium">SEIR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd class="font-medium">Kenya
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Population
+</dt>
+<dd class="font-medium">58,636,412, Kenya (UN World Population Prospects)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd class="font-medium">1 year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Interventions
+</dt>
+<dd class="font-medium">vaccine
+</dd>
+</div>
+</dl>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-data-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-data" aria-expanded="false" aria-controls="panel-data" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Data
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">2
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-parameters-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-parameters" aria-expanded="false" aria-controls="panel-parameters" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Parameters
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-runs-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-runs" aria-expanded="true" aria-controls="panel-runs" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Runs
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">2
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-runs" class="px-4 pb-4 text-sm">
+<div class="space-y-2">
+<section aria-label="Compare runs" class="rounded-lg border border-line p-3">
+<h3 class="text-xs font-semibold tracking-wide text-ink-faint uppercase">Compare runs
+</h3>
+<div role="group" aria-label="Runs to compare" class="mt-2 flex flex-wrap gap-1">
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 1
+</button>
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 2
+</button>
+</div>
+<div role="group" aria-label="What to compare" class="mt-2 flex flex-wrap gap-1">
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">New infections per day
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative infections
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Infections averted
+</button>
+<label class="ml-auto flex items-center gap-1 text-xs text-ink-soft">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<figure class="mt-2">
+<svg viewBox="0 0 320 220" class="w-full" role="img" aria-label="Currently infected: Run 1, Run 2">
+<g transform="translate(52 12)">
+<rect data-span="Run 2: vaccination, days 30 to 60" x="21.041095890410958" width="21.041095890410958" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<g>
+<line x1="0" x2="256" y1="180" y2="180" stroke="var(--color-line)">
+</line>
+<text x="-8" y="184" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="135" y2="135" stroke="var(--color-line)">
+</line>
+<text x="-8" y="139" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">500k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="90" y2="90" stroke="var(--color-line)">
+</line>
+<text x="-8" y="94" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">1M
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="45" y2="45" stroke="var(--color-line)">
+</line>
+<text x="-8" y="49" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">1.5M
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">2M
+</text>
+</g>
+<text x="0" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.13698630136986" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="140.27397260273972" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">200
+</text>
+<text x="210.41095890410958" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">300
+</text>
+<path data-run="1" d="M0 177.4 L0.7 177.4 L1.4 177.4 L2.1 177.4 L2.8 177.4 L3.5 177.4 L4.2 177.9 L4.9 177.9 L5.6 178.9 L6.3 178.9 L7 179.5 L7.7 178.9 L8.4 178.9 L9.1 178.4 L9.8 177.9 L10.5 177.4 L11.2 177.4 L11.9 176.3 L12.6 174.7 L13.3 173.7 L14 172.6 L14.7 171.6 L15.4 171 L16.1 170.5 L16.8 172.1 L17.5 171 L18.2 171.6 L18.9 170.5 L19.6 171 L20.3 170 L21 169.4 L21.7 167.3 L22.4 165.2 L23.1 166.3 L23.8 164.2 L24.5 164.7 L25.2 165.2 L26 165.8 L26.7 166.8 L27.4 165.8 L28.1 163.1 L28.8 161.5 L29.5 161 L30.2 158.9 L30.9 157.8 L31.6 153.1 L32.3 153.1 L33 150.4 L33.7 148.3 L34.4 145.2 L35.1 144.1 L35.8 141.5 L36.5 140.4 L37.2 139.9 L37.9 136.7 L38.6 133 L39.3 130.4 L40 127.8 L40.7 124.1 L41.4 120.9 L42.1 116.1 L42.8 115.1 L43.5 110.9 L44.2 106.1 L44.9 98.2 L45.6 91.9 L46.3 91.3 L47 86.1 L47.7 84 L48.4 80.3 L49.1 75.5 L49.8 73.4 L50.5 71.3 L51.2 67.1 L51.9 65.5 L52.6 56.5 L53.3 51.8 L54 49.7 L54.7 40.7 L55.4 42.3 L56.1 37.5 L56.8 38 L57.5 40.7 L58.2 42.3 L58.9 42.8 L59.6 35.4 L60.3 32.2 L61 34.9 L61.7 35.9 L62.4 38.6 L63.1 31.7 L63.8 28 L64.5 25.4 L65.2 24.8 L65.9 23.3 L66.6 25.4 L67.3 23.8 L68 27.5 L68.7 30.7 L69.4 35.4 L70.1 43.8 L70.8 47 L71.5 53.9 L72.2 61.3 L72.9 61.3 L73.6 67.6 L74.3 68.1 L75 75 L75.7 82.4 L76.4 91.3 L77.2 95.6 L77.9 97.1 L78.6 110.3 L79.3 113.5 L80 119.8 L80.7 122.5 L81.4 131.4 L82.1 131.4 L82.8 133 L83.5 136.7 L84.2 142 L84.9 146.2 L85.6 145.7 L86.3 144.1 L87 145.7 L87.7 147.8 L88.4 152.6 L89.1 154.1 L89.8 156.3 L90.5 164.2 L91.2 164.7 L91.9 165.8 L92.6 167.9 L93.3 173.1 L94 172.1 L94.7 172.6 L95.4 172.1 L96.1 171 L96.8 172.6 L97.5 172.6 L98.2 173.1 L98.9 173.7 L99.6 173.7 L100.3 173.7 L101 174.2 L101.7 175.8 L102.4 176.3 L103.1 176.3 L103.8 175.8 L104.5 175.8 L105.2 176.8 L105.9 176.8 L106.6 177.4 L107.3 177.4 L108 177.4 L108.7 177.9 L109.4 178.4 L110.1 177.9 L110.8 177.9 L111.5 177.4 L112.2 177.9 L112.9 177.9 L113.6 178.4 L114.3 178.9 L115 178.9 L115.7 179.5 L116.4 179.5 L117.1 179.5 L117.8 179.5 L118.5 178.9 L119.2 178.9 L119.9 178.9 L120.6 179.5 L121.3 179.5 L122 180 L122.7 180 L123.4 180 L124.1 180 L124.8 180 L125.5 180 L126.2 180 L126.9 179.5 L127.6 179.5 L128.4 179.5 L129.1 179.5 L129.8 179.5 L130.5 179.5 L131.2 179.5 L131.9 179.5 L132.6 179.5 L133.3 179.5 L134 179.5 L134.7 179.5 L135.4 179.5 L136.1 179.5 L136.8 180 L137.5 180 L138.2 180 L138.9 180 L139.6 180 L140.3 180 L141 180 L141.7 180 L142.4 180 L143.1 180 L143.8 180 L144.5 180 L145.2 180 L145.9 180 L146.6 180 L147.3 180 L148 180 L148.7 180 L149.4 180 L150.1 180 L150.8 180 L151.5 180 L152.2 180 L152.9 180 L153.6 180 L154.3 180 L155 180 L155.7 180 L156.4 180 L157.1 180 L157.8 180 L158.5 180 L159.2 180 L159.9 180 L160.6 180 L161.3 180 L162 180 L162.7 180 L163.4 180 L164.1 180 L164.8 180 L165.5 180 L166.2 180 L166.9 180 L167.6 180 L168.3 180 L169 180 L169.7 180 L170.4 180 L171.1 180 L171.8 180 L172.5 180 L173.2 180 L173.9 180 L174.6 180 L175.3 180 L176 180 L176.7 180 L177.4 180 L178.1 180 L178.8 180 L179.6 180 L180.3 180 L181 180 L181.7 180 L182.4 180 L183.1 180 L183.8 180 L184.5 180 L185.2 180 L185.9 180 L186.6 180 L187.3 180 L188 180 L188.7 180 L189.4 180 L190.1 180 L190.8 180 L191.5 180 L192.2 180 L192.9 180 L193.6 180 L194.3 180 L195 180 L195.7 180 L196.4 180 L197.1 180 L197.8 180 L198.5 180 L199.2 180 L199.9 180 L200.6 180 L201.3 180 L202 180 L202.7 180 L203.4 180 L204.1 180 L204.8 180 L205.5 180 L206.2 180 L206.9 180 L207.6 180 L208.3 180 L209 180 L209.7 180 L210.4 180 L211.1 180 L211.8 180 L212.5 180 L213.2 180 L213.9 180 L214.6 180 L215.3 180 L216 180 L216.7 180 L217.4 180 L218.1 180 L218.8 180 L219.5 180 L220.2 180 L220.9 180 L221.6 180 L222.3 180 L223 180 L223.7 180 L224.4 180 L225.1 180 L225.8 180 L226.5 180 L227.2 180 L227.9 180 L228.6 180 L229.3 180 L230 180 L230.8 180 L231.5 180 L232.2 180 L232.9 180 L233.6 180 L234.3 180 L235 180 L235.7 180 L236.4 180 L237.1 180 L237.8 180 L238.5 180 L239.2 180 L239.9 180 L240.6 180 L241.3 180 L242 180 L242.7 180 L243.4 180 L244.1 180 L244.8 180 L245.5 180 L246.2 180 L246.9 180 L247.6 180 L248.3 180 L249 180 L249.7 180 L250.4 180 L251.1 180 L251.8 180 L252.5 180 L253.2 180 L253.9 180 L254.6 180 L255.3 180 L256 180" fill="none" stroke="#8c3b2a" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<path data-run="2" d="M0 177.4 L0.7 177.4 L1.4 177.4 L2.1 177.4 L2.8 177.4 L3.5 177.4 L4.2 177.9 L4.9 177.9 L5.6 178.9 L6.3 178.9 L7 179.5 L7.7 178.9 L8.4 178.9 L9.1 178.4 L9.8 177.9 L10.5 177.4 L11.2 177.4 L11.9 176.3 L12.6 174.7 L13.3 173.7 L14 172.6 L14.7 171.6 L15.4 171 L16.1 170.5 L16.8 172.1 L17.5 171 L18.2 171.6 L18.9 170.5 L19.6 171 L20.3 170 L21 169.4 L21.7 167.3 L22.4 165.2 L23.1 166.3 L23.8 164.2 L24.5 164.7 L25.2 165.2 L26 165.8 L26.7 166.8 L27.4 165.8 L28.1 163.1 L28.8 161.5 L29.5 161 L30.2 159.4 L30.9 158.9 L31.6 154.7 L32.3 155.7 L33 153.6 L33.7 152 L34.4 149.9 L35.1 149.4 L35.8 148.3 L36.5 148.3 L37.2 149.9 L37.9 146.2 L38.6 145.7 L39.3 146.2 L40 145.2 L40.7 142.5 L41.4 140.9 L42.1 140.4 L42.8 139.9 L43.5 138.3 L44.2 137.8 L44.9 138.8 L45.6 134.6 L46.3 135.7 L47 135.1 L47.7 137.3 L48.4 138.3 L49.1 138.3 L49.8 140.9 L50.5 142 L51.2 142.5 L51.9 141.5 L52.6 143.6 L53.3 144.1 L54 148.9 L54.7 148.3 L55.4 150.4 L56.1 151 L56.8 149.4 L57.5 149.9 L58.2 149.4 L58.9 148.3 L59.6 148.9 L60.3 151 L61 151.5 L61.7 152.6 L62.4 153.1 L63.1 153.6 L63.8 155.7 L64.5 154.7 L65.2 154.1 L65.9 154.7 L66.6 156.3 L67.3 153.6 L68 153.6 L68.7 153.6 L69.4 151 L70.1 153.6 L70.8 155.7 L71.5 157.8 L72.2 157.8 L72.9 158.9 L73.6 159.4 L74.3 159.4 L75 158.4 L75.7 158.4 L76.4 160.5 L77.2 161 L77.9 159.9 L78.6 159.4 L79.3 161.5 L80 163.6 L80.7 165.8 L81.4 166.8 L82.1 165.8 L82.8 166.8 L83.5 165.2 L84.2 166.8 L84.9 167.9 L85.6 168.4 L86.3 169.4 L87 168.4 L87.7 168.9 L88.4 170 L89.1 168.9 L89.8 169.4 L90.5 173.1 L91.2 173.7 L91.9 175.3 L92.6 174.7 L93.3 175.8 L94 176.3 L94.7 176.3 L95.4 176.3 L96.1 174.2 L96.8 172.6 L97.5 172.6 L98.2 173.1 L98.9 172.1 L99.6 172.6 L100.3 173.1 L101 173.7 L101.7 174.7 L102.4 176.8 L103.1 177.9 L103.8 177.9 L104.5 177.4 L105.2 176.8 L105.9 176.3 L106.6 176.8 L107.3 176.3 L108 175.8 L108.7 174.7 L109.4 174.7 L110.1 174.7 L110.8 175.3 L111.5 175.8 L112.2 175.8 L112.9 175.8 L113.6 176.3 L114.3 177.4 L115 177.4 L115.7 177.4 L116.4 177.4 L117.1 177.9 L117.8 177.4 L118.5 176.8 L119.2 176.8 L119.9 176.8 L120.6 176.8 L121.3 176.3 L122 177.4 L122.7 176.3 L123.4 176.8 L124.1 176.3 L124.8 176.3 L125.5 176.8 L126.2 177.4 L126.9 176.3 L127.6 176.8 L128.4 176.8 L129.1 177.4 L129.8 177.4 L130.5 177.4 L131.2 178.9 L131.9 178.9 L132.6 178.9 L133.3 178.4 L134 177.9 L134.7 177.9 L135.4 177.4 L136.1 177.4 L136.8 175.8 L137.5 175.8 L138.2 176.3 L138.9 176.3 L139.6 176.3 L140.3 176.3 L141 177.4 L141.7 177.9 L142.4 178.4 L143.1 177.9 L143.8 178.4 L144.5 178.9 L145.2 178.4 L145.9 178.9 L146.6 178.9 L147.3 178.9 L148 178.9 L148.7 178.9 L149.4 178.9 L150.1 178.9 L150.8 178.9 L151.5 178.9 L152.2 178.9 L152.9 178.9 L153.6 178.4 L154.3 178.9 L155 178.4 L155.7 178.4 L156.4 178.9 L157.1 178.9 L157.8 178.9 L158.5 178.9 L159.2 178.9 L159.9 178.4 L160.6 178.4 L161.3 178.4 L162 178.9 L162.7 178.9 L163.4 178.9 L164.1 178.9 L164.8 178.9 L165.5 179.5 L166.2 180 L166.9 180 L167.6 180 L168.3 179.5 L169 179.5 L169.7 179.5 L170.4 179.5 L171.1 179.5 L171.8 179.5 L172.5 178.9 L173.2 179.5 L173.9 179.5 L174.6 179.5 L175.3 179.5 L176 179.5 L176.7 179.5 L177.4 179.5 L178.1 180 L178.8 179.5 L179.6 178.9 L180.3 178.4 L181 178.4 L181.7 177.9 L182.4 177.9 L183.1 177.9 L183.8 178.4 L184.5 178.9 L185.2 178.9 L185.9 178.9 L186.6 178.9 L187.3 178.9 L188 178.9 L188.7 178.9 L189.4 178.9 L190.1 178.9 L190.8 178.9 L191.5 178.4 L192.2 178.9 L192.9 178.9 L193.6 178.9 L194.3 178.9 L195 178.9 L195.7 179.5 L196.4 179.5 L197.1 179.5 L197.8 180 L198.5 180 L199.2 180 L199.9 180 L200.6 179.5 L201.3 179.5 L202 179.5 L202.7 179.5 L203.4 179.5 L204.1 179.5 L204.8 179.5 L205.5 179.5 L206.2 180 L206.9 180 L207.6 180 L208.3 180 L209 180 L209.7 180 L210.4 180 L211.1 180 L211.8 180 L212.5 180 L213.2 180 L213.9 180 L214.6 179.5 L215.3 179.5 L216 179.5 L216.7 179.5 L217.4 179.5 L218.1 179.5 L218.8 179.5 L219.5 179.5 L220.2 179.5 L220.9 179.5 L221.6 179.5 L222.3 180 L223 180 L223.7 180 L224.4 180 L225.1 180 L225.8 180 L226.5 180 L227.2 180 L227.9 180 L228.6 180 L229.3 180 L230 180 L230.8 180 L231.5 180 L232.2 180 L232.9 180 L233.6 180 L234.3 180 L235 180 L235.7 180 L236.4 180 L237.1 180 L237.8 180 L238.5 180 L239.2 180 L239.9 180 L240.6 180 L241.3 180 L242 180 L242.7 180 L243.4 180 L244.1 180 L244.8 180 L245.5 180 L246.2 180 L246.9 180 L247.6 180 L248.3 180 L249 180 L249.7 180 L250.4 180 L251.1 180 L251.8 180 L252.5 180 L253.2 180 L253.9 180 L254.6 180 L255.3 180 L256 180" fill="none" stroke="#2b5f8a" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:#8c3b2a">
+</span>Run 1
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:#2b5f8a">
+</span>Run 2
+</span>
+<span>Shaded: Run 2: vaccination, days 30 to 60
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+<ul class="mt-2 text-xs text-ink-soft">
+<li>Run 2 against Run 1: 7,136,051 infections averted (63.0% fewer)
+</li>
+</ul>
+</section>
+<ul class="space-y-2">
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="true" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 2
+</span>
+<span class="text-xs text-ink-faint">7 s, cold start
+</span>
+</button>
+<div class="space-y-3 px-3 pb-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 65
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">504,273
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">7.2%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">58,636
+</dd>
+<dd class="font-mono text-xs text-ink-faint">in steps of 5,864
+</dd>
+</div>
+</dl>
+<p class="mt-1.5 text-xs text-ink-faint">1 agent = 5,864 people, so counts move in steps of 5,864.
+</p>
+</div>
+<div role="group" aria-label="Chart view" class="flex flex-wrap gap-1">
+<button type="button" data-tutorial="view-infected" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" data-tutorial="view-compartments" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Compartments
+</button>
+<button type="button" data-tutorial="view-incidence" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Incidence
+</button>
+<button type="button" data-tutorial="view-cumulative" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative
+</button>
+<button type="button" data-tutorial="view-deaths" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Disease deaths
+</button>
+</div>
+<div class="flex flex-wrap gap-x-4 text-xs text-ink-soft">
+<label class="flex items-center gap-1">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<div data-tutorial="chart">
+<figure>
+<svg viewBox="0 0 320 240" class="w-full touch-pan-y" role="img" aria-label="Currently infected">
+<g transform="translate(52 12)">
+<rect data-span="vaccination, days 30 to 60" x="21.041095890410958" width="21.041095890410958" y="0" height="200" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<g>
+<line x1="0" x2="256" y1="200" y2="200" stroke="var(--color-line)">
+</line>
+<text x="-8" y="204" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="133.33333333333334" y2="133.33333333333334" stroke="var(--color-line)">
+</line>
+<text x="-8" y="137.33333333333334" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">200k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="66.66666666666669" y2="66.66666666666669" stroke="var(--color-line)">
+</line>
+<text x="-8" y="70.66666666666669" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">400k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">600k
+</text>
+</g>
+<text x="0" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.13698630136986" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="140.27397260273972" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">200
+</text>
+<text x="210.41095890410958" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">300
+</text>
+<path d="M0 190.2 L0.7 190.2 L1.4 190.2 L2.1 190.2 L2.8 190.2 L3.5 190.2 L4.2 192.2 L4.9 192.2 L5.6 196.1 L6.3 196.1 L7 198 L7.7 196.1 L8.4 196.1 L9.1 194.1 L9.8 192.2 L10.5 190.2 L11.2 190.2 L11.9 186.3 L12.6 180.5 L13.3 176.5 L14 172.6 L14.7 168.7 L15.4 166.8 L16.1 164.8 L16.8 170.7 L17.5 166.8 L18.2 168.7 L18.9 164.8 L19.6 166.8 L20.3 162.9 L21 160.9 L21.7 153.1 L22.4 145.3 L23.1 149.2 L23.8 141.4 L24.5 143.3 L25.2 145.3 L26 147.2 L26.7 151.1 L27.4 147.2 L28.1 137.5 L28.8 131.6 L29.5 129.6 L30.2 123.8 L30.9 121.8 L31.6 106.2 L32.3 110.1 L33 102.3 L33.7 96.4 L34.4 88.6 L35.1 86.6 L35.8 82.7 L36.5 82.7 L37.2 88.6 L37.9 74.9 L38.6 73 L39.3 74.9 L40 71 L40.7 61.2 L41.4 55.4 L42.1 53.4 L42.8 51.5 L43.5 45.6 L44.2 43.6 L44.9 47.5 L45.6 31.9 L46.3 35.8 L47 33.9 L47.7 41.7 L48.4 45.6 L49.1 45.6 L49.8 55.4 L50.5 59.3 L51.2 61.2 L51.9 57.3 L52.6 65.1 L53.3 67.1 L54 84.7 L54.7 82.7 L55.4 90.5 L56.1 92.5 L56.8 86.6 L57.5 88.6 L58.2 86.6 L58.9 82.7 L59.6 84.7 L60.3 92.5 L61 94.5 L61.7 98.4 L62.4 100.3 L63.1 102.3 L63.8 110.1 L64.5 106.2 L65.2 104.2 L65.9 106.2 L66.6 112 L67.3 102.3 L68 102.3 L68.7 102.3 L69.4 92.5 L70.1 102.3 L70.8 110.1 L71.5 117.9 L72.2 117.9 L72.9 121.8 L73.6 123.8 L74.3 123.8 L75 119.9 L75.7 119.9 L76.4 127.7 L77.2 129.6 L77.9 125.7 L78.6 123.8 L79.3 131.6 L80 139.4 L80.7 147.2 L81.4 151.1 L82.1 147.2 L82.8 151.1 L83.5 145.3 L84.2 151.1 L84.9 155 L85.6 157 L86.3 160.9 L87 157 L87.7 159 L88.4 162.9 L89.1 159 L89.8 160.9 L90.5 174.6 L91.2 176.5 L91.9 182.4 L92.6 180.5 L93.3 184.4 L94 186.3 L94.7 186.3 L95.4 186.3 L96.1 178.5 L96.8 172.6 L97.5 172.6 L98.2 174.6 L98.9 170.7 L99.6 172.6 L100.3 174.6 L101 176.5 L101.7 180.5 L102.4 188.3 L103.1 192.2 L103.8 192.2 L104.5 190.2 L105.2 188.3 L105.9 186.3 L106.6 188.3 L107.3 186.3 L108 184.4 L108.7 180.5 L109.4 180.5 L110.1 180.5 L110.8 182.4 L111.5 184.4 L112.2 184.4 L112.9 184.4 L113.6 186.3 L114.3 190.2 L115 190.2 L115.7 190.2 L116.4 190.2 L117.1 192.2 L117.8 190.2 L118.5 188.3 L119.2 188.3 L119.9 188.3 L120.6 188.3 L121.3 186.3 L122 190.2 L122.7 186.3 L123.4 188.3 L124.1 186.3 L124.8 186.3 L125.5 188.3 L126.2 190.2 L126.9 186.3 L127.6 188.3 L128.4 188.3 L129.1 190.2 L129.8 190.2 L130.5 190.2 L131.2 196.1 L131.9 196.1 L132.6 196.1 L133.3 194.1 L134 192.2 L134.7 192.2 L135.4 190.2 L136.1 190.2 L136.8 184.4 L137.5 184.4 L138.2 186.3 L138.9 186.3 L139.6 186.3 L140.3 186.3 L141 190.2 L141.7 192.2 L142.4 194.1 L143.1 192.2 L143.8 194.1 L144.5 196.1 L145.2 194.1 L145.9 196.1 L146.6 196.1 L147.3 196.1 L148 196.1 L148.7 196.1 L149.4 196.1 L150.1 196.1 L150.8 196.1 L151.5 196.1 L152.2 196.1 L152.9 196.1 L153.6 194.1 L154.3 196.1 L155 194.1 L155.7 194.1 L156.4 196.1 L157.1 196.1 L157.8 196.1 L158.5 196.1 L159.2 196.1 L159.9 194.1 L160.6 194.1 L161.3 194.1 L162 196.1 L162.7 196.1 L163.4 196.1 L164.1 196.1 L164.8 196.1 L165.5 198 L166.2 200 L166.9 200 L167.6 200 L168.3 198 L169 198 L169.7 198 L170.4 198 L171.1 198 L171.8 198 L172.5 196.1 L173.2 198 L173.9 198 L174.6 198 L175.3 198 L176 198 L176.7 198 L177.4 198 L178.1 200 L178.8 198 L179.6 196.1 L180.3 194.1 L181 194.1 L181.7 192.2 L182.4 192.2 L183.1 192.2 L183.8 194.1 L184.5 196.1 L185.2 196.1 L185.9 196.1 L186.6 196.1 L187.3 196.1 L188 196.1 L188.7 196.1 L189.4 196.1 L190.1 196.1 L190.8 196.1 L191.5 194.1 L192.2 196.1 L192.9 196.1 L193.6 196.1 L194.3 196.1 L195 196.1 L195.7 198 L196.4 198 L197.1 198 L197.8 200 L198.5 200 L199.2 200 L199.9 200 L200.6 198 L201.3 198 L202 198 L202.7 198 L203.4 198 L204.1 198 L204.8 198 L205.5 198 L206.2 200 L206.9 200 L207.6 200 L208.3 200 L209 200 L209.7 200 L210.4 200 L211.1 200 L211.8 200 L212.5 200 L213.2 200 L213.9 200 L214.6 198 L215.3 198 L216 198 L216.7 198 L217.4 198 L218.1 198 L218.8 198 L219.5 198 L220.2 198 L220.9 198 L221.6 198 L222.3 200 L223 200 L223.7 200 L224.4 200 L225.1 200 L225.8 200 L226.5 200 L227.2 200 L227.9 200 L228.6 200 L229.3 200 L230 200 L230.8 200 L231.5 200 L232.2 200 L232.9 200 L233.6 200 L234.3 200 L235 200 L235.7 200 L236.4 200 L237.1 200 L237.8 200 L238.5 200 L239.2 200 L239.9 200 L240.6 200 L241.3 200 L242 200 L242.7 200 L243.4 200 L244.1 200 L244.8 200 L245.5 200 L246.2 200 L246.9 200 L247.6 200 L248.3 200 L249 200 L249.7 200 L250.4 200 L251.1 200 L251.8 200 L252.5 200 L253.2 200 L253.9 200 L254.6 200 L255.3 200 L256 200" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:var(--color-accent)">
+</span>Currently infected
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-3 bg-ink align-middle opacity-10">
+</span>Shaded: vaccination, days 30 to 60
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</div>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters
+</summary>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd>SEIR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate (β)
+</dt>
+<dd>43.97 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectious period
+</dt>
+<dd>8 days, gamma (sd 2.4)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Exposed period
+</dt>
+<dd>12 days, gamma (sd 3.5)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death probability
+</dt>
+<dd>1.5%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd>0.05%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initially immune
+</dt>
+<dd>80%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd>age-structured
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd>Prem 2021, Kenya: children 10.19 / 6.075 / 0.4702, adults 4.441 / 10.08 / 0.559, elderly 2.357 / 4.465 / 0.6649 a day with children / adults / elderly
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd>27.11 and 7.211 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd>0–17: 44%, 18–64: 53%, 65+: 3%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd>Kenya
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Demographics source
+</dt>
+<dd>UN WPP 2024 — KEN (2022)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd>UN WPP 2024 pyramid
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd>10,000
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd>1 year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd>agents (simulated people)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">interventions
+</dt>
+<dd>vaccine 70%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">population
+</dt>
+<dd>58,636,412 (scale 5,864)
+</dd>
+</div>
+</dl>
+</details>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Data sources (8)
+</summary>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>
+<span class="font-mono">birth_rate
+</span> = 27.11 — UN WPP 2024, Kenya (KEN), 2023
+</li>
+<li>
+<span class="font-mono">death_rate
+</span> = 7.211 — UN WPP 2024, Kenya (KEN), 2023
+</li>
+<li>
+<span class="font-mono">total_population
+</span> = 58,636,412 — UN WPP 2024, Kenya (KEN), 2026
+</li>
+<li>
+<span class="font-mono">age_distribution_pct
+</span> = 65+: 3, 0-17: 43.9, 18-64: 53.1 — UN World Population Prospects 2024, population by single year of age, medium variant (bundled table)
+</li>
+<li>
+<span class="font-mono">household_size
+</span> = 3.75 — UN DESA Population Division, Household Size and Composition 2026 (bundled table)
+</li>
+<li>
+<span class="font-mono">contact_matrix
+</span> = prem_2021:KEN — Prem, van Zandvoort et al. 2021, synthetic contact matrices for 177 countries, all locations (bundled table)
+</li>
+<li>
+<span class="font-mono">mcv1_coverage
+</span> = 80 — WHO/UNICEF estimates, KEN, 2025
+</li>
+<li>
+<span class="font-mono">mcv2_coverage
+</span> = 81 — WHO/UNICEF estimates, KEN, 2025
+</li>
+</ul>
+</details>
+<p class="text-xs text-warn-ink">Deaths in this run count disease deaths only; deaths from the background death rate are reported separately as cum_deaths_all.
+</p>
+</div>
+</li>
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="false" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 1
+</span>
+<span class="text-xs text-ink-faint">10 s, cold start
+</span>
+</button>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-report-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-report" aria-expanded="false" aria-controls="panel-report" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Report
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-activity-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-activity" aria-expanded="false" aria-controls="panel-activity" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Activity
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">9
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+</div>
+</div>
+<div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden="" class="min-h-0 flex-1">
+<div class="text-sm">
+<section data-tutorial="panel-profile-fields-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-profile-fields" aria-expanded="true" aria-controls="panel-profile-fields" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Profile
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-profile-fields" class="px-4 pb-4 text-sm">
+<form noValidate="" class="space-y-3">
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Role or position
+</span>
+<select class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1">
+<option value="student">Student
+</option>
+<option value="modeler">Modeler
+</option>
+<option value="epidemiologist" selected="">Epidemiologist
+</option>
+<option value="clinician">Clinician
+</option>
+<option value="public_health_practitioner">Public health practitioner
+</option>
+<option value="policy_maker">Policy maker
+</option>
+<option value="communicator">Journalist or communicator
+</option>
+<option value="general_public">General public
+</option>
+<option value="other">Other
+</option>
+</select>
+</label>
+<fieldset>
+<legend class="text-xs font-medium text-ink-soft">Experience with epidemic models
+</legend>
+<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+<label class="flex items-center gap-1.5">
+<input type="radio" class="accent-accent" name="panel-experience" value="none"/>None
+</label>
+<label class="flex items-center gap-1.5">
+<input type="radio" class="accent-accent" name="panel-experience" checked="" value="some"/>Some
+</label>
+<label class="flex items-center gap-1.5">
+<input type="radio" class="accent-accent" name="panel-experience" value="a_lot"/>A lot
+</label>
+</div>
+</fieldset>
+<fieldset>
+<legend class="text-xs font-medium text-ink-soft">What you want from simulations
+</legend>
+<div class="mt-1 flex flex-col gap-1">
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent" checked=""/>Learning
+</label>
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent"/>Exploring scenarios
+</label>
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent" checked=""/>Making decisions
+</label>
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent"/>Communicating to others
+</label>
+</div>
+</fieldset>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Disease of interest
+</span>
+<input list="panel-disease-options" maxLength="60" autoComplete="off" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value="Measles"/>
+<datalist id="panel-disease-options">
+<option value="Cholera">
+</option>
+<option value="COVID-19">
+</option>
+<option value="Dengue">
+</option>
+<option value="Ebola">
+</option>
+<option value="Hepatitis A">
+</option>
+<option value="Influenza">
+</option>
+<option value="Measles">
+</option>
+<option value="Meningococcal disease">
+</option>
+<option value="Mpox">
+</option>
+<option value="Mumps">
+</option>
+<option value="Pertussis">
+</option>
+<option value="Polio">
+</option>
+<option value="RSV">
+</option>
+<option value="Rubella">
+</option>
+<option value="Tuberculosis">
+</option>
+<option value="Varicella">
+</option>
+</datalist>
+</label>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Country of interest
+</span>
+<input list="panel-country-options" autoComplete="off" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value="Kenya"/>
+<datalist id="panel-country-options">
+<option value="Afghanistan">
+</option>
+<option value="Africa">
+</option>
+<option value="Albania">
+</option>
+<option value="Algeria">
+</option>
+<option value="American Samoa">
+</option>
+<option value="Americas">
+</option>
+<option value="Andorra">
+</option>
+<option value="Angola">
+</option>
+<option value="Anguilla">
+</option>
+<option value="Antigua and Barbuda">
+</option>
+<option value="Argentina">
+</option>
+<option value="Armenia">
+</option>
+<option value="Aruba">
+</option>
+<option value="Asia">
+</option>
+<option value="Australia">
+</option>
+<option value="Australia/New Zealand">
+</option>
+<option value="Austria">
+</option>
+<option value="Azerbaijan">
+</option>
+<option value="Bahamas">
+</option>
+<option value="Bahrain">
+</option>
+<option value="Bangladesh">
+</option>
+<option value="Barbados">
+</option>
+<option value="Belarus">
+</option>
+<option value="Belgium">
+</option>
+<option value="Belize">
+</option>
+<option value="Benin">
+</option>
+<option value="Bermuda">
+</option>
+<option value="Bhutan">
+</option>
+<option value="Bolivia (Plurinational State of)">
+</option>
+<option value="Bonaire, Sint Eustatius and Saba">
+</option>
+<option value="Bosnia and Herzegovina">
+</option>
+<option value="Botswana">
+</option>
+<option value="Brazil">
+</option>
+<option value="British Virgin Islands">
+</option>
+<option value="Brunei Darussalam">
+</option>
+<option value="Bulgaria">
+</option>
+<option value="Burkina Faso">
+</option>
+<option value="Burundi">
+</option>
+<option value="Cabo Verde">
+</option>
+<option value="Cambodia">
+</option>
+<option value="Cameroon">
+</option>
+<option value="Canada">
+</option>
+<option value="Caribbean">
+</option>
+<option value="Cayman Islands">
+</option>
+<option value="Central African Republic">
+</option>
+<option value="Central America">
+</option>
+<option value="Central and Southern Asia">
+</option>
+<option value="Central Asia">
+</option>
+<option value="Chad">
+</option>
+<option value="Chile">
+</option>
+<option value="China">
+</option>
+<option value="China, Hong Kong SAR">
+</option>
+<option value="China, Macao SAR">
+</option>
+<option value="China, Taiwan Province of China">
+</option>
+<option value="Colombia">
+</option>
+<option value="Comoros">
+</option>
+<option value="Congo">
+</option>
+<option value="Cook Islands">
+</option>
+<option value="Costa Rica">
+</option>
+<option value="Côte d&#x27;Ivoire">
+</option>
+<option value="Croatia">
+</option>
+<option value="Cuba">
+</option>
+<option value="Curaçao">
+</option>
+<option value="Cyprus">
+</option>
+<option value="Czechia">
+</option>
+<option value="Dem. People&#x27;s Rep. of Korea">
+</option>
+<option value="Democratic Republic of the Congo">
+</option>
+<option value="Denmark">
+</option>
+<option value="Developed regions">
+</option>
+<option value="Developing regions">
+</option>
+<option value="Developing regions, excluding China">
+</option>
+<option value="Djibouti">
+</option>
+<option value="Dominica">
+</option>
+<option value="Dominican Republic">
+</option>
+<option value="Eastern Africa">
+</option>
+<option value="Eastern and South-Eastern Asia">
+</option>
+<option value="Eastern and South-Eastern Asia, and Oceania (excluding Australia and New Zealand)">
+</option>
+<option value="Eastern Asia">
+</option>
+<option value="Eastern Europe">
+</option>
+<option value="Ecuador">
+</option>
+<option value="Egypt">
+</option>
+<option value="El Salvador">
+</option>
+<option value="Equatorial Guinea">
+</option>
+<option value="Eritrea">
+</option>
+<option value="Estonia">
+</option>
+<option value="Eswatini">
+</option>
+<option value="Ethiopia">
+</option>
+<option value="Europe">
+</option>
+<option value="Europe and Northern America">
+</option>
+<option value="Europe, Northern America, Australia and New Zealand">
+</option>
+<option value="Falkland Islands (Malvinas)">
+</option>
+<option value="Faroe Islands">
+</option>
+<option value="Fiji">
+</option>
+<option value="Finland">
+</option>
+<option value="France">
+</option>
+<option value="French Guiana">
+</option>
+<option value="French Polynesia">
+</option>
+<option value="Gabon">
+</option>
+<option value="Gambia">
+</option>
+<option value="Georgia">
+</option>
+<option value="Germany">
+</option>
+<option value="Ghana">
+</option>
+<option value="Gibraltar">
+</option>
+<option value="Greece">
+</option>
+<option value="Greenland">
+</option>
+<option value="Grenada">
+</option>
+<option value="Guadeloupe">
+</option>
+<option value="Guam">
+</option>
+<option value="Guatemala">
+</option>
+<option value="Guernsey">
+</option>
+<option value="Guinea">
+</option>
+<option value="Guinea-Bissau">
+</option>
+<option value="Guyana">
+</option>
+<option value="Haiti">
+</option>
+<option value="High-and-upper-middle-income countries">
+</option>
+<option value="High-income countries">
+</option>
+<option value="Holy See">
+</option>
+<option value="Honduras">
+</option>
+<option value="Hungary">
+</option>
+<option value="Iceland">
+</option>
+<option value="India">
+</option>
+<option value="Indonesia">
+</option>
+<option value="Iran (Islamic Republic of)">
+</option>
+<option value="Iraq">
+</option>
+<option value="Ireland">
+</option>
+<option value="Isle of Man">
+</option>
+<option value="Israel">
+</option>
+<option value="Italy">
+</option>
+<option value="Jamaica">
+</option>
+<option value="Japan">
+</option>
+<option value="Jersey">
+</option>
+<option value="Jordan">
+</option>
+<option value="Kazakhstan">
+</option>
+<option value="Kenya">
+</option>
+<option value="Kiribati">
+</option>
+<option value="Kosovo (under UNSC res. 1244)">
+</option>
+<option value="Kuwait">
+</option>
+<option value="Kyrgyzstan">
+</option>
+<option value="Lao People&#x27;s Democratic Republic">
+</option>
+<option value="Latin America and the Caribbean">
+</option>
+<option value="Latin America and the Caribbean">
+</option>
+<option value="Latvia">
+</option>
+<option value="Least developed countries">
+</option>
+<option value="Lebanon">
+</option>
+<option value="Lesotho">
+</option>
+<option value="Less developed regions, excluding least developed countries">
+</option>
+<option value="Liberia">
+</option>
+<option value="Libya">
+</option>
+<option value="Liechtenstein">
+</option>
+<option value="Lithuania">
+</option>
+<option value="LLDC: Latin America">
+</option>
+<option value="Low-and-Lower-middle-income countries">
+</option>
+<option value="Low-and-middle-income countries">
+</option>
+<option value="Low-income countries">
+</option>
+<option value="Luxembourg">
+</option>
+<option value="Madagascar">
+</option>
+<option value="Malawi">
+</option>
+<option value="Malaysia">
+</option>
+<option value="Maldives">
+</option>
+<option value="Mali">
+</option>
+<option value="Malta">
+</option>
+<option value="Marshall Islands">
+</option>
+<option value="Martinique">
+</option>
+<option value="Mauritania">
+</option>
+<option value="Mauritius">
+</option>
+<option value="Mayotte">
+</option>
+<option value="Melanesia">
+</option>
+<option value="Mexico">
+</option>
+<option value="Micronesia">
+</option>
+<option value="Micronesia (Fed. States of)">
+</option>
+<option value="Middle Africa">
+</option>
+<option value="Middle-income countries">
+</option>
+<option value="Monaco">
+</option>
+<option value="Mongolia">
+</option>
+<option value="Montenegro">
+</option>
+<option value="Montserrat">
+</option>
+<option value="Morocco">
+</option>
+<option value="Mozambique">
+</option>
+<option value="Myanmar">
+</option>
+<option value="Namibia">
+</option>
+<option value="Nepal">
+</option>
+<option value="Netherlands">
+</option>
+<option value="New Caledonia">
+</option>
+<option value="New Zealand">
+</option>
+<option value="Nicaragua">
+</option>
+<option value="Niger">
+</option>
+<option value="Nigeria">
+</option>
+<option value="Niue">
+</option>
+<option value="No income group available">
+</option>
+<option value="North Macedonia">
+</option>
+<option value="Northern Africa">
+</option>
+<option value="Northern Africa and Western Asia">
+</option>
+<option value="Northern America">
+</option>
+<option value="Northern Europe">
+</option>
+<option value="Northern Mariana Islands">
+</option>
+<option value="Norway">
+</option>
+<option value="Oceania">
+</option>
+<option value="Oceania (excluding Australia and New Zealand)">
+</option>
+<option value="Oman">
+</option>
+<option value="Other development groups">
+</option>
+<option value="Pakistan">
+</option>
+<option value="Palau">
+</option>
+<option value="Panama">
+</option>
+<option value="Papua New Guinea">
+</option>
+<option value="Paraguay">
+</option>
+<option value="Peru">
+</option>
+<option value="Philippines">
+</option>
+<option value="Poland">
+</option>
+<option value="Polynesia">
+</option>
+<option value="Portugal">
+</option>
+<option value="Puerto Rico">
+</option>
+<option value="Qatar">
+</option>
+<option value="Republic of Korea">
+</option>
+<option value="Republic of Moldova">
+</option>
+<option value="Republic of Naoero">
+</option>
+<option value="Réunion">
+</option>
+<option value="Romania">
+</option>
+<option value="Russian Federation">
+</option>
+<option value="Rwanda">
+</option>
+<option value="Saint Barthélemy">
+</option>
+<option value="Saint Helena">
+</option>
+<option value="Saint Kitts and Nevis">
+</option>
+<option value="Saint Lucia">
+</option>
+<option value="Saint Martin (French part)">
+</option>
+<option value="Saint Pierre and Miquelon">
+</option>
+<option value="Saint Vincent and the Grenadines">
+</option>
+<option value="Samoa">
+</option>
+<option value="San Marino">
+</option>
+<option value="Sao Tome and Principe">
+</option>
+<option value="Saudi Arabia">
+</option>
+<option value="Senegal">
+</option>
+<option value="Serbia">
+</option>
+<option value="Seychelles">
+</option>
+<option value="SIDS Atlantic, Indian Ocean and South China Sea (AIS)">
+</option>
+<option value="Sierra Leone">
+</option>
+<option value="Singapore">
+</option>
+<option value="Sint Maarten (Dutch part)">
+</option>
+<option value="Slovakia">
+</option>
+<option value="Slovenia">
+</option>
+<option value="Solomon Islands">
+</option>
+<option value="Somalia">
+</option>
+<option value="South Africa">
+</option>
+<option value="South America">
+</option>
+<option value="South Sudan">
+</option>
+<option value="South-Eastern Asia">
+</option>
+<option value="Southern Africa">
+</option>
+<option value="Southern Asia">
+</option>
+<option value="Southern Europe">
+</option>
+<option value="Spain">
+</option>
+<option value="Sri Lanka">
+</option>
+<option value="State of Palestine">
+</option>
+<option value="Sub-Saharan Africa">
+</option>
+<option value="Sudan">
+</option>
+<option value="Suriname">
+</option>
+<option value="Sweden">
+</option>
+<option value="Switzerland">
+</option>
+<option value="Syrian Arab Republic">
+</option>
+<option value="Tajikistan">
+</option>
+<option value="Thailand">
+</option>
+<option value="Timor-Leste">
+</option>
+<option value="Togo">
+</option>
+<option value="Tokelau">
+</option>
+<option value="Tonga">
+</option>
+<option value="Trinidad and Tobago">
+</option>
+<option value="Tunisia">
+</option>
+<option value="Türkiye">
+</option>
+<option value="Turkmenistan">
+</option>
+<option value="Turks and Caicos Islands">
+</option>
+<option value="Tuvalu">
+</option>
+<option value="Uganda">
+</option>
+<option value="Ukraine">
+</option>
+<option value="United Arab Emirates">
+</option>
+<option value="United Kingdom">
+</option>
+<option value="United Republic of Tanzania">
+</option>
+<option value="United States of America">
+</option>
+<option value="United States Virgin Islands">
+</option>
+<option value="Upper-middle-income countries">
+</option>
+<option value="Uruguay">
+</option>
+<option value="Uzbekistan">
+</option>
+<option value="Vanuatu">
+</option>
+<option value="Venezuela (Bolivarian Republic of)">
+</option>
+<option value="Viet Nam">
+</option>
+<option value="Wallis and Futuna Islands">
+</option>
+<option value="Western Africa">
+</option>
+<option value="Western Asia">
+</option>
+<option value="Western Europe">
+</option>
+<option value="Western Sahara">
+</option>
+<option value="World">
+</option>
+<option value="Yemen">
+</option>
+<option value="Zambia">
+</option>
+<option value="Zimbabwe">
+</option>
+</datalist>
+</label>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Decisions you can influence
+</span>
+<input maxLength="200" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value="Whether to run a catch-up campaign"/>
+</label>
+<div>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Institution or organization
+</span>
+<input maxLength="120" autoComplete="organization" aria-describedby="panel-affiliation-note" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value="Emory University"/>
+</label>
+<p id="panel-affiliation-note" class="mt-1 text-xs text-ink-faint">This tells us who uses EpiChat. It is not given to the assistant.
+</p>
+</div>
+<div>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Country you are based in
+</span>
+<input list="panel-home-country-options" autoComplete="off" aria-describedby="panel-where-note" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value="United States of America"/>
+</label>
+<datalist id="panel-home-country-options">
+<option value="Afghanistan">
+</option>
+<option value="Albania">
+</option>
+<option value="Algeria">
+</option>
+<option value="American Samoa">
+</option>
+<option value="Andorra">
+</option>
+<option value="Angola">
+</option>
+<option value="Anguilla">
+</option>
+<option value="Antigua and Barbuda">
+</option>
+<option value="Argentina">
+</option>
+<option value="Armenia">
+</option>
+<option value="Aruba">
+</option>
+<option value="Australia">
+</option>
+<option value="Austria">
+</option>
+<option value="Azerbaijan">
+</option>
+<option value="Bahamas">
+</option>
+<option value="Bahrain">
+</option>
+<option value="Bangladesh">
+</option>
+<option value="Barbados">
+</option>
+<option value="Belarus">
+</option>
+<option value="Belgium">
+</option>
+<option value="Belize">
+</option>
+<option value="Benin">
+</option>
+<option value="Bermuda">
+</option>
+<option value="Bhutan">
+</option>
+<option value="Bolivia (Plurinational State of)">
+</option>
+<option value="Bonaire, Sint Eustatius and Saba">
+</option>
+<option value="Bosnia and Herzegovina">
+</option>
+<option value="Botswana">
+</option>
+<option value="Brazil">
+</option>
+<option value="British Virgin Islands">
+</option>
+<option value="Brunei Darussalam">
+</option>
+<option value="Bulgaria">
+</option>
+<option value="Burkina Faso">
+</option>
+<option value="Burundi">
+</option>
+<option value="Cabo Verde">
+</option>
+<option value="Cambodia">
+</option>
+<option value="Cameroon">
+</option>
+<option value="Canada">
+</option>
+<option value="Cayman Islands">
+</option>
+<option value="Central African Republic">
+</option>
+<option value="Chad">
+</option>
+<option value="Chile">
+</option>
+<option value="China">
+</option>
+<option value="China, Hong Kong SAR">
+</option>
+<option value="China, Macao SAR">
+</option>
+<option value="China, Taiwan Province of China">
+</option>
+<option value="Colombia">
+</option>
+<option value="Comoros">
+</option>
+<option value="Congo">
+</option>
+<option value="Cook Islands">
+</option>
+<option value="Costa Rica">
+</option>
+<option value="Côte d&#x27;Ivoire">
+</option>
+<option value="Croatia">
+</option>
+<option value="Cuba">
+</option>
+<option value="Curaçao">
+</option>
+<option value="Cyprus">
+</option>
+<option value="Czechia">
+</option>
+<option value="Dem. People&#x27;s Rep. of Korea">
+</option>
+<option value="Democratic Republic of the Congo">
+</option>
+<option value="Denmark">
+</option>
+<option value="Djibouti">
+</option>
+<option value="Dominica">
+</option>
+<option value="Dominican Republic">
+</option>
+<option value="Ecuador">
+</option>
+<option value="Egypt">
+</option>
+<option value="El Salvador">
+</option>
+<option value="Equatorial Guinea">
+</option>
+<option value="Eritrea">
+</option>
+<option value="Estonia">
+</option>
+<option value="Eswatini">
+</option>
+<option value="Ethiopia">
+</option>
+<option value="Falkland Islands (Malvinas)">
+</option>
+<option value="Faroe Islands">
+</option>
+<option value="Fiji">
+</option>
+<option value="Finland">
+</option>
+<option value="France">
+</option>
+<option value="French Guiana">
+</option>
+<option value="French Polynesia">
+</option>
+<option value="Gabon">
+</option>
+<option value="Gambia">
+</option>
+<option value="Georgia">
+</option>
+<option value="Germany">
+</option>
+<option value="Ghana">
+</option>
+<option value="Gibraltar">
+</option>
+<option value="Greece">
+</option>
+<option value="Greenland">
+</option>
+<option value="Grenada">
+</option>
+<option value="Guadeloupe">
+</option>
+<option value="Guam">
+</option>
+<option value="Guatemala">
+</option>
+<option value="Guernsey">
+</option>
+<option value="Guinea">
+</option>
+<option value="Guinea-Bissau">
+</option>
+<option value="Guyana">
+</option>
+<option value="Haiti">
+</option>
+<option value="Holy See">
+</option>
+<option value="Honduras">
+</option>
+<option value="Hungary">
+</option>
+<option value="Iceland">
+</option>
+<option value="India">
+</option>
+<option value="Indonesia">
+</option>
+<option value="Iran (Islamic Republic of)">
+</option>
+<option value="Iraq">
+</option>
+<option value="Ireland">
+</option>
+<option value="Isle of Man">
+</option>
+<option value="Israel">
+</option>
+<option value="Italy">
+</option>
+<option value="Jamaica">
+</option>
+<option value="Japan">
+</option>
+<option value="Jersey">
+</option>
+<option value="Jordan">
+</option>
+<option value="Kazakhstan">
+</option>
+<option value="Kenya">
+</option>
+<option value="Kiribati">
+</option>
+<option value="Kosovo (under UNSC res. 1244)">
+</option>
+<option value="Kuwait">
+</option>
+<option value="Kyrgyzstan">
+</option>
+<option value="Lao People&#x27;s Democratic Republic">
+</option>
+<option value="Latvia">
+</option>
+<option value="Lebanon">
+</option>
+<option value="Lesotho">
+</option>
+<option value="Liberia">
+</option>
+<option value="Libya">
+</option>
+<option value="Liechtenstein">
+</option>
+<option value="Lithuania">
+</option>
+<option value="Luxembourg">
+</option>
+<option value="Madagascar">
+</option>
+<option value="Malawi">
+</option>
+<option value="Malaysia">
+</option>
+<option value="Maldives">
+</option>
+<option value="Mali">
+</option>
+<option value="Malta">
+</option>
+<option value="Marshall Islands">
+</option>
+<option value="Martinique">
+</option>
+<option value="Mauritania">
+</option>
+<option value="Mauritius">
+</option>
+<option value="Mayotte">
+</option>
+<option value="Mexico">
+</option>
+<option value="Micronesia (Fed. States of)">
+</option>
+<option value="Monaco">
+</option>
+<option value="Mongolia">
+</option>
+<option value="Montenegro">
+</option>
+<option value="Montserrat">
+</option>
+<option value="Morocco">
+</option>
+<option value="Mozambique">
+</option>
+<option value="Myanmar">
+</option>
+<option value="Namibia">
+</option>
+<option value="Nepal">
+</option>
+<option value="Netherlands">
+</option>
+<option value="New Caledonia">
+</option>
+<option value="New Zealand">
+</option>
+<option value="Nicaragua">
+</option>
+<option value="Niger">
+</option>
+<option value="Nigeria">
+</option>
+<option value="Niue">
+</option>
+<option value="North Macedonia">
+</option>
+<option value="Northern Mariana Islands">
+</option>
+<option value="Norway">
+</option>
+<option value="Oman">
+</option>
+<option value="Pakistan">
+</option>
+<option value="Palau">
+</option>
+<option value="Panama">
+</option>
+<option value="Papua New Guinea">
+</option>
+<option value="Paraguay">
+</option>
+<option value="Peru">
+</option>
+<option value="Philippines">
+</option>
+<option value="Poland">
+</option>
+<option value="Portugal">
+</option>
+<option value="Puerto Rico">
+</option>
+<option value="Qatar">
+</option>
+<option value="Republic of Korea">
+</option>
+<option value="Republic of Moldova">
+</option>
+<option value="Republic of Naoero">
+</option>
+<option value="Réunion">
+</option>
+<option value="Romania">
+</option>
+<option value="Russian Federation">
+</option>
+<option value="Rwanda">
+</option>
+<option value="Saint Barthélemy">
+</option>
+<option value="Saint Helena">
+</option>
+<option value="Saint Kitts and Nevis">
+</option>
+<option value="Saint Lucia">
+</option>
+<option value="Saint Martin (French part)">
+</option>
+<option value="Saint Pierre and Miquelon">
+</option>
+<option value="Saint Vincent and the Grenadines">
+</option>
+<option value="Samoa">
+</option>
+<option value="San Marino">
+</option>
+<option value="Sao Tome and Principe">
+</option>
+<option value="Saudi Arabia">
+</option>
+<option value="Senegal">
+</option>
+<option value="Serbia">
+</option>
+<option value="Seychelles">
+</option>
+<option value="Sierra Leone">
+</option>
+<option value="Singapore">
+</option>
+<option value="Sint Maarten (Dutch part)">
+</option>
+<option value="Slovakia">
+</option>
+<option value="Slovenia">
+</option>
+<option value="Solomon Islands">
+</option>
+<option value="Somalia">
+</option>
+<option value="South Africa">
+</option>
+<option value="South Sudan">
+</option>
+<option value="Spain">
+</option>
+<option value="Sri Lanka">
+</option>
+<option value="State of Palestine">
+</option>
+<option value="Sudan">
+</option>
+<option value="Suriname">
+</option>
+<option value="Sweden">
+</option>
+<option value="Switzerland">
+</option>
+<option value="Syrian Arab Republic">
+</option>
+<option value="Tajikistan">
+</option>
+<option value="Thailand">
+</option>
+<option value="Timor-Leste">
+</option>
+<option value="Togo">
+</option>
+<option value="Tokelau">
+</option>
+<option value="Tonga">
+</option>
+<option value="Trinidad and Tobago">
+</option>
+<option value="Tunisia">
+</option>
+<option value="Türkiye">
+</option>
+<option value="Turkmenistan">
+</option>
+<option value="Turks and Caicos Islands">
+</option>
+<option value="Tuvalu">
+</option>
+<option value="Uganda">
+</option>
+<option value="Ukraine">
+</option>
+<option value="United Arab Emirates">
+</option>
+<option value="United Kingdom">
+</option>
+<option value="United Republic of Tanzania">
+</option>
+<option value="United States of America">
+</option>
+<option value="United States Virgin Islands">
+</option>
+<option value="Uruguay">
+</option>
+<option value="Uzbekistan">
+</option>
+<option value="Vanuatu">
+</option>
+<option value="Venezuela (Bolivarian Republic of)">
+</option>
+<option value="Viet Nam">
+</option>
+<option value="Wallis and Futuna Islands">
+</option>
+<option value="Western Sahara">
+</option>
+<option value="Yemen">
+</option>
+<option value="Zambia">
+</option>
+<option value="Zimbabwe">
+</option>
+</datalist>
+<label class="mt-3 block">
+<span class="text-xs font-medium text-ink-soft">Preferred language
+</span>
+<input list="panel-language-options" maxLength="40" autoComplete="off" aria-describedby="panel-where-note" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value="English"/>
+<datalist id="panel-language-options">
+<option value="Amharic" label="Amharic (አማርኛ)">
+</option>
+<option value="Arabic" label="Arabic (العربية)">
+</option>
+<option value="Bengali" label="Bengali (বাংলা)">
+</option>
+<option value="Burmese" label="Burmese (မြန်မာ)">
+</option>
+<option value="Chinese" label="Chinese (中文)">
+</option>
+<option value="Czech" label="Czech (Čeština)">
+</option>
+<option value="Dutch" label="Dutch (Nederlands)">
+</option>
+<option value="English" label="English">
+</option>
+<option value="Filipino" label="Filipino">
+</option>
+<option value="French" label="French (Français)">
+</option>
+<option value="German" label="German (Deutsch)">
+</option>
+<option value="Greek" label="Greek (Ελληνικά)">
+</option>
+<option value="Gujarati" label="Gujarati (ગુજરાતી)">
+</option>
+<option value="Haitian Creole" label="Haitian Creole (Kreyòl ayisyen)">
+</option>
+<option value="Hausa" label="Hausa">
+</option>
+<option value="Hebrew" label="Hebrew (עברית)">
+</option>
+<option value="Hindi" label="Hindi (हिन्दी)">
+</option>
+<option value="Hungarian" label="Hungarian (Magyar)">
+</option>
+<option value="Igbo" label="Igbo">
+</option>
+<option value="Indonesian" label="Indonesian (Bahasa Indonesia)">
+</option>
+<option value="Italian" label="Italian (Italiano)">
+</option>
+<option value="Japanese" label="Japanese (日本語)">
+</option>
+<option value="Javanese" label="Javanese (Basa Jawa)">
+</option>
+<option value="Kannada" label="Kannada (ಕನ್ನಡ)">
+</option>
+<option value="Khmer" label="Khmer (ខ្មែរ)">
+</option>
+<option value="Kinyarwanda" label="Kinyarwanda (Ikinyarwanda)">
+</option>
+<option value="Korean" label="Korean (한국어)">
+</option>
+<option value="Lao" label="Lao (ລາວ)">
+</option>
+<option value="Malay" label="Malay (Bahasa Melayu)">
+</option>
+<option value="Malayalam" label="Malayalam (മലയാളം)">
+</option>
+<option value="Marathi" label="Marathi (मराठी)">
+</option>
+<option value="Nepali" label="Nepali (नेपाली)">
+</option>
+<option value="Oromo" label="Oromo (Afaan Oromoo)">
+</option>
+<option value="Pashto" label="Pashto (پښتو)">
+</option>
+<option value="Persian" label="Persian (فارسی)">
+</option>
+<option value="Polish" label="Polish (Polski)">
+</option>
+<option value="Portuguese" label="Portuguese (Português)">
+</option>
+<option value="Punjabi" label="Punjabi (ਪੰਜਾਬੀ)">
+</option>
+<option value="Romanian" label="Romanian (Română)">
+</option>
+<option value="Russian" label="Russian (Русский)">
+</option>
+<option value="Sinhala" label="Sinhala (සිංහල)">
+</option>
+<option value="Somali" label="Somali (Soomaali)">
+</option>
+<option value="Spanish" label="Spanish (Español)">
+</option>
+<option value="Swahili" label="Swahili (Kiswahili)">
+</option>
+<option value="Swedish" label="Swedish (Svenska)">
+</option>
+<option value="Tamil" label="Tamil (தமிழ்)">
+</option>
+<option value="Telugu" label="Telugu (తెలుగు)">
+</option>
+<option value="Thai" label="Thai (ไทย)">
+</option>
+<option value="Tigrinya" label="Tigrinya (ትግርኛ)">
+</option>
+<option value="Turkish" label="Turkish (Türkçe)">
+</option>
+<option value="Ukrainian" label="Ukrainian (Українська)">
+</option>
+<option value="Urdu" label="Urdu (اردو)">
+</option>
+<option value="Uzbek" label="Uzbek (Oʻzbekcha)">
+</option>
+<option value="Vietnamese" label="Vietnamese (Tiếng Việt)">
+</option>
+<option value="Xhosa" label="Xhosa (isiXhosa)">
+</option>
+<option value="Yoruba" label="Yoruba (Yorùbá)">
+</option>
+<option value="Zulu" label="Zulu (isiZulu)">
+</option>
+</datalist>
+</label>
+<p id="panel-where-note" class="mt-1 text-xs text-ink-faint">These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant.
+</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button type="submit" class="rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint">Save
+</button>
+<button type="button" class="rounded-full px-2.5 py-1 text-xs font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50">Cancel
+</button>
+</div>
+<p class="text-xs text-ink-faint">Changes reach the assistant from your next conversation.
+</p>
+</form>
+</div>
+</section>
+<section data-tutorial="panel-preferences-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-preferences" aria-expanded="false" aria-controls="panel-preferences" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Preferences
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-memory-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-memory" aria-expanded="true" aria-controls="panel-memory" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Memory
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-memory" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<p class="text-xs text-ink-faint">Loading…
+</p>
+<form class="flex flex-wrap items-center gap-2">
+<select aria-label="Kind" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent w-auto">
+<option value="role">Role
+</option>
+<option value="situation">Situation
+</option>
+<option value="preference" selected="">Preference
+</option>
+<option value="decision">Decision they can make
+</option>
+<option value="solution">Solution they already use
+</option>
+<option value="other">Other
+</option>
+</select>
+<input aria-label="Something to remember" placeholder="Something to remember" maxLength="200" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent min-w-40 flex-1" value=""/>
+<button type="submit" disabled="" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Add
+</button>
+</form>
+</div>
+</div>
+</section>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</div>

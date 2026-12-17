@@ -1,0 +1,231 @@
+
+<link rel="preload" as="image" href="/logo.png"/>
+<div class="flex h-dvh flex-col overflow-clip">
+<header class="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
+<div class="flex items-center gap-2 px-3 py-2">
+<button type="button" data-tutorial="menu-button" aria-expanded="false" aria-label="Conversations" class="relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">☰
+</button>
+<div class="flex items-center gap-2">
+<img alt="" loading="eager" width="32" height="32" decoding="async" data-nimg="1" class="rounded-lg" style="color:transparent" src="/logo.png"/>
+<h1 class="leading-none font-semibold tracking-tight text-[1.3rem] max-[349px]:sr-only">EpiChat
+</h1>
+</div>
+<nav aria-label="Chat" class="ml-auto flex items-center gap-1">
+<select aria-label="Language" class="max-w-32 rounded-full bg-transparent px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50">
+<option value="en" lang="en" selected="">English
+</option>
+<option value="es" lang="es">Español
+</option>
+<option value="fr" lang="fr">Français
+</option>
+<option value="zh" lang="zh-Hans">简体中文
+</option>
+</select>
+<button type="button" data-tutorial="dashboard-button" aria-expanded="false" aria-label="Dashboard" class="relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">
+<span>Dashboard
+</span>
+</button>
+</nav>
+</div>
+</header>
+<div class="relative flex min-h-0 flex-1">
+<aside aria-label="Conversations" data-tutorial="column-list" style="--column:256px" class="hidden xl:flex absolute inset-y-0 left-0 z-20 w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-line bg-paper xl:relative xl:z-auto xl:w-(--column) xl:max-w-none">
+<div class="p-3">
+<p class="rounded-lg bg-accent-wash px-3 py-2 text-sm font-medium text-ink">Practice run
+</p>
+<p class="mt-2 px-1 text-xs text-ink-faint">A recorded example. Your own conversations will be listed here.
+</p>
+</div>
+</aside>
+<div role="separator" aria-orientation="vertical" aria-label="Resize the conversations column" aria-valuenow="256" aria-valuemin="192" aria-valuemax="448" tabindex="0" class="hidden w-1.5 shrink-0 cursor-col-resize hover:bg-accent-wash focus-visible:bg-accent-wash focus-visible:outline-none xl:block">
+</div>
+<main data-tutorial="column-conversation" class="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
+<div class="mx-auto flex w-full max-w-[46rem] flex-1 flex-col px-4 py-6">
+<section aria-labelledby="welcome-heading" class="flex flex-1 flex-col justify-center">
+<h1 id="welcome-heading" class="mb-6 text-center text-2xl font-semibold text-ink sm:text-3xl">Which infectious disease scenario would you like to explore today?
+</h1>
+<div class="mx-auto w-full max-w-[46rem] ">
+<form class="flex w-full items-end gap-2">
+<textarea disabled="" rows="2" maxLength="1" placeholder="Typing is off in the practice run." aria-label="Message" class="flex-1 resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 disabled:text-ink-faint min-h-16 text-base shadow-sm">
+</textarea>
+<button type="submit" disabled="" class="rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint">Send
+</button>
+</form>
+</div>
+<div class="mt-4 flex flex-wrap justify-center gap-2">
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">What is EpiChat?
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">What can EpiChat do?
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">How does a simulation work?
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">What data does it use?
+</button>
+</div>
+<p class="mt-6 text-center text-xs font-semibold tracking-wide text-ink-faint uppercase">Or try an example
+</p>
+<div class="mt-2 flex flex-wrap justify-center gap-2">
+<button type="button" data-tutorial="example" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Model a measles outbreak in Kenya
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Simulate influenza in Brazil with 60% vaccine coverage
+</button>
+<button type="button" class="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">What is the R0 of dengue?
+</button>
+</div>
+<p class="mt-6 text-center text-xs text-ink-faint">Questions about EpiChat: team@example.org.
+</p>
+<p class="mt-2 text-center text-xs text-ink-faint">Your profile shapes the answers. Edit it in the Dashboard&#x27;s Profile tab.
+</p>
+</section>
+</div>
+</main>
+<div role="separator" aria-orientation="vertical" aria-label="Resize the dashboard column" aria-valuenow="480" aria-valuemin="288" aria-valuemax="640" tabindex="0" class="hidden w-1.5 shrink-0 cursor-col-resize hover:bg-accent-wash focus-visible:bg-accent-wash focus-visible:outline-none lg:block">
+</div>
+<aside aria-label="Dashboard" data-tutorial="column-dashboard" style="--column:480px" class="hidden lg:flex absolute inset-y-0 right-0 z-20 w-96 max-w-[92vw] flex-col overflow-y-auto border-l border-line bg-paper lg:relative lg:z-auto lg:w-(--column) lg:max-w-[calc(100vw-30rem)]">
+<div class="flex min-h-0 flex-1 flex-col">
+<div role="tablist" aria-label="Dashboard" class="flex shrink-0 border-b border-line px-2 pt-1">
+<button type="button" role="tab" id="tab-details" aria-selected="true" aria-controls="panel-details" tabindex="0" class="-mb-px px-3 py-2 text-sm font-semibold border-b-2 border-accent text-ink">This conversation
+</button>
+<button type="button" role="tab" id="tab-profile" aria-selected="false" aria-controls="panel-profile" tabindex="-1" class="-mb-px px-3 py-2 text-sm font-semibold text-ink-soft hover:text-ink">Profile
+</button>
+</div>
+<div role="tabpanel" id="panel-details" aria-labelledby="tab-details" class="min-h-0 flex-1">
+<div class="text-sm">
+<p class="border-b border-line px-4 py-2.5 text-xs text-ink-faint">What this conversation has set up and produced: the scenario, its data, every run, and the report.
+</p>
+<section data-tutorial="panel-scenario-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-scenario" aria-expanded="false" aria-controls="panel-scenario" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Scenario
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-data-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-data" aria-expanded="false" aria-controls="panel-data" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Data
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-parameters-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-parameters" aria-expanded="false" aria-controls="panel-parameters" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Parameters
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-runs-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-runs" aria-expanded="false" aria-controls="panel-runs" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Runs
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-report-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-report" aria-expanded="false" aria-controls="panel-report" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Report
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-activity-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-activity" aria-expanded="false" aria-controls="panel-activity" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Activity
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+</div>
+</div>
+<div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden="" class="min-h-0 flex-1">
+<div class="px-4 py-3 text-sm">
+<p class="mb-3 text-xs text-ink-faint">You can edit your profile in your own conversations.
+</p>
+<dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5">
+<div class="contents">
+<dt class="text-ink-soft">Role
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Modelling experience
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Goals
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Disease of interest
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Country of interest
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Institution or organization
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Country you are based in
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-soft">Preferred language
+</dt>
+<dd class="font-medium">Not set
+</dd>
+</div>
+</dl>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</div>
+<div aria-hidden="true" class="fixed z-40 bg-ink/20" style="top:0;left:0;width:0;height:0">
+</div>
+<div role="dialog" aria-label="Tutorial" aria-describedby="_R_id_" tabindex="-1" style="width:320px;max-width:calc(100vw - 16px);top:0;left:0;visibility:hidden" class="fixed z-50 overflow-hidden rounded-xl border-2 border-accent bg-surface text-sm shadow-xl focus:outline-none">
+<p class="bg-accent px-4 py-1.5 text-xs font-semibold tracking-wide text-white uppercase">Practice run
+</p>
+<p id="_R_id_" aria-live="polite" class="px-4 pt-3 text-ink">A 5-minute practice run. You&#x27;ll set up a small outbreak, run it, and find the results. Nothing here is sent or saved.
+</p>
+<div class="flex flex-wrap items-center gap-1 px-4 pt-3 pb-4">
+<button type="button" class="mr-1 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white hover:bg-accent-deep">Start
+</button>
+<button type="button" class="rounded-full px-2.5 py-1 text-xs font-medium text-accent underline-offset-2 hover:text-accent-deep hover:underline">Skip the tutorial
+</button>
+</div>
+</div>

@@ -1,0 +1,1387 @@
+
+<div class="text-sm">
+<p class="border-b border-line px-4 py-2.5 text-xs text-ink-faint">What this conversation has set up and produced: the scenario, its data, every run, and the report.
+</p>
+<section data-tutorial="panel-scenario-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-scenario" aria-expanded="true" aria-controls="panel-scenario" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Scenario
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-scenario" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Disease
+</dt>
+<dd class="font-medium">Measles
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd class="font-medium">SEIR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd class="font-medium">Kenya
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Population
+</dt>
+<dd class="font-medium">5,143,866, Nairobi, Kenya (WorldPop 2020, UN-adjusted; from Starsim&#x27;s place data)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd class="font-medium">0.5 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Interventions
+</dt>
+<dd class="font-medium">vaccine, vaccine, treatment, testing, isolation, transmission_reduction, behavior_response, seasonality
+</dd>
+</div>
+</dl>
+<ul class="rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3 py-2 text-warn-ink">
+<li>This change to the interventions ended the calibration and kept what it found (R₀ 14.2 (95% interval 13.6 to 14.8)), so the next run shows the change against the calibrated baseline. Pass calibration again in the same call to fit with the change in place (right when the measure was in place while the cases were counted).
+</li>
+</ul>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-data-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-data" aria-expanded="true" aria-controls="panel-data" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Data
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">4
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-data" class="px-4 pb-4 text-sm">
+<div class="space-y-4">
+<p class="rounded-r-lg border-l-[3px] border-accent bg-accent-wash px-3 py-2 text-ink-soft">Ages, contact patterns and vaccination coverage are Kenya&#x27;s national figures.
+</p>
+<div>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Measles in the literature
+</h4>
+<table class="w-full text-xs">
+<thead>
+<tr class="text-left text-ink-faint">
+<th class="py-1 pr-2 font-medium">Parameter
+</th>
+<th class="py-1 pr-2 font-medium">Typical
+</th>
+<th class="py-1 pr-2 font-medium">Range
+</th>
+<th class="py-1 font-medium">References
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">R₀
+</td>
+<td class="py-1 pr-2 font-mono">15
+</td>
+<td class="py-1 pr-2 font-mono">12–18
+</td>
+<td class="py-1 text-ink-soft">
+<button type="button" aria-expanded="false" aria-controls="refs-r0" class="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">11 sources
+</button>
+</td>
+</tr>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">Incubation period
+</td>
+<td class="py-1 pr-2 font-mono">12 days
+</td>
+<td class="py-1 pr-2 font-mono">7–21 days
+</td>
+<td class="py-1 text-ink-soft">
+<button type="button" aria-expanded="false" aria-controls="refs-incubation_days" class="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">7 sources
+</button>
+</td>
+</tr>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">Infectious period
+</td>
+<td class="py-1 pr-2 font-mono">8 days
+</td>
+<td class="py-1 pr-2 font-mono">8 days
+</td>
+<td class="py-1 text-ink-soft">
+<button type="button" aria-expanded="false" aria-controls="refs-infectious_days" class="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">3 sources
+</button>
+</td>
+</tr>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">Case fatality
+</td>
+<td class="py-1 pr-2 font-mono">1.5%
+</td>
+<td class="py-1 pr-2 font-mono">0.5–6%
+</td>
+<td class="py-1 text-ink-soft">
+<button type="button" aria-expanded="false" aria-controls="refs-fatality_rate" class="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">7 sources
+</button>
+</td>
+</tr>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">Contacts per day
+</td>
+<td class="py-1 pr-2 font-mono">6 contacts/day
+</td>
+<td class="py-1 pr-2 font-mono">0–20 contacts/day
+</td>
+<td class="py-1 text-ink-soft">
+<button type="button" aria-expanded="false" aria-controls="refs-average_contacts_daily" class="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">5 sources
+</button>
+</td>
+</tr>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">Immunity duration
+</td>
+<td class="py-1 pr-2 font-mono">—
+</td>
+<td class="py-1 pr-2 font-mono">—
+</td>
+<td class="py-1 text-ink-soft">estimates only
+<button type="button" aria-expanded="false" aria-controls="refs-immunity_duration" class="ml-1 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">source
+</button>
+</td>
+</tr>
+<tr class="border-t border-line">
+<td class="py-1 pr-2">Asymptomatic share
+</td>
+<td class="py-1 pr-2 font-mono">—
+</td>
+<td class="py-1 pr-2 font-mono">—
+</td>
+<td class="py-1 text-ink-soft">estimates only
+<button type="button" aria-expanded="false" aria-controls="refs-asymptomatic_fraction" class="ml-1 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash">source
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div>
+<p class="font-medium">Values from sources you chose
+</p>
+<ul class="mt-1 space-y-1.5 text-xs">
+<li>
+<span class="text-ink-faint">Infectious period (literature)
+</span> 
+<span class="font-mono">8 days
+</span>
+<p class="text-ink-soft">Clinical Overview of Measles (2026). 
+<a href="https://www.cdc.gov/measles/hcp/clinical-overview/index.html" target="_blank" rel="noreferrer" class="underline underline-offset-2">https://www.cdc.gov/measles/hcp/clinical-overview/index.html
+</a>
+</p>
+</li>
+<li>
+<span class="text-ink-faint">Immune from past infection (web source)
+</span> 
+<span class="font-mono">12%
+</span>
+<p class="text-ink-soft">A serosurvey of measles in Nairobi (2022) (2022). 
+<a href="https://example.org/survey" target="_blank" rel="noreferrer" class="underline underline-offset-2">https://example.org/survey
+</a>
+</p>
+</li>
+</ul>
+</div>
+<ul class="space-y-3">
+<li>
+<p class="font-medium">UN World Population Prospects 
+<span class="font-normal text-ink-faint">· Kenya
+</span>
+</p>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd class="font-mono">0–17: 44%, 18–64: 53%, 65+: 3%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country population
+</dt>
+<dd class="font-mono">56,400,000
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Birth rate
+</dt>
+<dd class="font-mono">27.4 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death rate
+</dt>
+<dd class="font-mono">5.3 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd class="font-mono">UN WPP 2024 pyramid
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Household size
+</dt>
+<dd class="font-mono">3.75 people
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd class="font-mono">Prem 2021, Kenya
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd class="font-mono">age-structured
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate recalibrated to hold R₀
+</dt>
+<dd class="font-mono">15
+</dd>
+</div>
+</dl>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>UN World Population Prospects 2024, population by single year of age, medium variant (bundled table)
+</li>
+<li>UN DESA Population Division, Household Size and Composition 2026 (bundled table)
+</li>
+<li>Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim&#x27;s data (bundled table)
+</li>
+</ul>
+</li>
+<li>
+<p class="font-medium">World Bank Data360 
+<span class="font-normal text-ink-faint">· Kenya
+</span>
+</p>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Treatment capacity
+</dt>
+<dd class="font-mono">1.4 per 1,000 people
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">UHC service coverage index
+</dt>
+<dd class="font-mono">53 of 100
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Treatment capacity applied
+</dt>
+<dd class="font-mono">7,201 people a day
+</dd>
+</div>
+</dl>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>WB WDI, KEN, 2021
+</li>
+<li>WB WDI, KEN, 2021
+</li>
+</ul>
+</li>
+<li>
+<p class="font-medium">WHO/UNICEF immunization estimates 
+<span class="font-normal text-ink-faint">· Kenya
+</span>
+</p>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Measles, first dose (MCV1) coverage
+</dt>
+<dd class="font-mono">89%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Measles, second dose (MCV2) coverage
+</dt>
+<dd class="font-mono">64%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Coverage applied to people under
+</dt>
+<dd class="font-mono">40 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Vaccine coverage applied
+</dt>
+<dd class="font-mono">89%
+</dd>
+</div>
+</dl>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>WHO/UNICEF estimates, KEN, 2024
+</li>
+<li>WHO/UNICEF estimates, KEN, 2024
+</li>
+</ul>
+</li>
+<li>
+<p class="font-medium">WHO Global Health Observatory 
+<span class="font-normal text-ink-faint">· Kenya
+</span>
+</p>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Measles, first dose (MCV1) coverage
+</dt>
+<dd class="font-mono">88%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Vaccine coverage applied
+</dt>
+<dd class="font-mono">88%
+</dd>
+</div>
+</dl>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>WHO GHO, KEN, 2023
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-parameters-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-parameters" aria-expanded="true" aria-controls="panel-parameters" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Parameters
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-parameters" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<p class="text-xs text-ink-faint">The values the next run uses; after a run, the values it used. The tag after a value says where it came from.
+</p>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Disease
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">R₀ (approx.)
+</dt>
+<dd class="font-medium">14.2
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd class="font-medium">SEIR
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate (β)
+</dt>
+<dd class="font-medium">41.63 per year
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectious period
+</dt>
+<dd class="font-medium">8 days, gamma (sd 2.4)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>reference
+</span>
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>assumption
+</span>
+<span class="block text-xs font-normal text-ink-faint">Clinical Overview of Measles (2026)
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Exposed period
+</dt>
+<dd class="font-medium">11 days, gamma (sd 3.5)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>assumption
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death probability
+</dt>
+<dd class="font-medium">1.5%
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>database
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd class="font-medium">40 people
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Imported cases
+</dt>
+<dd class="font-medium">2 a day, from outside
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initially immune
+</dt>
+<dd class="font-medium">89% of people under 40
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Immune from past infection
+</dt>
+<dd class="font-medium">12% of people 15 and over (with vaccination, about 74% of everyone immune at the start)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>reference
+</span>
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+<span class="block text-xs font-normal text-ink-faint">A serosurvey of measles in Nairobi (2022) (2022)
+</span>
+</dd>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Fatality by age
+</dt>
+<dd class="font-medium">same for every age
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Presymptomatic transmission
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Variation in susceptibility
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Susceptibility by age
+</dt>
+<dd class="font-medium">children ×1, adults ×1, elderly ×1
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (14)
+<span class="sr-only"> disease parameters
+</span>
+</button>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Contact network
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd class="font-medium">age-structured
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd class="font-medium">Prem 2021, Kenya
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="col-span-2 overflow-x-auto pb-1">
+<table class="text-xs">
+<thead>
+<tr>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">a person among / contacts a day with
+</th>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">children
+</th>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">adults
+</th>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">elderly
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" class="pr-3 text-left font-normal text-ink-faint">children
+</th>
+<td class="pr-3 font-mono">10.19
+</td>
+<td class="pr-3 font-mono">6.075
+</td>
+<td class="pr-3 font-mono">0.4702
+</td>
+</tr>
+<tr>
+<th scope="row" class="pr-3 text-left font-normal text-ink-faint">adults
+</th>
+<td class="pr-3 font-mono">4.441
+</td>
+<td class="pr-3 font-mono">10.08
+</td>
+<td class="pr-3 font-mono">0.5591
+</td>
+</tr>
+<tr>
+<th scope="row" class="pr-3 text-left font-normal text-ink-faint">elderly
+</th>
+<td class="pr-3 font-mono">2.357
+</td>
+<td class="pr-3 font-mono">4.465
+</td>
+<td class="pr-3 font-mono">0.6649
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Network transmission multiplier
+</dt>
+<dd class="font-medium">×1
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (3)
+<span class="sr-only"> contact network parameters
+</span>
+</button>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Demographics
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd class="font-medium">27.4 and 5.3 per 1,000 per year
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd class="font-medium">0–17: 44%, 18–64: 53%, 65+: 3%
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd class="font-medium">Kenya
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd class="font-medium">UN WPP 2024 pyramid
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Fill demographics from the country
+</dt>
+<dd class="font-medium">yes
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Demographics year
+</dt>
+<dd class="font-medium">2022
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Demographics source
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (7)
+<span class="sr-only"> demographics parameters
+</span>
+</button>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Interventions
+</h4>
+<ul class="list-disc pl-4">
+<li>Routine vaccination: 85% of each birth cohort at 9 months from day 0
+</li>
+<li>Vaccination campaign: 60% coverage, days 30–60, ages 0–5
+</li>
+<li>Treatment: 50% of cases, capacity 7,201 people a day, from when they become infectious
+</li>
+<li>Testing: 20% of people every 7 days, positives treated, days 20–120
+</li>
+<li>Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 20
+</li>
+<li>Transmission reduced by 30% from day 50
+</li>
+<li>Behaviour response: transmission falls by up to 20% as infections rise (half of that at 1% infectious, 7-day memory)
+</li>
+<li>Seasonality: amplitude 0.2, shift 0.08219
+</li>
+</ul>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Run
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd class="font-medium">not used: a compartmental run is on the whole population
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd class="font-medium">0.5 years
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Replicates
+</dt>
+<dd class="font-medium">3 (not used: a compartmental run has no chance in it, so it runs once)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd class="font-medium">a compartmental model
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Random seed
+</dt>
+<dd class="font-medium">1 (not set)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fitted to
+</dt>
+<dd class="font-medium">not fitted
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Calibrated to
+</dt>
+<dd class="font-medium">not calibrated
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (7)
+<span class="sr-only"> run parameters
+</span>
+</button>
+</section>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-runs-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-runs" aria-expanded="true" aria-controls="panel-runs" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Runs
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">3
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-runs" class="px-4 pb-4 text-sm">
+<div class="space-y-2">
+<section aria-label="Compare runs" class="rounded-lg border border-line p-3">
+<h3 class="text-xs font-semibold tracking-wide text-ink-faint uppercase">Compare runs
+</h3>
+<div role="group" aria-label="Runs to compare" class="mt-2 flex flex-wrap gap-1">
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 1
+</button>
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 2
+</button>
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 4
+</button>
+</div>
+<div role="group" aria-label="What to compare" class="mt-2 flex flex-wrap gap-1">
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">New infections per day
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative infections
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Reproduction number (Rt)
+</button>
+<label class="ml-auto flex items-center gap-1 text-xs text-ink-soft">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<figure class="mt-2">
+<svg viewBox="0 0 320 220" class="w-full" role="img" aria-label="Currently infected: Run 2">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="256" y1="180" y2="180" stroke="var(--color-line)">
+</line>
+<text x="-8" y="184" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="120" y2="120" stroke="var(--color-line)">
+</line>
+<text x="-8" y="124" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">20k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="60" y2="60" stroke="var(--color-line)">
+</line>
+<text x="-8" y="64" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">40k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">60k
+</text>
+</g>
+<text x="0" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.32967032967034" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">50
+</text>
+<text x="140.65934065934067" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="210.98901098901098" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">150
+</text>
+<path data-run="2" d="M0 179.7 L1.4 179.6 L2.8 179.5 L4.2 179.4 L5.6 179.3 L7 179.1 L8.4 179 L9.8 178.7 L11.3 178.5 L12.7 178.2 L14.1 177.8 L15.5 177.4 L16.9 176.9 L18.3 176.3 L19.7 175.6 L21.1 174.8 L22.5 173.9 L23.9 172.9 L25.3 171.8 L26.7 170.5 L28.1 169 L29.5 167.4 L30.9 165.6 L32.4 163.6 L33.8 161.3 L35.2 158.9 L36.6 156.2 L38 153.3 L39.4 150.2 L40.8 146.8 L42.2 143.1 L43.6 139.3 L45 135.2 L46.4 130.9 L47.8 126.4 L49.2 121.7 L50.6 116.8 L52 111.8 L53.5 106.7 L54.9 101.5 L56.3 96.3 L57.7 91.1 L59.1 85.9 L60.5 80.8 L61.9 75.8 L63.3 71 L64.7 66.5 L66.1 62.2 L67.5 58.2 L68.9 54.6 L70.3 51.4 L71.7 48.6 L73.1 46.2 L74.5 44.4 L76 43.1 L77.4 42.3 L78.8 42 L80.2 42.3 L81.6 43.1 L83 44.4 L84.4 46.2 L85.8 48.6 L87.2 51.4 L88.6 54.6 L90 58.2 L91.4 62.2 L92.8 66.5 L94.2 71 L95.6 75.8 L97.1 80.8 L98.5 85.9 L99.9 91.1 L101.3 96.3 L102.7 101.5 L104.1 106.7 L105.5 111.8 L106.9 116.8 L108.3 121.7 L109.7 126.4 L111.1 130.9 L112.5 135.2 L113.9 139.3 L115.3 143.1 L116.7 146.8 L118.2 150.2 L119.6 153.3 L121 156.2 L122.4 158.9 L123.8 161.3 L125.2 163.6 L126.6 165.6 L128 167.4 L129.4 169 L130.8 170.5 L132.2 171.8 L133.6 172.9 L135 173.9 L136.4 174.8 L137.8 175.6 L139.3 176.3 L140.7 176.9 L142.1 177.4 L143.5 177.8 L144.9 178.2 L146.3 178.5 L147.7 178.7 L149.1 179 L150.5 179.1 L151.9 179.3 L153.3 179.4 L154.7 179.5 L156.1 179.6 L157.5 179.7 L158.9 179.8 L160.4 179.8 L161.8 179.8 L163.2 179.9 L164.6 179.9 L166 179.9 L167.4 179.9 L168.8 180 L170.2 180 L171.6 180 L173 180 L174.4 180 L175.8 180 L177.2 180 L178.6 180 L180 180 L181.5 180 L182.9 180 L184.3 180 L185.7 180 L187.1 180 L188.5 180 L189.9 180 L191.3 180 L192.7 180 L194.1 180 L195.5 180 L196.9 180 L198.3 180 L199.7 180 L201.1 180 L202.5 180 L204 180 L205.4 180 L206.8 180 L208.2 180 L209.6 180 L211 180 L212.4 180 L213.8 180 L215.2 180 L216.6 180 L218 180 L219.4 180 L220.8 180 L222.2 180 L223.6 180 L225.1 180 L226.5 180 L227.9 180 L229.3 180 L230.7 180 L232.1 180 L233.5 180 L234.9 180 L236.3 180 L237.7 180 L239.1 180 L240.5 180 L241.9 180 L243.3 180 L244.7 180 L246.2 180 L247.6 180 L249 180 L250.4 180 L251.8 180 L253.2 180 L254.6 180 L256 180" fill="none" stroke="#8c3b2a" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:#8c3b2a">
+</span>Run 2
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</section>
+<p class="text-xs text-ink-faint">Runs are numbered in the order they were made. A number missing here belongs to a reply that was not kept.
+</p>
+<ul class="space-y-2">
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="true" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 4
+</span>
+<span class="text-xs text-ink-faint">4 s
+</span>
+</button>
+<div class="space-y-3 px-3 pb-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 52
+</dd>
+<dd class="font-mono text-xs text-ink-faint">49 to 55
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">330,000
+</dd>
+<dd class="font-mono text-xs text-ink-faint">300,000 to 360,000
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">28.2%
+</dd>
+<dd class="font-mono text-xs text-ink-faint">26.8% to 29.4%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">6,100
+</dd>
+<dd class="font-mono text-xs text-ink-faint">5,700 to 6,500
+</dd>
+</div>
+</dl>
+<p class="mt-1.5 text-xs text-ink-faint">The ranges and the chart&#x27;s band hold 95% of 100 runs at values of R0 the fit allows. Every other value is held fixed, so the real uncertainty is wider.
+</p>
+</div>
+<div role="group" aria-label="Chart view" class="flex flex-wrap gap-1">
+<button type="button" data-tutorial="view-infected" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" data-tutorial="view-compartments" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Compartments
+</button>
+<button type="button" data-tutorial="view-incidence" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Incidence
+</button>
+<button type="button" data-tutorial="view-cumulative" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative
+</button>
+<button type="button" data-tutorial="view-deaths" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Disease deaths
+</button>
+</div>
+<div class="flex flex-wrap gap-x-4 text-xs text-ink-soft">
+<label class="flex items-center gap-1">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<div data-tutorial="chart">
+<p class="text-ink-faint">Series unavailable.
+</p>
+</div>
+<p class="text-xs text-ink-faint">This run has no reproduction number (Rt) view: treatment, testing and isolation cut infections in a way Rt does not count.
+</p>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters
+</summary>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd>SEIR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate (β)
+</dt>
+<dd>41.63 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectious period
+</dt>
+<dd>8 days, gamma (sd 2.4)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Exposed period
+</dt>
+<dd>11 days, gamma (sd 3.5)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death probability
+</dt>
+<dd>1.5%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd>40 people
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Imported cases
+</dt>
+<dd>2 a day, from outside
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initially immune
+</dt>
+<dd>89% of people under 40
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Immune from past infection
+</dt>
+<dd>12% of people 15 and over (with vaccination, about 74% of everyone immune at the start)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd>age-structured
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd>Prem 2021, Kenya: children 10.19 / 6.075 / 0.4702, adults 4.441 / 10.08 / 0.5591, elderly 2.357 / 4.465 / 0.6649 a day with children / adults / elderly
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd>27.4 and 5.3 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd>0–17: 44%, 18–64: 53%, 65+: 3%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd>Kenya
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd>UN WPP 2024 pyramid
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd>not used: a compartmental run is on the whole population
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd>0.5 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Replicates
+</dt>
+<dd>3 (not used: a compartmental run has no chance in it, so it runs once)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd>a compartmental model
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">interventions
+</dt>
+<dd>vaccine 85%, vaccine 60%, treatment 50%, testing 20%, isolation 50%, transmission_reduction, behavior_response, seasonality
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">population
+</dt>
+<dd>5,143,866 (scale 1)
+</dd>
+</div>
+</dl>
+</details>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Data sources (12)
+</summary>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>
+<span class="font-mono">ref:infectious_days
+</span> = 8 — Clinical Overview of Measles (2026). https://www.cdc.gov/measles/hcp/clinical-overview/index.html
+</li>
+<li>
+<span class="font-mono">web:past_infection
+</span> = 0.12 — A serosurvey of measles in Nairobi (2022) (2022). https://example.org/survey
+</li>
+<li>
+<span class="font-mono">total_population
+</span> = 56,400,000 — UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>
+<span class="font-mono">birth_rate
+</span> = 27.4 — UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>
+<span class="font-mono">death_rate
+</span> = 5.3 — UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>
+<span class="font-mono">age_distribution_pct
+</span> = 0-17: 43.9, 18-64: 53.1, 65+: 3 — UN World Population Prospects 2024, population by single year of age, medium variant (bundled table)
+</li>
+<li>
+<span class="font-mono">household_size
+</span> = 3.75 — UN DESA Population Division, Household Size and Composition 2026 (bundled table)
+</li>
+<li>
+<span class="font-mono">contact_matrix
+</span> = prem_2021:KEN — Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim&#x27;s data (bundled table)
+</li>
+<li>
+<span class="font-mono">treatment_capacity
+</span> = 1.4 — WB WDI, KEN, 2021
+</li>
+<li>
+<span class="font-mono">uhc_coverage
+</span> = 53 — WB WDI, KEN, 2021
+</li>
+<li>
+<span class="font-mono">mcv1_coverage
+</span> = 89 — WHO/UNICEF estimates, KEN, 2024
+</li>
+<li>
+<span class="font-mono">mcv2_coverage
+</span> = 64 — WHO/UNICEF estimates, KEN, 2024
+</li>
+</ul>
+</details>
+<p class="text-xs text-warn-ink">Deaths in this run count disease deaths only; cum_deaths_all is deaths from every cause, the disease included, and no chart shows it.
+</p>
+</div>
+</li>
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="false" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 2
+</span>
+<span class="text-xs text-ink-faint">4 s
+</span>
+</button>
+</li>
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="false" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 1
+</span>
+<span class="text-xs text-ink-faint">4 s
+</span>
+</button>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-report-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-report" aria-expanded="true" aria-controls="panel-report" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Report
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-report" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<div>
+<p class="font-medium">Measles in Nairobi: what the measures change
+</p>
+<p class="text-xs text-ink-faint">Version 1 · 8 sections · about 86 words of narrative
+</p>
+</div>
+<ol class="list-decimal pl-5 text-xs text-ink-soft">
+<li>Summary
+</li>
+<li>Key results
+</li>
+<li>What the results mean
+</li>
+<li>What was modelled
+</li>
+<li>Decisions made
+</li>
+<li>Limitations and assumptions
+</li>
+<li>Suggested next steps
+</li>
+<li>Appendix
+</li>
+</ol>
+<div>
+<div class="flex flex-wrap gap-2">
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">PDF
+</button>
+<a href="/api/reports/rep-1?format=md" download="" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Markdown
+</a>
+<a href="/api/reports/rep-1?format=html&amp;download=1" download="" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">HTML
+</a>
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Word
+</button>
+<a href="/api/reports/rep-1?format=html" target="_blank" rel="noreferrer" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Open
+</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-activity-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-activity" aria-expanded="true" aria-controls="panel-activity" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Activity
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">17
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-activity" class="px-4 pb-4 text-sm">
+<ol class="space-y-1.5">
+<li class="">
+<span class="font-medium">📖 Disease database
+</span>
+<p class="text-xs break-words text-ink-soft">canonical_name: measles; display_name: Measles; default_model: model: seir, reason: A latent period before people become infectious, and lifelong immunity af…
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔎 Web search
+</span>
+<p class="text-xs break-words text-ink-soft">measles serosurvey Nairobi
+</p>
+</li>
+<li class="">
+<span class="font-medium">📄 Read page
+</span>
+<p class="text-xs break-words text-ink-soft">A serosurvey of measles in Nairobi (2022)
+</p>
+</li>
+<li class="">
+<span class="font-medium">⚙️ Configured simulation
+</span>
+<p class="text-xs break-words text-ink-soft">applied: area: name Nairobi, population 5143866, source WorldPop 2020, UN-adjusted; from Starsim&#x27;s place data, disease: measles, model: seir; approx_r0: 15; …
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔧 UN WPP demographics
+</span>
+<p class="text-xs break-words text-ink-soft">source: un_wpp; iso3: KEN; applied: age_structure_pct: 0-17 43.9, 18-64 53.1, 65+ 3, total_population: 56400000, birth_rate: 27.4; citations: UN WPP 2024, Ke…
+</p>
+</li>
+<li class="">
+<span class="font-medium">▶️ Simulation
+</span>
+<span class="ml-1 text-xs text-ink-faint">4 s
+</span>
+<p class="text-xs break-words text-ink-soft">run_id: run-1; run_number: 1; stats: peak_infections: 300000, peak_day: 60, total_infected: 1300000; stats_agents: peak_infections: 300000, peak_day: 60, tot…
+</p>
+</li>
+<li class="text-warn-ink">
+<span class="font-medium">⚠ ⚙️ Configured simulation
+</span>
+<p class="text-xs break-words text-ink-soft">message: CONFIG ERROR: 2 validation errors for SimParams
+SimParams
+  Value error, run.calibration.deaths needs a disease that kills: set disease.p_death (the…
+</p>
+</li>
+<li class="">
+<span class="font-medium">⚙️ Configured simulation
+</span>
+<p class="text-xs break-words text-ink-soft">applied: n_agents: 20000, solver: abm, p_death: 0.015; approx_r0: 15; config: disease: measles, disease_type: seir, country: KEN; warnings: 
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔧 World Bank health system
+</span>
+<p class="text-xs break-words text-ink-soft">source: wb_data360; iso3: KEN; applied: treatment_capacity: 1.4, uhc_coverage: 53, applied_treatment_capacity: 7201; citations: WB WDI, KEN, 2021,WB WDI, KEN…
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔧 Vaccination coverage
+</span>
+<p class="text-xs break-words text-ink-soft">source: unicef; iso3: KEN; applied: mcv1_coverage: 89, mcv2_coverage: 64, applied_to_ages_under: 40; citations: WHO/UNICEF estimates, KEN, 2024,WHO/UNICEF es…
+</p>
+</li>
+<li class="">
+<span class="font-medium">▶️ Simulation
+</span>
+<span class="ml-1 text-xs text-ink-faint">4 s
+</span>
+<p class="text-xs break-words text-ink-soft">run_id: run-2; run_number: 2; stats: peak_infections: 46000, peak_day: 56, total_infected: 520000; stats_agents: peak_infections: 179, peak_day: 56, total_in…
+</p>
+</li>
+<li class="">
+<span class="font-medium">⚙️ Configured simulation
+</span>
+<p class="text-xs break-words text-ink-soft">applied: solver: ode, seed_count: 40, remove_interventions: 1 item; approx_r0: 14.2; config: disease: measles, disease_type: seir, country: KEN; warnings: Th…
+</p>
+</li>
+<li class="">
+<span class="font-medium">▶️ Simulation
+</span>
+<span class="ml-1 text-xs text-ink-faint">4 s
+</span>
+<p class="text-xs break-words text-ink-soft">run_id: None; run_number: 4; stats: peak_infections: 330000, peak_day: 52, total_infected: 1450000; stats_agents: peak_infections: 330000, peak_day: 52, tota…
+</p>
+</li>
+<li class="">
+<span class="font-medium">📋 Parameter list
+</span>
+<p class="text-xs break-words text-ink-soft">model: seir; disease: measles; count: 58
+</p>
+</li>
+<li class="">
+<span class="font-medium">📋 Parameter list
+</span>
+<p class="text-xs break-words text-ink-soft">model: seir; disease: measles; count: 22
+</p>
+</li>
+<li class="">
+<span class="font-medium">📝 Report
+</span>
+<p class="text-xs break-words text-ink-soft">report_id: rep-1; version: 1; title: Measles in Nairobi: what the measures change; sections: id summary, heading Summary,id results, heading Key results,id m…
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔧 Vaccination coverage
+</span>
+<p class="text-xs break-words text-ink-soft">source: who_gho; iso3: KEN; applied: mcv1_coverage: 88, applied_vaccine_coverage: 0.88; citations: WHO GHO, KEN, 2023
+</p>
+</li>
+</ol>
+</div>
+</section>
+</div>

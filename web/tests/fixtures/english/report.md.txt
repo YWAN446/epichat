@@ -1,0 +1,99 @@
+# Measles in Kenya, SIR model, 1 year
+
+*EpiChat report · version 2 · 9 October 2026*
+
+## Summary
+
+Measles would spread fast.
+
+Vaccination at 90% halves the peak.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infected | Attack rate | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 1 | Day 40 | 900 | 40.0% | 12 |
+| Run 2 | Day 55 | 300 | 12.5% | 3 |
+| Run 3 | Day 45 | 700 | 30.0% | 9 |
+
+**Difference from Run 1 (no interventions)**
+
+| Run | Peak day | Peak infected | Infections | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 2 | +15 days | −600 (−66.7%) | −2,750 (−27.5 points of attack rate) | −9 |
+| Run 3 | +5 days | −200 (−22.2%) | −1,000 (−10.0 points of attack rate) | −3 |
+
+*Figure: People infected over time, every run. The chart is in the HTML and PDF versions of this report.*
+
+*Run 3's curve is not available.*
+
+## What the results mean
+
+- Run 2 beats run 1
+- Deaths stay low
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | Measles |
+| Model | SIR |
+| Country | Kenya |
+| Population | 55,100,586 |
+| Agents | 10,000 |
+| Duration | 1 year |
+| R₀ | 2.5 (approx.) |
+| Infectious period | 10 days |
+| Interventions | none |
+
+**Data sources**
+
+| Source | Field | Value | Citation |
+| --- | --- | --- | --- |
+| UN World Population Prospects | Birth rate | 28.3 per 1,000 per year | https://population.un.org/ |
+| UN World Population Prospects | Country population | 55,100,586 | https://population.un.org/ |
+
+## Decisions made
+
+- Measles in Kenya, SIR model, one year
+- UN demographics applied
+
+## Limitations and assumptions
+
+Homogeneous mixing.
+
+## Suggested next steps
+
+Try 95%.
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| Model | SIR | SIR | SIR |
+| Infectious period | 10 days | 10 days | 10 days |
+| Death probability | 0% | 0% | 0% |
+| Initial infections | 1% | 1% | 1% |
+| Initially immune | 0% | 90% | 0% |
+| Contact network | random | random | random |
+| Contacts per day | 4 | 4 | 4 |
+| Births and deaths | not modelled | not modelled | not modelled |
+| Country | Kenya | Kenya | Kenya |
+| Agents | 10,000 | 10,000 | 10,000 |
+| Duration | 1 year | 1 year | 1 year |
+
+**Literature parameters**
+
+| Parameter | Typical | Range | Status | Consensus source |
+| --- | --- | --- | --- | --- |
+| R₀ | 15 | 12–18 | ok | https://pubmed.ncbi.nlm.nih.gov/28757186/ |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 3.3.2 |
+| Report format | 1 |

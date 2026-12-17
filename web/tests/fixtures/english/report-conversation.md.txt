@@ -1,0 +1,175 @@
+# Measles in Nairobi: what the measures change
+
+*EpiChat report · version 1 · 9 October 2026*
+
+## Summary
+
+A measles epidemic in Nairobi, fitted to twelve weeks of reported cases and deaths, run without measures and then with vaccination, treatment, testing, isolation and closures.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infected | Attack rate | Disease deaths | Peak in hospital | Peak in intensive care | Doses | Treatments given | Tests | People isolated |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Run 1 | Day 60 | 300,000 | 25.3% | 5,200 | — | — | — | — | — | — |
+| Run 2 | Day 56 (49 to 62) | 46,000 (41,400 to 52,900) | 10.1% (9.1% to 11.6%) | 2,100 (1,890 to 2,415) | 1,800 (day 60) | 240 (day 62) | 161,000 | 64,000 | 380,000 | 52,000 |
+| Run 3 | Day 52 (49 to 55) | 330,000 (300,000 to 360,000) | 28.2% (26.8% to 29.4%) | 6,100 (5,700 to 6,500) | — | — | — | — | — | — |
+
+**Difference from Run 1 (no interventions)**
+
+| Run | Peak day | Peak infected | Infections | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 3 | −8 days | +30,000 (+10.0%) | +150,000 (+2.9 points of attack rate) | +900 |
+
+*Run 3: the brackets and the shaded band hold 95% of 100 runs at values of R0 the fit to the counts allows, every other value held fixed, so the real uncertainty is wider.*
+
+*Run 2: each number is the median over the run's replicates that took off, with the lowest and highest in brackets. The figure draws the middle replicate.*
+
+*Figure: People infected over time, every run. The shaded band of Run 2 is the 10th to 90th percentile of Run 2's 3 replicates. The shaded band of Run 3 holds 95% of the curves at values the fit to the counts allows (100 runs), every other value held fixed. Shaded: Run 2: vaccination, days 30 to 60; Run 2: treatment, days 0 to 182 (to the end); Run 2: testing, days 20 to 120; Run 2: isolation, days 20 to 182 (to the end); Run 2: contact reduction (school), days 40 to 82; Run 2: transmission reduction, days 50 to 182 (to the end).. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then. Shaded: Run 2: vaccination, days 30 to 60; Run 2: treatment, days 0 to 182 (to the end); Run 2: testing, days 20 to 120; Run 2: isolation, days 20 to 182 (to the end); Run 2: contact reduction (school), days 40 to 82; Run 2: transmission reduction, days 50 to 182 (to the end).. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it. Not available for every run: not for a run on contacts that only agents can run (households, schools and workplaces among them), with treatment, testing or isolation, a long run of a model split into many groups, or a run made before this figure was added. Shaded: Run 2: vaccination, days 30 to 60; Run 2: treatment, days 0 to 182 (to the end); Run 2: testing, days 20 to 120; Run 2: isolation, days 20 to 182 (to the end); Run 2: contact reduction (school), days 40 to 82; Run 2: transmission reduction, days 50 to 182 (to the end).. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: Run 2: the reported cases and the fitted model, with the 95% range of the fitted curve shaded (single counts scatter more widely). R₀ 14.2 (95% interval 13.6 to 14.8) fitted to 12 weeks of reported cases and deaths.. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: Run 2: the reported deaths and the fitted model, with the 95% range of the fitted curve shaded (single counts scatter more widely).. The chart is in the HTML and PDF versions of this report.*
+
+*The deaths are fitted with the share of infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death\_delay\_days) or have it fitted (fit\_death\_delay).*
+
+*The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.*
+
+*The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about 11.5 days. Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.*
+
+*The interval is a normal approximation around the best fit, widened as Student's t does for 21 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.*
+
+**Run 2 by age group. Of the one run shown, not the median of the runs. The people are those in each group at the start of the run; the infections do not count the people seeded.**
+
+| Age | People | Infections | Attack rate | Disease deaths |
+| --- | --- | --- | --- | --- |
+| 0-4 | 700,000 | 150,000 | 21.4% | 900 |
+| 5-17 | 1,400,000 | 230,000 | 16.4% | 500 |
+| 18-64 | 2,850,000 | 130,000 | 4.6% | 500 |
+| 65+ | 190,000 | 10,000 | 5.3% | 200 |
+
+*Figure: Run 2: new infections a day in each age group.. The chart is in the HTML and PDF versions of this report.*
+
+## What the results mean
+
+- The measures cut infections by more than half in Run 2.
+- Without the school closure, as in Run 3, the epidemic is close to the one without measures.
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | Measles |
+| Model | SEIR |
+| Country | Kenya |
+| Population | 5,143,866, Nairobi (WorldPop 2020, UN-adjusted; from Starsim's place data) |
+| Agents | Run 1: not used: a compartmental run is on the whole population; Run 2: 20,000; Run 3: not used: a compartmental run is on the whole population |
+| Duration | 0.5 years |
+| R₀ | Run 1: 15.0; Run 2: 15.0 (approx.); Run 3: 14.2 |
+| Calibrated to | R₀ 14.2 (95% interval 13.6 to 14.8) fitted to 12 weeks of reported cases and deaths (Run 2) |
+| Infectious period | 8 days |
+| Exposed period | 11 days |
+| Interventions | Run 1: none; Run 2: Routine vaccination: 85% of each birth cohort at 9 months from day 0; Vaccination campaign: 60% coverage, days 30–60, ages 0–5; Treatment: 50% of cases, capacity 7,201 people a day, from when they become infectious; Testing: 20% of people every 7 days, positives treated, days 20–120; Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 20; School contacts reduced by 100% from day 40 to day 82; Transmission reduced by 30% from day 50; Behaviour response: transmission falls by up to 20% as infections rise (half of that at 1% infectious, 7-day memory); Seasonality: amplitude 0.2, shift 0.08219; Run 3: Routine vaccination: 85% of each birth cohort at 9 months from day 0; Vaccination campaign: 60% coverage, days 30–60, ages 0–5; Treatment: 50% of cases, capacity 7,201 people a day, from when they become infectious; Testing: 20% of people every 7 days, positives treated, days 20–120; Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 20; Transmission reduced by 30% from day 50; Behaviour response: transmission falls by up to 20% as infections rise (half of that at 1% infectious, 7-day memory); Seasonality: amplitude 0.2, shift 0.08219 |
+| Ran as | Run 1: a compartmental model; Run 2: agents (simulated people); Run 3: a compartmental model |
+
+**Data sources**
+
+| Source | Field | Value | Citation |
+| --- | --- | --- | --- |
+| Literature | Infectious period (literature) | 8 days | Clinical Overview of Measles (2026). https://www.cdc.gov/measles/hcp/clinical-overview/index.html |
+| Web | Immune from past infection (web source) | 12% | A serosurvey of measles in Nairobi (2022) (2022). https://example.org/survey |
+| UN World Population Prospects | Country population | 56,400,000 | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+| UN World Population Prospects | Birth rate | 27.4 per 1,000 per year | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+| UN World Population Prospects | Death rate | 5.3 per 1,000 per year | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+| Source | Age distribution pct | 0-17: 43.9, 18-64: 53.1, 65+: 3 | UN World Population Prospects 2024, population by single year of age, medium variant (bundled table) |
+| Source | Household size | 3.75 people | UN DESA Population Division, Household Size and Composition 2026 (bundled table) |
+| Source | Contact matrix | Prem 2021, Kenya | Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim's data (bundled table) |
+| World Bank Data360 | Treatment capacity | 1.4 per 1,000 people | WB WDI, KEN, 2021 |
+| World Bank Data360 | UHC service coverage index | 53 of 100 | WB WDI, KEN, 2021 |
+| WHO/UNICEF immunization estimates | Measles, first dose (MCV1) coverage | 89% | WHO/UNICEF estimates, KEN, 2024 |
+| WHO/UNICEF immunization estimates | Measles, second dose (MCV2) coverage | 64% | WHO/UNICEF estimates, KEN, 2024 |
+
+*Diagram: Model diagram (Run 2): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn; nor are births and deaths from other causes, which every state has. The drawing is in the HTML, Word and PDF versions of this report.*
+
+**Model structure (Run 2): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.**
+
+| Transition | From | To | Rate or duration |
+| --- | --- | --- | --- |
+| infection | Susceptible | Exposed | 43.97 per year × I |
+| onset | Exposed | Infectious | 11 days |
+| recovery | Infectious | Recovered | 8 days, p = 0.985 |
+| death | Infectious | Death | 8 days, p = 0.015 |
+| deaths | Susceptible | Death | 5.3 per 1,000 a year |
+
+## Decisions made
+
+- Fitted R0 to twelve weeks of cases and deaths
+- Ran the measures as agents with three replicates
+
+## Limitations and assumptions
+
+The counts come from one city and a reporting rate that was assumed; the fit covers the scatter of the counts only.
+
+Ages, contact patterns and vaccination coverage are Kenya's national figures.
+
+## Suggested next steps
+
+Try a vaccination campaign earlier in the epidemic.
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| Model | SEIR | SEIR | SEIR |
+| Transmission rate (β) | 43.97 per year | 43.97 per year | 41.63 per year |
+| Infectious period | 8 days, gamma (sd 2.4) | 8 days, gamma (sd 2.4) | 8 days, gamma (sd 2.4) |
+| Exposed period | 11 days, gamma (sd 3.5) | 11 days, gamma (sd 3.5) | 11 days, gamma (sd 3.5) |
+| Death probability | 0% | 1.5% | 1.5% |
+| Initial infections | 10 people | 0.05% | 40 people |
+| Imported cases | none | 2 a day, from outside | 2 a day, from outside |
+| Initially immune | 0% | 89% of people under 40 | 89% of people under 40 |
+| Immune from past infection | 12% of people 15 and over | 12% of people 15 and over (with vaccination, about 74% of everyone immune at the start) | 12% of people 15 and over (with vaccination, about 74% of everyone immune at the start) |
+| Contact network | age-structured | age-structured | age-structured |
+| Contact matrix | Prem 2021, Kenya: children 10.19 / 6.075 / 0.4702, adults 4.441 / 10.08 / 0.5591, elderly 2.357 / 4.465 / 0.6649 a day with children / adults / elderly | Prem 2021, Kenya: children 10.19 / 6.075 / 0.4702, adults 4.441 / 10.08 / 0.5591, elderly 2.357 / 4.465 / 0.6649 a day with children / adults / elderly | Prem 2021, Kenya: children 10.19 / 6.075 / 0.4702, adults 4.441 / 10.08 / 0.5591, elderly 2.357 / 4.465 / 0.6649 a day with children / adults / elderly |
+| Births and deaths | 27.4 and 5.3 per 1,000 per year | 27.4 and 5.3 per 1,000 per year | 27.4 and 5.3 per 1,000 per year |
+| Age structure | 0–17: 44%, 18–64: 53%, 65+: 3% | 0–17: 44%, 18–64: 53%, 65+: 3% | 0–17: 44%, 18–64: 53%, 65+: 3% |
+| Country | Kenya | Kenya | Kenya |
+| Age source | UN WPP 2024 pyramid | UN WPP 2024 pyramid | UN WPP 2024 pyramid |
+| Interventions | none | Routine vaccination: 85% of each birth cohort at 9 months from day 0; Vaccination campaign: 60% coverage, days 30–60, ages 0–5; Treatment: 50% of cases, capacity 7,201 people a day, from when they become infectious; Testing: 20% of people every 7 days, positives treated, days 20–120; Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 20; School contacts reduced by 100% from day 40 to day 82; Transmission reduced by 30% from day 50; Behaviour response: transmission falls by up to 20% as infections rise (half of that at 1% infectious, 7-day memory); Seasonality: amplitude 0.2, shift 0.08219 | Routine vaccination: 85% of each birth cohort at 9 months from day 0; Vaccination campaign: 60% coverage, days 30–60, ages 0–5; Treatment: 50% of cases, capacity 7,201 people a day, from when they become infectious; Testing: 20% of people every 7 days, positives treated, days 20–120; Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 20; Transmission reduced by 30% from day 50; Behaviour response: transmission falls by up to 20% as infections rise (half of that at 1% infectious, 7-day memory); Seasonality: amplitude 0.2, shift 0.08219 |
+| Agents | not used: a compartmental run is on the whole population | 20,000 | not used: a compartmental run is on the whole population |
+| Duration | 0.5 years | 0.5 years | 0.5 years |
+| Replicates | 1 | 3 | 3 (not used: a compartmental run has no chance in it, so it runs once) |
+| Run as | a compartmental model | agents (simulated people) | a compartmental model |
+| Fitted to | attack rate 30% by moving the transmission rate | not fitted | not fitted |
+| Calibrated to | not calibrated | 12 weeks of reported cases and deaths from day 0 (3,057 cases and 43 deaths in all), 25% of infections reported, 80% of deaths reported | not calibrated |
+
+**Repairs**
+
+| Run | Attempt | Error | Changes |
+| --- | --- | --- | --- |
+| Run 2 | 1 | The transmission rate was too high for the network. | disease.beta: 60 → 43.97 |
+
+**Literature parameters**
+
+| Parameter | Typical | Range | Status | Consensus source |
+| --- | --- | --- | --- | --- |
+| R₀ | 15 | 12–18 | ok | https://pubmed.ncbi.nlm.nih.gov/28757186/ |
+| Incubation period | 12 days | 7–21 days | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC5930806/ |
+| Infectious period | 8 days | 8 days | ok | https://www.cdc.gov/measles/hcp/clinical-overview/index.html |
+| Case fatality | 1.5% | 0.5–6% | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC6418190/\#ceab10 |
+| Contacts per day | 6 contacts/day | 0–20 contacts/day | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC4438575/ |
+| Immunity duration | — | — | estimates only | https://www.cdc.gov/measles/vaccines/index.html |
+| Asymptomatic share | — | — | estimates only | https://www.msdmanuals.com/professional/pediatrics/common-viral-infections-in-infants-and-children/measles |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 4.0.0 |
+| Report format | 1 |

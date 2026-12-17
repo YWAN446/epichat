@@ -279,7 +279,7 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
 
 /* The preferences: each change saves at once. */
 
-function Preferences({ profile, onProfileChange }: { profile: ProfileFields; onProfileChange: (profile: ProfileFields) => void }) {
+export function Preferences({ profile, onProfileChange }: { profile: ProfileFields; onProfileChange: (profile: ProfileFields) => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -424,7 +424,7 @@ function MemoryList({ enabled, memoryWrites }: { enabled: boolean; memoryWrites:
 
 type ItemProps = { memory: Memory; busy: boolean; onSave: (patch: { kind?: MemoryKind; text?: string }) => Promise<boolean>; onRemove: () => void };
 
-function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
+export function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(memory.text);
   const [kind, setKind] = useState<MemoryKind>(memory.kind);

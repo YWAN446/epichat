@@ -1,0 +1,1377 @@
+
+<div class="text-sm">
+<section data-tutorial="panel-profile-fields-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-profile-fields" aria-expanded="true" aria-controls="panel-profile-fields" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Profile
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-profile-fields" class="px-4 pb-4 text-sm">
+<form noValidate="" class="space-y-3">
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Role or position
+</span>
+<select class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1">
+<option value="student">Student
+</option>
+<option value="modeler">Modeler
+</option>
+<option value="epidemiologist">Epidemiologist
+</option>
+<option value="clinician">Clinician
+</option>
+<option value="public_health_practitioner">Public health practitioner
+</option>
+<option value="policy_maker">Policy maker
+</option>
+<option value="communicator">Journalist or communicator
+</option>
+<option value="general_public">General public
+</option>
+<option value="other">Other
+</option>
+</select>
+</label>
+<fieldset>
+<legend class="text-xs font-medium text-ink-soft">Experience with epidemic models
+</legend>
+<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+<label class="flex items-center gap-1.5">
+<input type="radio" class="accent-accent" name="panel-experience" value="none"/>None
+</label>
+<label class="flex items-center gap-1.5">
+<input type="radio" class="accent-accent" name="panel-experience" value="some"/>Some
+</label>
+<label class="flex items-center gap-1.5">
+<input type="radio" class="accent-accent" name="panel-experience" value="a_lot"/>A lot
+</label>
+</div>
+</fieldset>
+<fieldset>
+<legend class="text-xs font-medium text-ink-soft">What you want from simulations
+</legend>
+<div class="mt-1 flex flex-col gap-1">
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent"/>Learning
+</label>
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent"/>Exploring scenarios
+</label>
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent"/>Making decisions
+</label>
+<label class="flex items-center gap-1.5">
+<input type="checkbox" class="accent-accent"/>Communicating to others
+</label>
+</div>
+</fieldset>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Disease of interest
+</span>
+<input list="panel-disease-options" maxLength="60" autoComplete="off" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value=""/>
+<datalist id="panel-disease-options">
+<option value="Cholera">
+</option>
+<option value="COVID-19">
+</option>
+<option value="Dengue">
+</option>
+<option value="Ebola">
+</option>
+<option value="Hepatitis A">
+</option>
+<option value="Influenza">
+</option>
+<option value="Measles">
+</option>
+<option value="Meningococcal disease">
+</option>
+<option value="Mpox">
+</option>
+<option value="Mumps">
+</option>
+<option value="Pertussis">
+</option>
+<option value="Polio">
+</option>
+<option value="RSV">
+</option>
+<option value="Rubella">
+</option>
+<option value="Tuberculosis">
+</option>
+<option value="Varicella">
+</option>
+</datalist>
+</label>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Country of interest
+</span>
+<input list="panel-country-options" autoComplete="off" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value=""/>
+<datalist id="panel-country-options">
+<option value="Afghanistan">
+</option>
+<option value="Africa">
+</option>
+<option value="Albania">
+</option>
+<option value="Algeria">
+</option>
+<option value="American Samoa">
+</option>
+<option value="Americas">
+</option>
+<option value="Andorra">
+</option>
+<option value="Angola">
+</option>
+<option value="Anguilla">
+</option>
+<option value="Antigua and Barbuda">
+</option>
+<option value="Argentina">
+</option>
+<option value="Armenia">
+</option>
+<option value="Aruba">
+</option>
+<option value="Asia">
+</option>
+<option value="Australia">
+</option>
+<option value="Australia/New Zealand">
+</option>
+<option value="Austria">
+</option>
+<option value="Azerbaijan">
+</option>
+<option value="Bahamas">
+</option>
+<option value="Bahrain">
+</option>
+<option value="Bangladesh">
+</option>
+<option value="Barbados">
+</option>
+<option value="Belarus">
+</option>
+<option value="Belgium">
+</option>
+<option value="Belize">
+</option>
+<option value="Benin">
+</option>
+<option value="Bermuda">
+</option>
+<option value="Bhutan">
+</option>
+<option value="Bolivia (Plurinational State of)">
+</option>
+<option value="Bonaire, Sint Eustatius and Saba">
+</option>
+<option value="Bosnia and Herzegovina">
+</option>
+<option value="Botswana">
+</option>
+<option value="Brazil">
+</option>
+<option value="British Virgin Islands">
+</option>
+<option value="Brunei Darussalam">
+</option>
+<option value="Bulgaria">
+</option>
+<option value="Burkina Faso">
+</option>
+<option value="Burundi">
+</option>
+<option value="Cabo Verde">
+</option>
+<option value="Cambodia">
+</option>
+<option value="Cameroon">
+</option>
+<option value="Canada">
+</option>
+<option value="Caribbean">
+</option>
+<option value="Cayman Islands">
+</option>
+<option value="Central African Republic">
+</option>
+<option value="Central America">
+</option>
+<option value="Central and Southern Asia">
+</option>
+<option value="Central Asia">
+</option>
+<option value="Chad">
+</option>
+<option value="Chile">
+</option>
+<option value="China">
+</option>
+<option value="China, Hong Kong SAR">
+</option>
+<option value="China, Macao SAR">
+</option>
+<option value="China, Taiwan Province of China">
+</option>
+<option value="Colombia">
+</option>
+<option value="Comoros">
+</option>
+<option value="Congo">
+</option>
+<option value="Cook Islands">
+</option>
+<option value="Costa Rica">
+</option>
+<option value="Côte d&#x27;Ivoire">
+</option>
+<option value="Croatia">
+</option>
+<option value="Cuba">
+</option>
+<option value="Curaçao">
+</option>
+<option value="Cyprus">
+</option>
+<option value="Czechia">
+</option>
+<option value="Dem. People&#x27;s Rep. of Korea">
+</option>
+<option value="Democratic Republic of the Congo">
+</option>
+<option value="Denmark">
+</option>
+<option value="Developed regions">
+</option>
+<option value="Developing regions">
+</option>
+<option value="Developing regions, excluding China">
+</option>
+<option value="Djibouti">
+</option>
+<option value="Dominica">
+</option>
+<option value="Dominican Republic">
+</option>
+<option value="Eastern Africa">
+</option>
+<option value="Eastern and South-Eastern Asia">
+</option>
+<option value="Eastern and South-Eastern Asia, and Oceania (excluding Australia and New Zealand)">
+</option>
+<option value="Eastern Asia">
+</option>
+<option value="Eastern Europe">
+</option>
+<option value="Ecuador">
+</option>
+<option value="Egypt">
+</option>
+<option value="El Salvador">
+</option>
+<option value="Equatorial Guinea">
+</option>
+<option value="Eritrea">
+</option>
+<option value="Estonia">
+</option>
+<option value="Eswatini">
+</option>
+<option value="Ethiopia">
+</option>
+<option value="Europe">
+</option>
+<option value="Europe and Northern America">
+</option>
+<option value="Europe, Northern America, Australia and New Zealand">
+</option>
+<option value="Falkland Islands (Malvinas)">
+</option>
+<option value="Faroe Islands">
+</option>
+<option value="Fiji">
+</option>
+<option value="Finland">
+</option>
+<option value="France">
+</option>
+<option value="French Guiana">
+</option>
+<option value="French Polynesia">
+</option>
+<option value="Gabon">
+</option>
+<option value="Gambia">
+</option>
+<option value="Georgia">
+</option>
+<option value="Germany">
+</option>
+<option value="Ghana">
+</option>
+<option value="Gibraltar">
+</option>
+<option value="Greece">
+</option>
+<option value="Greenland">
+</option>
+<option value="Grenada">
+</option>
+<option value="Guadeloupe">
+</option>
+<option value="Guam">
+</option>
+<option value="Guatemala">
+</option>
+<option value="Guernsey">
+</option>
+<option value="Guinea">
+</option>
+<option value="Guinea-Bissau">
+</option>
+<option value="Guyana">
+</option>
+<option value="Haiti">
+</option>
+<option value="High-and-upper-middle-income countries">
+</option>
+<option value="High-income countries">
+</option>
+<option value="Holy See">
+</option>
+<option value="Honduras">
+</option>
+<option value="Hungary">
+</option>
+<option value="Iceland">
+</option>
+<option value="India">
+</option>
+<option value="Indonesia">
+</option>
+<option value="Iran (Islamic Republic of)">
+</option>
+<option value="Iraq">
+</option>
+<option value="Ireland">
+</option>
+<option value="Isle of Man">
+</option>
+<option value="Israel">
+</option>
+<option value="Italy">
+</option>
+<option value="Jamaica">
+</option>
+<option value="Japan">
+</option>
+<option value="Jersey">
+</option>
+<option value="Jordan">
+</option>
+<option value="Kazakhstan">
+</option>
+<option value="Kenya">
+</option>
+<option value="Kiribati">
+</option>
+<option value="Kosovo (under UNSC res. 1244)">
+</option>
+<option value="Kuwait">
+</option>
+<option value="Kyrgyzstan">
+</option>
+<option value="Lao People&#x27;s Democratic Republic">
+</option>
+<option value="Latin America and the Caribbean">
+</option>
+<option value="Latin America and the Caribbean">
+</option>
+<option value="Latvia">
+</option>
+<option value="Least developed countries">
+</option>
+<option value="Lebanon">
+</option>
+<option value="Lesotho">
+</option>
+<option value="Less developed regions, excluding least developed countries">
+</option>
+<option value="Liberia">
+</option>
+<option value="Libya">
+</option>
+<option value="Liechtenstein">
+</option>
+<option value="Lithuania">
+</option>
+<option value="LLDC: Latin America">
+</option>
+<option value="Low-and-Lower-middle-income countries">
+</option>
+<option value="Low-and-middle-income countries">
+</option>
+<option value="Low-income countries">
+</option>
+<option value="Luxembourg">
+</option>
+<option value="Madagascar">
+</option>
+<option value="Malawi">
+</option>
+<option value="Malaysia">
+</option>
+<option value="Maldives">
+</option>
+<option value="Mali">
+</option>
+<option value="Malta">
+</option>
+<option value="Marshall Islands">
+</option>
+<option value="Martinique">
+</option>
+<option value="Mauritania">
+</option>
+<option value="Mauritius">
+</option>
+<option value="Mayotte">
+</option>
+<option value="Melanesia">
+</option>
+<option value="Mexico">
+</option>
+<option value="Micronesia">
+</option>
+<option value="Micronesia (Fed. States of)">
+</option>
+<option value="Middle Africa">
+</option>
+<option value="Middle-income countries">
+</option>
+<option value="Monaco">
+</option>
+<option value="Mongolia">
+</option>
+<option value="Montenegro">
+</option>
+<option value="Montserrat">
+</option>
+<option value="Morocco">
+</option>
+<option value="Mozambique">
+</option>
+<option value="Myanmar">
+</option>
+<option value="Namibia">
+</option>
+<option value="Nepal">
+</option>
+<option value="Netherlands">
+</option>
+<option value="New Caledonia">
+</option>
+<option value="New Zealand">
+</option>
+<option value="Nicaragua">
+</option>
+<option value="Niger">
+</option>
+<option value="Nigeria">
+</option>
+<option value="Niue">
+</option>
+<option value="No income group available">
+</option>
+<option value="North Macedonia">
+</option>
+<option value="Northern Africa">
+</option>
+<option value="Northern Africa and Western Asia">
+</option>
+<option value="Northern America">
+</option>
+<option value="Northern Europe">
+</option>
+<option value="Northern Mariana Islands">
+</option>
+<option value="Norway">
+</option>
+<option value="Oceania">
+</option>
+<option value="Oceania (excluding Australia and New Zealand)">
+</option>
+<option value="Oman">
+</option>
+<option value="Other development groups">
+</option>
+<option value="Pakistan">
+</option>
+<option value="Palau">
+</option>
+<option value="Panama">
+</option>
+<option value="Papua New Guinea">
+</option>
+<option value="Paraguay">
+</option>
+<option value="Peru">
+</option>
+<option value="Philippines">
+</option>
+<option value="Poland">
+</option>
+<option value="Polynesia">
+</option>
+<option value="Portugal">
+</option>
+<option value="Puerto Rico">
+</option>
+<option value="Qatar">
+</option>
+<option value="Republic of Korea">
+</option>
+<option value="Republic of Moldova">
+</option>
+<option value="Republic of Naoero">
+</option>
+<option value="Réunion">
+</option>
+<option value="Romania">
+</option>
+<option value="Russian Federation">
+</option>
+<option value="Rwanda">
+</option>
+<option value="Saint Barthélemy">
+</option>
+<option value="Saint Helena">
+</option>
+<option value="Saint Kitts and Nevis">
+</option>
+<option value="Saint Lucia">
+</option>
+<option value="Saint Martin (French part)">
+</option>
+<option value="Saint Pierre and Miquelon">
+</option>
+<option value="Saint Vincent and the Grenadines">
+</option>
+<option value="Samoa">
+</option>
+<option value="San Marino">
+</option>
+<option value="Sao Tome and Principe">
+</option>
+<option value="Saudi Arabia">
+</option>
+<option value="Senegal">
+</option>
+<option value="Serbia">
+</option>
+<option value="Seychelles">
+</option>
+<option value="SIDS Atlantic, Indian Ocean and South China Sea (AIS)">
+</option>
+<option value="Sierra Leone">
+</option>
+<option value="Singapore">
+</option>
+<option value="Sint Maarten (Dutch part)">
+</option>
+<option value="Slovakia">
+</option>
+<option value="Slovenia">
+</option>
+<option value="Solomon Islands">
+</option>
+<option value="Somalia">
+</option>
+<option value="South Africa">
+</option>
+<option value="South America">
+</option>
+<option value="South Sudan">
+</option>
+<option value="South-Eastern Asia">
+</option>
+<option value="Southern Africa">
+</option>
+<option value="Southern Asia">
+</option>
+<option value="Southern Europe">
+</option>
+<option value="Spain">
+</option>
+<option value="Sri Lanka">
+</option>
+<option value="State of Palestine">
+</option>
+<option value="Sub-Saharan Africa">
+</option>
+<option value="Sudan">
+</option>
+<option value="Suriname">
+</option>
+<option value="Sweden">
+</option>
+<option value="Switzerland">
+</option>
+<option value="Syrian Arab Republic">
+</option>
+<option value="Tajikistan">
+</option>
+<option value="Thailand">
+</option>
+<option value="Timor-Leste">
+</option>
+<option value="Togo">
+</option>
+<option value="Tokelau">
+</option>
+<option value="Tonga">
+</option>
+<option value="Trinidad and Tobago">
+</option>
+<option value="Tunisia">
+</option>
+<option value="Türkiye">
+</option>
+<option value="Turkmenistan">
+</option>
+<option value="Turks and Caicos Islands">
+</option>
+<option value="Tuvalu">
+</option>
+<option value="Uganda">
+</option>
+<option value="Ukraine">
+</option>
+<option value="United Arab Emirates">
+</option>
+<option value="United Kingdom">
+</option>
+<option value="United Republic of Tanzania">
+</option>
+<option value="United States of America">
+</option>
+<option value="United States Virgin Islands">
+</option>
+<option value="Upper-middle-income countries">
+</option>
+<option value="Uruguay">
+</option>
+<option value="Uzbekistan">
+</option>
+<option value="Vanuatu">
+</option>
+<option value="Venezuela (Bolivarian Republic of)">
+</option>
+<option value="Viet Nam">
+</option>
+<option value="Wallis and Futuna Islands">
+</option>
+<option value="Western Africa">
+</option>
+<option value="Western Asia">
+</option>
+<option value="Western Europe">
+</option>
+<option value="Western Sahara">
+</option>
+<option value="World">
+</option>
+<option value="Yemen">
+</option>
+<option value="Zambia">
+</option>
+<option value="Zimbabwe">
+</option>
+</datalist>
+</label>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Decisions you can influence
+</span>
+<input maxLength="200" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value=""/>
+</label>
+<div>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Institution or organization
+</span>
+<input maxLength="120" autoComplete="organization" aria-describedby="panel-affiliation-note" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value=""/>
+</label>
+<p id="panel-affiliation-note" class="mt-1 text-xs text-ink-faint">This tells us who uses EpiChat. It is not given to the assistant.
+</p>
+</div>
+<div>
+<label class="block">
+<span class="text-xs font-medium text-ink-soft">Country you are based in
+</span>
+<input list="panel-home-country-options" autoComplete="off" aria-describedby="panel-where-note" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value=""/>
+</label>
+<datalist id="panel-home-country-options">
+<option value="Afghanistan">
+</option>
+<option value="Albania">
+</option>
+<option value="Algeria">
+</option>
+<option value="American Samoa">
+</option>
+<option value="Andorra">
+</option>
+<option value="Angola">
+</option>
+<option value="Anguilla">
+</option>
+<option value="Antigua and Barbuda">
+</option>
+<option value="Argentina">
+</option>
+<option value="Armenia">
+</option>
+<option value="Aruba">
+</option>
+<option value="Australia">
+</option>
+<option value="Austria">
+</option>
+<option value="Azerbaijan">
+</option>
+<option value="Bahamas">
+</option>
+<option value="Bahrain">
+</option>
+<option value="Bangladesh">
+</option>
+<option value="Barbados">
+</option>
+<option value="Belarus">
+</option>
+<option value="Belgium">
+</option>
+<option value="Belize">
+</option>
+<option value="Benin">
+</option>
+<option value="Bermuda">
+</option>
+<option value="Bhutan">
+</option>
+<option value="Bolivia (Plurinational State of)">
+</option>
+<option value="Bonaire, Sint Eustatius and Saba">
+</option>
+<option value="Bosnia and Herzegovina">
+</option>
+<option value="Botswana">
+</option>
+<option value="Brazil">
+</option>
+<option value="British Virgin Islands">
+</option>
+<option value="Brunei Darussalam">
+</option>
+<option value="Bulgaria">
+</option>
+<option value="Burkina Faso">
+</option>
+<option value="Burundi">
+</option>
+<option value="Cabo Verde">
+</option>
+<option value="Cambodia">
+</option>
+<option value="Cameroon">
+</option>
+<option value="Canada">
+</option>
+<option value="Cayman Islands">
+</option>
+<option value="Central African Republic">
+</option>
+<option value="Chad">
+</option>
+<option value="Chile">
+</option>
+<option value="China">
+</option>
+<option value="China, Hong Kong SAR">
+</option>
+<option value="China, Macao SAR">
+</option>
+<option value="China, Taiwan Province of China">
+</option>
+<option value="Colombia">
+</option>
+<option value="Comoros">
+</option>
+<option value="Congo">
+</option>
+<option value="Cook Islands">
+</option>
+<option value="Costa Rica">
+</option>
+<option value="Côte d&#x27;Ivoire">
+</option>
+<option value="Croatia">
+</option>
+<option value="Cuba">
+</option>
+<option value="Curaçao">
+</option>
+<option value="Cyprus">
+</option>
+<option value="Czechia">
+</option>
+<option value="Dem. People&#x27;s Rep. of Korea">
+</option>
+<option value="Democratic Republic of the Congo">
+</option>
+<option value="Denmark">
+</option>
+<option value="Djibouti">
+</option>
+<option value="Dominica">
+</option>
+<option value="Dominican Republic">
+</option>
+<option value="Ecuador">
+</option>
+<option value="Egypt">
+</option>
+<option value="El Salvador">
+</option>
+<option value="Equatorial Guinea">
+</option>
+<option value="Eritrea">
+</option>
+<option value="Estonia">
+</option>
+<option value="Eswatini">
+</option>
+<option value="Ethiopia">
+</option>
+<option value="Falkland Islands (Malvinas)">
+</option>
+<option value="Faroe Islands">
+</option>
+<option value="Fiji">
+</option>
+<option value="Finland">
+</option>
+<option value="France">
+</option>
+<option value="French Guiana">
+</option>
+<option value="French Polynesia">
+</option>
+<option value="Gabon">
+</option>
+<option value="Gambia">
+</option>
+<option value="Georgia">
+</option>
+<option value="Germany">
+</option>
+<option value="Ghana">
+</option>
+<option value="Gibraltar">
+</option>
+<option value="Greece">
+</option>
+<option value="Greenland">
+</option>
+<option value="Grenada">
+</option>
+<option value="Guadeloupe">
+</option>
+<option value="Guam">
+</option>
+<option value="Guatemala">
+</option>
+<option value="Guernsey">
+</option>
+<option value="Guinea">
+</option>
+<option value="Guinea-Bissau">
+</option>
+<option value="Guyana">
+</option>
+<option value="Haiti">
+</option>
+<option value="Holy See">
+</option>
+<option value="Honduras">
+</option>
+<option value="Hungary">
+</option>
+<option value="Iceland">
+</option>
+<option value="India">
+</option>
+<option value="Indonesia">
+</option>
+<option value="Iran (Islamic Republic of)">
+</option>
+<option value="Iraq">
+</option>
+<option value="Ireland">
+</option>
+<option value="Isle of Man">
+</option>
+<option value="Israel">
+</option>
+<option value="Italy">
+</option>
+<option value="Jamaica">
+</option>
+<option value="Japan">
+</option>
+<option value="Jersey">
+</option>
+<option value="Jordan">
+</option>
+<option value="Kazakhstan">
+</option>
+<option value="Kenya">
+</option>
+<option value="Kiribati">
+</option>
+<option value="Kosovo (under UNSC res. 1244)">
+</option>
+<option value="Kuwait">
+</option>
+<option value="Kyrgyzstan">
+</option>
+<option value="Lao People&#x27;s Democratic Republic">
+</option>
+<option value="Latvia">
+</option>
+<option value="Lebanon">
+</option>
+<option value="Lesotho">
+</option>
+<option value="Liberia">
+</option>
+<option value="Libya">
+</option>
+<option value="Liechtenstein">
+</option>
+<option value="Lithuania">
+</option>
+<option value="Luxembourg">
+</option>
+<option value="Madagascar">
+</option>
+<option value="Malawi">
+</option>
+<option value="Malaysia">
+</option>
+<option value="Maldives">
+</option>
+<option value="Mali">
+</option>
+<option value="Malta">
+</option>
+<option value="Marshall Islands">
+</option>
+<option value="Martinique">
+</option>
+<option value="Mauritania">
+</option>
+<option value="Mauritius">
+</option>
+<option value="Mayotte">
+</option>
+<option value="Mexico">
+</option>
+<option value="Micronesia (Fed. States of)">
+</option>
+<option value="Monaco">
+</option>
+<option value="Mongolia">
+</option>
+<option value="Montenegro">
+</option>
+<option value="Montserrat">
+</option>
+<option value="Morocco">
+</option>
+<option value="Mozambique">
+</option>
+<option value="Myanmar">
+</option>
+<option value="Namibia">
+</option>
+<option value="Nepal">
+</option>
+<option value="Netherlands">
+</option>
+<option value="New Caledonia">
+</option>
+<option value="New Zealand">
+</option>
+<option value="Nicaragua">
+</option>
+<option value="Niger">
+</option>
+<option value="Nigeria">
+</option>
+<option value="Niue">
+</option>
+<option value="North Macedonia">
+</option>
+<option value="Northern Mariana Islands">
+</option>
+<option value="Norway">
+</option>
+<option value="Oman">
+</option>
+<option value="Pakistan">
+</option>
+<option value="Palau">
+</option>
+<option value="Panama">
+</option>
+<option value="Papua New Guinea">
+</option>
+<option value="Paraguay">
+</option>
+<option value="Peru">
+</option>
+<option value="Philippines">
+</option>
+<option value="Poland">
+</option>
+<option value="Portugal">
+</option>
+<option value="Puerto Rico">
+</option>
+<option value="Qatar">
+</option>
+<option value="Republic of Korea">
+</option>
+<option value="Republic of Moldova">
+</option>
+<option value="Republic of Naoero">
+</option>
+<option value="Réunion">
+</option>
+<option value="Romania">
+</option>
+<option value="Russian Federation">
+</option>
+<option value="Rwanda">
+</option>
+<option value="Saint Barthélemy">
+</option>
+<option value="Saint Helena">
+</option>
+<option value="Saint Kitts and Nevis">
+</option>
+<option value="Saint Lucia">
+</option>
+<option value="Saint Martin (French part)">
+</option>
+<option value="Saint Pierre and Miquelon">
+</option>
+<option value="Saint Vincent and the Grenadines">
+</option>
+<option value="Samoa">
+</option>
+<option value="San Marino">
+</option>
+<option value="Sao Tome and Principe">
+</option>
+<option value="Saudi Arabia">
+</option>
+<option value="Senegal">
+</option>
+<option value="Serbia">
+</option>
+<option value="Seychelles">
+</option>
+<option value="Sierra Leone">
+</option>
+<option value="Singapore">
+</option>
+<option value="Sint Maarten (Dutch part)">
+</option>
+<option value="Slovakia">
+</option>
+<option value="Slovenia">
+</option>
+<option value="Solomon Islands">
+</option>
+<option value="Somalia">
+</option>
+<option value="South Africa">
+</option>
+<option value="South Sudan">
+</option>
+<option value="Spain">
+</option>
+<option value="Sri Lanka">
+</option>
+<option value="State of Palestine">
+</option>
+<option value="Sudan">
+</option>
+<option value="Suriname">
+</option>
+<option value="Sweden">
+</option>
+<option value="Switzerland">
+</option>
+<option value="Syrian Arab Republic">
+</option>
+<option value="Tajikistan">
+</option>
+<option value="Thailand">
+</option>
+<option value="Timor-Leste">
+</option>
+<option value="Togo">
+</option>
+<option value="Tokelau">
+</option>
+<option value="Tonga">
+</option>
+<option value="Trinidad and Tobago">
+</option>
+<option value="Tunisia">
+</option>
+<option value="Türkiye">
+</option>
+<option value="Turkmenistan">
+</option>
+<option value="Turks and Caicos Islands">
+</option>
+<option value="Tuvalu">
+</option>
+<option value="Uganda">
+</option>
+<option value="Ukraine">
+</option>
+<option value="United Arab Emirates">
+</option>
+<option value="United Kingdom">
+</option>
+<option value="United Republic of Tanzania">
+</option>
+<option value="United States of America">
+</option>
+<option value="United States Virgin Islands">
+</option>
+<option value="Uruguay">
+</option>
+<option value="Uzbekistan">
+</option>
+<option value="Vanuatu">
+</option>
+<option value="Venezuela (Bolivarian Republic of)">
+</option>
+<option value="Viet Nam">
+</option>
+<option value="Wallis and Futuna Islands">
+</option>
+<option value="Western Sahara">
+</option>
+<option value="Yemen">
+</option>
+<option value="Zambia">
+</option>
+<option value="Zimbabwe">
+</option>
+</datalist>
+<label class="mt-3 block">
+<span class="text-xs font-medium text-ink-soft">Preferred language
+</span>
+<input list="panel-language-options" maxLength="40" autoComplete="off" aria-describedby="panel-where-note" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent mt-1" value=""/>
+<datalist id="panel-language-options">
+<option value="Amharic" label="Amharic (አማርኛ)">
+</option>
+<option value="Arabic" label="Arabic (العربية)">
+</option>
+<option value="Bengali" label="Bengali (বাংলা)">
+</option>
+<option value="Burmese" label="Burmese (မြန်မာ)">
+</option>
+<option value="Chinese" label="Chinese (中文)">
+</option>
+<option value="Czech" label="Czech (Čeština)">
+</option>
+<option value="Dutch" label="Dutch (Nederlands)">
+</option>
+<option value="English" label="English">
+</option>
+<option value="Filipino" label="Filipino">
+</option>
+<option value="French" label="French (Français)">
+</option>
+<option value="German" label="German (Deutsch)">
+</option>
+<option value="Greek" label="Greek (Ελληνικά)">
+</option>
+<option value="Gujarati" label="Gujarati (ગુજરાતી)">
+</option>
+<option value="Haitian Creole" label="Haitian Creole (Kreyòl ayisyen)">
+</option>
+<option value="Hausa" label="Hausa">
+</option>
+<option value="Hebrew" label="Hebrew (עברית)">
+</option>
+<option value="Hindi" label="Hindi (हिन्दी)">
+</option>
+<option value="Hungarian" label="Hungarian (Magyar)">
+</option>
+<option value="Igbo" label="Igbo">
+</option>
+<option value="Indonesian" label="Indonesian (Bahasa Indonesia)">
+</option>
+<option value="Italian" label="Italian (Italiano)">
+</option>
+<option value="Japanese" label="Japanese (日本語)">
+</option>
+<option value="Javanese" label="Javanese (Basa Jawa)">
+</option>
+<option value="Kannada" label="Kannada (ಕನ್ನಡ)">
+</option>
+<option value="Khmer" label="Khmer (ខ្មែរ)">
+</option>
+<option value="Kinyarwanda" label="Kinyarwanda (Ikinyarwanda)">
+</option>
+<option value="Korean" label="Korean (한국어)">
+</option>
+<option value="Lao" label="Lao (ລາວ)">
+</option>
+<option value="Malay" label="Malay (Bahasa Melayu)">
+</option>
+<option value="Malayalam" label="Malayalam (മലയാളം)">
+</option>
+<option value="Marathi" label="Marathi (मराठी)">
+</option>
+<option value="Nepali" label="Nepali (नेपाली)">
+</option>
+<option value="Oromo" label="Oromo (Afaan Oromoo)">
+</option>
+<option value="Pashto" label="Pashto (پښتو)">
+</option>
+<option value="Persian" label="Persian (فارسی)">
+</option>
+<option value="Polish" label="Polish (Polski)">
+</option>
+<option value="Portuguese" label="Portuguese (Português)">
+</option>
+<option value="Punjabi" label="Punjabi (ਪੰਜਾਬੀ)">
+</option>
+<option value="Romanian" label="Romanian (Română)">
+</option>
+<option value="Russian" label="Russian (Русский)">
+</option>
+<option value="Sinhala" label="Sinhala (සිංහල)">
+</option>
+<option value="Somali" label="Somali (Soomaali)">
+</option>
+<option value="Spanish" label="Spanish (Español)">
+</option>
+<option value="Swahili" label="Swahili (Kiswahili)">
+</option>
+<option value="Swedish" label="Swedish (Svenska)">
+</option>
+<option value="Tamil" label="Tamil (தமிழ்)">
+</option>
+<option value="Telugu" label="Telugu (తెలుగు)">
+</option>
+<option value="Thai" label="Thai (ไทย)">
+</option>
+<option value="Tigrinya" label="Tigrinya (ትግርኛ)">
+</option>
+<option value="Turkish" label="Turkish (Türkçe)">
+</option>
+<option value="Ukrainian" label="Ukrainian (Українська)">
+</option>
+<option value="Urdu" label="Urdu (اردو)">
+</option>
+<option value="Uzbek" label="Uzbek (Oʻzbekcha)">
+</option>
+<option value="Vietnamese" label="Vietnamese (Tiếng Việt)">
+</option>
+<option value="Xhosa" label="Xhosa (isiXhosa)">
+</option>
+<option value="Yoruba" label="Yoruba (Yorùbá)">
+</option>
+<option value="Zulu" label="Zulu (isiZulu)">
+</option>
+</datalist>
+</label>
+<p id="panel-where-note" class="mt-1 text-xs text-ink-faint">These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant.
+</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button type="submit" class="rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-deep disabled:bg-line disabled:text-ink-faint">Save
+</button>
+<button type="button" class="rounded-full px-2.5 py-1 text-xs font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50">Cancel
+</button>
+</div>
+<p class="text-xs text-ink-faint">Changes reach the assistant from your next conversation.
+</p>
+</form>
+</div>
+</section>
+<section data-tutorial="panel-preferences-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-preferences" aria-expanded="false" aria-controls="panel-preferences" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Preferences
+</span>
+<span aria-hidden="true" class="text-ink-faint">▸
+</span>
+</button>
+</h3>
+</section>
+<section data-tutorial="panel-memory-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-memory" aria-expanded="true" aria-controls="panel-memory" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Memory
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-memory" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<p class="text-xs text-ink-faint">Memory is off: the assistant does not read or add to this list.
+</p>
+<p class="text-xs text-ink-faint">Loading…
+</p>
+<form class="flex flex-wrap items-center gap-2">
+<select aria-label="Kind" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent w-auto">
+<option value="role">Role
+</option>
+<option value="situation">Situation
+</option>
+<option value="preference" selected="">Preference
+</option>
+<option value="decision">Decision they can make
+</option>
+<option value="solution">Solution they already use
+</option>
+<option value="other">Other
+</option>
+</select>
+<input aria-label="Something to remember" placeholder="Something to remember" maxLength="200" class="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:border-accent min-w-40 flex-1" value=""/>
+<button type="submit" disabled="" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Add
+</button>
+</form>
+</div>
+</div>
+</section>
+</div>

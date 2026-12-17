@@ -1,0 +1,274 @@
+
+<div class="space-y-2">
+<ul class="space-y-2">
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="true" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 1
+</span>
+<span class="text-xs text-ink-faint">4 s
+</span>
+</button>
+<div class="space-y-3 px-3 pb-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 60
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">300,000
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">25.3%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">5,200
+</dd>
+</div>
+</dl>
+</div>
+<div role="group" aria-label="Chart view" class="flex flex-wrap gap-1">
+<button type="button" data-tutorial="view-infected" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" data-tutorial="view-compartments" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Compartments
+</button>
+<button type="button" data-tutorial="view-incidence" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Incidence
+</button>
+<button type="button" data-tutorial="view-cumulative" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative
+</button>
+<button type="button" data-tutorial="view-deaths" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Disease deaths
+</button>
+<button type="button" data-tutorial="view-rt" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Rt
+</button>
+</div>
+<div class="flex flex-wrap gap-x-4 text-xs text-ink-soft">
+<label class="flex items-center gap-1">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<div data-tutorial="chart">
+<figure>
+<svg viewBox="0 0 320 240" class="w-full touch-pan-y" role="img" aria-label="Currently infected">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="256" y1="200" y2="200" stroke="var(--color-line)">
+</line>
+<text x="-8" y="204" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="133.33333333333334" y2="133.33333333333334" stroke="var(--color-line)">
+</line>
+<text x="-8" y="137.33333333333334" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">100k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="66.66666666666669" y2="66.66666666666669" stroke="var(--color-line)">
+</line>
+<text x="-8" y="70.66666666666669" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">200k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">300k
+</text>
+</g>
+<text x="0" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.32967032967034" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">50
+</text>
+<text x="140.65934065934067" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="210.98901098901098" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">150
+</text>
+<path d="M0 199.8 L1.4 199.8 L2.8 199.7 L4.2 199.6 L5.6 199.6 L7 199.5 L8.4 199.3 L9.8 199.2 L11.3 199 L12.7 198.8 L14.1 198.5 L15.5 198.2 L16.9 197.8 L18.3 197.3 L19.7 196.8 L21.1 196.2 L22.5 195.4 L23.9 194.6 L25.3 193.6 L26.7 192.5 L28.1 191.2 L29.5 189.7 L30.9 188.1 L32.4 186.2 L33.8 184.1 L35.2 181.7 L36.6 179.1 L38 176.2 L39.4 172.9 L40.8 169.4 L42.2 165.5 L43.6 161.3 L45 156.7 L46.4 151.8 L47.8 146.6 L49.2 141 L50.6 135.1 L52 128.8 L53.5 122.3 L54.9 115.5 L56.3 108.4 L57.7 101.2 L59.1 93.8 L60.5 86.3 L61.9 78.7 L63.3 71.1 L64.7 63.6 L66.1 56.2 L67.5 49 L68.9 42.1 L70.3 35.5 L71.7 29.3 L73.1 23.5 L74.5 18.3 L76 13.6 L77.4 9.5 L78.8 6.2 L80.2 3.5 L81.6 1.6 L83 0.4 L84.4 0 L85.8 0.4 L87.2 1.6 L88.6 3.5 L90 6.2 L91.4 9.5 L92.8 13.6 L94.2 18.3 L95.6 23.5 L97.1 29.3 L98.5 35.5 L99.9 42.1 L101.3 49 L102.7 56.2 L104.1 63.6 L105.5 71.1 L106.9 78.7 L108.3 86.3 L109.7 93.8 L111.1 101.2 L112.5 108.4 L113.9 115.5 L115.3 122.3 L116.7 128.8 L118.2 135.1 L119.6 141 L121 146.6 L122.4 151.8 L123.8 156.7 L125.2 161.3 L126.6 165.5 L128 169.4 L129.4 172.9 L130.8 176.2 L132.2 179.1 L133.6 181.7 L135 184.1 L136.4 186.2 L137.8 188.1 L139.3 189.7 L140.7 191.2 L142.1 192.5 L143.5 193.6 L144.9 194.6 L146.3 195.4 L147.7 196.2 L149.1 196.8 L150.5 197.3 L151.9 197.8 L153.3 198.2 L154.7 198.5 L156.1 198.8 L157.5 199 L158.9 199.2 L160.4 199.3 L161.8 199.5 L163.2 199.6 L164.6 199.6 L166 199.7 L167.4 199.8 L168.8 199.8 L170.2 199.9 L171.6 199.9 L173 199.9 L174.4 199.9 L175.8 199.9 L177.2 200 L178.6 200 L180 200 L181.5 200 L182.9 200 L184.3 200 L185.7 200 L187.1 200 L188.5 200 L189.9 200 L191.3 200 L192.7 200 L194.1 200 L195.5 200 L196.9 200 L198.3 200 L199.7 200 L201.1 200 L202.5 200 L204 200 L205.4 200 L206.8 200 L208.2 200 L209.6 200 L211 200 L212.4 200 L213.8 200 L215.2 200 L216.6 200 L218 200 L219.4 200 L220.8 200 L222.2 200 L223.6 200 L225.1 200 L226.5 200 L227.9 200 L229.3 200 L230.7 200 L232.1 200 L233.5 200 L234.9 200 L236.3 200 L237.7 200 L239.1 200 L240.5 200 L241.9 200 L243.3 200 L244.7 200 L246.2 200 L247.6 200 L249 200 L250.4 200 L251.8 200 L253.2 200 L254.6 200 L256 200" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:var(--color-accent)">
+</span>Currently infected
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</div>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters
+</summary>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd>SEIR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate (β)
+</dt>
+<dd>43.97 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectious period
+</dt>
+<dd>8 days, gamma (sd 2.4)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Exposed period
+</dt>
+<dd>11 days, gamma (sd 3.5)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death probability
+</dt>
+<dd>0%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd>10 people
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Immune from past infection
+</dt>
+<dd>12% of people 15 and over
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd>age-structured
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd>Prem 2021, Kenya: children 10.19 / 6.075 / 0.4702, adults 4.441 / 10.08 / 0.5591, elderly 2.357 / 4.465 / 0.6649 a day with children / adults / elderly
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd>27.4 and 5.3 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd>0–17: 44%, 18–64: 53%, 65+: 3%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd>Kenya
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd>UN WPP 2024 pyramid
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd>not used: a compartmental run is on the whole population
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd>0.5 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd>a compartmental model
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fitted to
+</dt>
+<dd>attack rate 30% by moving the transmission rate
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">population
+</dt>
+<dd>5,143,866 (scale 1)
+</dd>
+</div>
+</dl>
+</details>
+<div class="mt-2">
+<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Download Starsim code
+</button>
+<span class="text-xs text-ink-faint">A Python script that runs this simulation again in Starsim.
+</span>
+</div>
+</div>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Data sources (8)
+</summary>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>
+<span class="font-mono">ref:infectious_days
+</span> = 8 — Clinical Overview of Measles (2026). https://www.cdc.gov/measles/hcp/clinical-overview/index.html
+</li>
+<li>
+<span class="font-mono">web:past_infection
+</span> = 0.12 — A serosurvey of measles in Nairobi (2022) (2022). https://example.org/survey
+</li>
+<li>
+<span class="font-mono">total_population
+</span> = 56,400,000 — UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>
+<span class="font-mono">birth_rate
+</span> = 27.4 — UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>
+<span class="font-mono">death_rate
+</span> = 5.3 — UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/
+</li>
+<li>
+<span class="font-mono">age_distribution_pct
+</span> = 0-17: 43.9, 18-64: 53.1, 65+: 3 — UN World Population Prospects 2024, population by single year of age, medium variant (bundled table)
+</li>
+<li>
+<span class="font-mono">household_size
+</span> = 3.75 — UN DESA Population Division, Household Size and Composition 2026 (bundled table)
+</li>
+<li>
+<span class="font-mono">contact_matrix
+</span> = prem_2021:KEN — Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim&#x27;s data (bundled table)
+</li>
+</ul>
+</details>
+<p class="text-xs text-warn-ink">Deaths in this run count disease deaths only; cum_deaths_all is deaths from every cause, the disease included, and no chart shows it.
+</p>
+</div>
+</li>
+</ul>
+</div>
