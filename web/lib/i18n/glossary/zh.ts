@@ -92,4 +92,5 @@ export const zh: Term[] = [
   { en: "network multiplier", text: "网络传播乘数", note: "A factor on how readily infection passes along each contact of the network; a fit can move it." },
   { en: "random seed", text: "随机种子", note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
   { en: "usability study", text: "可用性研究", avoid: ["易用性研究"], note: "The study a person may join or leave, apart from using EpiChat: the account menu's item and the heading of the page it opens. Its consent text stays English." },
+  { en: "Emory University", text: "Emory University", avoid: ["埃默里大学"], note: "The institution EpiChat comes from, kept as it writes its own name, never 埃默里大学 (signIn.tagline, share.page.footer)." },
 ];

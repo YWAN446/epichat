@@ -4,13 +4,13 @@ import type { Catalogue } from "../en";
 
 export const profile: Catalogue["profile"] = {
   roles: {
-    student: "Étudiant",
-    modeler: "Modélisateur",
+    student: "Étudiant ou étudiante",
+    modeler: "Spécialiste de la modélisation",
     epidemiologist: "Épidémiologiste",
-    clinician: "Clinicien",
-    public_health_practitioner: "Professionnel de santé publique",
-    policy_maker: "Décideur public",
-    communicator: "Journaliste ou communicant",
+    clinician: "Clinicien ou clinicienne",
+    public_health_practitioner: "Spécialiste de santé publique",
+    policy_maker: "Responsable de politiques publiques",
+    communicator: "Journaliste ou spécialiste de la communication",
     general_public: "Grand public",
     other: "Autre",
   },

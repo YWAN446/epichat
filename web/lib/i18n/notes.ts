@@ -70,7 +70,7 @@ export const NOTES: Record<string, string> = {
   "share.page.takenOn": "Beside EpiChat's name at the top of the page; the date is the day the copy was taken.",
   "share.page.viewReport": "A small button in the page's Report section, under the report's title: opens the report in a new tab (the report stays English).",
   "share.page.noReport": "In the page's Report section when the conversation has no report.",
-  "share.page.footer": "A small line at the foot of the page.",
+  "share.page.footer": "A small line at the foot of the page. Emory University is the institution's own name, kept as it writes it, as in signIn.tagline (glossary).",
   "share.page.unavailable": "The only line of the page, under EpiChat's name, when the link was stopped or never existed.",
 
   dashboard: "The Dashboard, the panel beside the conversation: its two tabs, the line at the top, the six sections' titles, the Report and Activity sections, and the downloads of a report and of a run's code, there and in the conversation.",
@@ -299,11 +299,11 @@ export const NOTES: Record<string, string> = {
   "results.fit.also": "Each a value the fit found besides the R₀, in a list of them.",
 
   profile: "The questionnaire a person answers after the first steps (/profile), and the Dashboard's Profile tab, which asks the same questions and adds the preferences and the list of what the assistant remembers. The lists of diseases, countries and languages that suggest an answer stay in English.",
-  "profile.roles": "The choices of \"Role or position\", in a drop-down list: a role or a job, short. Spanish and French write the masculine as the generic form; the readers may prefer another way.",
+  "profile.roles": "The choices of \"Role or position\", in a drop-down list: a role or a job, short, named so that it fits a person of any gender: a word that is the same for all where the language has one (\"Especialista en epidemiología\", \"Spécialiste de la modélisation\", \"Responsable de politiques publiques\"), else both forms (\"Étudiant ou étudiante\").",
   "profile.experiences": "The choices of \"Experience with epidemic models\": three small buttons in a row, a word or two each, agreeing with the word for experience where the language makes them agree.",
   "profile.goals": "The choices of \"What you want from simulations\": boxes to tick, one per line.",
   "profile.resultsPrefs": "The choices of \"How you prefer results\", in a drop-down list.",
-  "profile.memoryKinds": "What kind of thing the assistant remembers: a small label beside each memory in the Profile tab, and the choices when one is added or edited. \"They\" is the person whose profile it is.",
+  "profile.memoryKinds": "What kind of thing the assistant remembers: a small label beside each memory in the Profile tab, and the choices when one is added or edited. \"They\" is the person whose profile it is, named as \"the person\" where the language would otherwise say \"his\" or \"her\".",
   "profile.fields": "The label above each question, in the questionnaire and in the Profile tab.",
   "profile.optional": "After the label of each question that may be left empty, in the questionnaire, in a lighter colour.",
   "profile.choose": "The first choice of the drop-down list of roles while none is chosen.",
@@ -327,7 +327,7 @@ export const NOTES: Record<string, string> = {
 
   firstSteps: "The pages before the chat, around what stays English: the agreement page (/consent), which is also where the account menu's \"Usability study\" leads, the questionnaire's page (/profile), and the tutorial. The agreement itself (the terms, the boxes, the study and its buttons) stays English, under the line of legal.",
   "firstSteps.heading": "The heading of the agreement page, for someone who has not yet agreed to the terms or answered about the study.",
-  "firstSteps.signedInNotYou": "Under that heading; the address is the person's, the words in square brackets a button that signs them out.",
+  "firstSteps.signedInNotYou": "Under that heading; the address is the person's, the words in square brackets a button that signs them out. Said of the session, not of the person, where the language would give the person a gender (\"Session ouverte avec l'adresse …\").",
   "firstSteps.signedInAs": "At the top of the questionnaire's page; the address is the person's.",
   "firstSteps.studyHeading": "The heading of the same page for someone past the first steps, opened from the account menu's \"Usability study\".",
   "firstSteps.backToChat": "A button at the foot of the questionnaire, for someone who came back to change their answers, and of the agreement page opened from the account menu.",

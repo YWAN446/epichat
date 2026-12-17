@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { ShowAll } from "@/components/panel/ShowAll";
 import { parameterGroups, type ParameterGrid, type ParameterRow } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
@@ -50,6 +51,7 @@ function Grid({ grid }: { grid: ParameterGrid }) {
 
 function Rows({ rows }: { rows: ParameterRow[] }) {
   const texts = useTexts();
+  const english = useEnglish();
   return (
     <dl className={LIST}>
       {rows.map((row) => (
@@ -64,7 +66,12 @@ function Rows({ rows }: { rows: ParameterRow[] }) {
                   {texts.parameters.sourceTags[tag]}
                 </span>
               ))}
-              {row.note && <span className="block text-xs font-normal text-ink-faint">{row.note}</span>}
+              {/* the chosen reference's title, as the database stores it: English, as it was published */}
+              {row.note && (
+                <span {...english} className="block text-xs font-normal text-ink-faint">
+                  {row.note}
+                </span>
+              )}
             </dd>
           </div>
           {row.grid && (

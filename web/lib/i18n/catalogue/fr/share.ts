@@ -18,7 +18,7 @@ export const share: Catalogue["share"] = {
     takenOn: (date: string) => `Instantané d'une conversation EpiChat, partagé le ${date} par l'une des personnes qui utilisent l'application`,
     viewReport: "Voir le rapport",
     noReport: "Aucun rapport n'a été rédigé.",
-    footer: "EpiChat est un prototype de recherche de l'Université Emory.",
+    footer: "EpiChat est un prototype de recherche d'Emory University.",
     unavailable: "Cette conversation partagée n'est plus disponible.",
   },
 };

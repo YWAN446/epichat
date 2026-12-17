@@ -17,7 +17,7 @@ export const share: Catalogue["share"] = {
     takenOn: (date: string) => `EpiChat 对话快照，由一位用户于${date}分享`,
     viewReport: "查看报告",
     noReport: "尚未撰写报告。",
-    footer: "EpiChat 是埃默里大学的研究原型。",
+    footer: "EpiChat 是 Emory University 的研究原型。",
     unavailable: "此共享对话已不可用。",
   },
 };

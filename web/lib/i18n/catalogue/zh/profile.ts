@@ -14,7 +14,7 @@ export const profile: Catalogue["profile"] = {
     other: "其他",
   },
   experiences: { none: "没有", some: "有一些", a_lot: "很多" },
-  goals: { learning: "学习", exploring: "探索情景", deciding: "做出决策", communicating: "向他人传达" },
+  goals: { learning: "学习", exploring: "探索情景", deciding: "做出决策", communicating: "向他人传达结果" },
   resultsPrefs: { summary: "通俗易懂的摘要", tables: "表格和数字", charts: "图表", all: "以上全部" },
   memoryKinds: {
     role: "角色",

@@ -252,7 +252,7 @@ describe("the questionnaire's page in every language", () => {
     expect(await profilePage("en")).toContain(`<p class="mt-6 text-sm text-ink-soft">Signed in as ${EMAIL}.</p>`);
     for (const locale of OTHERS) {
       const html = await profilePage(locale);
-      expect(html).toContain(`<p class="mt-6 text-sm text-ink-soft">${catalogueFor(locale).firstSteps.signedInAs(EMAIL)}</p>`);
+      expect(html).toContain(`<p class="mt-6 text-sm text-ink-soft">${catalogueFor(locale).firstSteps.signedInAs(EMAIL).replaceAll("'", "&#x27;")}</p>`);
       expect(englishShown(withoutKeptText(html), englishFor(locale))).toEqual([]);
     }
   });

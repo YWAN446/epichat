@@ -100,15 +100,22 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["a reply that was stopped", h(Turn, { turn: { id: "t-2", userText: "Measles in Nairobi, please", blocks: [result("write_report", REPORT)], notice: STOPPED_NOTICE }, status: null })],
     ["a shared conversation, every kind of step, no report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: null }], null)],
     ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: STOPPED_NOTICE }], RECORDING.report)],
+    ["a shared conversation: the tutorial's recording, whole", shared(RECORDING.turns, RECORDING.report)],
   ];
 }
 
 const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results, share: { page: en.share.page } };
 /** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
 const SAME_WORDS: Partial<Record<Locale, string[]>> = {
-  // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which
-  // English writes after the count of a parameter's studies (data.references.count)
-  fr: ["Version", "sources"],
+  es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+  fr: [
+    // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which
+    // English writes after the count of a parameter's studies (data.references.count)
+    "Version",
+    "sources",
+    "gamma", // "loi gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+    "1 agent =", // "1 agent = 5,864 personnes": "agent" is also the French word, the glossary's (results.scale)
+  ],
 };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
@@ -125,7 +132,10 @@ const SAMPLES: Record<string, string> = {
   PROFILE: "the Profile tab's place, a stand-in",
   BODY: "a section's place, a stand-in",
   ROWS: "the rest of a list, a stand-in",
+  "UN WPP 2024 — KEN (2022)": "the recording's source of its demographic data, as the source is cited, in the Parameters section (demographics_source)",
 };
+/** A number on a chart's axis, written by compact (500k, 1.5M): one way in every language (the controller's decision). */
+const isCompact = (text: string) => /^-?[\d.]+[kM]?$/.test(text);
 /** As each language writes the same as English in these renders, with why. */
 const OWN_SAMPLES: Partial<Record<Locale, Record<string, string>>> = {
   fr: { "▶️ Simulation": "French names the simulation tool as English does, after its icon", "⚠ ▶️ Simulation": "the same, failed" },
@@ -147,7 +157,7 @@ describe("the Dashboard's frame and the steps of a reply in another language", (
     const english = dashboard("en");
     dashboard(locale).forEach(([name, node], index) => {
       const shown = renderIn(locale, node);
-      expect(sameAsEnglish(locale, renderIn("en", english[index][1]), shown, { ...SAMPLES, ...OWN_SAMPLES[locale] }), `${name}\n\n${shown}`).toEqual([]);
+      expect(sameAsEnglish(locale, renderIn("en", english[index][1]), shown, { ...SAMPLES, ...OWN_SAMPLES[locale] }).filter((text) => !isCompact(text)), `${name}\n\n${shown}`).toEqual([]);
     });
   });
 });

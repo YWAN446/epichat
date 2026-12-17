@@ -88,9 +88,12 @@ describe("protected pages", () => {
       const html = await tutorial(locale, { RESEARCHER_EMAILS: "student@example.org" });
       const line = `<p lang="${locale === "zh" ? "zh-Hans" : locale}" class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${catalogueFor(locale).firstSteps.tutorialInEnglish.replaceAll("'", "&#x27;")}</p>`;
       expect(html).toContain(line);
-      expect(html).toContain('<div lang="en" class="contents">');
-      // the workspace is the English one: the same markup once the line and the mark are taken away
-      expect(html.replace(line, "").replace('<div lang="en" class="contents">', '<div class="contents">')).toBe(english);
+      // the workspace is the English one, whole, inside one element marked English that only a page in another
+      // language has: the same markup once the line is taken away and that element unwrapped (React puts the
+      // pictures' preload links first, outside it)
+      const unwrapped = html.replace(line, "").replace('<div lang="en" class="contents">', "");
+      expect(unwrapped.endsWith("</div>")).toBe(true);
+      expect(unwrapped.slice(0, -"</div>".length)).toBe(english);
     }
   });
 

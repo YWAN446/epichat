@@ -48,22 +48,23 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
     </p>
   );
 
+  const workspace = (
+    <TutorialWorkspace
+      recording={recording}
+      profile={participant.profile?.fields ?? EMPTY_PROFILE}
+      diseases={diseaseOptions()}
+      replay={replay}
+      entry={entry}
+      contactEmail={participant.settings.contactEmail}
+      languages={[]}
+      notice={notice}
+    />
+  );
+
   return (
     <SessionProvider>
-      <EnTexts>
-        <div {...englishIn(locale)} className="contents">
-          <TutorialWorkspace
-            recording={recording}
-            profile={participant.profile?.fields ?? EMPTY_PROFILE}
-            diseases={diseaseOptions()}
-            replay={replay}
-            entry={entry}
-            contactEmail={participant.settings.contactEmail}
-            languages={[]}
-            notice={notice}
-          />
-        </div>
-      </EnTexts>
+      {/* an English page renders the workspace as it always did: the element that marks it English is for another language's page */}
+      <EnTexts>{locale === "en" ? workspace : <div {...englishIn(locale)} className="contents">{workspace}</div>}</EnTexts>
     </SessionProvider>
   );
 }

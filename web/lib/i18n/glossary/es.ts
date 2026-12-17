@@ -91,4 +91,5 @@ export const es: Term[] = [
   { en: "network multiplier", text: "multiplicador de la red", note: "A factor on how readily infection passes along each contact of the network; a fit can move it (\"Multiplicador de transmisión de la red\")." },
   { en: "random seed", text: "semilla aleatoria", note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
   { en: "usability study", text: "estudio de usabilidad", note: "The study a person may join or leave, apart from using EpiChat: the account menu's item and the heading of the page it opens (\"Estudio de usabilidad\"). Its consent text stays English." },
+  { en: "Emory University", text: "Emory University", avoid: ["Universidad Emory"], note: "The institution EpiChat comes from, kept as it writes its own name, never \"Universidad Emory\" (signIn.tagline, share.page.footer)." },
 ];

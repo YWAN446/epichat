@@ -184,6 +184,11 @@ describe("the Parameters section in every language (multi-language stage 2)", ()
     expect(renderIn(locale, createElement(ParametersSection, props({ params: params({}) })))).toContain(t.parameters.noInterventions);
   });
 
+  it.each(["en", ...OTHERS] as const)("in %s, marks a chosen reference's title under its value as English, the title as it was published", (locale) => {
+    const html = renders(locale)[0];
+    expect(html).toContain(`<span${locale === "en" ? "" : ' lang="en"'} class="block text-xs font-normal text-ink-faint">Clinical Overview of Measles (2026)</span>`);
+  });
+
   it("shows two rows that have the same label in a language, each once and each under a key of its own", () => {
     const stub = { ...en, parameters: { ...en.parameters, rows: { ...en.parameters.rows, model: "Same", agents: "Same", infectious_period: "Twice", exposed_period: "Twice" }, layers: { ...en.parameters.layers, school: "Same layer", work: "Same layer" } } };
     const inStub = (node: ReactNode) => createElement(TextsContext.Provider, { value: { locale: "en", texts: stub } }, node);
