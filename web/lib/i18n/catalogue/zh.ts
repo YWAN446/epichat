@@ -1,8 +1,12 @@
 // Register: 您 where a pronoun is needed; Simplified characters, mainland terms; full-width punctuation, no space between
 // Chinese words, a space between Chinese and a Latin word or a number.
+import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { common } from "./zh/common";
 
 export const zh: Catalogue = {
+  locale: "zh",
+  common,
   languageMenu: {
     label: "语言",
   },
@@ -52,7 +56,7 @@ export const zh: Catalogue = {
     savePasswordAndSignIn: "保存密码并登录",
     continueWithoutPassword: "暂不设置新密码，直接继续",
     resendCode: "重新发送验证码",
-    resendCodeIn: (seconds: number) => `重新发送验证码（${seconds} 秒后）`,
+    resendCodeIn: (seconds: number) => `重新发送验证码（${commaInt(seconds)} 秒后）`,
     differentAddress: "使用其他邮箱地址",
     creating: "正在注册……",
     createAccount: "注册",
@@ -74,7 +78,7 @@ export const zh: Catalogue = {
     },
     passwordRules: {
       label: "密码要求",
-      length: (min: number) => `至少 ${min} 个字符`,
+      length: (min: number) => `至少 ${commaInt(min)} 个字符`,
       letter: "一个字母（a 到 z）",
       digit: "一个数字",
       special: "一个特殊字符，例如 ! @ # -",

@@ -2,7 +2,18 @@
 // A text with a value in it is a function of that value, and returns the whole sentence: no language's sentence is
 // joined from pieces. Where a sentence holds a link or a word in bold, the page calls the entry with marks and puts the
 // element in the mark's place (components/i18n/placed.ts), so each language keeps its own word order.
+// An entry writes a number with commaInt or fmtValue, never as it is; a run, a day, a version and a year are bare, and
+// are listed in BARE_NUMBERS (tests/helpers/i18n.ts). A counted noun takes its form from plural().
+// An area of the screen is a file of its own, en/<area>.ts, which each language repeats in its folder (es/<area>.ts,
+// typed Catalogue["<area>"]) and its catalogue file names; examplesFor (lib/i18n/examples.ts) fills its functions.
+import type { Locale } from "../locales";
+import { plural } from "../plural";
+import { commaInt } from "../../sim/pyformat";
+import { common } from "./en/common";
+
 export const en = {
+  locale: "en" as Locale,
+  common,
   languageMenu: {
     label: "Language",
   },
@@ -61,7 +72,7 @@ export const en = {
     savePasswordAndSignIn: "Save the password and sign in",
     continueWithoutPassword: "Continue without a new password",
     resendCode: "Send a new code",
-    resendCodeIn: (seconds: number) => `Send a new code (in ${seconds} s)`,
+    resendCodeIn: (seconds: number) => `Send a new code (in ${commaInt(seconds)} s)`,
     differentAddress: "Use a different address",
     creating: "Creating…",
     createAccount: "Create account",
@@ -86,7 +97,7 @@ export const en = {
     },
     passwordRules: {
       label: "Password rules",
-      length: (min: number) => `At least ${min} ${min === 1 ? "character" : "characters"}`,
+      length: (min: number) => `At least ${commaInt(min)} ${plural("en", min, { one: "character", other: "characters" })}`,
       letter: "A letter (a to z)",
       digit: "A number",
       special: "A special character, such as ! @ # -",

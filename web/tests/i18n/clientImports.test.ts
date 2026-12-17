@@ -1,6 +1,7 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, posix } from "node:path";
 import { describe, expect, it } from "vitest";
+import { LOCALES } from "@/lib/i18n/locales";
 
 /** Every .ts and .tsx file under a folder, by its path from web/. */
 function sources(folder: string): string[] {
@@ -15,14 +16,27 @@ function sources(folder: string): string[] {
 function valueImports(source: string): string[] {
   const found: string[] = [];
   for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^"';]*?\s+from\s+)?["']([^"']+)["']/gm)) if (!match[1]) found.push(match[2]);
-  for (const match of source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) found.push(match[1]);
+  for (const match of source.matchAll(/\bimport\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) found.push(match[1]);
   return found;
 }
 
-const isClient = (source: string) => /^\s*(?:\/\/[^\n]*\n\s*)*["']use client["']/.test(source);
-const INDEX = /(^|\/)i18n\/catalogue(\/index)?$/;
-const LANGUAGE = /(^|\/)i18n\/catalogue\/(en|es|fr|zh)$/;
-// Each language's provider is the one place its texts enter the browser, and English is the context's default.
+/** A file whose first statement is "use client", after any comments. */
+const isClient = (source: string) => /^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*["']use client["']/.test(source);
+
+type Read = (path: string) => string | undefined;
+
+/** The TypeScript file of web/ an import names, as the bundler finds it (a file before a folder); null for a package or another kind of file. */
+function resolve(from: string, spec: string, read: Read): string | null {
+  const base = spec.startsWith("@/") ? spec.slice(2) : spec.startsWith(".") ? posix.join(posix.dirname(from), spec) : null;
+  if (base === null) return null;
+  return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((path) => /\.tsx?$/.test(path) && read(path) !== undefined) ?? null;
+}
+
+const INDEX = /^lib\/i18n\/catalogue\/index\.ts$/;
+/** A language's file or one of its areas: catalogue/<code>.ts, catalogue/<code>/<area>.ts. */
+const LANGUAGE = new RegExp(`^lib/i18n/catalogue/(${LOCALES.join("|")})(?:/[^/]+)?\\.ts$`);
+// Each language's provider is the one component that takes its texts, and English is the context's default. A module in
+// lib/ may take English as a value too, for text that stays English: English is in every page's bundle already.
 const PROVIDERS: Record<string, string> = {
   "components/i18n/TextsContext.tsx": "en",
   "components/i18n/EnTexts.tsx": "en",
@@ -31,20 +45,47 @@ const PROVIDERS: Record<string, string> = {
   "components/i18n/ZhTexts.tsx": "zh",
 };
 
-describe("the catalogue in the browser", () => {
-  it("is reached by a client component only through useTexts(): no client file takes the index or a language file as a value", () => {
-    const clients = [...sources("components"), ...sources("app")].filter((file) => isClient(readFileSync(file, "utf8")));
-    expect(clients).toContain("components/SignInForm.tsx");
-    for (const file of clients) {
-      for (const from of valueImports(readFileSync(file, "utf8"))) {
-        expect(INDEX.test(from), `${file} imports ${from}`).toBe(false);
-        if (LANGUAGE.test(from)) expect(from.endsWith(`/${PROVIDERS[file]}`), `${file} imports ${from}`).toBe(true);
-      }
+/**
+ * Every module a client file reaches through value imports inside web/, and each import of the catalogue that would put
+ * the index or another language into the browser, with the path that reached it. The catalogue's own files end a path.
+ */
+function follow(client: string, read: Read): { reached: string[]; problems: string[] } {
+  const paths = new Map<string, string[]>([[client, [client]]]);
+  const problems: string[] = [];
+  for (const [file, path] of paths) {
+    for (const spec of valueImports(read(file) ?? "")) {
+      const target = resolve(file, spec, read);
+      if (target === null) continue;
+      const language = LANGUAGE.exec(target)?.[1];
+      if (INDEX.test(target) || language !== undefined) {
+        const allowed = language !== undefined && (PROVIDERS[file] === language || (language === "en" && file.startsWith("lib/")));
+        if (!allowed) problems.push([...path, target].join(" → "));
+      } else if (!paths.has(target)) paths.set(target, [...path, target]);
     }
+  }
+  return { reached: [...paths.keys()], problems };
+}
+
+const cache = new Map<string, string | undefined>();
+const readWeb: Read = (path) => {
+  if (!cache.has(path)) cache.set(path, existsSync(path) ? readFileSync(path, "utf8") : undefined);
+  return cache.get(path);
+};
+
+describe("the catalogue in the browser", () => {
+  it("is reached by a client component only through useTexts(): no client file reaches the index or another language by any path", () => {
+    const clients = [...sources("components"), ...sources("app")].filter((file) => isClient(readWeb(file) ?? ""));
+    expect(clients).toContain("components/SignInForm.tsx");
+    expect(follow("components/SignInForm.tsx", readWeb).reached).toContain("lib/signIn/flows.ts");
+    expect(clients.flatMap((file) => follow(file, readWeb).problems)).toEqual([]);
   });
 
-  it("tells a value import from a type import", () => {
+  it("tells a value import from a type import, and a client file after a comment", () => {
     const source = [
+      "/**",
+      ' * A form. "use client" below.',
+      " */",
+      "// one more line",
       '"use client";',
       'import { en } from "@/lib/i18n/catalogue/en";',
       'import type { Catalogue } from "@/lib/i18n/catalogue";',
@@ -52,6 +93,31 @@ describe("the catalogue in the browser", () => {
       'const es = await import("@/lib/i18n/catalogue/es");',
     ].join("\n");
     expect(isClient(source)).toBe(true);
+    expect(isClient('import { x } from "y";\n"use client";')).toBe(false);
     expect(valueImports(source)).toEqual(["@/lib/i18n/catalogue/en", "../lib/i18n/catalogue", "@/lib/i18n/catalogue/es"]);
+  });
+
+  it("follows a client file through the modules it takes values from, to the catalogue's index or a language's area", () => {
+    const files: Record<string, string> = {
+      "components/Form.tsx": '"use client";\nimport { words } from "@/lib/client/words";\nimport { en } from "@/lib/i18n/catalogue/en";',
+      "lib/client/words.ts": 'import { helper } from "./helper";\nimport { common } from "../i18n/catalogue/en/common";\nexport { words } from "./helper";',
+      "lib/client/helper.ts": 'import type { Catalogue } from "@/lib/i18n/catalogue";\nimport { common } from "@/lib/i18n/catalogue/es/common";\nimport { catalogueFor } from "../i18n/catalogue";',
+      "components/i18n/EsTexts.tsx": '"use client";\nimport { es } from "@/lib/i18n/catalogue/es";',
+      "lib/i18n/catalogue/index.ts": "",
+      "lib/i18n/catalogue/en.ts": "",
+      "lib/i18n/catalogue/en/common.ts": "",
+      "lib/i18n/catalogue/es.ts": "",
+      "lib/i18n/catalogue/es/common.ts": "",
+    };
+    const read: Read = (path) => files[path];
+    expect(follow("components/Form.tsx", read)).toEqual({
+      reached: ["components/Form.tsx", "lib/client/words.ts", "lib/client/helper.ts"],
+      problems: [
+        "components/Form.tsx → lib/i18n/catalogue/en.ts",
+        "components/Form.tsx → lib/client/words.ts → lib/client/helper.ts → lib/i18n/catalogue/es/common.ts",
+        "components/Form.tsx → lib/client/words.ts → lib/client/helper.ts → lib/i18n/catalogue/index.ts",
+      ],
+    });
+    expect(follow("components/i18n/EsTexts.tsx", read).problems).toEqual([]);
   });
 });

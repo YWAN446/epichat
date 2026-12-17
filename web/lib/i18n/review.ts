@@ -1,17 +1,18 @@
-import { MARK_CLOSE, MARK_OPEN } from "@/components/i18n/placed";
 import { catalogueFor } from "./catalogue";
 import { examplesFor } from "./examples";
 import type { Locale } from "./locales";
+import { MARK_CLOSE, MARK_OPEN } from "./marks";
 
 export type ReviewRow = { key: string; english: string; text: string };
 
 const MARKED = new RegExp(`${MARK_OPEN}[0-9]+${MARK_CLOSE}`);
 
-/** Every text of a language beside its English: one row per text, one per example for a text that takes values. */
+/** Every text of a language beside its English: one row per text, one per example for a text that takes values. The catalogue's `locale` is no text. */
 export function reviewRows(locale: Locale): ReviewRow[] {
   const walk = (own: object, english: object, examples: object | undefined, englishExamples: object | undefined, path: string): ReviewRow[] =>
     Object.entries(english).flatMap(([name, value]): ReviewRow[] => {
       const key = `${path}${name}`;
+      if (key === "locale") return [];
       const mine = (own as Record<string, unknown>)[name];
       const shown = (examples as Record<string, unknown> | undefined)?.[name];
       const shownEnglish = (englishExamples as Record<string, unknown> | undefined)?.[name];

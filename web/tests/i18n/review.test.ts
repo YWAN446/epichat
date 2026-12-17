@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MARK_CLOSE, MARK_OPEN } from "@/components/i18n/placed";
 import { en } from "@/lib/i18n/catalogue/en";
 import { catalogueFor } from "@/lib/i18n/catalogue";
+import { MARK_CLOSE, MARK_OPEN } from "@/lib/i18n/marks";
 import { reviewRows } from "@/lib/i18n/review";
 import { LOCALES } from "@/lib/i18n/locales";
 import { leaves } from "../helpers/i18n";
@@ -27,9 +27,15 @@ describe("the readers' rows", () => {
 
   it("numbers a function's rows in the order of its examples and reaches every plural form", () => {
     const rows = reviewRows("fr").filter((r) => r.key.startsWith("signIn.passwordRules.length#"));
-    expect(rows.map((r) => r.key)).toEqual(["signIn.passwordRules.length#1", "signIn.passwordRules.length#2", "signIn.passwordRules.length#3", "signIn.passwordRules.length#4", "signIn.passwordRules.length#5"]);
+    expect(rows.map((r) => r.key)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `signIn.passwordRules.length#${n}`));
     expect(rows[0].english).toBe("At least 0 characters");
     expect(rows[1].english).toBe("At least 1 character");
+    // French: one for 0 and 1, many for a million
+    expect(rows.map((r) => r.text)).toEqual(["Au moins 0 caractère", "Au moins 1 caractère", "Au moins 2 caractères", "Au moins 5 caractères", "Au moins 21 caractères", "Au moins 1,000,000 de caractères"]);
+  });
+
+  it("leave out the catalogue's language, which is no text", () => {
+    expect(reviewRows("fr").map((r) => r.key)).not.toContain("locale");
   });
 });
 

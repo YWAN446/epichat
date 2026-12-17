@@ -1,0 +1,12 @@
+import { englishIn, writtenIn } from "@/lib/i18n/textLanguage";
+import { useLocale } from "./TextsContext";
+
+/** Spread on an element whose text stays English: {} on an English page, { lang: "en" } on any other. */
+export function useEnglish(): { lang?: "en" } {
+  return englishIn(useLocale());
+}
+
+/** Spread on text a person or the assistant wrote: {} on an English page, { lang: "" } (language unknown) on any other. */
+export function useWritten(): { lang?: "" } {
+  return writtenIn(useLocale());
+}

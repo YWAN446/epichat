@@ -14,15 +14,20 @@ type ExamplesOf<T> = {
 };
 export type Examples = ExamplesOf<Catalogue>;
 
-const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21]];
+// A count in each plural class of the four languages: one (1, and 0 in French), many (a million in Spanish and French), other.
+const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21], [1_000_000]];
 
 // Each example is built from the language's own catalogue, as the pages build it (app/sign-in/page.tsx,
 // components/SignInForm.tsx, components/ForbiddenNotice.tsx): a sentence passed in is that language's sentence, a link or
-// a bold piece is its words in square brackets. Values that are not texts are samples.
+// a bold piece is its words in square brackets. Values that are not texts are samples. The catalogue test calls each
+// function with these: each text given must be written once, and each number once, as commaInt or fmtValue writes it.
 export function examplesFor(t: Catalogue): Examples {
   const s = t.signIn;
   const email = "[name@example.org]";
   return {
+    common: {
+      run: [[1], [3]],
+    },
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

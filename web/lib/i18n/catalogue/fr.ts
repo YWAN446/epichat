@@ -1,7 +1,12 @@
 // Register: "vous". A non-breaking space ( ) goes before : ; ? ! and inside « », and between a number and its unit.
+import { plural } from "../plural";
+import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { common } from "./fr/common";
 
 export const fr: Catalogue = {
+  locale: "fr",
+  common,
   languageMenu: {
     label: "Langue",
   },
@@ -51,7 +56,7 @@ export const fr: Catalogue = {
     savePasswordAndSignIn: "Enregistrer le mot de passe et se connecter",
     continueWithoutPassword: "Continuer sans nouveau mot de passe",
     resendCode: "Envoyer un nouveau code",
-    resendCodeIn: (seconds: number) => `Envoyer un nouveau code (dans ${seconds} s)`,
+    resendCodeIn: (seconds: number) => `Envoyer un nouveau code (dans ${commaInt(seconds)} s)`,
     differentAddress: "Utiliser une autre adresse",
     creating: "Création…",
     createAccount: "Créer le compte",
@@ -73,7 +78,7 @@ export const fr: Catalogue = {
     },
     passwordRules: {
       label: "Règles du mot de passe",
-      length: (min: number) => `Au moins ${min} ${min < 2 ? "caractère" : "caractères"}`,
+      length: (min: number) => `Au moins ${commaInt(min)} ${plural("fr", min, { one: "caractère", many: "de caractères", other: "caractères" })}`,
       letter: "Une lettre (de a à z)",
       digit: "Un chiffre",
       special: "Un caractère spécial, par exemple ! @ # -",

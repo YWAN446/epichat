@@ -1,7 +1,12 @@
 // Register: "tú"; international Spanish, with no regional forms (no "vosotros", no voseo).
+import { plural } from "../plural";
+import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { common } from "./es/common";
 
 export const es: Catalogue = {
+  locale: "es",
+  common,
   languageMenu: {
     label: "Idioma",
   },
@@ -51,7 +56,7 @@ export const es: Catalogue = {
     savePasswordAndSignIn: "Guardar la contraseña e iniciar sesión",
     continueWithoutPassword: "Continuar sin una contraseña nueva",
     resendCode: "Enviar un código nuevo",
-    resendCodeIn: (seconds: number) => `Enviar un código nuevo (en ${seconds} s)`,
+    resendCodeIn: (seconds: number) => `Enviar un código nuevo (en ${commaInt(seconds)} s)`,
     differentAddress: "Usar otra dirección",
     creating: "Creando…",
     createAccount: "Crear cuenta",
@@ -73,7 +78,7 @@ export const es: Catalogue = {
     },
     passwordRules: {
       label: "Requisitos de la contraseña",
-      length: (min: number) => `Al menos ${min} ${min === 1 ? "carácter" : "caracteres"}`,
+      length: (min: number) => `Al menos ${commaInt(min)} ${plural("es", min, { one: "carácter", many: "de caracteres", other: "caracteres" })}`,
       letter: "Una letra (de la a a la z)",
       digit: "Un número",
       special: "Un carácter especial, como ! @ # -",
