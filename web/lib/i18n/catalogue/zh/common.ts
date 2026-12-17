@@ -6,4 +6,5 @@ export const common: Catalogue["common"] = {
   loadingCurve: "正在加载曲线……",
   signOut: "退出登录",
   close: "关闭",
+  working: "处理中……",
 };

@@ -249,8 +249,8 @@ describe("a run's numbers in every language", () => {
     expect(es.cells[0]).toMatchObject({ value: "Día 71", range: "68 a 73" });
     expect(es.cells[2]).toMatchObject({ value: "72.8\u00A0%", range: "71.4\u00A0% a 74.4\u00A0%" });
     expect(headline(catalogueFor("zh"), fitted, 72.8).cells[2]).toMatchObject({ value: "72.8%", range: "71.4% 至 74.4%" });
-    expect(runScale(catalogueFor("fr"), "abm", 5900)).toBe("1 agent = 5,900 personnes, donc les décomptes varient par pas de 5,900.");
-    expect(runScale(catalogueFor("zh"), "abm", 1.5)).toBe("1 个模拟个体 = 1.5 人，因此计数以 1.5 为步长变化。");
+    expect(runScale(catalogueFor("fr"), "abm", 5900)).toBe("1 agent = 5,900 personnes, donc les nombres varient par pas de 5,900.");
+    expect(runScale(catalogueFor("zh"), "abm", 1.5)).toBe("1 个模拟个体 = 1.5 人，因此数字以 1.5 为步长变化。");
   });
 
   it.each(LANGUAGES)("in %s, says what a fit's band holds for each combination of the values fitted and held", (locale) => {

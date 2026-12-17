@@ -1,3 +1,4 @@
+import { useEnglish } from "@/components/i18n/useEnglish";
 import type { Block } from "@/lib/chat/events";
 import { withoutHidden } from "@/lib/chat/next";
 import { tryNextLabels, type TryNext } from "@/lib/client/tryNext";
@@ -8,6 +9,8 @@ import { RunSummary } from "./RunSummary";
 
 /** One turn's blocks in order: prose, the run summary, the report line, notices. Tool and web steps live in the activity line; stage, suggestions, and recap blocks render nothing here. */
 export function TurnBlocks({ blocks, onExport, turnId, tryNext, optionTarget, practice }: { blocks: Block[]; onExport?: (format: ExportFormat) => void; turnId?: string; tryNext?: TryNext; /** The tutorial: the Try next option to mark, and a report line without downloads. */ optionTarget?: string; practice?: boolean }) {
+  // A notice is stored in English as it was sent, so it stays English and says so.
+  const english = useEnglish();
   return (
     <>
       {blocks.map((block, index) => {
@@ -27,7 +30,7 @@ export function TurnBlocks({ blocks, onExport, turnId, tryNext, optionTarget, pr
             return null;
           case "notice":
             return (
-              <p key={index} role="status" className="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">
+              <p key={index} role="status" {...english} className="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">
                 {block.message}
               </p>
             );

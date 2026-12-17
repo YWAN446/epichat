@@ -67,7 +67,9 @@ function valueProblems(calls: Call[], lists: Lists): string[] {
         if (Array.isArray(arg) && arg.every((item) => typeof item === "string")) return arg.flatMap(once);
         if (typeof arg !== "number") return [`${shown(key, args)} takes ${JSON.stringify(arg)}: an entry takes strings, numbers and lists of strings`];
         const form = formOf(arg, isBare(lists, key, place));
-        const times = timesWritten(text, form);
+        // a number the entry writes in its own words is not the value: the 1 of "1 agent = 1 people" (results.scale)
+        const own = timesWritten(entry(...args.map((value, other) => (other === place ? LARGE : value))), form);
+        const times = timesWritten(text, form) - own;
         return times === timesWanted(lists, key, place) || (times === 0 && lists.spelledOut[key]?.[place]?.[locale] !== undefined) ? [] : [`${shown(key, args)} writes ${form} ${times} times: "${text}"`];
       });
     });

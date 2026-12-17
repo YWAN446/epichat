@@ -15,6 +15,8 @@ import { commaInt } from "../../sim/pyformat";
 import { activity } from "./en/activity";
 import { charts } from "./en/charts";
 import { results } from "./en/results";
+import { profile } from "./en/profile";
+import { firstSteps } from "./en/firstSteps";
 import { chat } from "./en/chat";
 import { data } from "./en/data";
 import { common } from "./en/common";
@@ -51,6 +53,8 @@ export const en = {
   data,
   charts,
   results,
+  profile,
+  firstSteps,
   signIn: {
     tagline: "Ask an epidemiological question in plain language and get a validated Starsim simulation, grounded in real data. A research prototype from Emory University.",
     googleDidNotFinish: "Google sign-in did not finish. Try again, or use your email address.",

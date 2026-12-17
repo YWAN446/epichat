@@ -1,5 +1,25 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const page = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "fr" | "zh", participant: null as unknown }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }),
+  redirect: (to: string) => {
+    throw new Error(`redirected to ${to}`);
+  },
+}));
+vi.mock("@/lib/i18n/server", () => ({ requestLocale: async () => page.locale }));
+vi.mock("@/lib/participant.server", () => ({ loadParticipant: async () => page.participant, redirectFor: () => null }));
+vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => ({}) }));
+vi.mock("@/lib/tutorial/seen", () => ({ tutorialStartedBefore: async () => false }));
+vi.mock("@/lib/profiles", () => ({ supabaseProfileStore: () => ({ markTutorialSeen: async () => {} }) }));
+
+const { default: TutorialPage } = await import("@/app/tutorial/page");
+const { loadSettings } = await import("@/lib/config");
+const { catalogueFor } = await import("@/lib/i18n/catalogue");
+const { EMPTY_PROFILE } = await import("@/lib/profile/schema");
+const { renderIn } = await import("../helpers/i18n");
+type Locale = "en" | "es" | "fr" | "zh";
 
 describe("protected pages", () => {
   for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/admin/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx"]) {
@@ -51,6 +71,27 @@ describe("protected pages", () => {
     expect(source.indexOf("redirectFor(")).toBeLessThan(source.indexOf("loadRecording()"));
     const route = readFileSync("app/tutorial/report/route.ts", "utf8");
     for (const piece of ["requireParticipant()", "renderHtml(", "renderMarkdown(", "loadRecording()"]) expect(route).toContain(piece);
+  });
+
+  it("the tutorial stays English inside, with no language menu, and says so above it in the page's language", async () => {
+    const tutorial = async (locale: Locale, env: Record<string, string> = {}) => {
+      page.locale = locale;
+      page.participant = { status: "ok", user: { id: "u-1", email: "student@example.org" }, settings: loadSettings({ CONTACT_EMAIL: "team@example.org", ...env }), consent: null, profile: { fields: EMPTY_PROFILE, tutorialSeenAt: "2026-10-01T12:00:00.000Z" } };
+      return renderIn(locale, await TutorialPage({ searchParams: Promise.resolve({ entry: "first_visit" }) })).replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_");
+    };
+    // a researcher, offered every language: the tutorial still has no menu
+    const english = await tutorial("en", { RESEARCHER_EMAILS: "student@example.org" });
+    expect(english).not.toMatch(/\slang="/);
+    expect(english).not.toContain('aria-label="Language"');
+    expect(english).not.toContain(catalogueFor("en").firstSteps.tutorialInEnglish);
+    for (const locale of ["es", "fr", "zh"] as const) {
+      const html = await tutorial(locale, { RESEARCHER_EMAILS: "student@example.org" });
+      const line = `<p lang="${locale === "zh" ? "zh-Hans" : locale}" class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${catalogueFor(locale).firstSteps.tutorialInEnglish.replaceAll("'", "&#x27;")}</p>`;
+      expect(html).toContain(line);
+      expect(html).toContain('<div lang="en" class="contents">');
+      // the workspace is the English one: the same markup once the line and the mark are taken away
+      expect(html.replace(line, "").replace('<div lang="en" class="contents">', '<div class="contents">')).toBe(english);
+    }
   });
 
   it("the home page sends a signed-in user to the chat and everyone else to sign in", () => {

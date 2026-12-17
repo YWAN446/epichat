@@ -39,7 +39,6 @@ export const chat: Catalogue["chat"] = {
   composer: {
     label: "消息",
     placeholder: "给 EpiChat 发消息",
-    working: "处理中……",
     send: "发送",
     stop: "停止",
     stopping: "正在停止……",

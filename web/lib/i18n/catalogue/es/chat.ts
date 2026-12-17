@@ -44,7 +44,6 @@ export const chat: Catalogue["chat"] = {
   composer: {
     label: "Mensaje",
     placeholder: "Escribe a EpiChat",
-    working: "Trabajando…",
     send: "Enviar",
     stop: "Detener",
     stopping: "Deteniendo…",

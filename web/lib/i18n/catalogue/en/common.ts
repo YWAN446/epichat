@@ -8,4 +8,6 @@ export const common = {
   loadingCurve: "Loading the curve…",
   signOut: "Sign out",
   close: "Close",
+  /** While a reply is being written: inside the empty message box, and in the tutorial's line of a reply on its way. */
+  working: "Working…",
 };

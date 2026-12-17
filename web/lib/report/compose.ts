@@ -178,7 +178,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       kind: "table",
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
-      columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? en.results.tiles.infections_per_person.label : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${en.results.tiles.infections_per_person.label.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
+      columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? "Infections per person" : runs.some((run) => run.stats.repeat_infections) ? "Attack rate (infections per person where people can be infected again)" : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
       rows: runs.map((run, i) => [labels[i], ...padded(headline(en, run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ id, value, range }) => `${range ? `${value} (${range})` : value}${soFar(run, id) ? " so far" : ""}`), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },

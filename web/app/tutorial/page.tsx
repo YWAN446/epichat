@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
-import { isResearcher } from "@/lib/config";
-import { offeredLocales } from "@/lib/i18n/locales";
+import { EnTexts } from "@/components/i18n/EnTexts";
 import { SessionProvider } from "@/components/SessionProvider";
 import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import { TUTORIAL_ENTRIES, type TutorialEntry } from "@/lib/enums";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { HTML_LANG } from "@/lib/i18n/locales";
+import { requestLocale } from "@/lib/i18n/server";
+import { englishIn } from "@/lib/i18n/textLanguage";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
 import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
@@ -14,7 +17,11 @@ import { adminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-/** The first-use tutorial: a recorded practice conversation on the real workspace. Nothing here reaches the assistant. */
+/**
+ * The first-use tutorial: a recorded practice conversation on the real workspace. Nothing here reaches the assistant.
+ * It stays English inside until its own stage (its steps and the recording are English), with no language menu; on a
+ * page in another language one line above it says so, in that language.
+ */
 export default async function TutorialPage({ searchParams }: { searchParams: Promise<{ entry?: string | string[] }> }) {
   const participant = await loadParticipant();
   const destination = redirectFor(participant.status);
@@ -34,18 +41,29 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
 
   const { entry: asked } = await searchParams;
   const entry: TutorialEntry = (TUTORIAL_ENTRIES as readonly string[]).includes(String(asked)) ? (asked as TutorialEntry) : "menu";
+  const locale = await requestLocale();
+  const notice = locale !== "en" && (
+    <p lang={HTML_LANG[locale]} className="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">
+      {catalogueFor(locale).firstSteps.tutorialInEnglish}
+    </p>
+  );
 
   return (
     <SessionProvider>
-      <TutorialWorkspace
-        recording={recording}
-        profile={participant.profile?.fields ?? EMPTY_PROFILE}
-        diseases={diseaseOptions()}
-        replay={replay}
-        entry={entry}
-        contactEmail={participant.settings.contactEmail}
-        languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}
-      />
+      <EnTexts>
+        <div {...englishIn(locale)} className="contents">
+          <TutorialWorkspace
+            recording={recording}
+            profile={participant.profile?.fields ?? EMPTY_PROFILE}
+            diseases={diseaseOptions()}
+            replay={replay}
+            entry={entry}
+            contactEmail={participant.settings.contactEmail}
+            languages={[]}
+            notice={notice}
+          />
+        </div>
+      </EnTexts>
     </SessionProvider>
   );
 }

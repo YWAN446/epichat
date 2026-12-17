@@ -1,6 +1,6 @@
 import { createElement as h, createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutElements, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
@@ -106,7 +106,7 @@ function frame(locale: Locale): [string, ReactNode][] {
   ];
 }
 
-const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common, dashboard: en.dashboard, activity: en.activity, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results };
+const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common, dashboard: en.dashboard, activity: en.activity, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results, profile: en.profile };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
   "student@emory.edu": "the person's address, under the avatar",
@@ -119,18 +119,12 @@ const SAMPLES: Record<string, string> = {
 };
 /** As the page writes a text: what React escapes, escaped. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-/**
- * What the Dashboard beside the chat holds that a later task translates, left out here: the Profile tab (Task 11). Its frame
- * (the tabs, the line at its top, the sections' titles) and the sections Scenario, Data, Parameters, Runs, Report and
- * Activity are checked.
- */
-const withoutLaterParts = (html: string) => withoutElements(html, (tag) => /\sid="panel-profile"/.test(tag));
 
 describe("the frame of the workspace in another language", () => {
   it.each(OTHERS)("in %s, no part of the frame shows an English sentence of its areas, or the fixed words of one", (locale) => {
     const english = englishOf(locale, AREAS);
     for (const [name, node] of frame(locale)) {
-      const html = withoutLaterParts(withoutKeptText(renderIn(locale, node)));
+      const html = withoutKeptText(renderIn(locale, node));
       expect(englishShown(html, english), `${name}\n\n${html}`).toEqual([]);
     }
   });
@@ -138,8 +132,8 @@ describe("the frame of the workspace in another language", () => {
   it.each(OTHERS)("in %s, no part of the frame shows a text in the very words of the English page, less the shared names and the test's data", (locale) => {
     const english = frame("en");
     frame(locale).forEach(([name, node], index) => {
-      const shown = withoutLaterParts(renderIn(locale, node));
-      expect(sameAsEnglish(locale, withoutLaterParts(renderIn("en", english[index][1])), shown, SAMPLES), `${name}\n\n${shown}`).toEqual([]);
+      const shown = renderIn(locale, node);
+      expect(sameAsEnglish(locale, renderIn("en", english[index][1]), shown, SAMPLES), `${name}\n\n${shown}`).toEqual([]);
     });
   });
 

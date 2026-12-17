@@ -212,8 +212,6 @@ export const NARROW_COUNTS: ByPlace<string> = {
     1: "a run's replicates in all, more than those drawn: never one, never a million",
   },
   "charts.card.withCoverage": { 1: "a coverage in percent, 0 to 100, before the percent sign: no noun agrees with it" },
-  "results.steps": { 0: "people per agent, more than one (a run of one or fewer has no steps): never one" },
-  "results.scale": { 0: "people per agent, more than one (runScale says nothing at one or fewer): never one" },
   "results.replicates.mean": { 0: REPLICATES },
   "results.replicates.median": { 0: REPLICATES },
   "results.replicates.allDiedOut": { 0: REPLICATES },
@@ -231,6 +229,7 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "results.fit.r0Interval": { 0: R0, 1: R0, 2: R0 },
   "results.fit.text": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "results.fit.textAlso": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "profile.memory.forgetAll": { 0: "the memories in a person's list, one to 30 (MEMORY_CAP), asked only when there is one: never none, never a million" },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -279,9 +278,12 @@ export function englishOf(locale: Locale, areas: object): string[] {
  */
 const CODE_NAMES = /\s(?:id|for|class|style|fill|stroke|aria-controls|aria-labelledby|aria-describedby|data-[\w-]+)="[^"]*"/g;
 
-/** The words of `english` that the page shows (showsText), less the names of its elements. */
+/** The value of a choice in a list or of a box to tick: what the form sends (an id such as "none"), never what it shows. */
+const CODE_VALUES = /(<(?:option\b|input type="(?:radio|checkbox)")[^>]*?)\svalue="[^"]*"/g;
+
+/** The words of `english` that the page shows (showsText), less the names of its elements and the values its choices send. */
 export function englishShown(html: string, english: readonly string[]): string[] {
-  const shown = html.replace(CODE_NAMES, "");
+  const shown = html.replace(CODE_VALUES, "$1").replace(CODE_NAMES, "");
   return english.filter((words) => showsText(shown, words));
 }
 

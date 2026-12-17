@@ -1,20 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { AFFILIATION_NOTE, COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, WHERE_NOTE, addMemory, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import { ownProblem, type Problem } from "@/lib/client/problem";
+import { COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
-  EXPERIENCE_LABELS,
   EXPORT_FORMATS,
   GOALS,
-  GOAL_LABELS,
   MEMORY_KINDS,
-  MEMORY_KIND_LABELS,
   RESULTS_PREFS,
-  RESULTS_PREF_LABELS,
   ROLES,
-  ROLE_LABELS,
   type Experience,
   type ExportFormat,
   type Goal,
@@ -37,9 +35,6 @@ const PRIMARY = "rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text
 const QUIET = "rounded-full px-2.5 py-1 text-xs font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50";
 const NOTE = "text-xs text-ink-faint";
 const WARN = "text-xs text-warn-ink";
-const SAVE_FAILED = "Could not save. Please try again.";
-const NEXT_CONVERSATION = "Changes reach the assistant from your next conversation.";
-const EMPTY_MEMORY = "Nothing remembered yet. The assistant adds what you tell it about your role, your situation, and your preferences; you can add your own.";
 
 type Props = {
   profile: ProfileFields;
@@ -52,6 +47,7 @@ type Props = {
 
 /** The right column's Profile tab (profile spec, section 11): the fields, the preferences, and the memory, every item editable in place. */
 export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange, onSectionOpen }: Props) {
+  const t = useTexts().profile.tab.sections;
   const [open, setOpen] = useState({ profile: true, preferences: false, memory: true });
   const toggle = (section: keyof typeof open) => (next: boolean) => {
     setOpen((state) => ({ ...state, [section]: next }));
@@ -59,16 +55,26 @@ export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange,
   };
   return (
     <div className="text-sm">
-      <Section id="panel-profile-fields" title="Profile" open={open.profile} onToggle={toggle("profile")}>
+      <Section id="panel-profile-fields" title={t.profile} open={open.profile} onToggle={toggle("profile")}>
         <ProfileForm profile={profile} diseases={diseases} onProfileChange={onProfileChange} />
       </Section>
-      <Section id="panel-preferences" title="Preferences" open={open.preferences} onToggle={toggle("preferences")}>
+      <Section id="panel-preferences" title={t.preferences} open={open.preferences} onToggle={toggle("preferences")}>
         <Preferences profile={profile} onProfileChange={onProfileChange} />
       </Section>
-      <Section id="panel-memory" title="Memory" open={open.memory} onToggle={toggle("memory")}>
+      <Section id="panel-memory" title={t.memory} open={open.memory} onToggle={toggle("memory")}>
         <MemoryList enabled={profile.memoryEnabled} memoryWrites={memoryWrites} />
       </Section>
     </div>
+  );
+}
+
+/** Why a save did not happen: EpiChat's own sentence in the page's language, or a route's message as it came, marked English. */
+export function ProblemLine({ problem }: { problem: Problem }) {
+  const english = useEnglish();
+  return (
+    <p role="alert" {...(problem.english ? english : {})} className={WARN}>
+      {problem.text}
+    </p>
   );
 }
 
@@ -106,8 +112,12 @@ export function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseO
 }
 
 function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileFields; diseases: DiseaseOption[]; onProfileChange: (profile: ProfileFields) => void }) {
+  const texts = useTexts();
+  const t = texts.profile;
+  // The lists suggest names that are kept and sent in English, whatever the page's language.
+  const english = useEnglish();
   const [draft, setDraft] = useState<Draft>(() => draftOf(profile, diseases));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const timer = useRef<number | null>(null);
@@ -132,16 +142,16 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
     setProblem(null);
     const iso3 = countryIso3For(draft.country);
     if (draft.goals.length === 0) {
-      setProblem("Please choose at least one goal.");
+      setProblem(ownProblem(t.problems.goals));
       return;
     }
     if (draft.country.trim() && !iso3) {
-      setProblem("Pick a country from the list.");
+      setProblem(ownProblem(t.problems.country));
       return;
     }
     const homeIso3 = homeCountryIso3For(draft.homeCountry);
     if (draft.homeCountry.trim() && !homeIso3) {
-      setProblem("Pick the country you are based in from the list.");
+      setProblem(ownProblem(t.problems.homeCountry));
       return;
     }
     const patch = patchOf(draft, profile, diseases, iso3, homeIso3);
@@ -150,10 +160,10 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       return;
     }
     setBusy(true);
-    const result = await patchProfile(patch);
+    const result = await patchProfile(texts, patch);
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message || SAVE_FAILED);
+      setProblem(result.problem);
       return;
     }
     onProfileChange(result.profile);
@@ -169,110 +179,106 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
   return (
     <form onSubmit={save} noValidate className="space-y-3">
       <label className="block">
-        <span className={LABEL}>Role or position</span>
+        <span className={LABEL}>{t.fields.role}</span>
         <select value={draft.role} onChange={(e) => set("role", e.target.value as Role | "")} className={`${INPUT} mt-1`}>
           {ROLES.map((value) => (
             <option key={value} value={value}>
-              {ROLE_LABELS[value]}
+              {t.roles[value]}
             </option>
           ))}
         </select>
       </label>
       <fieldset>
-        <legend className={LABEL}>Experience with epidemic models</legend>
+        <legend className={LABEL}>{t.fields.experience}</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {EXPERIENCES.map((value) => (
             <label key={value} className="flex items-center gap-1.5">
               <input type="radio" name="panel-experience" value={value} checked={draft.experience === value} onChange={() => set("experience", value)} className="accent-accent" />
-              {EXPERIENCE_LABELS[value]}
+              {t.experiences[value]}
             </label>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend className={LABEL}>What you want from simulations</legend>
+        <legend className={LABEL}>{t.fields.goals}</legend>
         <div className="mt-1 flex flex-col gap-1">
           {GOALS.map((value) => (
             <label key={value} className="flex items-center gap-1.5">
               <input type="checkbox" checked={draft.goals.includes(value)} onChange={() => toggleGoal(value)} className="accent-accent" />
-              {GOAL_LABELS[value]}
+              {t.goals[value]}
             </label>
           ))}
         </div>
       </fieldset>
       <label className="block">
-        <span className={LABEL}>Disease of interest</span>
+        <span className={LABEL}>{t.fields.disease}</span>
         <input list="panel-disease-options" value={draft.disease} onChange={(e) => set("disease", e.target.value)} maxLength={60} autoComplete="off" className={`${INPUT} mt-1`} />
-        <datalist id="panel-disease-options">
+        <datalist id="panel-disease-options" {...english}>
           {diseases.map((option) => (
             <option key={option.key} value={option.name} />
           ))}
         </datalist>
       </label>
       <label className="block">
-        <span className={LABEL}>Country of interest</span>
+        <span className={LABEL}>{t.fields.country}</span>
         <input list="panel-country-options" value={draft.country} onChange={(e) => set("country", e.target.value)} autoComplete="off" className={`${INPUT} mt-1`} />
-        <datalist id="panel-country-options">
+        <datalist id="panel-country-options" {...english}>
           {COUNTRY_OPTIONS.map((option) => (
             <option key={option.iso3} value={option.name} />
           ))}
         </datalist>
       </label>
       <label className="block">
-        <span className={LABEL}>Decisions you can influence</span>
+        <span className={LABEL}>{t.fields.decisions}</span>
         <input value={draft.decisions} onChange={(e) => set("decisions", e.target.value)} maxLength={200} className={`${INPUT} mt-1`} />
       </label>
       <div>
         <label className="block">
-          <span className={LABEL}>Institution or organization</span>
+          <span className={LABEL}>{t.fields.affiliation}</span>
           <input value={draft.affiliation} onChange={(e) => set("affiliation", e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" aria-describedby="panel-affiliation-note" className={`${INPUT} mt-1`} />
         </label>
         <p id="panel-affiliation-note" className="mt-1 text-xs text-ink-faint">
-          {AFFILIATION_NOTE}
+          {t.affiliationNote}
         </p>
       </div>
       <div>
         <label className="block">
-          <span className={LABEL}>Country you are based in</span>
+          <span className={LABEL}>{t.fields.homeCountry}</span>
           <input list="panel-home-country-options" value={draft.homeCountry} onChange={(e) => set("homeCountry", e.target.value)} autoComplete="off" aria-describedby="panel-where-note" className={`${INPUT} mt-1`} />
         </label>
-        <datalist id="panel-home-country-options">
+        <datalist id="panel-home-country-options" {...english}>
           {HOME_COUNTRY_OPTIONS.map((option) => (
             <option key={option.iso3} value={option.name} />
           ))}
         </datalist>
         <label className="mt-3 block">
-          <span className={LABEL}>Preferred language</span>
+          <span className={LABEL}>{t.fields.language}</span>
           <input list="panel-language-options" value={draft.language} onChange={(e) => set("language", e.target.value)} maxLength={LANGUAGE_MAX} autoComplete="off" aria-describedby="panel-where-note" className={`${INPUT} mt-1`} />
-          <datalist id="panel-language-options">
+          <datalist id="panel-language-options" {...english}>
             {LANGUAGES.map((option) => (
               <option key={option.code} value={option.name} label={languageOption(option)} />
             ))}
           </datalist>
         </label>
         <p id="panel-where-note" className="mt-1 text-xs text-ink-faint">
-          {WHERE_NOTE}
+          {t.whereNote}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={busy} className={PRIMARY}>
-          Save
+          {t.tab.save}
         </button>
         <button type="button" disabled={busy} onClick={cancel} className={QUIET}>
-          Cancel
+          {t.tab.cancel}
         </button>
         {saved && (
           <span role="status" className={NOTE}>
-            Saved.
+            {t.tab.saved}
           </span>
         )}
       </div>
-      {problem && (
-        <p role="alert" className={WARN}>
-          {problem}
-        </p>
-      )}
-      <p className={NOTE}>{NEXT_CONVERSATION}</p>
+      {problem && <ProblemLine problem={problem} />}
+      <p className={NOTE}>{t.tab.nextConversation}</p>
     </form>
   );
 }
@@ -280,16 +286,18 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
 /* The preferences: each change saves at once. */
 
 export function Preferences({ profile, onProfileChange }: { profile: ProfileFields; onProfileChange: (profile: ProfileFields) => void }) {
-  const [problem, setProblem] = useState<string | null>(null);
+  const texts = useTexts();
+  const t = texts.profile;
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function change(patch: ProfilePatchArgs) {
     setBusy(true);
     setProblem(null);
-    const result = await patchProfile(patch);
+    const result = await patchProfile(texts, patch);
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message || SAVE_FAILED);
+      setProblem(result.problem);
       return;
     }
     onProfileChange(result.profile);
@@ -298,17 +306,17 @@ export function Preferences({ profile, onProfileChange }: { profile: ProfileFiel
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className={LABEL}>How you prefer results</span>
+        <span className={LABEL}>{t.fields.resultsPref}</span>
         <select value={profile.resultsPref} disabled={busy} onChange={(e) => void change({ resultsPref: e.target.value as ResultsPref })} className={`${INPUT} mt-1`}>
           {RESULTS_PREFS.map((value) => (
             <option key={value} value={value}>
-              {RESULTS_PREF_LABELS[value]}
+              {t.resultsPrefs[value]}
             </option>
           ))}
         </select>
       </label>
       <label className="block">
-        <span className={LABEL}>Preferred report format</span>
+        <span className={LABEL}>{t.fields.reportFormat}</span>
         <select value={profile.reportFormat} disabled={busy} onChange={(e) => void change({ reportFormat: e.target.value as ExportFormat })} className={`${INPUT} mt-1`}>
           {EXPORT_FORMATS.map((value) => (
             <option key={value} value={value}>
@@ -319,14 +327,10 @@ export function Preferences({ profile, onProfileChange }: { profile: ProfileFiel
       </label>
       <label className="flex items-center gap-2">
         <input type="checkbox" role="switch" aria-checked={profile.memoryEnabled} checked={profile.memoryEnabled} disabled={busy} onChange={(e) => void change({ memoryEnabled: e.target.checked })} className="accent-accent" />
-        <span>Remember things about me across conversations</span>
+        <span>{t.tab.remember}</span>
       </label>
-      {problem && (
-        <p role="alert" className={WARN}>
-          {problem}
-        </p>
-      )}
-      <p className={NOTE}>{NEXT_CONVERSATION}</p>
+      {problem && <ProblemLine problem={problem} />}
+      <p className={NOTE}>{t.tab.nextConversation}</p>
     </div>
   );
 }
@@ -334,11 +338,13 @@ export function Preferences({ profile, onProfileChange }: { profile: ProfileFiel
 /* The memory list. */
 
 type ListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: Memory[] };
-type Outcome = { ok: boolean; message?: string };
+type Outcome = { ok: true } | { ok: false; problem: Problem };
+type Patch = { kind?: MemoryKind; text?: string };
 
 function MemoryList({ enabled, memoryWrites }: { enabled: boolean; memoryWrites: number }) {
+  const texts = useTexts();
   const [state, setState] = useState<ListState>({ status: "loading" });
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
@@ -360,71 +366,101 @@ function MemoryList({ enabled, memoryWrites }: { enabled: boolean; memoryWrites:
     const result = await task();
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? SAVE_FAILED);
+      setProblem(result.problem);
       return false;
     }
     await reload();
     return true;
   }
 
+  return (
+    <MemoryListView
+      enabled={enabled}
+      state={state}
+      problem={problem}
+      confirming={confirming}
+      busy={busy}
+      onRetry={() => void reload()}
+      onSave={(memory, patch) => act(() => updateMemory(texts, memory.id, patch))}
+      onRemove={(memory) => void act(() => removeMemory(texts, memory.id))}
+      onAdd={(kind, text) => act(() => addMemory(texts, kind, text))}
+      onConfirm={setConfirming}
+      onForget={() => {
+        setConfirming(false);
+        void act(() => forgetAll(texts));
+      }}
+    />
+  );
+}
+
+type ListViewProps = {
+  enabled: boolean;
+  state: ListState;
+  problem: Problem | null;
+  /** "Forget everything" was pressed: the question and its two answers show in its place. */
+  confirming: boolean;
+  busy: boolean;
+  onRetry: () => void;
+  onSave: (memory: Memory, patch: Patch) => Promise<boolean>;
+  onRemove: (memory: Memory) => void;
+  onAdd: (kind: MemoryKind, text: string) => Promise<boolean>;
+  onConfirm: (confirming: boolean) => void;
+  onForget: () => void;
+};
+
+/** The memory list as it shows, apart from its requests: every state a static render can reach. */
+export function MemoryListView({ enabled, state, problem, confirming, busy, onRetry, onSave, onRemove, onAdd, onConfirm, onForget }: ListViewProps) {
+  const t = useTexts().profile.memory;
   const items = state.status === "ready" ? state.items : [];
   return (
     <div className="space-y-3">
-      {!enabled && <p className={NOTE}>Memory is off: the assistant does not read or add to this list.</p>}
-      {state.status === "loading" && <p className={NOTE}>Loading…</p>}
+      {!enabled && <p className={NOTE}>{t.off}</p>}
+      {state.status === "loading" && <p className={NOTE}>{t.loading}</p>}
       {state.status === "failed" && (
         <p className={WARN}>
-          Memory could not be loaded.{" "}
-          <button type="button" onClick={() => void reload()} className={BUTTON}>
-            Retry
+          {t.failed}{" "}
+          <button type="button" onClick={onRetry} className={BUTTON}>
+            {t.retry}
           </button>
         </p>
       )}
-      {state.status === "ready" && items.length === 0 && <p className={NOTE}>{EMPTY_MEMORY}</p>}
+      {state.status === "ready" && items.length === 0 && <p className={NOTE}>{t.empty}</p>}
       {items.length > 0 && (
         <ul className="space-y-2">
           {items.map((memory) => (
-            <MemoryItem key={memory.id} memory={memory} busy={busy} onSave={(patch) => act(() => updateMemory(memory.id, patch))} onRemove={() => void act(() => removeMemory(memory.id))} />
+            <MemoryItem key={memory.id} memory={memory} busy={busy} onSave={(patch) => onSave(memory, patch)} onRemove={() => onRemove(memory)} />
           ))}
         </ul>
       )}
-      <AddRow busy={busy} onAdd={(kind, text) => act(() => addMemory(kind, text))} />
+      <AddRow busy={busy} onAdd={onAdd} />
       {items.length > 0 &&
         (confirming ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs">Forget all {items.length === 1 ? "1 memory" : `${items.length} memories`}?</span>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setConfirming(false);
-                void act(() => forgetAll());
-              }}
-              className={PRIMARY}
-            >
-              Forget
+            <span className="text-xs">{t.forgetAll(items.length)}</span>
+            <button type="button" disabled={busy} onClick={onForget} className={PRIMARY}>
+              {t.forget}
             </button>
-            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className={QUIET}>
-              Keep
+            <button type="button" disabled={busy} onClick={() => onConfirm(false)} className={QUIET}>
+              {t.keep}
             </button>
           </div>
         ) : (
-          <button type="button" disabled={busy} onClick={() => setConfirming(true)} className={QUIET}>
-            Forget everything
+          <button type="button" disabled={busy} onClick={() => onConfirm(true)} className={QUIET}>
+            {t.forgetEverything}
           </button>
         ))}
-      {problem && (
-        <p role="alert" className={WARN}>
-          {problem}
-        </p>
-      )}
+      {problem && <ProblemLine problem={problem} />}
     </div>
   );
 }
 
-type ItemProps = { memory: Memory; busy: boolean; onSave: (patch: { kind?: MemoryKind; text?: string }) => Promise<boolean>; onRemove: () => void };
+type ItemProps = { memory: Memory; busy: boolean; onSave: (patch: Patch) => Promise<boolean>; onRemove: () => void };
 
 export function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
+  const texts = useTexts();
+  const t = texts.profile;
+  // The memory is the person's or the assistant's own words, in whatever language they wrote.
+  const written = useWritten();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(memory.text);
   const [kind, setKind] = useState<MemoryKind>(memory.kind);
@@ -437,7 +473,7 @@ export function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const patch: { kind?: MemoryKind; text?: string } = {};
+    const patch: Patch = {};
     if (text.trim() !== memory.text) patch.text = text.trim();
     if (kind !== memory.kind) patch.kind = kind;
     if (Object.keys(patch).length === 0 || (await onSave(patch))) setEditing(false);
@@ -450,33 +486,35 @@ export function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
           <select value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)} className={INPUT}>
             {MEMORY_KINDS.map((value) => (
               <option key={value} value={value}>
-                {MEMORY_KIND_LABELS[value]}
+                {t.memoryKinds[value]}
               </option>
             ))}
           </select>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} className={INPUT} />
           <div className="flex gap-2">
             <button type="submit" disabled={busy || text.trim().length < 3} className={PRIMARY}>
-              Save
+              {t.tab.save}
             </button>
             <button type="button" disabled={busy} onClick={() => setEditing(false)} className={QUIET}>
-              Cancel
+              {t.tab.cancel}
             </button>
           </div>
         </form>
       ) : (
         <>
           <div className="flex items-start gap-2">
-            <span className="shrink-0 rounded-full bg-paper-2 px-2 text-[11px] font-medium text-ink-soft">{MEMORY_KIND_LABELS[memory.kind]}</span>
-            <p className="flex-1">{memory.text}</p>
+            <span className="shrink-0 rounded-full bg-paper-2 px-2 text-[11px] font-medium text-ink-soft">{t.memoryKinds[memory.kind]}</span>
+            <p {...written} className="flex-1">
+              {memory.text}
+            </p>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className={NOTE}>{memoryAddedLine(memory)}</span>
+            <span className={NOTE}>{memoryAddedLine(texts, memory)}</span>
             <button type="button" disabled={busy} onClick={startEditing} className={QUIET}>
-              Edit
+              {t.memory.edit}
             </button>
             <button type="button" disabled={busy} onClick={onRemove} className={QUIET}>
-              Delete
+              {t.memory.delete}
             </button>
           </div>
         </>
@@ -486,6 +524,7 @@ export function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
 }
 
 function AddRow({ busy, onAdd }: { busy: boolean; onAdd: (kind: MemoryKind, text: string) => Promise<boolean> }) {
+  const t = useTexts().profile;
   const [kind, setKind] = useState<MemoryKind>("preference");
   const [text, setText] = useState("");
 
@@ -498,16 +537,16 @@ function AddRow({ busy, onAdd }: { busy: boolean; onAdd: (kind: MemoryKind, text
 
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-      <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)} className={`${INPUT} w-auto`}>
+      <select aria-label={t.memory.kind} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)} className={`${INPUT} w-auto`}>
         {MEMORY_KINDS.map((value) => (
           <option key={value} value={value}>
-            {MEMORY_KIND_LABELS[value]}
+            {t.memoryKinds[value]}
           </option>
         ))}
       </select>
-      <input aria-label="Something to remember" placeholder="Something to remember" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} className={`${INPUT} min-w-40 flex-1`} />
+      <input aria-label={t.memory.newMemory} placeholder={t.memory.newMemory} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} className={`${INPUT} min-w-40 flex-1`} />
       <button type="submit" disabled={busy || text.trim().length < 3} className={BUTTON}>
-        Add
+        {t.memory.add}
       </button>
     </form>
   );

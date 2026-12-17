@@ -25,7 +25,7 @@ export const results: Catalogue["results"] = {
   range: (low: string, high: string) => `${low} à ${high}`,
   steps: (people: number) => `par pas de ${fmtValue(people)}`,
   onDay: (day: number) => `jour ${day}`,
-  scale: (people: number) => `1 agent = ${fmtValue(people)} ${personnes(people)}, donc les décomptes varient par pas de ${fmtValue(people)}.`,
+  scale: (people: number) => `1 agent = ${fmtValue(people)} ${personnes(people)}, donc les nombres varient par pas de ${fmtValue(people)}.`,
   unfinished: "La simulation s'est terminée avant l'épidémie : ce sont les chiffres obtenus jusqu'ici, pas les chiffres définitifs.",
   replicates: {
     mean: (replicates: number) => `Moyenne de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition du milieu.`,

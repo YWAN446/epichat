@@ -18,10 +18,11 @@ describe("the Dashboard's name (round-1 UI cleanup)", () => {
     expect(tabs).toContain("aria-label={texts.header.dashboard}");
     expect(en.header.dashboard).toBe("Dashboard");
     expect(tabs).not.toContain(">Details</Tab>");
-    expect(read("components/SharedConversation.tsx")).toContain('<aside aria-label="Dashboard"');
+    expect(read("components/SharedConversation.tsx")).toContain("<aside aria-label={texts.header.dashboard}");
     expect(read("components/Welcome.tsx")).toContain("{t.profileHint}");
     expect(en.chat.welcome.profileHint).toBe("Your profile shapes the answers. Edit it in the Dashboard's Profile tab.");
-    expect(read("components/ProfileSetup.tsx")).toContain("the Dashboard&apos;s Profile tab");
+    expect(read("components/ProfileSetup.tsx")).toContain("{t.setup.intro}");
+    expect(en.profile.setup.intro).toContain("the Dashboard's Profile tab");
   });
 });
 
@@ -367,9 +368,9 @@ describe("the welcome", () => {
 
   it("shares one composer between the welcome and the footer", () => {
     const composer = read("components/Composer.tsx");
-    for (const piece of ["<textarea", "aria-label={t.label}", "t.placeholder", "t.working", "maxLength", "onKeyDown", "{t.send}"]) expect(composer).toContain(piece);
+    for (const piece of ["<textarea", "aria-label={t.label}", "t.placeholder", "texts.common.working", "maxLength", "onKeyDown", "{t.send}"]) expect(composer).toContain(piece);
     const t = en.chat.composer;
-    expect([t.label, t.placeholder, t.working, t.send]).toEqual(["Message", "Message EpiChat", "Working…", "Send"]);
+    expect([t.label, t.placeholder, en.common.working, t.send]).toEqual(["Message", "Message EpiChat", "Working…", "Send"]);
   });
 
   it("records a pressed chip on the first turn too, once the conversation exists", () => {

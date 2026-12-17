@@ -3,18 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AFFILIATION_NOTE, COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, WHERE_NOTE, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For } from "@/lib/client/profile";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
+import { COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For } from "@/lib/client/profile";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
-  EXPERIENCE_LABELS,
   EXPORT_FORMATS,
   GOALS,
-  GOAL_LABELS,
   RESULTS_PREFS,
-  RESULTS_PREF_LABELS,
   ROLES,
-  ROLE_LABELS,
   type Experience,
   type ExportFormat,
   type Goal,
@@ -33,13 +31,7 @@ const PROBLEM = "mt-1 text-sm text-warn-ink";
 export const FORMAT_LABELS: Record<ExportFormat, string> = { md: "Markdown", html: "HTML", docx: "Word", pdf: "PDF" };
 
 type Field = "role" | "experience" | "goals" | "countryInterest" | "homeCountry";
-const PROBLEMS: Record<Field, string> = {
-  role: "Please choose a role.",
-  experience: "Please choose your experience with epidemic models.",
-  goals: "Please choose at least one goal.",
-  countryInterest: "Pick a country from the list.",
-  homeCountry: "Pick a country from the list.",
-};
+const FIELDS: readonly Field[] = ["role", "experience", "goals", "countryInterest", "homeCountry"];
 
 type Props = {
   initial: ProfileFields;
@@ -53,6 +45,12 @@ type Props = {
 /** The questionnaire after consent (profile spec, section 3): role, experience, and goals required; the rest optional. */
 export function ProfileSetup({ initial, prefillRole, diseases, completed }: Props) {
   const router = useRouter();
+  const texts = useTexts();
+  const t = texts.profile;
+  // The lists suggest names that are kept and sent in English, whatever the page's language.
+  const english = useEnglish();
+  const problems: Record<Field, string> = { role: t.problems.role, experience: t.problems.experience, goals: t.problems.goals, countryInterest: t.problems.country, homeCountry: t.problems.country };
+  const optional = <span className="font-normal text-ink-faint">{t.optional}</span>;
   const [role, setRole] = useState<Role | "">(initial.role ?? prefillRole ?? "");
   const [experience, setExperience] = useState<Experience | "">(initial.experience ?? "");
   const [goals, setGoals] = useState<Goal[]>(initial.goals);
@@ -91,69 +89,69 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
     }
     if (response?.status === 400) {
       const detail = (await response.json().catch(() => null)) as { field?: string } | null;
-      if (detail?.field && Object.hasOwn(PROBLEMS, detail.field)) {
+      if (detail?.field && (FIELDS as readonly string[]).includes(detail.field)) {
         setProblem(detail.field as Field);
         return;
       }
     }
-    setError("Could not save. Please try again.");
+    setError(t.saveFailed);
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Tell us about yourself</h1>
-        <p className="mt-2 text-sm text-ink-soft">Your answers shape how much detail the assistant gives and how it frames results. You can change them any time in the Dashboard&apos;s Profile tab.</p>
+        <h1 className="text-2xl font-semibold">{t.setup.heading}</h1>
+        <p className="mt-2 text-sm text-ink-soft">{t.setup.intro}</p>
       </div>
 
       <div>
         <label htmlFor="role" className="text-sm font-medium">
-          Role or position
+          {t.fields.role}
         </label>
         <select id="role" required value={role} onChange={(e) => setRole(e.target.value as Role | "")} aria-invalid={problem === "role"} className={`${INPUT} mt-1`}>
-          <option value="">Choose…</option>
+          <option value="">{t.choose}</option>
           {ROLES.map((value) => (
             <option key={value} value={value}>
-              {ROLE_LABELS[value]}
+              {t.roles[value]}
             </option>
           ))}
         </select>
-        {problem === "role" && <p className={PROBLEM}>{PROBLEMS.role}</p>}
+        {problem === "role" && <p className={PROBLEM}>{problems.role}</p>}
       </div>
 
       <fieldset aria-invalid={problem === "experience"}>
-        <legend className="mb-1 text-sm font-medium">Experience with epidemic models</legend>
+        <legend className="mb-1 text-sm font-medium">{t.fields.experience}</legend>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           {EXPERIENCES.map((value) => (
             <label key={value} className="flex items-center gap-2">
               <input type="radio" name="experience" required value={value} checked={experience === value} onChange={() => setExperience(value)} className="accent-accent" />
-              {EXPERIENCE_LABELS[value]}
+              {t.experiences[value]}
             </label>
           ))}
         </div>
-        {problem === "experience" && <p className={PROBLEM}>{PROBLEMS.experience}</p>}
+        {problem === "experience" && <p className={PROBLEM}>{problems.experience}</p>}
       </fieldset>
 
       <fieldset aria-invalid={problem === "goals"}>
-        <legend className="mb-1 text-sm font-medium">What you want from simulations</legend>
+        <legend className="mb-1 text-sm font-medium">{t.fields.goals}</legend>
         <div className="flex flex-col gap-2">
           {GOALS.map((value) => (
             <label key={value} className="flex items-center gap-2">
               <input type="checkbox" name="goals" value={value} checked={goals.includes(value)} onChange={() => toggleGoal(value)} className="accent-accent" />
-              {GOAL_LABELS[value]}
+              {t.goals[value]}
             </label>
           ))}
         </div>
-        {problem === "goals" && <p className={PROBLEM}>{PROBLEMS.goals}</p>}
+        {problem === "goals" && <p className={PROBLEM}>{problems.goals}</p>}
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="disease" className="text-sm font-medium">
-            Disease of interest <span className="font-normal text-ink-faint">(optional)</span>
+            {t.fields.disease} {optional}
           </label>
           <input id="disease" list="disease-options" value={disease} onChange={(e) => setDisease(e.target.value)} maxLength={60} autoComplete="off" className={`${INPUT} mt-1`} />
-          <datalist id="disease-options">
+          <datalist id="disease-options" {...english}>
             {diseases.map((option) => (
               <option key={option.key} value={option.name} />
             ))}
@@ -161,32 +159,32 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
         </div>
         <div>
           <label htmlFor="country" className="text-sm font-medium">
-            Country of interest <span className="font-normal text-ink-faint">(optional)</span>
+            {t.fields.country} {optional}
           </label>
           <input id="country" list="country-options" value={country} onChange={(e) => setCountry(e.target.value)} aria-invalid={problem === "countryInterest"} autoComplete="off" className={`${INPUT} mt-1`} />
-          <datalist id="country-options">
+          <datalist id="country-options" {...english}>
             {COUNTRY_OPTIONS.map((option) => (
               <option key={option.iso3} value={option.name} />
             ))}
           </datalist>
-          {problem === "countryInterest" && <p className={PROBLEM}>{PROBLEMS.countryInterest}</p>}
+          {problem === "countryInterest" && <p className={PROBLEM}>{problems.countryInterest}</p>}
         </div>
       </div>
 
       <div>
         <label htmlFor="decisions" className="text-sm font-medium">
-          Decisions you can influence <span className="font-normal text-ink-faint">(optional)</span>
+          {t.fields.decisions} {optional}
         </label>
-        <input id="decisions" value={decisions} onChange={(e) => setDecisions(e.target.value)} maxLength={200} placeholder="e.g. vaccination campaigns, school closures" className={`${INPUT} mt-1`} />
+        <input id="decisions" value={decisions} onChange={(e) => setDecisions(e.target.value)} maxLength={200} placeholder={t.decisionsExample} className={`${INPUT} mt-1`} />
       </div>
 
       <div>
         <label htmlFor="affiliation" className="text-sm font-medium">
-          Institution or organization <span className="font-normal text-ink-faint">(optional)</span>
+          {t.fields.affiliation} {optional}
         </label>
-        <input id="affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" placeholder="e.g. a university, a health ministry, a company" aria-describedby="affiliation-note" className={`${INPUT} mt-1`} />
+        <input id="affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)} maxLength={AFFILIATION_MAX} autoComplete="organization" placeholder={t.affiliationExample} aria-describedby="affiliation-note" className={`${INPUT} mt-1`} />
         <p id="affiliation-note" className="mt-1 text-sm text-ink-faint">
-          {AFFILIATION_NOTE}
+          {t.affiliationNote}
         </p>
       </div>
 
@@ -194,22 +192,22 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="home-country" className="text-sm font-medium">
-              Country you are based in <span className="font-normal text-ink-faint">(optional)</span>
+              {t.fields.homeCountry} {optional}
             </label>
             <input id="home-country" list="home-country-options" value={homeCountry} onChange={(e) => setHomeCountry(e.target.value)} aria-invalid={problem === "homeCountry"} autoComplete="off" aria-describedby="where-note" className={`${INPUT} mt-1`} />
-            <datalist id="home-country-options">
+            <datalist id="home-country-options" {...english}>
               {HOME_COUNTRY_OPTIONS.map((option) => (
                 <option key={option.iso3} value={option.name} />
               ))}
             </datalist>
-            {problem === "homeCountry" && <p className={PROBLEM}>{PROBLEMS.homeCountry}</p>}
+            {problem === "homeCountry" && <p className={PROBLEM}>{problems.homeCountry}</p>}
           </div>
           <div>
             <label htmlFor="language" className="text-sm font-medium">
-              Preferred language <span className="font-normal text-ink-faint">(optional)</span>
+              {t.fields.language} {optional}
             </label>
             <input id="language" list="language-options" value={language} onChange={(e) => setLanguage(e.target.value)} maxLength={LANGUAGE_MAX} autoComplete="off" aria-describedby="where-note" className={`${INPUT} mt-1`} />
-            <datalist id="language-options">
+            <datalist id="language-options" {...english}>
               {LANGUAGES.map((option) => (
                 <option key={option.code} value={option.name} label={languageOption(option)} />
               ))}
@@ -217,26 +215,26 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
           </div>
         </div>
         <p id="where-note" className="mt-1 text-sm text-ink-faint">
-          {WHERE_NOTE}
+          {t.whereNote}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="results" className="text-sm font-medium">
-            How you prefer results
+            {t.fields.resultsPref}
           </label>
           <select id="results" value={resultsPref} onChange={(e) => setResultsPref(e.target.value as ResultsPref)} className={`${INPUT} mt-1`}>
             {RESULTS_PREFS.map((value) => (
               <option key={value} value={value}>
-                {RESULTS_PREF_LABELS[value]}
+                {t.resultsPrefs[value]}
               </option>
             ))}
           </select>
         </div>
         <div>
           <label htmlFor="format" className="text-sm font-medium">
-            Preferred report format
+            {t.fields.reportFormat}
           </label>
           <select id="format" value={reportFormat} onChange={(e) => setReportFormat(e.target.value as ExportFormat)} className={`${INPUT} mt-1`}>
             {EXPORT_FORMATS.map((value) => (
@@ -250,11 +248,11 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className={PRIMARY}>
-          Save and continue
+          {t.setup.save}
         </button>
         {completed && (
           <Link href="/chat" className={QUIET}>
-            Back to the chat
+            {texts.firstSteps.backToChat}
           </Link>
         )}
       </div>

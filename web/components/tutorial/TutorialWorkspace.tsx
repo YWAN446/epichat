@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { chipsFor } from "@/lib/client/drafts";
 import { layoutStore, useColumn, useLayout, type Side } from "@/lib/client/layout";
@@ -41,8 +42,10 @@ type Props = {
   replay: boolean;
   entry: TutorialEntry;
   contactEmail: string;
-  /** The languages this account is offered, as on the chat page. */
+  /** The languages of the top bar's menu: none on the tutorial's page, which stays English until its own stage. */
   languages: Locale[];
+  /** A line above the top bar, in the page's language: that the tutorial is in English for now. */
+  notice?: ReactNode;
 };
 
 /** How long a recorded answer takes to appear after the participant's message. */
@@ -54,8 +57,9 @@ const NOTHING = () => {};
  * a time. Nothing here sends a message, saves a conversation or starts a run; the only requests are the counts of
  * steps done and skipped.
  */
-export function TutorialWorkspace({ recording, profile, diseases, replay, entry, contactEmail, languages }: Props) {
+export function TutorialWorkspace({ recording, profile, diseases, replay, entry, contactEmail, languages, notice }: Props) {
   const router = useRouter();
+  const texts = useTexts();
   const sessionId = useSessionId() ?? undefined;
   const layout = useLayout();
   const leftColumn = useColumn("left");
@@ -173,17 +177,20 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
     <>
       <WorkspaceShell
         header={
-          <ChatHeader
-            busy={false}
-            onShare={NOTHING}
-            canShare={false}
-            onMenu={() => (leftColumn ? layoutStore.toggle("left") : setDrawer((open) => !open))}
-            onDashboard={() => did({ type: "dashboard" })}
-            menuOpen={leftColumn ? layout.left.open : drawer}
-            dashboardOpen={rightColumn || state.sheetOpen}
-            unseen={false}
-            languages={languages}
-          />
+          <>
+            {notice}
+            <ChatHeader
+              busy={false}
+              onShare={NOTHING}
+              canShare={false}
+              onMenu={() => (leftColumn ? layoutStore.toggle("left") : setDrawer((open) => !open))}
+              onDashboard={() => did({ type: "dashboard" })}
+              menuOpen={leftColumn ? layout.left.open : drawer}
+              dashboardOpen={rightColumn || state.sheetOpen}
+              unseen={false}
+              languages={languages}
+            />
+          </>
         }
         sidebar={
           <div className="p-3">
@@ -238,7 +245,7 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
               index < answered ? (
                 <Turn key={turn.id} turn={turn} status={null} tryNext={tryNext} optionTarget={recording.press.option} practice answerTarget={index === answered - 1} />
               ) : (
-                <Turn key={turn.id} turn={{ ...turn, blocks: [] }} status="Working…" practice />
+                <Turn key={turn.id} turn={{ ...turn, blocks: [] }} status={texts.common.working} practice />
               ),
             )}
           </div>

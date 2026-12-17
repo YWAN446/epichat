@@ -25,7 +25,7 @@ export const results: Catalogue["results"] = {
   range: (low: string, high: string) => `${low} a ${high}`,
   steps: (people: number) => `en saltos de ${fmtValue(people)}`,
   onDay: (day: number) => `día ${day}`,
-  scale: (people: number) => `1 agente = ${fmtValue(people)} ${personas(people)}, así que los recuentos cambian en saltos de ${fmtValue(people)}.`,
+  scale: (people: number) => `1 agente = ${fmtValue(people)} ${personas(people)}, así que las cifras cambian en saltos de ${fmtValue(people)}.`,
   unfinished: "La simulación terminó antes que la epidemia: estas son las cifras hasta ahora, no las finales.",
   replicates: {
     mean: (replicates: number) => `Media de ${commaInt(replicates)} ${replicas(replicates)}, con el valor más bajo y el más alto. El gráfico muestra la réplica central.`,

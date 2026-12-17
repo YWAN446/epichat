@@ -13,4 +13,11 @@ export const share: Catalogue["share"] = {
   create: "创建链接",
   nothingYet: "暂无可分享的内容。",
   failed: "出了点问题，请重试。",
+  page: {
+    takenOn: (date: string) => `EpiChat 对话快照，由一位用户于${date}分享`,
+    viewReport: "查看报告",
+    noReport: "尚未撰写报告。",
+    footer: "EpiChat 是埃默里大学的研究原型。",
+    unavailable: "此共享对话已不可用。",
+  },
 };

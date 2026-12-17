@@ -6,4 +6,5 @@ export const common: Catalogue["common"] = {
   loadingCurve: "Chargement de la courbe…",
   signOut: "Se déconnecter",
   close: "Fermer",
+  working: "En cours…",
 };

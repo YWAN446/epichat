@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ActivityLine, ActivitySteps } from "@/components/ActivityLine";
 import { ReportLine } from "@/components/ReportLine";
 import { OwnRunsProvider, RunCodeView } from "@/components/RunCode";
+import { SharedConversation } from "@/components/SharedConversation";
 import { ToolLine } from "@/components/ToolLine";
 import { Turn } from "@/components/Turn";
 import { ActivitySection } from "@/components/panel/ActivitySection";
@@ -19,8 +20,9 @@ import { statusText } from "@/lib/client/turn";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
-import { SECTION_HEADINGS, type ReportPayload, type SectionId } from "@/lib/report/document";
+import { SECTION_HEADINGS, type ReportDocument, type ReportPayload, type SectionId } from "@/lib/report/document";
 import type { CardPayload } from "@/lib/tools/types";
+import { loadRecording } from "@/lib/tutorial/recording";
 import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 const OTHERS = ["es", "fr", "zh"] as const;
@@ -61,6 +63,12 @@ const details = (artifacts = deriveArtifacts(TURNS)) =>
     practice: { open: ALL_OPEN, onToggle: NOTHING, report: h(ReportSection, { report: artifacts.report, onExport: NOTHING, preferredFormat: "pdf" }) },
   }));
 
+const TAKEN = "2026-10-09T12:00:00.000Z";
+const RECORDING = loadRecording()!;
+/** A shared conversation: its turns beside the Dashboard's sections, with no report and with one (the tutorial's, for its title and its line). */
+const shared = (turns: { id: string; userText: string; blocks: Block[]; notice: string | null }[], report: ReportDocument | null) =>
+  h(SharedConversation, { snapshot: { version: 1, title: "Measles in Nairobi", takenAt: TAKEN, turns, report }, token: "AbCdEfGhIjKlMnOpQrStUv", takenAt: TAKEN });
+
 /** The Dashboard's frame and the steps of a reply in every state, with the inner parts that only a press reaches. */
 function dashboard(locale: Locale): [string, ReactNode][] {
   const t = catalogueFor(locale);
@@ -90,10 +98,12 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["the Activity section, empty", h(ActivitySection, { items: [] })],
     ["a reply while it runs", h(Turn, { turn: { id: "live", userText: "Measles in Nairobi, please", blocks: STEPS.slice(0, 2), notice: null }, status: statusText(t, { tool: "run_simulation" }) })],
     ["a reply that was stopped", h(Turn, { turn: { id: "t-2", userText: "Measles in Nairobi, please", blocks: [result("write_report", REPORT)], notice: STOPPED_NOTICE }, status: null })],
+    ["a shared conversation, every kind of step, no report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: null }], null)],
+    ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: STOPPED_NOTICE }], RECORDING.report)],
   ];
 }
 
-const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results };
+const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results, share: { page: en.share.page } };
 /** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
 const SAME_WORDS: Partial<Record<Locale, string[]>> = {
   // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which

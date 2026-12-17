@@ -34,7 +34,8 @@ const MAX_BOX_PX = 220;
 /** The message box and Send, shared by the welcome and the footer. */
 export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLength, inputRef, large = false, placeholder, onAttach, attaching = false, note, onStop, stopping = false }: Props) {
   const picker = useRef<HTMLInputElement>(null);
-  const chat = useTexts().chat;
+  const texts = useTexts();
+  const chat = texts.chat;
   const t = chat.composer;
 
   // The box grows with what is in it, so attached counts can be read and checked before sending.
@@ -99,7 +100,7 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
           disabled={disabled}
           rows={large ? 2 : 1}
           maxLength={maxLength}
-          placeholder={placeholder ?? (disabled ? t.working : t.placeholder)}
+          placeholder={placeholder ?? (disabled ? texts.common.working : t.placeholder)}
           aria-label={t.label}
           className={`flex-1 resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 disabled:text-ink-faint ${large ? "min-h-16 text-base shadow-sm" : "min-h-11"}`}
         />

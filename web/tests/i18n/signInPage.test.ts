@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { englishOf, leaves, renderIn, showsText } from "../helpers/i18n";
@@ -135,6 +136,21 @@ describe("where the menu sits on the sign-in page", () => {
     expect(one).not.toContain("<select");
     const four = await signInPage("es", { OFFERED_LANGUAGES: "en,es,fr,zh" }, {});
     expect(four).toMatch(/<main class="relative [^"]*"><div class="absolute top-4 right-4"><select/);
+  });
+});
+
+describe("the human check in the page's language", () => {
+  // Cloudflare's codes (developers.cloudflare.com/turnstile/reference/supported-languages/): two letters, or the
+  // language and country in lower case; Simplified Chinese is zh-cn. Without one the widget follows the browser.
+  it("draws Turnstile's widget in the language of the page, not the browser's", async () => {
+    const { widgetOptions, proofSource } = await import("@/lib/signIn/humanCheck");
+    const handlers = { source: proofSource(() => {}), note() {} };
+    const languages = Object.fromEntries((["en", "es", "fr", "zh"] as const).map((locale) => [locale, widgetOptions("site-key", handlers, locale).language]));
+    expect(languages).toEqual({ en: "en", es: "es", fr: "fr", zh: "zh-cn" });
+    const widget = readFileSync("components/signIn/HumanCheck.tsx", "utf8");
+    expect(widget).toContain("const locale = useLocale();");
+    expect(widget).toContain("}, locale),");
+    expect(widget).toContain("[siteKey, onProof, locale]");
   });
 });
 

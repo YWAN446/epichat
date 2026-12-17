@@ -51,11 +51,15 @@ describe("the language menu", () => {
     expect(readFileSync("components/LanguageMenu.tsx", "utf8")).not.toMatch(/api\/profile|preferredLanguage/);
     expect(readFileSync("lib/i18n/server.ts", "utf8")).not.toMatch(/profiles|preferred_language|preferredLanguage/);
   });
-  it("sits in the chat header, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
+  it("sits in the chat header and on the pages before it, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
     expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} compact />");
     // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call)
     expect(readFileSync("components/Chat.tsx", "utf8")).toContain("busy={live !== null || attaching}");
-    for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/tutorial/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
+    for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
+    // the tutorial stays English until its own stage: no menu there (tests/app/pages.test.ts renders it)
+    expect(readFileSync("app/tutorial/page.tsx", "utf8")).toContain("languages={[]}");
+    // a shared conversation's reader has no account: the public's languages only
+    expect(readFileSync("app/s/[token]/page.tsx", "utf8")).toContain("offeredLocales(loadSettings().offeredLanguages, false)");
     const signIn = readFileSync("app/sign-in/page.tsx", "utf8");
     expect(signIn).toContain("offeredLocales(settings.offeredLanguages, false)");
     expect(signIn).toContain("{languages.length > 1 && (");

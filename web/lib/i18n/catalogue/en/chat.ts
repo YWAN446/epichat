@@ -45,7 +45,6 @@ export const chat = {
   composer: {
     label: "Message",
     placeholder: "Message EpiChat",
-    working: "Working…",
     send: "Send",
     stop: "Stop",
     stopping: "Stopping…",

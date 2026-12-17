@@ -14,4 +14,11 @@ export const share: Catalogue["share"] = {
   create: "Crear enlace",
   nothingYet: "Aún no hay nada que compartir.",
   failed: "Algo salió mal. Vuelve a intentarlo.",
+  page: {
+    takenOn: (date: string) => `Instantánea de una conversación de EpiChat que compartió una de las personas que usan la aplicación el ${date}`,
+    viewReport: "Ver el informe",
+    noReport: "No se redactó ningún informe.",
+    footer: "EpiChat es un prototipo de investigación de la Universidad Emory.",
+    unavailable: "Esta conversación compartida ya no está disponible.",
+  },
 };

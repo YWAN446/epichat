@@ -90,4 +90,5 @@ export const fr: Term[] = [
   { en: "layer", text: "couche", note: "One setting of the hybrid contact network where people meet: household, school, work, community (\"Couches\" in the Parameters section)." },
   { en: "network multiplier", text: "multiplicateur du réseau", note: "A factor on how readily infection passes along each contact of the network; a fit can move it (\"Multiplicateur de transmission du réseau\")." },
   { en: "random seed", text: "graine aléatoire", avoid: ["semence"], note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
+  { en: "usability study", text: "étude d'utilisabilité", note: "The study a person may join or leave, apart from using EpiChat: the account menu's item and the heading of the page it opens (\"Étude d'utilisabilité\"). Its consent text stays English." },
 ];

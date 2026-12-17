@@ -16,9 +16,10 @@ import { AffiliationTable } from "@/components/admin/AffiliationTable";
 import { ProfileSetup } from "@/components/ProfileSetup";
 import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
 import { loadAffiliations, summarizeAffiliations, type AffiliationRow } from "@/lib/admin/affiliations";
-import { AFFILIATION_NOTE } from "@/lib/client/profile";
+import { ProfilePanel } from "@/components/panel/ProfilePanel";
 import { loadSettings } from "@/lib/config";
 import { AFFILIATION_MAX } from "@/lib/enums";
+import { en } from "@/lib/i18n/catalogue/en";
 import { requireParticipant } from "@/lib/participant.server";
 import { aboutBlock } from "@/lib/profile/about";
 import { EMPTY_PROFILE, ProfilePatch, SetupInput, type ProfileFields } from "@/lib/profile/schema";
@@ -61,15 +62,18 @@ describe("the question", () => {
     expect(html).toMatch(/<input id="affiliation"[^>]*value="Emory University"/);
     expect(html).toMatch(/<input id="affiliation"[^>]*maxLength="120"/);
     expect(html).not.toMatch(/<input id="affiliation"[^>]*required/);
-    expect(html).toContain(AFFILIATION_NOTE);
-    expect(AFFILIATION_NOTE).toBe("This tells us who uses EpiChat. It is not given to the assistant.");
+    expect(html).toContain('<p id="affiliation-note" class="mt-1 text-sm text-ink-faint">This tells us who uses EpiChat. It is not given to the assistant.</p>');
+    expect(en.profile.affiliationNote).toBe("This tells us who uses EpiChat. It is not given to the assistant.");
     // sent with the other answers, an empty box as none
     expect(read("components/ProfileSetup.tsx")).toContain("affiliation: affiliation.trim() || null");
   });
 
   it("can be changed in the Profile tab, and shows in the practice run's profile", () => {
     const panel = read("components/panel/ProfilePanel.tsx");
-    for (const piece of ["Institution or organization", 'set("affiliation", e.target.value)', "maxLength={AFFILIATION_MAX}", "{AFFILIATION_NOTE}", "patch.affiliation = draft.affiliation.trim() || null", 'aria-describedby="panel-affiliation-note"', 'id="panel-affiliation-note"']) expect(panel).toContain(piece);
+    for (const piece of ['set("affiliation", e.target.value)', "maxLength={AFFILIATION_MAX}", "{t.affiliationNote}", "patch.affiliation = draft.affiliation.trim() || null", 'aria-describedby="panel-affiliation-note"', 'id="panel-affiliation-note"']) expect(panel).toContain(piece);
+    const tab = renderToStaticMarkup(createElement(ProfilePanel, { profile: { ...EMPTY_PROFILE, affiliation: "Emory University" }, diseases: [], memoryWrites: 0, onProfileChange: () => {}, onSectionOpen: () => {} }));
+    expect(tab).toContain('<span class="text-xs font-medium text-ink-soft">Institution or organization</span>');
+    expect(tab).toContain('<p id="panel-affiliation-note" class="mt-1 text-xs text-ink-faint">This tells us who uses EpiChat. It is not given to the assistant.</p>');
     const summary = (profile: ProfileFields) => renderToStaticMarkup(createElement(ProfileSummary, { profile, diseases: [] }));
     expect(summary({ ...EMPTY_PROFILE, affiliation: "Emory University" })).toContain("Emory University");
     expect(summary(EMPTY_PROFILE)).toMatch(/Institution or organization<\/dt><dd[^>]*>Not set/);

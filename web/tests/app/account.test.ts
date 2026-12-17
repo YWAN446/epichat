@@ -1,5 +1,12 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace() {}, refresh() {} }) }));
+vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
+
+import { AccountMenuItems } from "@/components/AccountMenu";
 import { en } from "@/lib/i18n/catalogue/en";
 
 const read = (file: string) => readFileSync(file, "utf8");
@@ -54,13 +61,16 @@ describe("the account menu", () => {
 
   it("offers Profile, Password, Contact support, Usability study, Homepage, and Sign out, each going where it says", () => {
     const menu = read("components/AccountMenu.tsx");
-    const t = en.sidebar.account;
-    expect([t.profile, t.password, t.contactSupport, t.usabilityStudy, t.homepage, en.common.signOut]).toEqual(["Profile", "Password", "Contact support", "Usability study", "Homepage", "Sign out"]);
-    for (const piece of [">{t.profile}<", ">{t.password}<", 'href="/sign-in?mode=reset"', ">{t.contactSupport}<", ">{t.usabilityStudy}<", ">{t.homepage}<", ">{texts.common.signOut}<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
-      expect(menu).toContain(piece);
-    }
+    for (const piece of ["onProfile", "auth.signOut()", 'router.replace("/sign-in")']) expect(menu).toContain(piece);
+    const items = (contactEmail: string) =>
+      renderToStaticMarkup(createElement(AccountMenuItems, { contactEmail, websiteUrl: "https://example.org/site/", researcher: false, onProfile: () => {}, onSignOut: () => {}, onFollow: () => {} }));
+    const shown = (html: string) => [...html.matchAll(/<(button|a)\b([^>]*)>([^<]*)<\/\1>/g)].map(([, tag, attributes, label]) => `${label} ${tag === "a" ? /href="([^"]*)"/.exec(attributes)?.[1] : "(button)"}${/target="_blank" rel="noreferrer"/.test(attributes) ? " (new tab)" : ""}`);
+    expect(shown(items("team@example.org"))).toEqual([
+      "Profile (button)", "Password /sign-in?mode=reset", "Tutorial /tutorial?entry=menu", "Contact support mailto:team@example.org", "Usability study /consent", "Homepage https://example.org/site/ (new tab)", "Sign out (button)",
+    ]);
     // No address configured, no dead mailto.
-    expect(menu).toContain("contactEmail &&");
+    expect(shown(items(""))).not.toContain("Contact support mailto:");
+    expect(items("")).not.toContain("mailto:");
   });
 
   it("is wired under the conversation list, and Profile opens the Dashboard's Profile tab, showing the column when it is collapsed", () => {
@@ -73,7 +83,9 @@ describe("the account menu", () => {
 
   it("shows someone past the first steps whether they are in the study, with a button to change it, the text and a way back", () => {
     const page = read("app/consent/page.tsx");
-    for (const piece of ['participant.status === "ok"', "You are taking part in the usability study", "You are not taking part in the usability study", "<StudyChange joined={member}", "consentedAt", "termsAgreedAt", 'href="/chat"', "Back to the chat", "<ConsentForm", 'redirect("/profile")', "<ConsentText", "termsUrl(", "privacyUrl("]) expect(page).toContain(piece);
+    // rendered in every language in tests/app/firstSteps.test.ts
+    for (const piece of ['participant.status === "ok"', "You are taking part in the usability study", "You are not taking part in the usability study", "<StudyChange joined={member}", "consentedAt", "termsAgreedAt", 'href="/chat"', "{t.firstSteps.backToChat}", "<ConsentForm", 'redirect("/profile")', "<ConsentText", "termsUrl(", "privacyUrl("]) expect(page).toContain(piece);
+    expect(en.firstSteps.backToChat).toBe("Back to the chat");
     expect(page).not.toContain('redirect("/chat")');
     const text = read("components/ConsentText.tsx");
     for (const piece of ["<ReactMarkdown", "remarkGfm", "prose-epichat"]) expect(text).toContain(piece);

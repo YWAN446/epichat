@@ -91,6 +91,7 @@ export function examplesFor(t: Catalogue): Examples {
     },
     share: {
       snapshot: eachCount((n): [string, number] => [longDate(t.locale, new Date(Date.UTC(2026, 9, 9))), n]),
+      page: { takenOn: [[longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))]] },
     },
     quantities: {
       units: { days: VALUES, months: VALUES, years: VALUES, percentage: VALUES, people: VALUES, "contacts/day": VALUES, "per year": VALUES, "per 1,000 per year": VALUES },
@@ -374,8 +375,8 @@ export function examplesFor(t: Catalogue): Examples {
       const p = r.posterior;
       const f = r.fit;
       const share = t.charts.byAge.share;
-      // people per agent, more than one (runScale is empty at one or less)
-      const perAgent: [[number], ...[number][]] = [[1.5], [2], [5900], [1_000_000]];
+      // people per agent: more than one (runScale is empty at one or less), which may round to one
+      const perAgent: [[number], ...[number][]] = [[1], [1.5], [2], [5900], [1_000_000]];
       // a run's replicates, two to a hundred (n_replicates: a summary needs two)
       const replicates: [[number], ...[number][]] = [[2], [3], [10], [100]];
       // a fit's band: 95% of 50 to 200 simulations (epichat/sim/replicates.py POSTERIOR_LEVEL and POSTERIOR_LEAST, calibrate.py POSTERIOR_RUNS)
@@ -433,6 +434,18 @@ export function examplesFor(t: Catalogue): Examples {
         },
       };
     })(),
+    profile: {
+      memory: {
+        // the memories in the list, one to 30 (MEMORY_CAP): the question shows only when there is one
+        forgetAll: [[1], [2], [5], [21], [30]],
+        addedByAssistant: [[longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))]],
+        addedByYou: [[longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))]],
+      },
+    },
+    firstSteps: {
+      signedInNotYou: [[email, `[${t.common.signOut}]`]],
+      signedInAs: [[email]],
+    },
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

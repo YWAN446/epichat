@@ -90,4 +90,5 @@ export const es: Term[] = [
   { en: "layer", text: "capa", note: "One setting of the hybrid contact network where people meet: household, school, work, community (\"Capas\" in the Parameters section)." },
   { en: "network multiplier", text: "multiplicador de la red", note: "A factor on how readily infection passes along each contact of the network; a fit can move it (\"Multiplicador de transmisión de la red\")." },
   { en: "random seed", text: "semilla aleatoria", note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
+  { en: "usability study", text: "estudio de usabilidad", note: "The study a person may join or leave, apart from using EpiChat: the account menu's item and the heading of the page it opens (\"Estudio de usabilidad\"). Its consent text stays English." },
 ];
