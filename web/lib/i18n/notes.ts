@@ -98,7 +98,7 @@ export const NOTES: Record<string, string> = {
   "activity.status.unknownTool": "The same line for a tool EpiChat has no name for: the tool's own name, as its program calls it.",
   "activity.summary": "The pieces of the line that sums up a reply's steps once it is done, each a short phrase; the page joins them with a middle dot (·). The line is a button: pressed, it lists the steps.",
   "activity.summary.failed": "A step that failed, after a ⚠: the tool's name (activity.tools), or its own name for a tool EpiChat has no name for.",
-  "activity.summary.lookedUp": "The disease looked up, by its name (names.diseases), after a colon in Spanish, French and Chinese, so that the phrase holds for any name.",
+  "activity.summary.lookedUp": "The disease looked up, by its name inside a sentence (names.diseasesInText), after a colon in Spanish, French and Chinese, so that the phrase holds for any name.",
   "activity.summary.searchedOnce": "One web search; searched for two or more in a row.",
   "activity.summary.searched": "Two or more web searches in a row: how many.",
   "activity.summary.ranIn": "A finished run and how long it took, in seconds or minutes (activity.seconds, activity.minutes).",

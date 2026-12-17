@@ -4,7 +4,7 @@ import parity from "../fixtures/parity.json";
 import { referenceUsable } from "@/lib/client/references";
 import { detectDisease, knownDiseases, lookup, resolveDisease } from "@/lib/disease/db";
 import { references } from "@/lib/disease/refs";
-import { LOCALES } from "@/lib/i18n/locales";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { chosenReference } from "@/lib/tools/chosenReference";
 
 describe("a disease named in another language", () => {
@@ -26,8 +26,57 @@ describe("a disease named in another language", () => {
     expect(detectDisease("rubeola outbreak", "fr")).toBe("measles");
   });
 
-  it("looks for English names first, so English text is read as today", () => {
-    const texts = [...stringsOf(parity), ...literalsIn("tests/disease", "otherNames.test.ts")];
+  // Review of task 2: a page in another language reads one list of every name, longest first, as English always has; English
+  // reads its own names first. Two diseases in one text: the longer name is the one read, wherever it stands.
+  it.each([
+    ["en", "dengue looks like influenza at first", "influenza"],
+    ["en", "measles, then whooping cough", "pertussis"],
+    ["es", "El dengue empieza con síntomas parecidos a la gripe", "dengue"],
+    ["es", "brote de sarampión en Lima, que empezó como una gripe", "measles"],
+    ["es", "la tos ferina y el sarampión", "pertussis"],
+    ["es", "la covid y el sarampión", "measles"],
+    ["fr", "la coqueluche ressemble d'abord à une grippe", "pertussis"],
+    ["fr", "la rougeole et la covid", "measles"],
+    ["zh", "麻疹还是登革热", "dengue"],
+    ["zh", "流感和脊髓灰质炎", "polio"],
+    ["zh", "水痘还是流行性腮腺炎", "mumps"],
+  ])("in %s, reads the longer of two diseases named: %s", (locale, text, key) => expect(detectDisease(text, locale as Locale)).toBe(key));
+
+  it("ranks a word of one language only by its length, in that language's place of the English term it shares", () => {
+    // "rubeola" is the database's English alias of measles, and Spanish for rubella: on a Spanish page it is Spanish
+    expect(detectDisease("rubeola", "es")).toBe("rubella");
+    for (const locale of ["en", "fr", "zh"] as const) expect(detectDisease("rubeola", locale)).toBe("measles");
+    // and it takes the place of that term only: the database's other English names stand on a Spanish page
+    expect(detectDisease("measles", "es")).toBe("measles");
+    expect(detectDisease("morbilli y rubeola", "es")).toBe("measles");
+    // a word of one language only is not looked for on another's page
+    expect(detectDisease("una gripe", "fr")).toBe(null);
+  });
+
+  it("finds a name in Latin letters written against Chinese characters, bounded by Latin letters, digits and the underscore as before", () => {
+    for (const [text, key] of [["RSV感染", "rsv"], ["TB患者", "tuberculosis"], ["mpox疫情", "mpox"], ["measles疫情", "measles"], ["模拟rsv在中国", "rsv"], ["肯尼亚sarampión", "measles"]]) {
+      for (const locale of LOCALES) expect([text, locale, detectDisease(text, locale)]).toEqual([text, locale, key]);
+    }
+    for (const text of ["measles2", "measles_v2", "tb_test", "covid_19", "2tb"]) expect([text, detectDisease(text)]).toEqual([text, null]);
+    // a Latin letter with an accent is a letter too (the old boundary, ASCII only, took it for none)
+    expect(detectDisease("rsvé")).toBe(null);
+    expect(resolveDisease("measles疫情")).toEqual({ key: "measles", near: null });
+  });
+
+  it.each(["风疹块", "副流感", "人副流感病毒", "流感嗜血杆菌", "化脓性腮腺炎", "细菌性腮腺炎"])("finds none in %s, a longer word that holds a disease's Chinese name", (text) => {
+    for (const locale of LOCALES) expect(detectDisease(text, locale)).toBe(null);
+  });
+
+  it("takes the French elisions off a name, and keeps a letter beside a name for another disease", () => {
+    expect(resolveDisease("influenza D")).toEqual({ key: null, near: "influenza" });
+    expect(resolveDisease("influenza L")).toEqual({ key: null, near: "influenza" });
+    expect(resolveDisease("influenza B")).toEqual({ key: "influenza", near: null });
+    expect(resolveDisease("épidémie d'Ebola")).toEqual({ key: "ebola", near: null });
+    expect(resolveDisease("l\u2019hépatite A")).toEqual({ key: "hepatitis_a", near: null });
+  });
+
+  it("reads English text as today on every page: English names first in English, and the longest name first in the others", () => {
+    const texts = [...stringsOf(parity), ...literalsIn("tests/disease", "otherNames.test.ts"), ...AGAINST_OTHER_SCRIPTS];
     expect(texts.length).toBeGreaterThan(400);
     for (const text of texts) {
       const today = asToday(text);
@@ -71,6 +120,8 @@ function literalsIn(folder: string, but: string): string[] {
     .flatMap((name) => [...readFileSync(`${folder}/${name}`, "utf8").matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((match) => JSON.parse(`"${match[1]}"`) as string));
 }
 
+// English names written against other scripts, digits and the underscore, which the old word boundary told apart
+const AGAINST_OTHER_SCRIPTS = ["RSV感染", "TB患者", "mpox疫情", "measles疫情", "模拟rsv在中国", "measles2", "measles_v2", "tb_test", "covid_19", "2tb", "корь measles", "measlesкорь"];
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // The reading before other languages' names: the database's English keys and aliases as whole ASCII words, longest first.
 const ENGLISH = knownDiseases()

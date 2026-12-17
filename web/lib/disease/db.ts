@@ -84,7 +84,7 @@ function escapeRegExp(s: string): string {
 }
 
 /** A name to look for in a text in lower case: where it is found first, or null. */
-type Term = { key: string; length: number; at: (text: string) => { index: number; length: number } | null };
+type Term = { key: string; name: string; length: number; at: (text: string) => { index: number; length: number } | null };
 
 const HAN = /\p{Script=Han}/u;
 const unaccented = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
@@ -97,17 +97,19 @@ function placesOf(text: string, word: string): number[] {
 }
 
 /**
- * A name in Latin letters is found between characters that are not letters ("tb" is not in "también"); a Chinese name anywhere,
- * since Chinese has no spaces. Where one of the `not` words overlaps it, that place is not the name.
+ * A name in Latin letters is found where no Latin letter, digit or underscore stands beside it: "tb" is not in "también", nor
+ * in "tb_test", as the old word boundary had it, and "RSV" is in "RSV感染". A Chinese name is found anywhere, since Chinese has
+ * no spaces. Where one of the `not` words overlaps it, that place is not the name.
  */
 function termFor(key: string, written: string, not: string[] = []): Term {
   const name = lowered(written);
   const others = not.map(lowered);
   const taken = (text: string, index: number) => others.some((word) => placesOf(text, word).some((at) => at < index + name.length && index < at + word.length));
-  const word = new RegExp(`(?<!\\p{L})${escapeRegExp(name)}(?!\\p{L})`, "gu");
+  const word = new RegExp(`(?<![\\p{Script=Latin}0-9_])${escapeRegExp(name)}(?![\\p{Script=Latin}0-9_])`, "gu");
   const places: (text: string) => number[] = HAN.test(name) ? (text) => placesOf(text, name) : (text) => (text.includes(name) ? [...text.matchAll(word)].map((match) => match.index) : []);
   return {
     key,
+    name,
     length: name.length,
     at(text) {
       const index = places(text).find((at) => !taken(text, at));
@@ -131,14 +133,24 @@ const OTHERS = Object.values(OTHER_NAMES).flatMap((byKey) =>
   ),
 );
 const inAnyLanguage = longestFirst(OTHERS.filter((other) => !other.only).map((other) => other.term));
-const onlyIn = (locale: Locale): Term[] => longestFirst(OTHERS.filter((other) => other.only === locale).map((other) => other.term));
-const BY_LANGUAGE = Object.fromEntries(LOCALES.map((locale) => [locale, [...onlyIn(locale), ...ENGLISH, ...inAnyLanguage]])) as Record<Locale, Term[]>;
+const onlyIn = (locale: Locale): Term[] => OTHERS.filter((other) => other.only === locale).map((other) => other.term);
 
 /**
- * The first disease whose name appears in the text as a word of its own: a word two languages share in the page's language
- * ("gripe" and "rubeola" are Spanish words only on a Spanish page), then the database's English names, so that English text is
- * read as it always was, then the names of every other language, longest first.
+ * The names a page looks for, in order. In English: the database's English names, so English text is read as it always was,
+ * then every other language's, longest first; a word of one language only ("gripe") is not looked for. In another language:
+ * one list of all of them, longest first, as English has always read its own; that language's words of its own are ranked in
+ * it like the rest, each in the place of the English name it is written as ("rubeola", English measles, is Spanish rubella).
  */
+function namesFor(locale: Locale): Term[] {
+  if (locale === "en") return [...ENGLISH, ...inAnyLanguage];
+  const own = onlyIn(locale);
+  const ownFor = (english: Term) => own.find((term) => term.name === english.name);
+  const english = ENGLISH.map((term) => ownFor(term) ?? term);
+  return longestFirst([...english, ...inAnyLanguage, ...own.filter((term) => !english.includes(term))]);
+}
+const BY_LANGUAGE = Object.fromEntries(LOCALES.map((locale) => [locale, namesFor(locale)])) as Record<Locale, Term[]>;
+
+/** The first disease, in the page's order of names (namesFor), whose name appears in the text as a word of its own. */
 export function detectDisease(text: string, locale: Locale = "en"): string | null {
   const lower = lowered(text);
   return BY_LANGUAGE[locale].find((term) => term.at(lower) !== null)?.key ?? null;
@@ -151,6 +163,8 @@ const QUALIFIERS = new Set([
   "original", "ancestral", "wild", ...OTHER_QUALIFIERS,
 ]);
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** The French elisions d' and l' taken off the words they stand before ("épidémie d'Ebola", "l’hépatite A"). */
+const withoutElisions = (s: string): string => s.replace(/(?<!\p{L})[dl]['’](?=\p{L})/giu, "");
 /** As squash, for a name in any language: accents, case, spaces and punctuation aside. */
 const folded = (s: string): string => unaccented(lowered(s)).replace(/[^\p{L}\p{N}]+/gu, "");
 /** Every name of every language, a word of one language's included: a name is no conversation, so it is read in any. */
@@ -173,10 +187,11 @@ export function resolveDisease(name: string): ResolvedName {
   if (squashed) {
     for (const entry of ENTRIES) if (squash(entry.key) === squashed || entry.aliases.some((alias) => squash(alias) === squashed)) return { key: entry.key, near: null };
   }
-  const plain = folded(name);
+  const bare = withoutElisions(name);
+  const plain = folded(bare);
   const other = plain ? OTHERS.find(({ form }) => folded(form) === plain) : undefined;
   if (other) return { key: other.key, near: null };
-  const lower = lowered(name);
+  const lower = lowered(bare);
   for (const term of ANY_NAME) {
     const found = term.at(lower);
     if (!found) continue;

@@ -1,8 +1,9 @@
 // Writes lib/i18n/catalogue/{es,fr,zh}/countries.ts: the name of each code of data/country_names.json in Spanish, French and
 // Chinese. A country or area takes the Unicode list's name for its ISO 3166 code, as this Node holds it (Intl.DisplayNames),
 // written as it is; the United Nations' groups of countries, which have no such code, take the names of GROUPS below,
-// translated by hand. The files are kept in the repository, so that the server and every browser show the same names; a
-// test holds them to what this script writes with the Node they were written with.
+// translated by hand. Each file lists them in its language's order, which the suggestion lists keep. The files are kept in the
+// repository, so that the server and every browser show the same names in the same order; a test holds them to what this
+// script writes with the Node they were written with.
 //
 // Run from web/: node scripts/countryNames.mjs. It also prints the countries whose English Unicode name means something
 // other than the United Nations' English name, for the pull request: the English list stays the UN's.
@@ -47,7 +48,7 @@ export const GROUPS = {
   EUR: { es: "Europa", fr: "Europe", zh: "欧洲" },
   OCE: { es: "Oceanía", fr: "Océanie", zh: "大洋洲" },
   EAF: { es: "África oriental", fr: "Afrique orientale", zh: "东非" },
-  MIA: { es: "África central", fr: "Afrique centrale", zh: "中非" },
+  MIA: { es: "África central", fr: "Afrique centrale", zh: "中部非洲" }, // 中非 is the Central African Republic for short
   NAF: { es: "África septentrional", fr: "Afrique septentrionale", zh: "北非" },
   SAF: { es: "África meridional", fr: "Afrique australe", zh: "南部非洲" },
   WAF: { es: "África occidental", fr: "Afrique occidentale", zh: "西非" },
@@ -142,10 +143,13 @@ const VERSIONS = `Unicode CLDR ${process.versions.cldr}, ICU ${process.versions.
 export function countryFiles(un = unNames()) {
   return Object.fromEntries(
     LANGUAGES.map((language) => {
-      const lines = Object.entries(namesIn(language, Object.keys(un))).map(([iso3, name]) => `  ${iso3}: ${JSON.stringify(name)},`);
+      const order = new Intl.Collator(language);
+      const lines = Object.entries(namesIn(language, Object.keys(un)))
+        .sort(([, a], [, b]) => order.compare(a, b))
+        .map(([iso3, name]) => `  ${iso3}: ${JSON.stringify(name)},`);
       const text = [
         `// Written by scripts/countryNames.mjs (${VERSIONS}): run it again rather than edit this file.`,
-        "// The countries and areas as the Unicode list names them, the United Nations' groups of countries by hand.",
+        "// The countries and areas as the Unicode list names them, the United Nations' groups of countries by hand; in the language's order.",
         "export const countries: Record<string, string> = {",
         ...lines,
         "};",

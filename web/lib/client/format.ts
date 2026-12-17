@@ -33,6 +33,11 @@ export function diseaseName(t: Catalogue, key: string | null | undefined, fallba
   return (key ? entryOf<string>(t.names.diseases, key) : undefined) ?? fallback;
 }
 
+/** As diseaseName, inside a sentence: lower case in Spanish and French ("Enfermedad consultada: sarampión"); English writes the label. */
+export function diseaseNameInText(t: Catalogue, key: string | null | undefined, fallback: string): string {
+  return (key ? entryOf<string>(t.names.diseasesInText, key) : undefined) ?? fallback;
+}
+
 /** snake_case to a sentence-case phrase. */
 function words(key: string): string {
   const text = key.replace(/_/g, " ");

@@ -21,10 +21,15 @@ export function homeCountryOptions(t: Catalogue): { iso3: string; name: string }
   return countryOptionsOf(t, Object.keys(HOME_COUNTRIES));
 }
 
-/** These codes by their names in `t`'s language, in that language's order. */
+/**
+ * These codes by their names in `t`'s language, in that language's order. The other languages' files are written in it
+ * (scripts/countryNames.mjs), so their order is the file's, the same on the server and in every browser; English sorts its
+ * names as it always has.
+ */
 export function countryOptionsOf(t: Catalogue, codes: string[]): { iso3: string; name: string }[] {
-  const order = new Intl.Collator(t.locale);
-  return codes.map((iso3) => ({ iso3, name: t.names.countries[iso3] ?? iso3 })).sort((a, b) => order.compare(a.name, b.name));
+  if (t.locale === "en") return codes.map((iso3) => ({ iso3, name: t.names.countries[iso3] ?? iso3 })).sort((a, b) => a.name.localeCompare(b.name));
+  const wanted = new Set(codes);
+  return Object.keys(t.names.countries).filter((iso3) => wanted.has(iso3)).map((iso3) => ({ iso3, name: t.names.countries[iso3] }));
 }
 
 /** True for the ISO3 code of a country or area (upper case only), and not for a group of countries. */

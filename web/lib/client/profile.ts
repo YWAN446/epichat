@@ -28,7 +28,8 @@ export { diseaseKeyFor, diseaseLabel, diseaseOptions } from "@/lib/profile/optio
 
 /** A stored code by its name in `t`'s language; "" for none. */
 export function countryLabel(t: Catalogue, iso3: string | null): string {
-  return iso3 ? (t.names.countries[iso3] ?? iso3) : "";
+  if (!iso3) return "";
+  return Object.hasOwn(t.names.countries, iso3) ? t.names.countries[iso3] : iso3;
 }
 
 /*

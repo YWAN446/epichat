@@ -15,6 +15,7 @@ import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import type { ProfileStore } from "@/lib/profiles";
 import type { PreviousRun, RunInsert, RunStore } from "@/lib/db/runs";
 import { scenarioFromRow, type ScenarioStore } from "@/lib/db/scenarios";
+import { NO_DISEASE_NOTE } from "@/lib/tools/configureSimulation";
 import type { FinishTurnPayload, TurnStore } from "@/lib/db/turns";
 import type { SimClient, SimResult } from "@/lib/sim/client";
 import { emptyScenario, type RunPayload, type Scenario } from "@/lib/tools/types";
@@ -245,6 +246,18 @@ describe("handleChat", () => {
     expect(system[1]).toEqual({ type: "text", text: languageBlock("fr") });
     expect(system[1].cache_control).toBeUndefined();
     expect(JSON.stringify(french.requests[0].messages)).not.toContain("Interface language");
+  });
+
+  it("gives the tools the catalogue of the request's language: on a Spanish page, \"gripe\" in the conversation is influenza", async () => {
+    const UNNAMED = message([toolUse("tu_1", "configure_simulation", { model: "sir", r0: 12 })], "tool_use");
+    const toolResult = async (locale: "en" | "es") => {
+      const turn = setup([{ message: UNNAMED }, { message: message([textBlock("Configurada.")]) }]);
+      turn.deps.locale = locale;
+      await turn.run({ text: "Modela una ola de gripe en Kenia", sessionId: SESSION });
+      return JSON.stringify((turn.requests[1].messages as unknown[]).at(-1));
+    };
+    expect(await toolResult("es")).not.toContain(NO_DISEASE_NOTE);
+    expect(await toolResult("en")).toContain(NO_DISEASE_NOTE);
   });
 
   it("answers a first message: creates the conversation, dates the first message, streams, stores the turn, and records usage", async () => {

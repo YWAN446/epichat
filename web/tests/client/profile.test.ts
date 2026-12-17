@@ -21,6 +21,8 @@ describe("the country suggestion input", () => {
   it("shows the name for a code and lists the countries by name", () => {
     expect(countryLabel(en, "KEN")).toBe("Kenya");
     expect(countryLabel(en, null)).toBe("");
+    // a code no country has, as typed, even one an object holds
+    for (const typed of ["constructor", "__proto__", "toString"]) expect(countryLabel(en, typed)).toBe(typed);
     const options = countryOptions(en);
     expect(options.length).toBeGreaterThan(150);
     const names = options.map((c) => c.name);

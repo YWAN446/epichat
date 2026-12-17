@@ -14,9 +14,9 @@ import { detectDisease, knownDiseases, lookup, resolveDisease } from "@/lib/dise
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
-import { HOME_COUNTRIES } from "@/lib/profile/homeCountry";
+import { HOME_COUNTRIES, isHomeCountry } from "@/lib/profile/homeCountry";
 import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
-import { countryFiles } from "../../scripts/countryNames.mjs";
+import { ALPHA2, GROUPS, LANGUAGES, countryFiles } from "../../scripts/countryNames.mjs";
 import { renderIn } from "../helpers/i18n";
 
 const CODES = Object.keys(en.names.countries);
@@ -47,6 +47,27 @@ describe("the names of the countries", () => {
   const here = `Unicode CLDR ${process.versions.cldr}, ICU ${process.versions.icu}`;
   it.skipIf(!header.includes(here))(`are what scripts/countryNames.mjs writes (checked on ${here} only: the files were written on another when skipped)`, () => {
     for (const [path, text] of Object.entries(countryFiles())) expect(readFileSync(path, "utf8").replaceAll("\r\n", "\n"), path).toBe(text);
+  });
+
+  it("are written by the script in each language's order, so that the server and every browser keep one order", () => {
+    for (const [path, text] of Object.entries(countryFiles())) {
+      const language = /catalogue\/(\w+)\//.exec(path)![1];
+      const names = [...text.matchAll(/^ {2}\w+: (".*"),$/gm)].map((match) => JSON.parse(match[1]) as string);
+      expect(names, path).toHaveLength(CODES.length);
+      expect(names, path).toEqual([...names].sort(new Intl.Collator(language).compare));
+    }
+  });
+
+  // 中非 is what the Central African Republic is called for short, which the Unicode list does not give
+  const SHORT_NAMES: Record<string, string[]> = { zh: ["中非"] };
+  it("name no group of countries as a country or area is named in the language, for short or in full", () => {
+    for (const language of LANGUAGES as Locale[]) {
+      const t = catalogueFor(language);
+      const short = new Intl.DisplayNames(language, { type: "region", style: "short", fallback: "none" });
+      const countries = new Set([...Object.keys(ALPHA2).map((iso3) => t.names.countries[iso3]), ...Object.values(ALPHA2 as Record<string, string>).map((code) => short.of(code)), ...(SHORT_NAMES[language] ?? [])]);
+      for (const group of Object.keys(GROUPS)) expect([language, group, countries.has(t.names.countries[group])]).toEqual([language, group, false]);
+    }
+    expect(catalogueFor("zh").names.countries.MIA).toBe("中部非洲");
   });
 
   it("stand in the panel's sentences in the page's language, the assistant's and the report's staying English", () => {
@@ -98,7 +119,9 @@ describe("the names of the diseases", () => {
     expect(diseaseName(es, null, "—")).toBe("—");
     const looked = (t: typeof en) =>
       summarizeActivity(t, [{ kind: "tool_result", id: "t1", name: "lookup_disease", ok: true, payload: { kind: "disease", canonical_name: "measles", display_name: "Measles", parameters: {} } }]);
-    expect(looked(es)).toBe("Enfermedad consultada: Sarampión");
+    // after a colon, inside the sentence: lower case in Spanish and French
+    expect(looked(es)).toBe("Enfermedad consultada: sarampión");
+    expect(looked(catalogueFor("fr"))).toBe("Maladie consultée\u00a0: rougeole");
     expect(looked(catalogueFor("zh"))).toBe("已查询疾病：麻疹");
     expect(looked(en)).toBe("Looked up Measles");
   });
@@ -129,9 +152,12 @@ describe("the suggestion lists of the forms", () => {
       expect(shown[`${prefix}language-options`].english).toBe(true);
       expect(shown[`${prefix}language-options`].names).toContain("Spanish");
     }
-    const order = new Intl.Collator("es");
-    const names = countryOptions(es).map((option) => option.name);
-    expect(names).toEqual([...names].sort(order.compare));
+    // in the order of the language's file (the script's, in the language's order): the browser sorts nothing
+    for (const locale of LANGUAGES as Locale[]) {
+      const t = catalogueFor(locale);
+      expect(countryOptions(t).map((option) => option.iso3), locale).toEqual(Object.keys(t.names.countries));
+      expect(homeCountryOptions(t).map((option) => option.iso3), locale).toEqual(Object.keys(t.names.countries).filter(isHomeCountry));
+    }
     // "Égypte" among the E in French, not after the Z
     const french = countryOptions(catalogueFor("fr")).map((option) => option.name);
     expect(french.indexOf("Égypte")).toBeLessThan(french.indexOf("Zambie"));

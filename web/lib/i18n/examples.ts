@@ -79,7 +79,7 @@ export function examplesFor(t: Catalogue): Examples {
       status: { unknownTool: [["something_new"]] },
       summary: {
         failed: [[t.activity.tools.run_simulation], ["something_new"]],
-        lookedUp: [[t.names.diseases.measles], [t.names.diseases.covid19], [t.names.diseases.rsv]],
+        lookedUp: [[t.names.diseasesInText.measles], [t.names.diseasesInText.covid19], [t.names.diseasesInText.rsv]],
         fetched: COUNTS,
         searched: [[2], [5], [21], [1_000_000]],
         read: COUNTS,
