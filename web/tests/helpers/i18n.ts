@@ -4,7 +4,7 @@ import { EnTexts } from "@/components/i18n/EnTexts";
 import { EsTexts } from "@/components/i18n/EsTexts";
 import { FrTexts } from "@/components/i18n/FrTexts";
 import { ZhTexts } from "@/components/i18n/ZhTexts";
-import { SHARED } from "@/lib/i18n/catalogue";
+import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { EXAMPLES } from "@/lib/i18n/examples";
@@ -24,6 +24,12 @@ export function inLanguage(locale: Locale): (node: ReactNode) => ReactNode {
 export function renderIn(locale: Locale, node: ReactNode): string {
   return renderToStaticMarkup(createElement(PROVIDERS[locale], null, node));
 }
+
+/** The countries and areas whose name in `locale` (the Unicode list's) is written as the UN's English name: Malawi, Kenya in French. */
+const countriesAsInEnglish = (locale: Locale): string[] =>
+  Object.entries(catalogueFor(locale).names.countries)
+    .filter(([iso3, name]) => name === en.names.countries[iso3])
+    .map(([iso3]) => `names.countries.${iso3}`);
 
 /**
  * Entries a language may write exactly as in English, besides the shared names (SHARED): by language, by key, each with
@@ -54,6 +60,12 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "charts.diagram.transition", // "pérdida de inmunidad (Recuperados → Susceptibles): 200 days": an arrow, its states in brackets and its rate after a colon, no word of its own
     "results.fit.sentence", // "… ajustado a 12 semanas de casos notificados.": what was fitted and a full stop, no word of its own
     "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
+    "quantities.population.areaIn", // "Example County, Kenia": an area and its country, no word of its own
+    "names.diseases.hepatitis_a", // "Hepatitis A" is also the Spanish name
+    "names.diseases.dengue", // "Dengue" is also the Spanish name
+    "names.diseases.tuberculosis", // "Tuberculosis" is also the Spanish name
+    "names.diseases.mpox", // "Mpox": the name WHO gives in Spanish too
+    ...countriesAsInEnglish("es"), // the Unicode list's Spanish name, as it is (scripts/countryNames.mjs)
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
@@ -86,6 +98,10 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "charts.card.interventions", // "interventions" is also the French word, the one the glossary gives
     "results.fit.sentence", // "… ajusté sur 12 semaines de cas déclarés.": what was fitted and a full stop, no word of its own
     "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
+    "quantities.population.areaIn", // "Example County, Kenya": an area and its country, no word of its own
+    "names.diseases.dengue", // "Dengue" is also the French name
+    "names.diseases.mpox", // "Mpox": the name WHO gives in French too
+    ...countriesAsInEnglish("fr"), // the Unicode list's French name, as it is (scripts/countryNames.mjs)
   ],
   zh: [
     "quantities.units.percentage", // "15%": Chinese writes the percent sign after the number with no space, as English does

@@ -26,6 +26,9 @@ describe("the questionnaire", () => {
     expect(diseaseKeyOrText("Measles")).toBe("measles");
     expect(diseaseKeyOrText("measles")).toBe("measles");
     expect(diseaseKeyOrText("  Unicorn pox ")).toBe("Unicorn pox");
+    // a name in any of the interface's languages, from a page older than the forms that send the key
+    for (const name of ["Sarampión", "sarampion", "rougeole", "麻疹", "Tos ferina"]) expect([name, diseaseKeyOrText(name)]).toEqual([name, name === "Tos ferina" ? "pertussis" : "measles"]);
+    expect(diseaseKeyOrText("Fiebre de Lassa")).toBe("Fiebre de Lassa");
   });
 
   it("patches any field alone and pre-fills the role from the study category", () => {

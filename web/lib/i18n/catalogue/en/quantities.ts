@@ -61,6 +61,8 @@ export const quantities = {
   population: {
     inBrackets: (value: number, place: string, origin: string) => `${commaInt(value)}, ${place} (${origin})`,
     sourced: (value: number, place: string, origin: string) => `${commaInt(value)}, ${place}; source: ${origin}`,
+    /** An area smaller than a country, and the country it is in: the place of `inBrackets`. */
+    areaIn: (area: string, country: string) => `${area}, ${country}`,
   },
   /** What stays national in an area smaller than a country, by what is the area's own. */
   national: {

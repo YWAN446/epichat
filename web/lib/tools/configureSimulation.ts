@@ -251,7 +251,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     } else {
       if (stated !== null && stated < 1) return errorOutcome(`CONFIG ERROR: ${name}'s population must be at least 1.`);
       if (stated === null) {
-        const country = iso3 ? countryName(iso3) : null;
+        const country = iso3 ? countryName(en, iso3) : null;
         const why = search.unit === null && search.reason === "several"
           ? (search.countries ? `Several countries have a unit named ${name} (${search.countries.join(", ")}): pass country_iso3 with the area.` : `${country} has more than one unit that reads as ${name}, and the table cannot tell them apart.`)
           : !iso3 ? `No country's first-level units include ${name}; pass country_iso3 if it is one, since the table is searched by country.`
@@ -260,7 +260,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
         return errorOutcome(`CONFIG ERROR: an area needs its population. ${why} Ask the user for the population, or find it with web_search and pass it with source_title and source_url.`);
       }
       if (scenario.totalPopulation && stated > scenario.totalPopulation) {
-        const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country";
+        const country = scenario.countryIso3 ? countryName(en, scenario.countryIso3) : "the country";
         return errorOutcome(`CONFIG ERROR: ${name}'s population (${commaInt(stated)}) is larger than ${country}'s (${commaInt(scenario.totalPopulation)}).`);
       }
       // a unit the user gave their own number for keeps the table's name, so a US state keeps its ages
@@ -425,8 +425,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (given(input.use_reference)) {
     // the model and the network the same call sets through advanced count; the disease may come from the conversation, as it does for the other tools
     const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
-    const result = chosenReference(input.use_reference, scenarioDisease(scenario, deps.contextText),
-      String(patch["disease.model"] ?? disease.model ?? "sir"), String(patch["network.network_type"] ?? network.network_type ?? "random"));
+    const result = chosenReference(input.use_reference, scenarioDisease(scenario, deps),
+      String(patch["disease.model"] ?? disease.model ?? "sir"), String(patch["network.network_type"] ?? network.network_type ?? "random"), deps.texts.locale);
     if (typeof result === "string") return errorOutcome(`CONFIG ERROR: ${result}.`);
     // one value from one place: a field or a patch for the same value beside the reference would be applied or recorded wrongly
     const target = REFERENCE_TARGETS[result.parameter];
@@ -842,7 +842,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   let carried = false;
   if (areaChanged) {
     if (scenario.hasRun && !newScenario) {
-      carryOverScenario(scenario, scenarioDisease(scenario, deps.contextText));
+      carryOverScenario(scenario, scenarioDisease(scenario, deps));
       deps.onScenarioStart();
       carried = true;
     }
@@ -863,7 +863,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     else if (agesNow === "country") scenario.dataSources.push(resolved("age_distribution_pct", ages, BUNDLED_PYRAMID));
     // "hand" and "default": no source; the ages are the user's or the default
   }
-  const warnings = paramWarnings(scenario, params, deps.contextText);
+  const warnings = paramWarnings(scenario, params, deps);
   if (fitEnded) warnings.push(fitEnded);
   warnings.push(...calibrationWarnings(params, population ?? params.run.n_agents));
   for (const i of params.interventions) {
@@ -939,10 +939,10 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);
   // the owner's decision of 2026-12-15: a compartmental run with the default seeding starts from 10 people, said before the run too
   const defaultStart = defaultStartView(params, scalingPopulation(scenario));
-  const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
+  const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(en, scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
-    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started, ...(scenarioDisease(scenario, deps.contextText) === null ? { disease_note: NO_DISEASE_NOTE } : {}) }),
-    payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
+    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started, ...(scenarioDisease(scenario, deps) === null ? { disease_note: NO_DISEASE_NOTE } : {}) }),
+    payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
 }

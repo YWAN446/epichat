@@ -215,7 +215,7 @@ describe("the details panel", () => {
     const scenario = read("components/panel/ScenarioSection.tsx");
     for (const piece of ["in the literature", "<ReferenceList", "<table"]) expect(scenario).not.toContain(piece);
     const literature = read("components/panel/LiteratureTable.tsx");
-    for (const piece of ["t.heading(disease.display_name)", "<ReferenceList", "referenceButtonLabel(", "references = true"]) expect(literature).toContain(piece);
+    for (const piece of ["t.heading(diseaseName(texts, disease.canonical_name, disease.display_name))", "<ReferenceList", "referenceButtonLabel(", "references = true"]) expect(literature).toContain(piece);
     expect(en.data.literature.heading("Measles")).toBe("Measles in the literature");
     const data = read("components/panel/DataSection.tsx");
     expect(data).toContain("<LiteratureTable");

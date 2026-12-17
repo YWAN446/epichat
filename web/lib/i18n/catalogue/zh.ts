@@ -16,6 +16,7 @@ import { parameters } from "./zh/parameters";
 import { quantities } from "./zh/quantities";
 import { share } from "./zh/share";
 import { sidebar } from "./zh/sidebar";
+import { names } from "./zh/names";
 
 export const zh: Catalogue = {
   locale: "zh",
@@ -144,4 +145,5 @@ export const zh: Catalogue = {
   legal: {
     englishOnly: "此部分为英文。",
   },
+  names,
 };

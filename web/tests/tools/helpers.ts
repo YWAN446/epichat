@@ -1,6 +1,7 @@
 import type { Adapters, ResolvedField } from "@/lib/data/types";
 import type { PreviousRun, ReportRun } from "@/lib/db/runs";
 import { lookup, type ParameterSummary } from "@/lib/disease/db";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { Memory } from "@/lib/profile/about";
 import type { ReportDocument, ReportNarrative } from "@/lib/report/document";
 import type { SimClient, SimResult } from "@/lib/sim/client";
@@ -49,6 +50,7 @@ export function makeDeps(over: Partial<{
     sim,
     adapters: { unWpp: answer(over.unWpp), unicef: answer(over.unicef), wbData360: answer(over.wbData360) } as Adapters,
     contextText: over.contextText ?? "",
+    texts: en,
     turnId: "turn-1",
     runs: [],
     starts: 0,

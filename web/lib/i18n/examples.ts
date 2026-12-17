@@ -34,6 +34,8 @@ export function examplesFor(t: Catalogue): Examples {
   const email = "[name@example.org]";
   const q = t.quantities;
   const i = t.interventions;
+  // a country's name in a sentence, in the language's own words: names that take an article, or are plural, in some languages
+  const COUNTRIES: [[string], ...[string][]] = [[t.names.countries.KEN], [t.names.countries.USA], [t.names.countries.COD], [t.names.countries.CIV]];
   return {
     common: {
       run: [[1], [3]],
@@ -77,7 +79,7 @@ export function examplesFor(t: Catalogue): Examples {
       status: { unknownTool: [["something_new"]] },
       summary: {
         failed: [[t.activity.tools.run_simulation], ["something_new"]],
-        lookedUp: [["Measles"]],
+        lookedUp: [[t.names.diseases.measles], [t.names.diseases.covid19], [t.names.diseases.rsv]],
         fetched: COUNTS,
         searched: [[2], [5], [21], [1_000_000]],
         read: COUNTS,
@@ -108,10 +110,11 @@ export function examplesFor(t: Catalogue): Examples {
       ],
       imports: { perDay: COUNTS, oneEvery: [[1.5], [2], [5], [21], [1_000_000]] },
       population: {
-        inBrackets: eachCount((n): [number, string, string] => [n, "Example County, Kenya", "you set it"]),
-        sourced: eachCount((n): [number, string, string] => [n, "Kenya", "World Population Prospects (UN WPP)"]),
+        inBrackets: eachCount((n): [number, string, string] => [n, q.population.areaIn("Example County", t.names.countries.KEN), "you set it"]),
+        sourced: eachCount((n): [number, string, string] => [n, t.names.countries.KEN, "World Population Prospects (UN WPP)"]),
+        areaIn: [["Example County", t.names.countries.KEN], ["Example County", t.names.countries.USA], ["Example County", t.names.countries.COD]],
       },
-      national: { agesAndCoverage: [["Kenya"]], ages: [["Kenya"]], coverage: [["Kenya"]], none: [["Kenya"]] },
+      national: { agesAndCoverage: COUNTRIES, ages: COUNTRIES, coverage: COUNTRIES, none: COUNTRIES },
       fit: { attack_rate: [[q.units.percentage(30)]], peak_day: [["60"]], peak_infections: [[q.units.people(500)]] },
       ageBand: [
         ["0–17", 40],
@@ -287,7 +290,7 @@ export function examplesFor(t: Catalogue): Examples {
           every: [[2], [3], [14], [31]],
           fromDay: [[0], [14]],
         },
-        literature: { heading: [["Measles"], ["COVID-19"]] },
+        literature: { heading: [[t.names.diseases.measles], [t.names.diseases.covid19], [t.names.diseases.rsv]] },
         references: {
           count: COUNTS,
           consensusFrom: [["[pubmed.ncbi.nlm.nih.gov]"]],

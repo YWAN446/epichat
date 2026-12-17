@@ -5,7 +5,6 @@ import { Chat } from "@/components/Chat";
 import { SessionProvider } from "@/components/SessionProvider";
 import { listConversations } from "@/lib/db/conversations";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
-import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { supabaseProfileStore } from "@/lib/profiles";
 import { tutorialEntry } from "@/lib/tutorial/entry";
@@ -42,7 +41,6 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
         websiteUrl={participant.settings.websiteUrl}
         initialShare={null}
         initialProfile={participant.profile?.fields ?? EMPTY_PROFILE}
-        diseases={diseaseOptions()}
         tutorialOffer={tutorial === "offer"}
         researcher={isResearcher(participant.settings, participant.user.email)}
         languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}

@@ -1,11 +1,16 @@
 /**
  * The questionnaire's answers not yet saved, kept across a reload that changes the page's language as the chat's message is
  * (lib/client/draftText.ts): in the tab's own storage, for one page load, for the account that wrote them. They are the form's
- * own values: codes, and the text as typed (a country's, a disease's or a language's English name too). Read back field by
- * field: a code the form does not know, or a value of the wrong kind, gives the page's own value.
+ * own values, a disease or a country kept by its code when the lists know its name (the next page names it in its own language),
+ * else as typed; a language as typed. Read back field by field: a code the form does not know, or a value of the wrong kind,
+ * gives the page's own value.
  */
 import { keepForNextPage, tabStorage, takeFromLastPage } from "@/lib/client/draftText";
+import { countryIso3For, countryLabel } from "@/lib/client/profile";
 import { EXPERIENCES, EXPORT_FORMATS, GOALS, RESULTS_PREFS, ROLES, type Experience, type ExportFormat, type Goal, type ResultsPref, type Role } from "@/lib/enums";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { homeCountryIso3For } from "@/lib/profile/homeCountry";
+import { diseaseKeyFor, diseaseLabel } from "@/lib/profile/options";
 
 const KEY = "epichat.answers";
 
@@ -49,18 +54,32 @@ const CHECKS: { [K in keyof Answers]: (value: unknown) => value is Answers[K] } 
   reportFormat: oneOf(EXPORT_FORMATS),
 };
 
-/** Keep the answers on screen for the next page, for this account only. */
-export function keepAnswers(account: string, answers: Answers, store: Storage | null = tabStorage()): void {
-  keepForNextPage(KEY, account, { answers }, store);
+/** The fields a code is kept for, each with how the page names a kept code (text that is not a code comes back as it is). */
+const NAMED: Partial<Record<keyof Answers, (t: Catalogue, value: string) => string>> = { disease: diseaseLabel, country: countryLabel, homeCountry: countryLabel };
+
+/** Keep the answers on screen (`t` is their page's texts) for the next page, for this account only. */
+export function keepAnswers(t: Catalogue, account: string, answers: Answers, store: Storage | null = tabStorage()): void {
+  const coded = {
+    ...answers,
+    disease: diseaseKeyFor(t, answers.disease) ?? answers.disease,
+    country: countryIso3For(t, answers.country) ?? answers.country,
+    homeCountry: homeCountryIso3For(t, answers.homeCountry) ?? answers.homeCountry,
+  };
+  keepForNextPage(KEY, account, { answers: coded }, store);
 }
 
-/** The answers kept for this account, each checked against `initial` (the page's own values); null when none were. Removed. */
-export function takeAnswers(account: string, initial: Answers, store: Storage | null = tabStorage()): Answers | null {
+/**
+ * The answers kept for this account, each checked against `initial` (the page's own values), a kept code by its name in `t`'s
+ * language; null when none were. Removed.
+ */
+export function takeAnswers(t: Catalogue, account: string, initial: Answers, store: Storage | null = tabStorage()): Answers | null {
   const kept = takeFromLastPage(KEY, account, store)?.answers;
   if (typeof kept !== "object" || kept === null || Array.isArray(kept)) return null;
   const field = <K extends keyof Answers>(name: K): Answers[K] => {
     const value: unknown = (kept as Record<string, unknown>)[name];
-    return CHECKS[name](value) ? value : initial[name];
+    if (!CHECKS[name](value)) return initial[name];
+    const named = NAMED[name];
+    return named ? (named(t, value as string) as Answers[K]) : value;
   };
   return {
     role: field("role"),
@@ -81,8 +100,8 @@ export function takeAnswers(account: string, initial: Answers, store: Storage | 
  * The page has come to life (after mounting, so the server's markup matches): the answers kept for this account go into the
  * form through `put`. React runs a mount effect twice in development; the second run finds nothing kept and does nothing.
  */
-export function restoreAnswers(account: string, initial: Answers, put: (answers: Answers) => void, store: Storage | null = tabStorage()): void {
-  const kept = takeAnswers(account, initial, store);
+export function restoreAnswers(t: Catalogue, account: string, initial: Answers, put: (answers: Answers) => void, store: Storage | null = tabStorage()): void {
+  const kept = takeAnswers(t, account, initial, store);
   if (kept) put(kept);
 }
 

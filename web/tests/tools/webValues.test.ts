@@ -41,7 +41,7 @@ describe("a disease outside the database (disease scope, 2026-12-04)", () => {
     expect(sources[0]).toMatchObject({ value: 3, citation: "A review of r0 (2021). https://example.org/r0", description: WEB_VALUE_DESCRIPTION });
     expect((JSON.parse(out.content) as { applied: { web_values: unknown[] } }).applied.web_values[0]).toEqual({ parameter: "r0", value: 3, source: "A review of r0", year: 2021 });
     // the Parameters section tags the values with their source, as it does a chosen reference
-    expect(scenarioSources(deps.scenario, "")["disease.beta"]).toBe("reference");
+    expect(scenarioSources(deps.scenario, deps)["disease.beta"]).toBe("reference");
     expect(scenarioReferences(deps.scenario)!["disease.dur_inf.mean_days"]).toContain("A review of infectious_days");
   });
 

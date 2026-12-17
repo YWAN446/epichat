@@ -284,7 +284,7 @@ describe("units, on every estimate of the database (review of phase D)", () => {
         list.estimates.forEach((estimate, i) => {
           const index = i + 1;
           expect(estimateAt(disease, parameter, index)).toBe(references(disease)!.parameters[parameter].estimates[i]);
-          const result = chosenReference({ disease, parameter, index, value: estimate.value }, disease, MODEL[parameter] ?? "sir", "random");
+          const result = chosenReference({ disease, parameter, index, value: estimate.value }, disease, MODEL[parameter] ?? "sir", "random", "en");
           if (!referenceUsable(estimate as never)) {
             expect(typeof result, `${disease} ${parameter} ${index}`).toBe("string");
             return;

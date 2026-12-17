@@ -22,7 +22,6 @@ import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
 import type { ExportFormat, PanelSection } from "@/lib/enums";
-import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 import { AccountMenu } from "./AccountMenu";
 import { useLocale, useTexts } from "./i18n/TextsContext";
@@ -62,8 +61,6 @@ type Props = {
   initialShare: ShareState | null;
   /** The participant's profile, read by the server; the Profile tab edits it. */
   initialProfile: ProfileFields;
-  /** The database's diseases for the tab's suggestion list. */
-  diseases: DiseaseOption[];
   /** The one-time offer of the first-use tutorial on the start page, for a participant who has conversations but has never seen it. */
   tutorialOffer: boolean;
   /** A researcher's account: the account menu links to the researcher view. */
@@ -76,7 +73,7 @@ type Props = {
 type BoxNote = { kind: "stop_failed" | "stopped" | "attached"; text: string };
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
-export function Chat({ email, accountId, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
+export function Chat({ email, accountId, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, tutorialOffer, researcher, languages }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
   const texts = useTexts();
@@ -542,7 +539,7 @@ export function Chat({ email, accountId, conversations: initialConversations, in
           details={<DetailsPanel artifacts={artifacts} onSectionOpen={onSectionOpen} onChartView={onChartView} onReferencesOpen={onReferencesOpen} onUseReference={(message) => void send(message, "reference")} busy={locked} onExport={onExport} preferredFormat={profile.reportFormat} />}
           profile={
             <HoldReloadContext value={holds.hold}>
-              <ProfilePanel profile={profile} diseases={diseases} memoryWrites={artifacts.memoryWrites} onProfileChange={setProfile} onSectionOpen={onSectionOpen} />
+              <ProfilePanel profile={profile} memoryWrites={artifacts.memoryWrites} onProfileChange={setProfile} onSectionOpen={onSectionOpen} />
             </HoldReloadContext>
           }
         />

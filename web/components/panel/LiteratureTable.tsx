@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
-import { formatQuantity, formatRange, parameterLabel } from "@/lib/client/format";
+import { diseaseName, formatQuantity, formatRange, parameterLabel } from "@/lib/client/format";
 import { referenceButtonLabel } from "@/lib/client/references";
 import { entryOf } from "@/lib/records";
 import type { DiseasePayload } from "@/lib/tools/types";
@@ -35,7 +35,7 @@ export function LiteratureTable({ disease, onReferencesOpen, references = true, 
 
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">{t.heading(disease.display_name)}</h4>
+      <h4 className="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">{t.heading(diseaseName(texts, disease.canonical_name, disease.display_name))}</h4>
       <table className="w-full text-xs">
         <thead>
           <tr className="text-left text-ink-faint">

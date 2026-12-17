@@ -209,7 +209,7 @@ describe("the steps of a reply in every language", () => {
   it.each(LOCALES)("in %s, sums the steps up in one line, and words the status while a reply runs", (locale) => {
     const t = catalogueFor(locale);
     const line = renderIn(locale, h(ActivityLine, { blocks: STEPS, status: null }));
-    expect(plain(line)).toContain(`${escaped(t.activity.summary.lookedUp("Measles"))} · ${escaped(t.activity.summary.newScenario)} · `);
+    expect(plain(line)).toContain(`${escaped(t.activity.summary.lookedUp(t.names.diseases.measles))} · ${escaped(t.activity.summary.newScenario)} · `);
     expect(plain(line)).toContain(`⚠ ${escaped(t.activity.summary.failed("something_new"))}`);
     expect(plain(renderIn(locale, h(ActivityLine, { blocks: [], status: statusText(t, "thinking") })))).toContain(`>${escaped(t.activity.status.thinking)}</button>`);
   });

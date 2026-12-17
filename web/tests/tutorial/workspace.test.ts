@@ -28,7 +28,7 @@ describe("the practice page", () => {
   });
 
   it("opens on the start card over the normal start page, with typing off", () => {
-    const html = renderToStaticMarkup(createElement(TutorialWorkspace, { recording: loadRecording()!, profile: EMPTY_PROFILE, diseases: [], replay: false, entry: "first_visit", contactEmail: "", languages: ["en"] }));
+    const html = renderToStaticMarkup(createElement(TutorialWorkspace, { recording: loadRecording()!, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: "", languages: ["en"] }));
     for (const piece of [
       "A 5-minute practice run.", "Nothing here is sent or saved.", ">Start<", "Skip the tutorial",
       "Which infectious disease scenario would you like to explore today?", "Practice run", 'aria-label="Dashboard"', "This conversation",
@@ -39,7 +39,7 @@ describe("the practice page", () => {
   });
 
   it("keeps its card out of sight until it knows where it goes (final review: no flash at the corner)", () => {
-    const html = renderToStaticMarkup(createElement(TutorialWorkspace, { recording: loadRecording()!, profile: EMPTY_PROFILE, diseases: [], replay: false, entry: "first_visit", contactEmail: "", languages: ["en"] }));
+    const html = renderToStaticMarkup(createElement(TutorialWorkspace, { recording: loadRecording()!, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: "", languages: ["en"] }));
     expect(html).toMatch(/role="dialog"[^>]*visibility:hidden/);
   });
 

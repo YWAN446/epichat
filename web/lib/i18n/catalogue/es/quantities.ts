@@ -43,12 +43,14 @@ export const quantities: Catalogue["quantities"] = {
   population: {
     inBrackets: (value: number, place: string, origin: string) => `${commaInt(value)}, ${place} (${origin})`,
     sourced: (value: number, place: string, origin: string) => `${commaInt(value)}, ${place}; fuente: ${origin}`,
+    areaIn: (area: string, country: string) => `${area}, ${country}`,
   },
+  // the country stays in brackets: Spanish puts an article before some names (la República Democrática del Congo), and "de" before "el" becomes "del"
   national: {
-    agesAndCoverage: (country: string) => `Las edades y la cobertura de vacunación son las de la zona; los patrones de contacto son las cifras nacionales de ${country}.`,
-    ages: (country: string) => `Las edades son las de la zona; los patrones de contacto y la cobertura de vacunación son las cifras nacionales de ${country}.`,
-    coverage: (country: string) => `La cobertura de vacunación es la de la zona; las edades y los patrones de contacto son las cifras nacionales de ${country}.`,
-    none: (country: string) => `Las edades, los patrones de contacto y la cobertura de vacunación son las cifras nacionales de ${country}.`,
+    agesAndCoverage: (country: string) => `Las edades y la cobertura de vacunación son las de la zona; los patrones de contacto son las cifras nacionales del país (${country}).`,
+    ages: (country: string) => `Las edades son las de la zona; los patrones de contacto y la cobertura de vacunación son las cifras nacionales del país (${country}).`,
+    coverage: (country: string) => `La cobertura de vacunación es la de la zona; las edades y los patrones de contacto son las cifras nacionales del país (${country}).`,
+    none: (country: string) => `Las edades, los patrones de contacto y la cobertura de vacunación son las cifras nacionales del país (${country}).`,
   },
   networks: { random: "aleatoria", age_structured: "estructurada por edad", hybrid: "híbrida (hogares, escuelas, lugares de trabajo, comunidad)" },
   contactSources: { illustrative: "ilustrativa por defecto (no la de un país)", user: "fijada en la conversación" },

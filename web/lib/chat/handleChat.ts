@@ -9,6 +9,7 @@ import { seedHold } from "@/lib/tools/runSimulation";
 import Anthropic from "@anthropic-ai/sdk";
 import type { Settings } from "@/lib/config";
 import type { Adapters } from "@/lib/data/types";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import type { Locale } from "@/lib/i18n/locales";
 import { titleFrom, type ConversationStore } from "@/lib/db/conversations";
 import type { MessageStore } from "@/lib/db/messages";
@@ -193,6 +194,7 @@ export async function handleChat(
     sim: deps.sim,
     adapters: deps.adapters,
     contextText,
+    texts: catalogueFor(deps.locale),
     turnId,
     async onRun(record) {
       // A simulation dropped because the reply was stopped is not a failed run.

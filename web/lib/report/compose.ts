@@ -45,7 +45,7 @@ function diseaseName(scenario: Scenario, literature: DiseasePayload | null): str
 
 /** "Measles in Kenya, SIR model, 1 year", or "Measles in Example County, Kenya, …" for an area (round-1 spec 1). */
 export function scenarioTitle(scenario: Scenario, name: string): string {
-  const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : null;
+  const country = scenario.countryIso3 ? countryName(en, scenario.countryIso3) : null;
   const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
   const where = place ? ` in ${place}` : "";
   const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";

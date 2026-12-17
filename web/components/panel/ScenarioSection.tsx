@@ -1,15 +1,21 @@
 import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish } from "@/components/i18n/useEnglish";
-import { populationRow, scenarioRows } from "@/lib/client/format";
+import { diseaseName, populationRow, scenarioRows } from "@/lib/client/format";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { ConfigPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
 
 type Props = { config: ConfigPayload | null; disease: DiseasePayload | null; /** Round-1 spec 1: the population counts are scaled to. */ population?: PopulationView | null };
 
-/** The disease's display name when the lookup matches the configuration; the key in sentence case otherwise. */
-function diseaseName(key: string | null, disease: DiseasePayload | null): string {
+/**
+ * The disease's name on the page (`t`) when the lookup matches the configuration. Otherwise a disease the database knows by
+ * its name on the page, another by its key in sentence case; the English page keeps the key in sentence case wherever the
+ * lookup does not match, as before (its recordings, tests/fixtures/english, hold "Covid19").
+ */
+function scenarioDisease(t: Catalogue, key: string | null, disease: DiseasePayload | null): string {
   if (!key) return "—";
-  if (disease && disease.canonical_name === key) return disease.display_name;
-  return key.charAt(0).toUpperCase() + key.slice(1);
+  if (disease && disease.canonical_name === key) return diseaseName(t, key, disease.display_name);
+  const asWritten = key.charAt(0).toUpperCase() + key.slice(1);
+  return t.locale === "en" ? asWritten : diseaseName(t, key, asWritten);
 }
 
 /** What is being modelled, in words, and the configuration's warnings. The literature lives in Data, the values in Parameters. */
@@ -17,8 +23,8 @@ export function ScenarioSection({ config, disease, population }: Props) {
   const texts = useTexts();
   const english = useEnglish();
   if (!config) return <p className="text-ink-faint">{texts.parameters.scenarioEmpty}</p>;
-  const rows = scenarioRows(texts, config.config, diseaseName(config.config.disease, disease));
-  if (population) rows.splice(rows.findIndex((row) => row.id === "country") + 1, 0, populationRow(texts, population));
+  const rows = scenarioRows(texts, config.config, scenarioDisease(texts, config.config.disease, disease));
+  if (population) rows.splice(rows.findIndex((row) => row.id === "country") + 1, 0, populationRow(texts, population, config.config.country));
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

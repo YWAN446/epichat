@@ -12,6 +12,7 @@ import { populationView } from "./population";
 import { chosenSources, pruneReferences, scenarioReferences, scenarioSources, valueSources } from "./sources";
 import { carryOverScenario, type ToolDeps, type ToolOutcome } from "./types";
 import { countryName } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 
 export const FetchDemographicsInput = z.strictObject({ country_iso3: z.string() });
 export type FetchDemographicsArgs = z.infer<typeof FetchDemographicsInput>;
@@ -48,7 +49,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     const before = scenario.params;
     const r0Before = approxR0(before);
     // round-1 spec 1: a household size set in the conversation stays; the fetch says it kept it
-    const userHousehold = valueSources(before, scenario, scenarioDisease(scenario, deps.contextText))["network.household_size"] === "user";
+    const userHousehold = valueSources(before, scenario, scenarioDisease(scenario, deps))["network.household_size"] === "user";
     const base = structuredClone(before) as unknown as Record<string, unknown>;
     const network = base.network as Record<string, unknown>;
     const demographics = base.demographics as Record<string, unknown>;
@@ -140,7 +141,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     // final review 6: an area belongs to its country; data for another country clears it (a new scenario after a run, as configure does)
     if (scenario.area?.countryIso3 && scenario.area.countryIso3.toUpperCase() !== iso3) {
       if (scenario.hasRun) {
-        carryOverScenario(scenario, scenarioDisease(scenario, deps.contextText));
+        carryOverScenario(scenario, scenarioDisease(scenario, deps));
         deps.onScenarioStart();
       }
       scenario.area = null;
@@ -150,9 +151,9 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     }
     scenario.params = params;
     scenario.countryIso3 = iso3;
-    const warnings = paramWarnings(scenario, params, deps.contextText);
+    const warnings = paramWarnings(scenario, params, deps);
     if (scenario.area && scenario.totalPopulation && scenario.area.population > scenario.totalPopulation) {
-      warnings.push(`${scenario.area.name}'s population (${commaInt(scenario.area.population)}) is larger than ${countryName(iso3)}'s (${commaInt(scenario.totalPopulation)}); check the figure.`);
+      warnings.push(`${scenario.area.name}'s population (${commaInt(scenario.area.population)}) is larger than ${countryName(en, iso3)}'s (${commaInt(scenario.totalPopulation)}); check the figure.`);
     }
     // review of the place data: the ages have one source, the one this fetch applied (a state's entry does not outlive a fetch for another country)
     if (fields.some((f) => f.field === "age_distribution_pct")) scenario.dataSources = scenario.dataSources.filter((f) => f.field !== "age_distribution_pct");
@@ -164,7 +165,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     return {
       // review, 2026-12-15: the population set here is what makes the default share too many people for a compartmental run
       content: JSON.stringify({ applied, approx_r0, warnings, citations, ...(area ? { area } : {}), ...defaultStartView(params, scalingPopulation(scenario)) }),
-      payload: { kind: "data", source, iso3, applied, citations, warnings, approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps.contextText), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}), chosen: chosenSources(scenario) },
+      payload: { kind: "data", source, iso3, applied, citations, warnings, approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}), chosen: chosenSources(scenario) },
     };
   } catch (error) {
     return errorOutcome(`FETCH ERROR: ${errorMessage(error)}`);

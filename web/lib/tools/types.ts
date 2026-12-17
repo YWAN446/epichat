@@ -2,6 +2,7 @@ import type { Adapters, ResolvedField } from "@/lib/data/types";
 import type { PreviousRun, ReportRun } from "@/lib/db/runs";
 import type { ReportDocument, ReportNarrative, ReportPayload } from "@/lib/report/document";
 import type { DefaultModel, ParameterSummary } from "@/lib/disease/db";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { MemoryKind, Stage } from "@/lib/enums";
 import type { Memory } from "@/lib/profile/about";
 import type { Diagnostic, RepairRecord, SimClient, SimResult, SimStats } from "@/lib/sim/client";
@@ -14,6 +15,15 @@ import type { ParamSource } from "./sources";
 export type WebSource = { title: string; url: string; kind?: "search" };
 /** A value's source the user chose or confirmed: a literature reference (ref:<parameter>) or a web source (web:<parameter>). */
 export type ChosenSource = { field: string; value: unknown; citation: string };
+
+/**
+ * A data source that is a chosen literature reference (ref:<parameter>) or, for a disease outside the database, a web value the
+ * user confirmed (web:<parameter>), not fetched data: it does not ground a scenario in real data. Both prefixes are four characters.
+ * Here, with the types, so that the stage strip in the browser takes it without the disease database (lib/tools/sources.ts).
+ */
+export function isChosenReference(field: string): boolean {
+  return field.startsWith("ref:") || field.startsWith("web:");
+}
 
 /** Where an area's population came from: the user, or a source the assistant found and cited (round-1 spec 1). */
 /** table: a first-level unit of the bundled place data (Starsim's), with the year of its figure and the unit's code. */
@@ -195,6 +205,8 @@ export type ToolDeps = {
   adapters: Adapters;
   /** The conversation's user texts joined with spaces plus the current text (the Python agent's context_text). */
   contextText: string;
+  /** The texts of the request's language, the page's: the language the conversation's text is read in (detectDisease). */
+  texts: Catalogue;
   turnId: string;
   /** Insert the runs row; returns its id or null when the insert failed. */
   onRun: (run: RunRecord) => Promise<string | null>;

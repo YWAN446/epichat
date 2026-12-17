@@ -73,7 +73,7 @@ export function DataSection({ data, disease, onReferencesOpen, references, onUse
           {data.map((entry, index) => (
             <li key={index}>
               <p className="font-medium">
-                {sourceLabel(texts, entry.source)} <span className="font-normal text-ink-faint">· {countryName(entry.iso3)}</span>
+                {sourceLabel(texts, entry.source)} <span className="font-normal text-ink-faint">· {countryName(texts, entry.iso3)}</span>
               </p>
               <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
                 {Object.entries(entry.applied).map(([key, value]) => {

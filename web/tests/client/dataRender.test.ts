@@ -96,7 +96,8 @@ describe("the Data section in every language (multi-language stage 2)", () => {
       }
     }
     const disease = await measles();
-    expect(full).toContain(`>${t.data.literature.heading(disease.display_name)}</h4>`);
+    // the disease by its name in the language
+    expect(full).toContain(`>${t.data.literature.heading(t.names.diseases.measles)}</h4>`);
     for (const column of Object.values(t.data.literature.columns)) expect(full).toContain(`>${column}</th>`);
     const [name, p] = Object.entries(disease.parameters).find(([, summary]) => summary.n_estimates > 1)!;
     expect(full).toContain(`aria-controls="refs-${name}"`);

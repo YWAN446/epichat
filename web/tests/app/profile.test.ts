@@ -25,17 +25,17 @@ import { longDate } from "@/lib/i18n/dates";
 import type { Locale } from "@/lib/i18n/locales";
 import type { Participant } from "@/lib/participant.server";
 import type { Memory } from "@/lib/profile/about";
-import { diseaseOptions } from "@/lib/profile/options";
+import { countryIso3For, diseaseKeyFor, homeCountryIso3For } from "@/lib/client/profile";
 import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import { TERMS_VERSION } from "@/lib/terms";
-import { englishOf, englishShown, renderIn, sameAsEnglish, showsText, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, showsText, withoutElements, withoutKeptText } from "../helpers/i18n";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
 describe("the profile page", () => {
   it("decides from loadParticipant, sends the unconsented to consent and the signed-out to sign in, and renders the questionnaire", () => {
     const page = read("app/profile/page.tsx");
-    for (const piece of ["loadParticipant()", 'export const dynamic = "force-dynamic"', 'redirect("/consent")', 'redirect("/sign-in")', "<ProfileSetup", "prefillRole(", "diseaseOptions()"]) {
+    for (const piece of ["loadParticipant()", 'export const dynamic = "force-dynamic"', 'redirect("/consent")', 'redirect("/sign-in")', "<ProfileSetup", "prefillRole("]) {
       expect(page).toContain(piece);
     }
   });
@@ -84,7 +84,7 @@ describe("the Profile tab", () => {
       expect(panel).toContain(piece);
     }
     expect(panel).not.toContain("window.confirm");
-    const html = renderIn("en", h(ProfilePanel, { profile: FULL, diseases: DISEASES, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING }));
+    const html = renderIn("en", h(ProfilePanel, { profile: FULL, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING }));
     for (const title of ["Profile", "Preferences", "Memory"]) expect(html).toContain(`<span class="flex-1">${title}</span>`);
     expect(html).toContain("Changes reach the assistant from your next conversation.");
     expect(renderIn("en", h(Preferences, { profile: FULL, onProfileChange: NOTHING }))).toContain("<span>Remember things about me across conversations</span>");
@@ -115,7 +115,8 @@ describe("the Profile tab", () => {
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx"]) {
       const source = read(page);
       expect(source).toContain("initialProfile=");
-      expect(source).toContain("diseases={diseaseOptions()}");
+      // the lists of names are the catalogue's, in the page's language: the page no longer hands the database's to the chat
+      expect(source).not.toContain("diseases=");
     }
   });
 });
@@ -127,22 +128,37 @@ const NOTHING = () => {};
 const PRESSED = async () => true;
 const EMAIL = "student@example.org";
 const EARLIER = "2026-10-01T12:00:00.000Z";
-const DISEASES = diseaseOptions();
 const FULL: ProfileFields = {
   role: "epidemiologist", experience: "some", goals: ["learning", "deciding"], diseaseInterest: "measles", countryInterest: "KEN", decisions: "Whether to run a catch-up campaign",
   affiliation: "Emory University", homeCountry: "USA", preferredLanguage: "en", resultsPref: "charts", reportFormat: "docx", memoryEnabled: true, completedAt: EARLIER,
 };
 const MEMORIES: Memory[] = MEMORY_KINDS.map((kind, i) => ({ id: `m-${i + 1}`, kind, text: `A ${kind} to remember, number ${i + 1}`, source: i % 2 ? "agent" : "participant", createdAt: EARLIER }));
-/** The test's own answers, the same in every language: what a person typed, and the English names of the lists. */
+/** The test's own answers, the same in every language: what a person typed, and the English name of the languages' list. */
 const SAMPLES: Record<string, string> = {
-  "Whether to run a catch-up campaign": "typed by the person", "Emory University": "typed by the person", "Measles": "a disease's English name, as the list has it",
-  "Kenya": "a country's English name, as the list has it", "United States": "a country's English name, as the list has it", "English": "a language's English name, as the list has it",
+  "Whether to run a catch-up campaign": "typed by the person", "Emory University": "typed by the person", "English": "a language's English name, as the list has it",
 };
 
-const setup = (initial: ProfileFields, completed: boolean) => h(ProfileSetup, { initial, prefillRole: null, diseases: DISEASES, completed, accountId: "u-1" });
+const setup = (initial: ProfileFields, completed: boolean) => h(ProfileSetup, { initial, prefillRole: null, completed, accountId: "u-1" });
 /** Each form control as the form reads it when it sends: its tag with the values and choices, less what is only read (labels, placeholders, the mark of a language). */
 const controls = (html: string) => [...html.matchAll(/<(?:input|select|option|textarea|datalist|button)\b[^>]*>/g)].map((match) => match[0].replace(/\s(?:placeholder|aria-label|lang)="[^"]*"/g, ""));
 const englishFor = (locale: Locale) => englishOf(locale, { profile: en.profile, firstSteps: en.firstSteps });
+/** The suggestion lists of names, the disease's, the country's and the home country's, in either form: in the page's language. */
+const NAMED_LIST = /\slist="(?:panel-)?(disease|country|home-country)-options"/;
+/**
+ * The controls as the form sends them: a disease or a country by its code, as the form sends it whatever the page's language
+ * (a name the lists do not know as it is), and without the lists of names, which are the page's.
+ */
+function sent(locale: Locale, html: string): string[] {
+  const t = catalogueFor(locale);
+  const codeOf: Record<string, (text: string) => string | null> = { disease: (text) => diseaseKeyFor(t, text), country: (text) => countryIso3For(t, text), "home-country": (text) => homeCountryIso3For(t, text) };
+  const lists = withoutElements(html, (tag) => /^<datalist id="(?:panel-)?(?:disease|country|home-country)-options"/.test(tag));
+  return controls(lists).map((tag) => {
+    const field = NAMED_LIST.exec(tag)?.[1];
+    return field ? tag.replace(/\svalue="([^"]*)"/, (_, value: string) => ` value="${codeOf[field](value.replaceAll("&#x27;", "'")) ?? value}"`) : tag;
+  });
+}
+/** The page's suggestion lists: the names each offers, and whether it says it is English. */
+const datalists = (html: string) => [...html.matchAll(/<datalist id="([\w-]+)"([^>]*)>([\s\S]*?)<\/datalist>/g)].map(([, id, rest, inside]) => ({ id, english: rest.includes(' lang="en"'), names: [...inside.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]) }));
 
 describe("the questionnaire and the Profile tab in every language", () => {
   it("keep the English of each choice equal to the About block's, which the assistant reads", () => {
@@ -153,16 +169,19 @@ describe("the questionnaire and the Profile tab in every language", () => {
     expect(en.profile.memoryKinds).toEqual(MEMORY_KIND_LABELS);
   });
 
-  it.each(OTHERS)("in %s, the questionnaire is translated, its three lists stay English and say so, and it sends what English sends", (locale) => {
+  it.each(OTHERS)("in %s, the questionnaire is translated, its diseases and countries are the page's, the languages' list stays English and says so, and it sends what English sends", (locale) => {
+    const t = catalogueFor(locale);
     for (const initial of [EMPTY_PROFILE, FULL]) {
       for (const completed of [false, true]) {
         const english = renderIn("en", setup(initial, completed));
         const html = renderIn(locale, setup(initial, completed));
-        expect(controls(html)).toEqual(controls(english));
+        expect(sent(locale, html)).toEqual(sent("en", english));
         expect(english).not.toMatch(/\slang="/);
-        const lists = html.match(/<datalist [^>]*>/g) ?? [];
-        expect(lists).toHaveLength(4);
-        for (const list of lists) expect(list).toContain(' lang="en"');
+        const lists = datalists(html);
+        expect(lists.map((list) => [list.id, list.english])).toEqual([["disease-options", false], ["country-options", false], ["home-country-options", false], ["language-options", true]]);
+        expect(lists[0].names).toContain(t.names.diseases.measles);
+        expect(lists[1].names).toContain(t.names.countries.KEN);
+        expect(lists[2].names).toContain(t.names.countries.USA);
         expect(englishShown(withoutKeptText(html), englishFor(locale))).toEqual([]);
         expect(sameAsEnglish(locale, english, html, SAMPLES)).toEqual([]);
         expect(showsText(html, catalogueFor(locale).profile.setup.heading)).toBe(true);
@@ -175,20 +194,20 @@ describe("the questionnaire and the Profile tab in every language", () => {
     // the field shows what is stored, by its English name, and nothing when nothing is: the page's language is not an answer
     expect(renderIn(locale, setup(FULL, true))).toMatch(/<input id="language"[^>]* value="English"/);
     expect(renderIn(locale, setup(EMPTY_PROFILE, false))).toMatch(/<input id="language"[^>]* value=""/);
-    expect(renderIn(locale, h(ProfilePanel, { profile: FULL, diseases: DISEASES, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING }))).toMatch(/<input list="panel-language-options"[^>]* value="English"/);
+    expect(renderIn(locale, h(ProfilePanel, { profile: FULL, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING }))).toMatch(/<input list="panel-language-options"[^>]* value="English"/);
     // the tab saves only what changed, and the menu changes nothing of it
-    expect(patchOf(draftOf(FULL, DISEASES), FULL, DISEASES, "KEN", "USA")).toEqual({});
+    expect(patchOf(catalogueFor(locale), draftOf(catalogueFor(locale), FULL), FULL, "KEN", "USA")).toEqual({});
     expect(read("components/LanguageMenu.tsx")).not.toMatch(/api\/profile|preferredLanguage/);
   });
 
   it("sends the questionnaire's answers as the form holds them, with nothing of the page's language", () => {
     const form = read("components/ProfileSetup.tsx");
-    expect(form).toContain("const body = { role, experience, goals, diseaseInterest: disease.trim() || null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, homeCountry: homeIso3, preferredLanguage: language.trim() || null, resultsPref, reportFormat };");
+    expect(form).toContain("const body = { role, experience, goals, diseaseInterest: disease.trim() ? (diseaseKeyFor(texts, disease) ?? disease.trim()) : null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, homeCountry: homeIso3, preferredLanguage: language.trim() || null, resultsPref, reportFormat };");
     for (const english of ["Please choose", "Pick a country", "Could not save", "Tell us about yourself", "Save and continue", "(optional)"]) expect(form).not.toContain(english);
   });
 
   const tab = (memoryEnabled: boolean): ReactNode[] => [
-    h(ProfilePanel, { profile: { ...FULL, memoryEnabled }, diseases: DISEASES, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING }),
+    h(ProfilePanel, { profile: { ...FULL, memoryEnabled }, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING }),
     h(Preferences, { profile: { ...FULL, memoryEnabled }, onProfileChange: NOTHING }),
     h("ul", null, MEMORIES.map((memory) => h(MemoryItem, { key: memory.id, memory, busy: false, onSave: PRESSED, onRemove: NOTHING }))),
   ];
@@ -206,16 +225,16 @@ describe("the questionnaire and the Profile tab in every language", () => {
     list({ problem: problemAsItCame("That memory is no longer there.") }),
   ];
 
-  it.each(OTHERS)("in %s, the Profile tab is translated in every state its list can be in, its dates too; the lists stay English and the memories are the person's words", (locale) => {
+  it.each(OTHERS)("in %s, the Profile tab is translated in every state its list can be in, its dates too; the languages' list stays English and the memories are the person's words", (locale) => {
     const t = catalogueFor(locale);
     const englishNodes = [...tab(true), ...tab(false), ...lists(en.profile.saveFailed)];
     const nodes = [...tab(true), ...tab(false), ...lists(t.profile.saveFailed)];
     nodes.forEach((node, index) => {
       const english = renderIn("en", englishNodes[index]);
       const html = renderIn(locale, node);
-      expect(controls(html)).toEqual(controls(english));
+      expect(sent(locale, html)).toEqual(sent("en", english));
       expect(english).not.toMatch(/\slang="/);
-      for (const datalist of html.match(/<datalist [^>]*>/g) ?? []) expect(datalist).toContain(' lang="en"');
+      for (const list of datalists(html)) expect([list.id, list.english]).toEqual([list.id, list.id === "panel-language-options"]);
       expect(englishShown(withoutKeptText(html), englishFor(locale))).toEqual([]);
       expect(sameAsEnglish(locale, english, html, { ...SAMPLES, ...Object.fromEntries(MEMORIES.map((memory) => [memory.text, "what the person or the assistant wrote"])) })).toEqual([]);
     });

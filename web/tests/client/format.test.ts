@@ -20,11 +20,11 @@ import { params } from "../tools/helpers";
 
 describe("country names", () => {
   it("turns ISO3 codes into names and leaves unknown codes alone", () => {
-    expect(countryName("KEN")).toBe("Kenya");
-    expect(countryName("bra")).toBe("Brazil");
-    expect(countryName("COD")).toBe("Democratic Republic of the Congo");
-    expect(countryName("XXX")).toBe("XXX");
-    expect(countryName("")).toBe("");
+    expect(countryName(en, "KEN")).toBe("Kenya");
+    expect(countryName(en, "bra")).toBe("Brazil");
+    expect(countryName(en, "COD")).toBe("Democratic Republic of the Congo");
+    expect(countryName(en, "XXX")).toBe("XXX");
+    expect(countryName(en, "")).toBe("");
   });
 });
 
@@ -167,7 +167,7 @@ describe("configuration rows", () => {
     expect(scenarioRows(en, config, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "duration", "interventions"]);
     expect(configurationRows(en, config, 12, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "agents", "duration", "r0", "infectious_period", "exposed_period", "interventions"]);
     expect(configurationRows(en, config, 12, "Measles").find((r) => r.id === "r0")).toEqual({ id: "r0", label: "R₀ (approx.)", value: "12.0" });
-    expect(populationRow(en, { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }).id).toBe("population");
+    expect(populationRow(en, { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }, "KEN").id).toBe("population");
   });
 });
 
@@ -313,13 +313,13 @@ describe("the population line (round-1 spec 1)", () => {
   const area = { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false };
   const country = { value: 55_100_000, place: "Kenya", origin: "UN World Population Prospects", url: null, national: true };
   it("populationRow", () => {
-    expect(populationRow(en, area)).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
-    expect(populationRow(en, country)).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
+    expect(populationRow(en, area, "KEN")).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
+    expect(populationRow(en, country, "KEN")).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
   });
   it("writes the population without nesting brackets (round-1 UI cleanup)", () => {
     expect(populationText(en, 2000000, "Example County, Kenya", "you set it")).toBe("2,000,000, Example County, Kenya (you set it)");
     expect(populationText(en, 3271616, "Utah", "Census Bureau QuickFacts (2020 census)")).toBe("3,271,616, Utah; source: Census Bureau QuickFacts (2020 census)");
-    expect(populationRow(en, { value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }).value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
+    expect(populationRow(en, { value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }, "USA").value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
   });
   it("nationalNote", () => {
     expect(nationalNote(en, area, "KEN")).toBe("Ages, contact patterns and vaccination coverage are Kenya's national figures.");

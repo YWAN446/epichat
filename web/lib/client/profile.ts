@@ -1,41 +1,34 @@
 /** The questionnaire's and the Profile tab's browser-side helpers (profile spec, sections 3 and 11). */
-import names from "@/data/country_names.json";
 import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
 import type { MemoryKind } from "@/lib/enums";
-import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { longDate } from "@/lib/i18n/dates";
 import type { Memory } from "@/lib/profile/about";
-import type { DiseaseOption } from "@/lib/profile/options";
+import { countryOptionsOf, foldName } from "@/lib/profile/homeCountry";
 import type { ProfileFields, ProfilePatchArgs } from "@/lib/profile/schema";
 
-export const COUNTRY_NAMES = names as Record<string, string>;
+/** Every country, area and group of countries for the suggestion list, by its name in `t`'s language, in that language's order. */
+export function countryOptions(t: Catalogue): { iso3: string; name: string }[] {
+  return countryOptionsOf(t, Object.keys(en.names.countries));
+}
 
-/** Every country for the suggestion list, by name. */
-export const COUNTRY_OPTIONS: { iso3: string; name: string }[] = Object.entries(COUNTRY_NAMES)
-  .map(([iso3, name]) => ({ iso3, name }))
-  .sort((a, b) => a.name.localeCompare(b.name));
-
-/** The ISO3 for a typed name or code (case-insensitive), or null. */
-export function countryIso3For(text: string): string | null {
+/** The ISO3 for a typed code, or a name on the page or in English, whatever the capitals and accents; null when none. */
+export function countryIso3For(t: Catalogue, text: string): string | null {
   const typed = text.trim();
   if (typed.length === 0) return null;
   const code = typed.toUpperCase();
-  if (Object.hasOwn(COUNTRY_NAMES, code)) return code;
-  const wanted = typed.toLowerCase();
-  return COUNTRY_OPTIONS.find((country) => country.name.toLowerCase() === wanted)?.iso3 ?? null;
+  if (Object.hasOwn(en.names.countries, code)) return code;
+  const wanted = foldName(typed);
+  const named = (names: Record<string, string>) => Object.keys(en.names.countries).find((iso3) => foldName(names[iso3] ?? "") === wanted);
+  return named(t.names.countries) ?? named(en.names.countries) ?? null;
 }
 
-export { HOME_COUNTRY_OPTIONS, homeCountryIso3For } from "@/lib/profile/homeCountry";
+export { homeCountryIso3For, homeCountryOptions } from "@/lib/profile/homeCountry";
+export { diseaseKeyFor, diseaseLabel, diseaseOptions } from "@/lib/profile/options";
 
-/** The name for a stored code; "" for none. */
-export function countryLabel(iso3: string | null): string {
-  return iso3 ? (COUNTRY_NAMES[iso3] ?? iso3) : "";
-}
-
-/** The display name for a stored disease key, else the text as typed; "" for none. */
-export function diseaseLabel(value: string | null, diseases: DiseaseOption[]): string {
-  if (!value) return "";
-  return diseases.find((disease) => disease.key === value)?.name ?? value;
+/** A stored code by its name in `t`'s language; "" for none. */
+export function countryLabel(t: Catalogue, iso3: string | null): string {
+  return iso3 ? (t.names.countries[iso3] ?? iso3) : "";
 }
 
 /*

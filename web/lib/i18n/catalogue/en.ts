@@ -26,6 +26,7 @@ import { parameters } from "./en/parameters";
 import { quantities } from "./en/quantities";
 import { share } from "./en/share";
 import { sidebar } from "./en/sidebar";
+import { names } from "./en/names";
 
 export const en = {
   locale: "en" as Locale,
@@ -173,6 +174,7 @@ export const en = {
     /** Above a part that stays in English (the consent and the terms), from stage 2 on. */
     englishOnly: "This part is in English.",
   },
+  names,
 };
 
 export type Catalogue = typeof en;

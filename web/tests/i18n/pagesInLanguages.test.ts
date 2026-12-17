@@ -3,7 +3,7 @@ import { createElement as h, type ReactNode } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { EnTexts } from "@/components/i18n/EnTexts";
 import { UNITS_TITLE, US_STATES_TITLE } from "@/lib/data/adminUnits";
-import { SHARED } from "@/lib/i18n/catalogue";
+import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { englishIn } from "@/lib/i18n/textLanguage";
@@ -79,9 +79,6 @@ const DATA: Record<string, string> = {
   "Hospital beds": "the hospital chart's level as the screens' data names it; a run names it from the catalogue (charts.reference.beds)",
   "Schools closed": "a shaded measure as the screens' data names it; a run names it from the catalogue (interventions.spans)",
   Covid19: "the disease's name as the screens' data gives it, for a disease the database does not name",
-  Kenya: "a country's name as the UN writes it in English; names are stage 3's",
-  Italy: "the same, another country",
-  "United States of America": "the same, another country",
   Nairobi: "a place's name, as the conversation gives it",
   Lombardy: "the same, another place",
   Georgia: "the same, a US state",
@@ -91,14 +88,25 @@ const DATA: Record<string, string> = {
  * are not taken out of the renders: each is allowed where it stands, alone the same as in English, and as a word of Latin
  * letters on a Chinese page. Each with why.
  */
-const NAMES_IN_TEXTS: Record<string, string> = {
-  Measles: "the disease's name as the disease database writes it, alone and inside sentences; names are stage 3's",
+const NAMES_IN_TEXTS: Record<string, string> = {};
+/**
+ * Data that is also, whole, a text of the catalogue it means nothing of: each with why. Taking it out would hide that text only
+ * where no screen shows it.
+ */
+const SAME_AS_A_NAME: Record<string, string> = {
+  Georgia:
+    "the US state of the test's data, whose English name is also the country's (names.countries.GEO): no screen names that country but the lists that suggest a country, in an option's value, which these checks read as what a form sends",
 };
 const LONGEST_FIRST = (texts: string[]) => [...texts].sort((a, b) => b.length - a.length);
 /** The texts wherever each stands whole, never as a part of a longer word or number ("SEIR" in "SEIRS"): the longest first. */
 const wholeWords = (texts: string[]) =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${LONGEST_FIRST(texts).map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, "gu");
 const withoutData = (html: string) => html.replace(wholeWords(Object.keys(DATA).map(escaped)), "");
+/** A render without the countries' names `locale` writes as English does (Kenya in French), which are its own names, wherever they stand whole. */
+const withoutOwnNames = (locale: Locale, html: string) => {
+  const names = Object.entries(catalogueFor(locale).names.countries).filter(([iso3, name]) => name === en.names.countries[iso3]);
+  return names.length > 0 ? html.replace(wholeWords(names.map(([, name]) => escaped(name))), "") : html;
+};
 
 /**
  * Words of Latin letters that the Chinese catalogue writes as every language does, besides the shared names (SHARED): each
@@ -160,7 +168,7 @@ describe("each screen in each language, as a reader of that language sees it", (
 
   it.each(OTHERS)("in %s, no screen shows a text in the very words of the English screen, but the shared names, the names and the test's data", (locale) => {
     const samples = { ...LATIN_NAMES, ...NAMES_IN_TEXTS, ...SAMPLES[locale] };
-    const found = NAMES.flatMap((name) => sameAsEnglish(locale, withoutData(page(name, "en")), withoutData(page(name, locale)), samples).filter((text) => !isCompact(text)).map((text) => `${name}: ${text}`));
+    const found = NAMES.flatMap((name) => sameAsEnglish(locale, withoutOwnNames(locale, withoutData(page(name, "en"))), withoutOwnNames(locale, withoutData(page(name, locale))), samples).filter((text) => !isCompact(text)).map((text) => `${name}: ${text}`));
     expect(found).toEqual([]);
   });
 
@@ -171,7 +179,7 @@ describe("each screen in each language, as a reader of that language sees it", (
 
   it("takes out no datum that a text of the catalogue is written with, which taking it out would hide", () => {
     const data = wholeWords(Object.keys(DATA));
-    for (const locale of OTHERS) expect(englishOf(locale, en).filter((text) => text.search(data) >= 0), locale).toEqual([]);
+    for (const locale of OTHERS) expect(englishOf(locale, en).filter((text) => text.search(data) >= 0 && !Object.hasOwn(SAME_AS_A_NAME, text)), locale).toEqual([]);
     // and a name kept in the renders is one that a text of the catalogue is written with
     expect(Object.keys(NAMES_IN_TEXTS).filter((name) => !OTHERS.flatMap((locale) => englishOf(locale, en)).some((text) => text !== name && text.search(wholeWords([name])) >= 0))).toEqual([]);
   });

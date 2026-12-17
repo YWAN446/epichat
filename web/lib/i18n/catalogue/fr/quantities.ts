@@ -44,8 +44,9 @@ export const quantities: Catalogue["quantities"] = {
   population: {
     inBrackets: (value: number, place: string, origin: string) => `${commaInt(value)}, ${place} (${origin})`,
     sourced: (value: number, place: string, origin: string) => `${commaInt(value)}, ${place} ; source : ${origin}`,
+    areaIn: (area: string, country: string) => `${area}, ${country}`,
   },
-  // the country stays in brackets: its name is English for now, and French would put an article before it
+  // the country stays in brackets: French puts an article before a country's name, which depends on the name (au Kenya, aux États-Unis)
   national: {
     agesAndCoverage: (country: string) => `Les âges et la couverture vaccinale sont propres à la zone ; les profils de contact reprennent les chiffres nationaux du pays (${country}).`,
     ages: (country: string) => `Les âges sont propres à la zone ; les profils de contact et la couverture vaccinale reprennent les chiffres nationaux du pays (${country}).`,

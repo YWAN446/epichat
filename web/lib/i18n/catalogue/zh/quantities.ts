@@ -37,12 +37,13 @@ export const quantities: Catalogue["quantities"] = {
   population: {
     inBrackets: (value: number, place: string, origin: string) => `${commaInt(value)}，${place}（${origin}）`,
     sourced: (value: number, place: string, origin: string) => `${commaInt(value)}，${place}；来源：${origin}`,
+    areaIn: (area: string, country: string) => `${area}，${country}`,
   },
   national: {
-    agesAndCoverage: (country: string) => `年龄结构和疫苗接种率采用该地区自身的数据；接触模式采用 ${country} 的全国数据。`,
-    ages: (country: string) => `年龄结构采用该地区自身的数据；接触模式和疫苗接种率采用 ${country} 的全国数据。`,
-    coverage: (country: string) => `疫苗接种率采用该地区自身的数据；年龄结构和接触模式采用 ${country} 的全国数据。`,
-    none: (country: string) => `年龄结构、接触模式和疫苗接种率均采用 ${country} 的全国数据。`,
+    agesAndCoverage: (country: string) => `年龄结构和疫苗接种率采用该地区自身的数据；接触模式采用${country}的全国数据。`,
+    ages: (country: string) => `年龄结构采用该地区自身的数据；接触模式和疫苗接种率采用${country}的全国数据。`,
+    coverage: (country: string) => `疫苗接种率采用该地区自身的数据；年龄结构和接触模式采用${country}的全国数据。`,
+    none: (country: string) => `年龄结构、接触模式和疫苗接种率均采用${country}的全国数据。`,
   },
   networks: { random: "随机", age_structured: "年龄结构化", hybrid: "混合（家庭、学校、工作场所、社区）" },
   contactSources: { illustrative: "示例默认值（并非某个国家的数据）", user: "对话中设定" },

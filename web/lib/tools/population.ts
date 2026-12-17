@@ -8,7 +8,7 @@ import type { PopulationView, Scenario } from "./types";
 const WORDS = en.parameters.populationView;
 
 export function populationView(s: Scenario): PopulationView | null {
-  const country = s.countryIso3 ? countryName(s.countryIso3) : null;
+  const country = s.countryIso3 ? countryName(en, s.countryIso3) : null;
   if (s.area) {
     const { area } = s;
     return {

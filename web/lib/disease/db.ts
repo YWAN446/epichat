@@ -1,9 +1,12 @@
 /**
  * The curated disease database as Python exports it (scripts/export_web_data.py):
  * summaries and warning range text are computed there, so this module only
- * resolves names. Mirrors epichat/disease_db.py lookup and detect_disease.
+ * resolves names. Mirrors epichat/disease_db.py lookup and detect_disease, and
+ * reads the names of the other languages too (lib/disease/otherNames.ts).
  */
 import raw from "@/data/disease_db.json";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
+import { OTHER_NAMES, OTHER_QUALIFIERS } from "./otherNames";
 
 export const PARAMETERS = [
   "r0",
@@ -80,36 +83,87 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Longest term first, so "german measles" wins over "measles"; the sort is stable, so file order breaks ties.
-const TERMS: { pattern: RegExp; key: string }[] = ENTRIES.flatMap((entry) => [
-  { term: entry.key, key: entry.key },
-  ...entry.aliases.map((alias) => ({ term: alias.toLowerCase(), key: entry.key })),
-])
-  .sort((a, b) => b.term.length - a.term.length)
-  .map(({ term, key }) => ({ pattern: new RegExp(`\\b${escapeRegExp(term)}\\b`), key }));
+/** A name to look for in a text in lower case: where it is found first, or null. */
+type Term = { key: string; length: number; at: (text: string) => { index: number; length: number } | null };
 
-/** The first disease whose name or alias appears in the text as a whole word. */
-export function detectDisease(text: string): string | null {
-  const lower = text.toLowerCase();
-  for (const { pattern, key } of TERMS) if (pattern.test(lower)) return key;
-  return null;
+const HAN = /\p{Script=Han}/u;
+const unaccented = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
+const lowered = (s: string): string => s.normalize("NFC").toLowerCase();
+
+function placesOf(text: string, word: string): number[] {
+  const places: number[] = [];
+  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) places.push(at);
+  return places;
+}
+
+/**
+ * A name in Latin letters is found between characters that are not letters ("tb" is not in "también"); a Chinese name anywhere,
+ * since Chinese has no spaces. Where one of the `not` words overlaps it, that place is not the name.
+ */
+function termFor(key: string, written: string, not: string[] = []): Term {
+  const name = lowered(written);
+  const others = not.map(lowered);
+  const taken = (text: string, index: number) => others.some((word) => placesOf(text, word).some((at) => at < index + name.length && index < at + word.length));
+  const word = new RegExp(`(?<!\\p{L})${escapeRegExp(name)}(?!\\p{L})`, "gu");
+  const places: (text: string) => number[] = HAN.test(name) ? (text) => placesOf(text, name) : (text) => (text.includes(name) ? [...text.matchAll(word)].map((match) => match.index) : []);
+  return {
+    key,
+    length: name.length,
+    at(text) {
+      const index = places(text).find((at) => !taken(text, at));
+      return index === undefined ? null : { index, length: name.length };
+    },
+  };
+}
+
+// Longest term first, so "german measles" wins over "measles"; the sort is stable, so file order breaks ties.
+const longestFirst = (terms: Term[]): Term[] => terms.sort((a, b) => b.length - a.length);
+const ENGLISH = longestFirst(ENTRIES.flatMap((entry) => [entry.key, ...entry.aliases].map((term) => termFor(entry.key, term))));
+
+/** The other languages' names, each in its forms: as written, and without its accents unless it is one language's only. */
+const OTHERS = Object.values(OTHER_NAMES).flatMap((byKey) =>
+  Object.entries(byKey).flatMap(([key, entries]) =>
+    entries.flatMap((entry) => {
+      const { name, only, not } = typeof entry === "string" ? { name: entry, only: undefined, not: undefined } : entry;
+      const forms = only ? [name] : [...new Set([name, unaccented(name)])];
+      return forms.map((form) => ({ key, form, only, term: termFor(key, form, not) }));
+    }),
+  ),
+);
+const inAnyLanguage = longestFirst(OTHERS.filter((other) => !other.only).map((other) => other.term));
+const onlyIn = (locale: Locale): Term[] => longestFirst(OTHERS.filter((other) => other.only === locale).map((other) => other.term));
+const BY_LANGUAGE = Object.fromEntries(LOCALES.map((locale) => [locale, [...onlyIn(locale), ...ENGLISH, ...inAnyLanguage]])) as Record<Locale, Term[]>;
+
+/**
+ * The first disease whose name appears in the text as a word of its own: a word two languages share in the page's language
+ * ("gripe" and "rubeola" are Spanish words only on a Spanish page), then the database's English names, so that English text is
+ * read as it always was, then the names of every other language, longest first.
+ */
+export function detectDisease(text: string, locale: Locale = "en"): string | null {
+  const lower = lowered(text);
+  return BY_LANGUAGE[locale].find((term) => term.at(lower) !== null)?.key ?? null;
 }
 
 /** Words that may stand beside a disease's name without making it another disease ("measles outbreak", "influenza A", "covid omicron variant"). */
 const QUALIFIERS = new Set([
   "the", "a", "b", "type", "virus", "viruses", "disease", "diseases", "infection", "infections", "outbreak", "outbreaks", "epidemic", "epidemics",
   "pandemic", "fever", "seasonal", "human", "hemorrhagic", "haemorrhagic", "variant", "strain", "omicron", "delta", "alpha", "beta", "gamma",
-  "original", "ancestral", "wild",
+  "original", "ancestral", "wild", ...OTHER_QUALIFIERS,
 ]);
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** As squash, for a name in any language: accents, case, spaces and punctuation aside. */
+const folded = (s: string): string => unaccented(lowered(s)).replace(/[^\p{L}\p{N}]+/gu, "");
+/** Every name of every language, a word of one language's included: a name is no conversation, so it is read in any. */
+const ANY_NAME = [...ENGLISH, ...longestFirst(OTHERS.map((other) => other.term))];
 
 export type ResolvedName = { key: string | null; near: string | null };
 
 /**
  * The database disease a NAME stands for (disease scope, 2026-12-04). detectDisease finds a term anywhere in a text, which is right
  * for a conversation and wrong for a name: "avian influenza" is not the database's influenza, "viral meningitis" not its
- * meningococcal disease. A name resolves when it is a key or an alias (ignoring case, spaces and punctuation: "SARS-CoV2"), or one
- * of them with only qualifiers beside it. Otherwise key is null and near names the entry whose term the name contains, for the
+ * meningococcal disease. A name resolves when it is a key or an alias (ignoring case, spaces and punctuation: "SARS-CoV2"), or a
+ * name in another language (accents aside too: "Sarampion"), or one of them with only qualifiers beside it ("brote de sarampión",
+ * "麻疹疫情"). Otherwise key is null and near names the entry whose term the name contains ("gripe aviar", 禽流感), for the
  * assistant to tell apart.
  */
 export function resolveDisease(name: string): ResolvedName {
@@ -119,12 +173,15 @@ export function resolveDisease(name: string): ResolvedName {
   if (squashed) {
     for (const entry of ENTRIES) if (squash(entry.key) === squashed || entry.aliases.some((alias) => squash(alias) === squashed)) return { key: entry.key, near: null };
   }
-  const lower = name.toLowerCase();
-  for (const { pattern, key } of TERMS) {
-    const match = pattern.exec(lower);
-    if (!match) continue;
-    const rest = `${lower.slice(0, match.index)} ${lower.slice(match.index + match[0].length)}`.split(/[^a-z0-9]+/).filter(Boolean);
-    return rest.every((word) => QUALIFIERS.has(word) || /^\d+$/.test(word)) ? { key, near: null } : { key: null, near: key };
+  const plain = folded(name);
+  const other = plain ? OTHERS.find(({ form }) => folded(form) === plain) : undefined;
+  if (other) return { key: other.key, near: null };
+  const lower = lowered(name);
+  for (const term of ANY_NAME) {
+    const found = term.at(lower);
+    if (!found) continue;
+    const rest = `${lower.slice(0, found.index)} ${lower.slice(found.index + found.length)}`.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return rest.every((word) => QUALIFIERS.has(word) || /^\d+$/.test(word)) ? { key: term.key, near: null } : { key: null, near: term.key };
   }
   return { key: null, near: null };
 }

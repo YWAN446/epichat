@@ -98,7 +98,7 @@ export const NOTES: Record<string, string> = {
   "activity.status.unknownTool": "The same line for a tool EpiChat has no name for: the tool's own name, as its program calls it.",
   "activity.summary": "The pieces of the line that sums up a reply's steps once it is done, each a short phrase; the page joins them with a middle dot (·). The line is a button: pressed, it lists the steps.",
   "activity.summary.failed": "A step that failed, after a ⚠: the tool's name (activity.tools), or its own name for a tool EpiChat has no name for.",
-  "activity.summary.lookedUp": "The disease looked up, by its name in the disease database, which stays in English.",
+  "activity.summary.lookedUp": "The disease looked up, by its name (names.diseases), after a colon in Spanish, French and Chinese, so that the phrase holds for any name.",
   "activity.summary.searchedOnce": "One web search; searched for two or more in a row.",
   "activity.summary.searched": "Two or more web searches in a row: how many.",
   "activity.summary.ranIn": "A finished run and how long it took, in seconds or minutes (activity.seconds, activity.minutes).",
@@ -117,7 +117,7 @@ export const NOTES: Record<string, string> = {
   "quantities.seedOnDay": "The Parameters section's Initial infections, when they start after the first day: a number of people or a share, then the day.",
   "quantities.imports": "The Parameters section's Imported cases: infections brought in from outside the population.",
   "quantities.population": "The population in the Scenario section, with its place and where the number came from: EpiChat's own words (parameters.populationView), or a source's title, which stays as it is.",
-  "quantities.national": "A note at the top of the Data section for an area smaller than a country: which figures are the area's own and which are the country's. The country's name stays English for now.",
+  "quantities.national": "A note at the top of the Data section for an area smaller than a country: which figures are the area's own and which are the country's. The country's name (names.countries) stands in brackets where the language would put an article or a preposition before it that depends on the name.",
   "quantities.networks": "The Parameters section's Contact network: how the simulated people meet.",
   "quantities.contactSources": "The Parameters section's Contact matrix, when it is not a published one (a published one is named as cited: \"Prem 2021, Kenya\"). \"user-set\": numbers of contacts given in the conversation, as the person asked, like a value tagged \"set in chat\" (parameters.sourceTags.chat); the words name no person.",
   "quantities.fit": "The Parameters section's Fitted to: the outcome a run was fitted to and its value, already in its unit.",
@@ -190,7 +190,7 @@ export const NOTES: Record<string, string> = {
   "parameters.populationAndScale": "That row's value: the people the run stands for, and in brackets the scale, the factor from the population simulated to them. On a run of agents it is the people each agent stands for; a compartmental run, which has no agents, is scaled the same way, so the words must be true of both.",
   "parameters.ranAs": "A small line under a run's numbers in the conversation: how the run was made (parameters.solvers).",
 
-  data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The report and the downloaded script keep the English. A study's title and notes, a citation, a country's name and a source's own title stay as they are.",
+  data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The report and the downloaded script keep the English. A study's title and notes, a citation and a source's own title stay as they are; a country's name is the page's (names.countries).",
   "data.empty": "The Data section before the assistant has looked up any data.",
   "data.nothingFetched": "The same, under the values from sources the person chose, when nothing has been fetched yet.",
   "data.chosen": "The heading of the values the person chose in the conversation: from a study in the literature, or confirmed from a web page.",
@@ -217,7 +217,7 @@ export const NOTES: Record<string, string> = {
   "data.fit": "The value of the Fit field: a fit ended, or a target peak in people and in the simulated people that stand for them, inside quantities.fit's words.",
   "data.calibration": "The value of the Calibration field: what was set, as a list (quantities.phrases): the counts, their delays, how often they were taken, from which day, the shares reported and the delay of the deaths (parameters.calibration) and what is fitted.",
   "data.literature": "The table at the top of the Data section: each parameter of the disease, its typical value, its range, and a button that opens its references.",
-  "data.literature.heading": "Small capitals above the table; the disease's name is the database's.",
+  "data.literature.heading": "Small capitals above the table, with the disease's name (names.diseases).",
   "data.literature.status": "In the References column, beside a parameter whose values are not settled.",
   "data.references": "The studies behind one parameter, opened under its row by its button in the References column.",
   "data.references.count": "The button in the References column: how many studies give an estimate.",
@@ -301,7 +301,7 @@ export const NOTES: Record<string, string> = {
   "results.fit.textAlso": "The same, with the other values the fit found (also), joined by the language's \"and\".",
   "results.fit.also": "Each a value the fit found besides the R₀, in a list of them.",
 
-  profile: "The questionnaire a person answers after the first steps (/profile), and the Dashboard's Profile tab, which asks the same questions and adds the preferences and the list of what the assistant remembers. The lists of diseases, countries and languages that suggest an answer stay in English.",
+  profile: "The questionnaire a person answers after the first steps (/profile), and the Dashboard's Profile tab, which asks the same questions and adds the preferences and the list of what the assistant remembers. The lists of diseases and countries that suggest an answer are in the page's language (names); the list of languages stays in English.",
   "profile.roles": "The choices of \"Role or position\", in a drop-down list: a role or a job, short, named so that it fits a person of any gender: a word that is the same for all where the language has one (\"Especialista en epidemiología\", \"Spécialiste de la modélisation\", \"Responsable de politiques publiques\"), else both forms (\"Étudiant ou étudiante\").",
   "profile.experiences": "The choices of \"Experience with epidemic models\": three small buttons in a row, a word or two each, agreeing with the word for experience where the language makes them agree.",
   "profile.goals": "The choices of \"What you want from simulations\": boxes to tick, one per line.",
@@ -371,4 +371,9 @@ export const NOTES: Record<string, string> = {
   "signIn.problems": "A message on the form when a step is refused.",
 
   legal: "Above the parts of the first steps that stay in English: the terms of use and the consent to the study.",
+
+  names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. The report and what the assistant reads keep the English names.",
+  "names.diseases": "A disease's name on its own: in a suggestion list, in the Scenario section's row, at the head of the literature table, after a colon. Written as the language begins a name on its own (Sarampión, Rougeole).",
+  "names.diseasesInText": "The same name inside a sentence, as the language writes it there (un brote de sarampión, une épidémie de rougeole).",
+  "names.countries": "A country's or an area's name, and the names of the United Nations' groups of countries (regions, income groups), which a simulation can be about too. A country's or an area's name is the Unicode list's, as it is, written by a script (scripts/countryNames.mjs): a change goes to the owner rather than into the file. A group's name is by hand, after the UN's name in the language. English keeps the UN's names.",
 };

@@ -95,7 +95,7 @@ describe("place data from Starsim (2026-12-04)", () => {
     const view = populationView(deps.scenario)!;
     expect(view.ownAges).toBe(true);
     expect(nationalNote(en, view, "USA")).toBe("The ages are the area's own; contact patterns and vaccination coverage are United States of America's national figures.");
-    const sources = scenarioSources(deps.scenario, "");
+    const sources = scenarioSources(deps.scenario, deps);
     expect(sources["demographics.age_pct_under18"]).toBe("fetch");
     expect(sources["demographics.age_source"]).toBe("fetch");
   });
@@ -181,7 +181,7 @@ describe("review of the place data (2026-12-04)", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0].citation).toBe(BUNDLED_PYRAMID);
     expect(deps.scenario.area).toBeNull();
-    expect(scenarioSources(deps.scenario, "")["demographics.age_pct_under18"]).toBe("fetch");
+    expect(scenarioSources(deps.scenario, deps)["demographics.age_pct_under18"]).toBe("fetch");
   });
 
   it("does not bring another country's ages when the country changes", async () => {

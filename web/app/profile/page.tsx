@@ -6,7 +6,6 @@ import { catalogueFor } from "@/lib/i18n/catalogue";
 import { offeredLocales } from "@/lib/i18n/locales";
 import { requestLocale } from "@/lib/i18n/server";
 import { loadParticipant } from "@/lib/participant.server";
-import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE, prefillRole } from "@/lib/profile/schema";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +27,6 @@ export default async function ProfilePage() {
           <ProfileSetup
             initial={fields}
             prefillRole={fields.role ?? prefillRole(participant.profile?.participantType ?? null)}
-            diseases={diseaseOptions()}
             completed={participant.status === "ok"}
             accountId={participant.user?.id ?? ""}
           />

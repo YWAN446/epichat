@@ -16,6 +16,7 @@ import { parameters } from "./es/parameters";
 import { quantities } from "./es/quantities";
 import { share } from "./es/share";
 import { sidebar } from "./es/sidebar";
+import { names } from "./es/names";
 
 export const es: Catalogue = {
   locale: "es",
@@ -145,4 +146,5 @@ export const es: Catalogue = {
   legal: {
     englishOnly: "Esta parte está en inglés.",
   },
+  names,
 };

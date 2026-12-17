@@ -14,4 +14,4 @@ export function catalogueFor(locale: Locale): Catalogue {
 }
 
 /** Texts a translation may leave exactly as in English: names, not sentences. */
-export const SHARED: readonly string[] = ["EpiChat", "Google", "Starsim", "R₀", "Rt", "SEIR", "English", "Español", "Français", "简体中文", "Markdown", "HTML", "Word", "PDF", "Poisson"];
+export const SHARED: readonly string[] = ["EpiChat", "Google", "Starsim", "R₀", "Rt", "SEIR", "English", "Español", "Français", "简体中文", "Markdown", "HTML", "Word", "PDF", "Poisson", "COVID-19"];

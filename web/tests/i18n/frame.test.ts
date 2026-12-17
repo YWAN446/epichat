@@ -67,7 +67,7 @@ const shell = (over: Partial<Parameters<typeof WorkspaceShell>[0]> = {}) =>
 const chat = (over: Partial<Parameters<typeof Chat>[0]> = {}) =>
   h(Chat, {
     email: "student@emory.edu", accountId: "u-1", conversations: ITEMS, initial: null, maxMessageChars: 6000, contactEmail: "team@example.org", websiteUrl: "https://example.org/", initialShare: null,
-    initialProfile: EMPTY_PROFILE, diseases: [], tutorialOffer: false, researcher: true, languages: LANGUAGES, ...over,
+    initialProfile: EMPTY_PROFILE, tutorialOffer: false, researcher: true, languages: LANGUAGES, ...over,
   });
 
 /**

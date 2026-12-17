@@ -1,18 +1,15 @@
 /**
- * Words for what the details panel shows: country names for ISO3 codes, the
+ * Words for what the details panel shows: the names of countries and diseases, the
  * literature parameters and their units, and the fields the data tools apply.
  * Values are formatted the way the Python app prints them (lib/sim/pyformat).
  * The builders take the catalogue first: the screen passes the page's, the tools, the report and the script pass `en`.
  */
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { libraryModel } from "@/lib/sim/library";
-import names from "@/data/country_names.json";
 import type { Duration, Seed, SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { entryOf } from "@/lib/records";
 import type { ConfigPayload, PopulationView } from "@/lib/tools/types";
-
-const NAMES = names as Record<string, string>;
 
 /** Which data source a citation came from, by its address. Citations stay English in this version: this matches English citation text. */
 export function sourceOfCitation(citation: string): string {
@@ -26,9 +23,14 @@ export function sourceOfCitation(citation: string): string {
   return en.parameters.populationView.source;
 }
 
-/** The UN's English name for an ISO3 code; the code itself when it is not a UN location. */
-export function countryName(iso3: string): string {
-  return NAMES[iso3.trim().toUpperCase()] ?? iso3;
+/** A country's or an area's name by its ISO3 code, in `t`'s language (English is the UN's name); the code itself when it is not a UN location. */
+export function countryName(t: Catalogue, iso3: string): string {
+  return entryOf<string>(t.names.countries, iso3.trim().toUpperCase()) ?? iso3;
+}
+
+/** A disease's name by its database key, in `t`'s language (English is the database's display name); `fallback` for a disease the database does not know. */
+export function diseaseName(t: Catalogue, key: string | null | undefined, fallback: string): string {
+  return (key ? entryOf<string>(t.names.diseases, key) : undefined) ?? fallback;
 }
 
 /** snake_case to a sentence-case phrase. */
@@ -79,7 +81,7 @@ export function configurationRows(t: Catalogue, c: ConfigPayload["config"], appr
   return [
     { id: "disease", label: label.disease, value: diseaseName },
     { id: "model", label: label.model, value: modelLabel(t, c) },
-    { id: "country", label: label.country, value: c.country ? countryName(c.country) : "—" },
+    { id: "country", label: label.country, value: c.country ? countryName(t, c.country) : "—" },
     { id: "agents", label: label.agents, value: c.compartmental ? t.parameters.values.noAgents : commaInt(c.n_agents) },
     { id: "duration", label: label.duration, value: formatQuantity(t, c.sim_dur_years, "years") },
     { id: "r0", label: label.r0, value: approxR0.toFixed(1) },
@@ -96,7 +98,7 @@ export function scenarioRows(t: Catalogue, c: ConfigPayload["config"], diseaseNa
   return [
     { id: "disease", label: label.disease, value: diseaseName },
     { id: "model", label: label.model, value: modelLabel(t, c) },
-    { id: "country", label: label.country, value: c.country ? countryName(c.country) : "—" },
+    { id: "country", label: label.country, value: c.country ? countryName(t, c.country) : "—" },
     { id: "duration", label: label.duration, value: formatQuantity(t, c.sim_dur_years, "years") },
     { id: "interventions", label: label.interventions, value: interventionKinds(t, c.interventions) },
   ];
@@ -105,20 +107,27 @@ export function scenarioRows(t: Catalogue, c: ConfigPayload["config"], diseaseNa
 /**
  * EpiChat's own words in a population's place and source (lib/tools/population.ts writes them in English, and a stored payload
  * keeps them so) in the page's language: a data source EpiChat names (sourceOfCitation) is named as the Data section names it.
- * A source's own title, a place's name, stay as they are.
+ * A source's own title and an area's name stay as they are; the country's name is the page's (`iso3`, the scenario's country).
  */
-function ownPopulationWords(t: Catalogue, view: PopulationView): { place: string; origin: string } {
+function ownPopulationWords(t: Catalogue, view: PopulationView, iso3: string | null): { place: string; origin: string } {
   const english = en.parameters.populationView;
   const own = t.parameters.populationView;
   const source = (Object.keys(en.data.sources) as (keyof Catalogue["data"]["sources"])[]).find((code) => en.data.sources[code] === view.origin);
   const origin =
     view.origin === english.user ? own.user : view.origin === english.countryTotal ? own.countryTotal : view.origin === english.source ? own.source : source ? t.data.sources[source] : view.origin;
-  return { place: view.place === english.country ? own.country : view.place, origin };
+  return { place: view.place === english.country ? own.country : iso3 ? placeIn(t, view.place, iso3) : view.place, origin };
 }
 
-/** Round-1 spec 1: "2,000,000, Example County, Kenya (you set it)", or the country's total and its source. */
-export function populationRow(t: Catalogue, view: PopulationView): ViewRow {
-  const { place, origin } = ownPopulationWords(t, view);
+/** A place lib/tools/population.ts wrote ("Kenya", "Example County, Kenya") with the country's name in `t`'s language; another as it is. */
+function placeIn(t: Catalogue, place: string, iso3: string): string {
+  const english = countryName(en, iso3);
+  if (place === english) return countryName(t, iso3);
+  return place.endsWith(`, ${english}`) ? t.quantities.population.areaIn(place.slice(0, -english.length - 2), countryName(t, iso3)) : place;
+}
+
+/** Round-1 spec 1: "2,000,000, Example County, Kenya (you set it)", or the country's total and its source. `iso3` is the scenario's country. */
+export function populationRow(t: Catalogue, view: PopulationView, iso3: string | null): ViewRow {
+  const { place, origin } = ownPopulationWords(t, view, iso3);
   return { id: "population", label: t.parameters.scenario.population, value: populationText(t, view.value, place, origin) };
 }
 
@@ -127,11 +136,11 @@ export function populationText(t: Catalogue, value: number, place: string, origi
   return /[()]/.test(origin) ? t.quantities.population.sourced(value, place, origin) : t.quantities.population.inBrackets(value, place, origin);
 }
 
-/** Round-1 spec 1: what stays national in an area scenario; null for the whole country. The country keeps its English name for now. */
+/** Round-1 spec 1: what stays national in an area scenario; null for the whole country. */
 export function nationalNote(t: Catalogue, view: PopulationView, iso3: string): string | null {
   if (view.national) return null;
   const n = t.quantities.national;
-  const country = countryName(iso3);
+  const country = countryName(t, iso3);
   if (view.ownAges && view.ownCoverage) return n.agesAndCoverage(country);
   if (view.ownAges) return n.ages(country);
   if (view.ownCoverage) return n.coverage(country);
@@ -166,7 +175,7 @@ export function networkLabel(t: Catalogue, n: SimParams["network"]): string {
 export function contactsSourceLabel(t: Catalogue, source: string): string {
   if (source === "polymod_default") return t.quantities.contactSources.illustrative;
   const prem = /^prem_(2021|2017):([A-Z]{3})$/.exec(source);
-  if (prem) return `Prem ${prem[1]}, ${countryName(prem[2])}`;
+  if (prem) return `Prem ${prem[1]}, ${countryName(t, prem[2])}`;
   return source === "user" ? t.quantities.contactSources.user : source;
 }
 

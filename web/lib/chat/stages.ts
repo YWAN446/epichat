@@ -1,7 +1,6 @@
 /** Parent spec 10.1: the stage is derived from the scenario, never declared by the model. */
 import { STAGES, type Stage } from "@/lib/enums";
-import { isChosenReference } from "@/lib/tools/sources";
-import type { Scenario } from "@/lib/tools/types";
+import { isChosenReference, type Scenario } from "@/lib/tools/types";
 
 export const STAGE_INDEX = Object.fromEntries(STAGES.map((s, i) => [s, i])) as Record<Stage, number>;
 

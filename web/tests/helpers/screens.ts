@@ -51,7 +51,6 @@ import { CHART_VIEWS, MEMORY_KINDS } from "@/lib/enums";
 import type { Locale } from "@/lib/i18n/locales";
 import type { Participant } from "@/lib/participant.server";
 import type { Memory } from "@/lib/profile/about";
-import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import type { Profile } from "@/lib/profiles";
 import type { ReportDocument } from "@/lib/report/document";
@@ -899,12 +898,11 @@ async function pageFor(render: () => Promise<ReactNode>, participant: Participan
 export async function screens(locale: Locale): Promise<Record<string, ReactNode>> {
   const { turns, state, library } = await conversation();
   const recording = loadRecording()!;
-  const diseases = diseaseOptions();
   const consent = await loadConsent();
   const markdown = withContact(consent.markdown, CONTACT);
   const chat = (over: Partial<Parameters<typeof Chat>[0]>) => h(Chat, {
     email: EMAIL, accountId: "u-1", conversations: CONVERSATIONS, initial: null, maxMessageChars: 6000, contactEmail: CONTACT, websiteUrl: WEBSITE, initialShare: null, initialProfile: FULL_PROFILE,
-    diseases, tutorialOffer: false, researcher: false, languages: [...LANGUAGES], ...over,
+    tutorialOffer: false, researcher: false, languages: [...LANGUAGES], ...over,
   });
   const runs = deriveArtifacts(turns).runs;
   const measures = runs[1].payload;
@@ -952,13 +950,13 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
   out["consent-page-terms-changed"] = await pageFor(ConsentPage, stamp("consent", storedProfile(consent.version, { termsVersion: "2026-10-01" }), consent), locale);
   out["profile-page-new"] = await pageFor(ProfilePage, stamp("profile", storedProfile(consent.version, { fields: EMPTY_PROFILE }), consent), locale);
   out["profile-page-completed"] = await pageFor(ProfilePage, stamp("ok", storedProfile(consent.version), consent), locale);
-  out["profile-panel"] = h(ProfilePanel, { profile: FULL_PROFILE, diseases, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING });
-  out["profile-panel-memory-off"] = h(ProfilePanel, { profile: { ...EMPTY_PROFILE, memoryEnabled: false }, diseases, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING });
+  out["profile-panel"] = h(ProfilePanel, { profile: FULL_PROFILE, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING });
+  out["profile-panel-memory-off"] = h(ProfilePanel, { profile: { ...EMPTY_PROFILE, memoryEnabled: false }, memoryWrites: 0, onProfileChange: NOTHING, onSectionOpen: NOTHING });
   out["profile-preferences"] = h(Preferences, { profile: FULL_PROFILE, onProfileChange: NOTHING });
   out["profile-preferences-memory-off"] = h(Preferences, { profile: { ...EMPTY_PROFILE, memoryEnabled: false }, onProfileChange: NOTHING });
   out["profile-memories"] = h("ul", null, MEMORIES.map((memory) => h(MemoryItem, { key: memory.id, memory, busy: false, onSave: PRESSED, onRemove: NOTHING })));
   out["share-dialog-new"] = h(ShareDialog, { open: true, conversationId: "c-1", share: null, onChange: NOTHING, onClose: NOTHING });
   out["share-dialog-link"] = h(ShareDialog, { open: true, conversationId: "c-1", share: SHARE, onChange: NOTHING, onClose: NOTHING });
-  out["tutorial-first-step"] = h(TutorialWorkspace, { recording, profile: EMPTY_PROFILE, diseases, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
+  out["tutorial-first-step"] = h(TutorialWorkspace, { recording, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
   return out;
 }

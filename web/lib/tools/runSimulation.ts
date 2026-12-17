@@ -195,11 +195,11 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // real population (units.ts compartmentalStart). Like the size above it is the run's: the scenario keeps the default share.
   const startPeople = compartmentalDefaultStart(scenario.params, population);
   const params = startPeople === null ? sized : { ...sized, disease: { ...sized.disease, seed: { ...sized.disease.seed, mode: "count" as const, value: startPeople } } };
-  const disease = scenarioDisease(scenario, deps.contextText)?.slice(0, DISEASE_NAME_MAX) ?? null;
+  const disease = scenarioDisease(scenario, deps)?.slice(0, DISEASE_NAME_MAX) ?? null;
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
   const previous = scenario.hasRun ? await deps.previousRun() : null;
   const result = inPeople(await deps.sim.simulate(toAgentUnits(params, scale), scale, deps.contextText, disease), scale, params);
-  const warnings = [...paramWarnings(scenario, params, deps.contextText), ...runNotes(params)];
+  const warnings = [...paramWarnings(scenario, params, deps), ...runNotes(params)];
   // what the counts and the calibration's settings call for, said with the run too: the population can be fetched after the last configure call
   warnings.push(...calibrationWarnings(scenario.params, population ?? scenario.params.run.n_agents));
   const dataSources = [...scenario.dataSources];
@@ -267,7 +267,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // Follow-up spec 8.4, as reviewed: the panel shows the run's effective values after a run, so a value the run changed from what
   // was configured (a fitted lever, demographics the service filled, a repair) is tagged as the run's, and
   // every other value keeps the source of what was configured.
-  const valueTags = scenarioSources(deps.scenario, deps.contextText);
+  const valueTags = scenarioSources(deps.scenario, deps);
   if (deps.scenario.params) {
     for (const change of changedPaths(deps.scenario.params as unknown as Record<string, unknown>, result.effective_params as unknown as Record<string, unknown>)) {
       if (!(whole && change.path === "run.n_agents")) valueTags[change.path] = "run";

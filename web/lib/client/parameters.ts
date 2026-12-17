@@ -202,7 +202,7 @@ const DEMOGRAPHICS: RowSpec[] = [
       return g.age_pct_under18 !== null && g.age_pct_18_64 !== null && g.age_pct_over65 !== null ? ageStructure(t, { "0-17": g.age_pct_under18, "18-64": g.age_pct_18_64, "65+": g.age_pct_over65 }) : t.parameters.ageSources.default;
     },
   },
-  { id: "country", paths: ["demographics.country"], text: (t, p) => (p.demographics.country ? countryName(p.demographics.country) : t.parameters.values.notSet) },
+  { id: "country", paths: ["demographics.country"], text: (t, p) => (p.demographics.country ? countryName(t, p.demographics.country) : t.parameters.values.notSet) },
   { id: "auto_demographics", paths: ["demographics.auto_demographics"], text: (t, p) => yesNo(t, at(p, "demographics.auto_demographics")) },
   { id: "demographics_year", paths: ["demographics.demographics_year"], text: (_t, p) => String(at(p, "demographics.demographics_year")) },
   { id: "demographics_source", paths: ["demographics.demographics_source"], text: (t, p) => String(at(p, "demographics.demographics_source") ?? t.parameters.values.none) },

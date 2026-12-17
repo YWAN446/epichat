@@ -56,7 +56,7 @@ describe("the question", () => {
   });
 
   it("is in the questionnaire, marked optional, with what the answer is for", () => {
-    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, affiliation: "Emory University" }, prefillRole: null, diseases: [], completed: false, accountId: "u-1" }));
+    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, affiliation: "Emory University" }, prefillRole: null, completed: false, accountId: "u-1" }));
     expect(html).toContain('<label for="affiliation"');
     expect(html).toMatch(/Institution or organization <span[^>]*>\(optional\)<\/span>/);
     expect(html).toMatch(/<input id="affiliation"[^>]*value="Emory University"/);
@@ -71,10 +71,10 @@ describe("the question", () => {
   it("can be changed in the Profile tab, and shows in the practice run's profile", () => {
     const panel = read("components/panel/ProfilePanel.tsx");
     for (const piece of ['set("affiliation", e.target.value)', "maxLength={AFFILIATION_MAX}", "{t.affiliationNote}", "patch.affiliation = draft.affiliation.trim() || null", 'aria-describedby="panel-affiliation-note"', 'id="panel-affiliation-note"']) expect(panel).toContain(piece);
-    const tab = renderToStaticMarkup(createElement(ProfilePanel, { profile: { ...EMPTY_PROFILE, affiliation: "Emory University" }, diseases: [], memoryWrites: 0, onProfileChange: () => {}, onSectionOpen: () => {} }));
+    const tab = renderToStaticMarkup(createElement(ProfilePanel, { profile: { ...EMPTY_PROFILE, affiliation: "Emory University" }, memoryWrites: 0, onProfileChange: () => {}, onSectionOpen: () => {} }));
     expect(tab).toContain('<span class="text-xs font-medium text-ink-soft">Institution or organization</span>');
     expect(tab).toContain('<p id="panel-affiliation-note" class="mt-1 text-xs text-ink-faint">This tells us who uses EpiChat. It is not given to the assistant.</p>');
-    const summary = (profile: ProfileFields) => renderToStaticMarkup(createElement(ProfileSummary, { profile, diseases: [] }));
+    const summary = (profile: ProfileFields) => renderToStaticMarkup(createElement(ProfileSummary, { profile }));
     expect(summary({ ...EMPTY_PROFILE, affiliation: "Emory University" })).toContain("Emory University");
     expect(summary(EMPTY_PROFILE)).toMatch(/Institution or organization<\/dt><dd[^>]*>Not set/);
   });

@@ -6,6 +6,7 @@
  */
 import names from "@/data/country_names.json";
 import unIds from "@/data/un_locations.json";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 
 const GROUPS_FROM = 900;
 const UN_IDS = unIds as Record<string, number>;
@@ -15,10 +16,16 @@ export const HOME_COUNTRIES: Record<string, string> = Object.fromEntries(
   Object.entries(names as Record<string, string>).filter(([iso3]) => /^[A-Z]{3}$/.test(iso3) && UN_IDS[iso3] !== undefined && UN_IDS[iso3] < GROUPS_FROM),
 );
 
-/** For the suggestion list, by name. */
-export const HOME_COUNTRY_OPTIONS: { iso3: string; name: string }[] = Object.entries(HOME_COUNTRIES)
-  .map(([iso3, name]) => ({ iso3, name }))
-  .sort((a, b) => a.name.localeCompare(b.name));
+/** For the suggestion list: each by its name in `t`'s language, in that language's order. */
+export function homeCountryOptions(t: Catalogue): { iso3: string; name: string }[] {
+  return countryOptionsOf(t, Object.keys(HOME_COUNTRIES));
+}
+
+/** These codes by their names in `t`'s language, in that language's order. */
+export function countryOptionsOf(t: Catalogue, codes: string[]): { iso3: string; name: string }[] {
+  const order = new Intl.Collator(t.locale);
+  return codes.map((iso3) => ({ iso3, name: t.names.countries[iso3] ?? iso3 })).sort((a, b) => order.compare(a.name, b.name));
+}
 
 /** True for the ISO3 code of a country or area (upper case only), and not for a group of countries. */
 export function isHomeCountry(iso3: string): boolean {
@@ -59,16 +66,17 @@ const ALSO: Record<string, string[]> = {
 };
 
 /** Capitals, accents, full stops and extra spaces do not matter: "cote d'ivoire" is Côte d'Ivoire. */
-const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[.\u2019]/g, (c) => (c === "." ? "" : "'")).replace(/\s+/g, " ").trim().toLowerCase();
+export const foldName = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[.\u2019]/g, (c) => (c === "." ? "" : "'")).replace(/\s+/g, " ").trim().toLowerCase();
 
 const BY_NAME = new Map<string, string>();
-for (const [iso3, name] of Object.entries(HOME_COUNTRIES)) BY_NAME.set(fold(name), iso3);
-for (const [iso3, others] of Object.entries(ALSO)) for (const other of others) if (!BY_NAME.has(fold(other))) BY_NAME.set(fold(other), iso3);
+for (const [iso3, name] of Object.entries(HOME_COUNTRIES)) BY_NAME.set(foldName(name), iso3);
+for (const [iso3, others] of Object.entries(ALSO)) for (const other of others) if (!BY_NAME.has(foldName(other))) BY_NAME.set(foldName(other), iso3);
 
-/** The ISO3 for a typed three-letter code, UN name or everyday name, or null. */
-export function homeCountryIso3For(text: string): string | null {
+/** The ISO3 for a typed three-letter code, name in `t`'s language, UN name or everyday English name, or null. */
+export function homeCountryIso3For(t: Catalogue, text: string): string | null {
   const typed = text.trim();
   if (typed.length === 0) return null;
   if (isHomeCountry(typed.toUpperCase())) return typed.toUpperCase();
-  return BY_NAME.get(fold(typed)) ?? null;
+  const wanted = foldName(typed);
+  return Object.keys(HOME_COUNTRIES).find((iso3) => foldName(t.names.countries[iso3] ?? "") === wanted) ?? BY_NAME.get(wanted) ?? null;
 }

@@ -34,7 +34,7 @@ export async function fetchHealthSystem(input: FetchHealthSystemArgs, deps: Tool
     }
     const citations = recordSources(scenario, fields);
     pruneReferences(scenario);                                        // a fetch can change what a chosen reference stood on (the network, say)
-    return { content: JSON.stringify({ applied, citations }), payload: { kind: "data", source: "wb_data360", iso3, applied, citations, params: scenario.params, sources: scenarioSources(scenario, deps.contextText), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}) } };
+    return { content: JSON.stringify({ applied, citations }), payload: { kind: "data", source: "wb_data360", iso3, applied, citations, params: scenario.params, sources: scenarioSources(scenario, deps), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}) } };
   } catch (error) {
     return errorOutcome(`FETCH ERROR: ${errorMessage(error)}`);
   }

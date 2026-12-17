@@ -4,6 +4,7 @@
  * first user message so the system prompt stays byte-stable.
  */
 import { countryName } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import { lookup } from "@/lib/disease/db";
 import { EXPERIENCE_LABELS, GOAL_LABELS, MEMORY_KINDS, RESULTS_PREF_LABELS, ROLE_LABELS, type MemoryKind } from "@/lib/enums";
 import type { ProfileFields } from "./schema";
@@ -33,7 +34,7 @@ export function aboutBlock(profile: ProfileFields, memories: Memory[]): string |
     `- Role: ${lower(ROLE_LABELS[profile.role])} · Experience with epidemic models: ${lower(EXPERIENCE_LABELS[profile.experience])} · Wants: ${profile.goals.map((goal) => lower(GOAL_LABELS[goal])).join(", ")}`,
   ];
   const disease = profile.diseaseInterest ? (lookup(profile.diseaseInterest)?.display_name.toLowerCase() ?? profile.diseaseInterest) : null;
-  const country = profile.countryInterest ? countryName(profile.countryInterest) : null;
+  const country = profile.countryInterest ? countryName(en, profile.countryInterest) : null;
   const interest = disease && country ? `${disease} in ${country}` : (disease ?? country);
   const second = [interest ? `Interest: ${interest}` : null, profile.decisions ? `Decisions they can influence: ${profile.decisions}` : null].filter((part): part is string => part !== null);
   if (second.length > 0) lines.push(`- ${second.join(" · ")}`);

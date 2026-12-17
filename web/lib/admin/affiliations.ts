@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { countryName } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import { languageLabel } from "@/lib/languages";
 
 const PAGE = 1000;
@@ -37,7 +38,7 @@ export function summarizeAffiliations(profiles: AffiliationRow[], excludeUserIds
 
 /** The countries people are based in, by name. */
 export function summarizeHomeCountries(profiles: AffiliationRow[], excludeUserIds: ReadonlySet<string> = new Set()): AffiliationSummary {
-  return summarizeAnswers(profiles, (profile) => (profile.homeCountry ? countryName(profile.homeCountry) : null), excludeUserIds);
+  return summarizeAnswers(profiles, (profile) => (profile.homeCountry ? countryName(en, profile.homeCountry) : null), excludeUserIds);
 }
 
 /** The languages people prefer: the list's name for one of its languages, else the answer as typed. */

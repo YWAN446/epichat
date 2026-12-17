@@ -11,7 +11,6 @@ import { supabaseRunStore } from "@/lib/db/runs";
 import { supabaseShareStore } from "@/lib/db/shares";
 import { supabaseTurnStore } from "@/lib/db/turns";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
-import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -54,7 +53,6 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         websiteUrl={participant.settings.websiteUrl}
         initialShare={share ? { token: share.token, url: `/s/${share.token}`, takenAt: share.taken_at, turnCount: share.turn_count } : null}
         initialProfile={participant.profile?.fields ?? EMPTY_PROFILE}
-        diseases={diseaseOptions()}
         tutorialOffer={false}
         researcher={isResearcher(participant.settings, participant.user.email)}
         languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}

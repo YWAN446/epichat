@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { menuChoices } from "@/components/LanguageMenu";
 import { draftOf, unsavedForm } from "@/components/panel/ProfilePanel";
+import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import { LEAVING_MS, SETTLE_MS, cookieLanguage, pageOpenedIn, reloadHolds, reloadIfStale, reloadLeaving, staleLanguage, watchReturns } from "@/lib/client/staleTab";
@@ -363,24 +364,24 @@ describe("what holds the automatic reload", () => {
 
   it("is held by the Profile tab's form while a field differs from the saved profile, or a save is on its way", () => {
     const saved: ProfileFields = { ...EMPTY_PROFILE, role: "student", goals: ["learning"], countryInterest: "FRA", decisions: "School closures" };
-    const draft = draftOf(saved, []);
-    expect(unsavedForm(draft, saved, [], false)).toBe(false);
-    expect(unsavedForm(draft, saved, [], true)).toBe(true);
-    expect(unsavedForm({ ...draft, decisions: "School closures and masks" }, saved, [], false)).toBe(true);
-    expect(unsavedForm({ ...draft, goals: [] }, saved, [], false)).toBe(true);
+    const draft = draftOf(en, saved);
+    expect(unsavedForm(en, draft, saved, false)).toBe(false);
+    expect(unsavedForm(en, draft, saved, true)).toBe(true);
+    expect(unsavedForm(en, { ...draft, decisions: "School closures and masks" }, saved, false)).toBe(true);
+    expect(unsavedForm(en, { ...draft, goals: [] }, saved, false)).toBe(true);
     // spaces around a word, or a country in other capitals, are what a save would keep anyway
-    expect(unsavedForm({ ...draft, decisions: " School closures " }, saved, [], false)).toBe(false);
-    expect(unsavedForm({ ...draft, country: "france" }, saved, [], false)).toBe(false);
+    expect(unsavedForm(en, { ...draft, decisions: " School closures " }, saved, false)).toBe(false);
+    expect(unsavedForm(en, { ...draft, country: "france" }, saved, false)).toBe(false);
     // a name the form does not know yet: the save would ask for another, so it is not saved
-    expect(unsavedForm({ ...draft, country: "Frnce" }, saved, [], false)).toBe(true);
-    const none = draftOf(EMPTY_PROFILE, []);
-    expect(unsavedForm({ ...none, country: "Frnce" }, EMPTY_PROFILE, [], false)).toBe(true);
-    expect(unsavedForm({ ...none, homeCountry: "Narnia" }, EMPTY_PROFILE, [], false)).toBe(true);
+    expect(unsavedForm(en, { ...draft, country: "Frnce" }, saved, false)).toBe(true);
+    const none = draftOf(en, EMPTY_PROFILE);
+    expect(unsavedForm(en, { ...none, country: "Frnce" }, EMPTY_PROFILE, false)).toBe(true);
+    expect(unsavedForm(en, { ...none, homeCountry: "Narnia" }, EMPTY_PROFILE, false)).toBe(true);
   });
 
   it("is held by each part of the Profile tab that holds what a reload would lose; the menu, used by the person, asks first", () => {
     const panel = readFileSync("components/panel/ProfilePanel.tsx", "utf8");
-    expect(panel).toContain("useHoldReload(unsavedForm(draft, profile, diseases, busy));");
+    expect(panel).toContain("useHoldReload(unsavedForm(texts, draft, profile, busy));");
     expect(panel.match(/useHoldReload\(busy\);/g)).toHaveLength(2); // the preferences, the memory list
     expect(panel).toContain("useHoldReload(editing);");
     expect(panel).toContain('useHoldReload(text.trim() !== "");');

@@ -10,7 +10,6 @@ import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
 import { lastRecap, lastStage, lastSuggestions } from "@/lib/client/turn";
 import type { TutorialEntry } from "@/lib/enums";
-import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 import { INITIAL, advance, completedStep, currentPart, skip, skipPart, type TutorialState } from "@/lib/tutorial/machine";
 import type { Recording } from "@/lib/tutorial/recording";
@@ -37,7 +36,6 @@ import type { StepCardProps } from "./StepCard";
 type Props = {
   recording: Recording;
   profile: ProfileFields;
-  diseases: DiseaseOption[];
   /** The participant has seen the tutorial before: this run-through is logged as a replay. */
   replay: boolean;
   entry: TutorialEntry;
@@ -57,7 +55,7 @@ const NOTHING = () => {};
  * a time. Nothing here sends a message, saves a conversation or starts a run; the only requests are the counts of
  * steps done and skipped.
  */
-export function TutorialWorkspace({ recording, profile, diseases, replay, entry, contactEmail, languages, notice }: Props) {
+export function TutorialWorkspace({ recording, profile, replay, entry, contactEmail, languages, notice }: Props) {
   const router = useRouter();
   const texts = useTexts();
   const sessionId = useSessionId() ?? undefined;
@@ -220,7 +218,7 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
                 }}
               />
             }
-            profile={<ProfileSummary profile={profile} diseases={diseases} />}
+            profile={<ProfileSummary profile={profile} />}
           />
         }
         drawerOpen={drawer}

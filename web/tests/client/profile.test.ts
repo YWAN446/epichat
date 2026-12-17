@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, forgetAll, loadMemories, loadProfile, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
+import { addMemory, countryIso3For, countryLabel, countryOptions, diseaseLabel, forgetAll, loadMemories, loadProfile, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { longDate } from "@/lib/i18n/dates";
@@ -9,29 +9,29 @@ import { EMPTY_PROFILE } from "@/lib/profile/schema";
 
 describe("the country suggestion input", () => {
   it("resolves a typed name or code to the ISO3, whatever the case, and nothing else", () => {
-    expect(countryIso3For("Kenya")).toBe("KEN");
-    expect(countryIso3For("kenya")).toBe("KEN");
-    expect(countryIso3For("KEN")).toBe("KEN");
-    expect(countryIso3For("ken")).toBe("KEN");
-    expect(countryIso3For("  Kenya ")).toBe("KEN");
-    expect(countryIso3For("Narnia")).toBeNull();
-    expect(countryIso3For("")).toBeNull();
+    expect(countryIso3For(en, "Kenya")).toBe("KEN");
+    expect(countryIso3For(en, "kenya")).toBe("KEN");
+    expect(countryIso3For(en, "KEN")).toBe("KEN");
+    expect(countryIso3For(en, "ken")).toBe("KEN");
+    expect(countryIso3For(en, "  Kenya ")).toBe("KEN");
+    expect(countryIso3For(en, "Narnia")).toBeNull();
+    expect(countryIso3For(en, "")).toBeNull();
   });
 
   it("shows the name for a code and lists the countries by name", () => {
-    expect(countryLabel("KEN")).toBe("Kenya");
-    expect(countryLabel(null)).toBe("");
-    expect(COUNTRY_OPTIONS.length).toBeGreaterThan(150);
-    const names = COUNTRY_OPTIONS.map((c) => c.name);
+    expect(countryLabel(en, "KEN")).toBe("Kenya");
+    expect(countryLabel(en, null)).toBe("");
+    const options = countryOptions(en);
+    expect(options.length).toBeGreaterThan(150);
+    const names = options.map((c) => c.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-    expect(COUNTRY_OPTIONS.find((c) => c.iso3 === "KEN")).toEqual({ iso3: "KEN", name: "Kenya" });
+    expect(options.find((c) => c.iso3 === "KEN")).toEqual({ iso3: "KEN", name: "Kenya" });
   });
 
   it("shows a stored disease key by its name and unknown text as typed", () => {
-    const diseases = [{ key: "measles", name: "Measles" }];
-    expect(diseaseLabel("measles", diseases)).toBe("Measles");
-    expect(diseaseLabel("Unicorn pox", diseases)).toBe("Unicorn pox");
-    expect(diseaseLabel(null, diseases)).toBe("");
+    expect(diseaseLabel(en, "measles")).toBe("Measles");
+    expect(diseaseLabel(en, "Unicorn pox")).toBe("Unicorn pox");
+    expect(diseaseLabel(en, null)).toBe("");
   });
 });
 

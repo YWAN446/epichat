@@ -115,7 +115,7 @@ export const data: Catalogue["data"] = {
     noInterval: "不计算区间",
   },
   literature: {
-    heading: (disease: string) => `文献中的 ${disease}`,
+    heading: (disease: string) => `文献中的${disease}`,
     columns: { parameter: "参数", typical: "典型值", range: "范围", references: "参考文献" },
     status: { under_review: "审核中", estimates_only: "仅有估计值", no_source: "无来源" },
   },

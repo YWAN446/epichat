@@ -3,7 +3,7 @@ import { checkParams } from "@/lib/disease/checkParams";
 import { detectDisease } from "@/lib/disease/db";
 import { approxR0, exposedDays, immuneAtStart, weightedCfr, type SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
-import type { Scenario, ToolOutcome } from "./types";
+import type { Scenario, ToolDeps, ToolOutcome } from "./types";
 
 export const NEEDS_CONFIG = "Call configure_simulation first to establish the simulation before fetching data.";
 
@@ -23,15 +23,18 @@ export function upsertIntervention(list: Record<string, unknown>[], kind: string
  * only, the one the conversation names. A later scenario has the whole conversation behind it, earlier scenarios' diseases
  * included (found in testing, 2026-12-11: a new scenario with no disease named was warned against the earlier disease's
  * literature ranges), so there the text decides nothing; a scenario carried over to another place keeps its disease
- * (carryOverScenario).
+ * (carryOverScenario). The conversation is read in the request's language: a word two languages share is read as the page's.
  */
-export function scenarioDisease(scenario: Pick<Scenario, "disease" | "seq">, contextText: string): string | null {
-  return scenario.disease ?? (scenario.seq === 1 ? detectDisease(contextText || "") : null);
+export function scenarioDisease(scenario: Pick<Scenario, "disease" | "seq">, said: Said): string | null {
+  return scenario.disease ?? (scenario.seq === 1 ? detectDisease(said.contextText || "", said.texts.locale) : null);
 }
 
+/** What the conversation says, and the language of its page. */
+export type Said = Pick<ToolDeps, "contextText" | "texts">;
+
 /** epichat/agent.py _param_warnings, on schema v2 */
-export function paramWarnings(scenario: Scenario, params: SimParams, contextText: string): string[] {
-  const disease = scenarioDisease(scenario, contextText);
+export function paramWarnings(scenario: Scenario, params: SimParams, said: Said): string[] {
+  const disease = scenarioDisease(scenario, said);
   if (!disease) return [];
   const d = params.disease;
   return checkParams(disease, approxR0(params), d.dur_inf.mean_days, d.dur_exp?.mean_days ?? null, {

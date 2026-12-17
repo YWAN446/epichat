@@ -27,11 +27,11 @@ describe("the shares immune at the start hold for their ages", () => {
     expect(parameterRows(deps.scenario.params!)).toContainEqual(["Initially immune", "88% of people under 40"]);
     expect(deps.scenario.params!.interventions).toEqual([]);
     // live pass, 2026-12-07: the age the fetch set read "set in chat" beside "fetched"
-    const sources = scenarioSources(deps.scenario, "");
+    const sources = scenarioSources(deps.scenario, deps);
     expect(sources["disease.initial_immune_frac"]).toBe(sources["disease.vaccinated_under_age"]);
     expect(sources["disease.vaccinated_under_age"]).toBe("fetch");
     await run(deps, { advanced: { "disease.vaccinated_under_age": 60 } });
-    expect(scenarioSources(deps.scenario, "")["disease.vaccinated_under_age"]).not.toBe("fetch");
+    expect(scenarioSources(deps.scenario, deps)["disease.vaccinated_under_age"]).not.toBe("fetch");
   });
 
   it("a campaign goes on top, a refetch keeps an age the user changed, and the user's own coverage is for everyone", async () => {
