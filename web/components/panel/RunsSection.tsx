@@ -1,6 +1,7 @@
 "use client";
 
 import { FitChart } from "@/components/FitChart";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
 import { bandRuns } from "@/lib/sim/headline";
@@ -33,6 +34,7 @@ export function bedsReference(payload: RunArtifact["payload"]): { value: number;
 type Props = { runs: RunArtifact[]; onChartView: (view: ChartView, turnId: string) => void; /** The tutorial: the view every run shows; a press is reported and the tutorial decides. */ view?: ChartView };
 
 function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run: RunArtifact; open: boolean; onChartView: Props["onChartView"]; view?: ChartView }) {
+  const texts = useTexts();
   const [open, setOpen] = useState(initiallyOpen);
   const [own, setView] = useState<ChartView>("infected");
   const [log, setLog] = useState(false);
@@ -45,7 +47,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
         <span>Run {run.index}</span>
         <span className="text-xs text-ink-faint">
-          {formatDuration(p.duration_ms)}
+          {formatDuration(texts, p.duration_ms)}
           {p.cold_start ? ", cold start" : ""}
         </span>
       </button>

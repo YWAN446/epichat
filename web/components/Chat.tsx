@@ -15,7 +15,7 @@ import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
 import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
-import { STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, statusText, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -505,7 +505,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           {turns.map((turn) => (
             <Turn key={turn.id} turn={turn} status={null} onActivityExpand={() => onActivityExpand(turn.id)} onExport={onExport} tryNext={tryNext} />
           ))}
-          {live && <Turn turn={{ id: "live", userText: live.userText, blocks: live.progress.blocks, notice: null }} status={live.progress.status} onExport={onExport} />}
+          {live && <Turn turn={{ id: "live", userText: live.userText, blocks: live.progress.blocks, notice: null }} status={live.progress.status && statusText(texts, live.progress.status)} onExport={onExport} />}
         </div>
       )}
 

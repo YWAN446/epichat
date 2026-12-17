@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FULL_PROFILE, MEMORIES, TOOL_STEPS, conversation, markup, recorded, screens } from "../helpers/screens";
 import { FIXTURE } from "../report/fixture";
 import { systemBlocks } from "@/lib/chat/prompt";
-import { THINKING, TOOL_STATUS, statusLabel } from "@/lib/client/toolLine";
+import { statusText } from "@/lib/client/turn";
 import { en } from "@/lib/i18n/catalogue/en";
 import { aboutBlock } from "@/lib/profile/about";
 import { composeReport } from "@/lib/report/compose";
@@ -53,8 +53,8 @@ describe("what English says today, word for word", () => {
 
   // the status line and the reply's own messages show only while a reply runs or after it fails, where a static render does not reach
   it("the status line while a reply runs, and what is said when a reply fails or will not stop", () => {
-    const statuses = Object.entries(TOOL_STATUS).map(([tool, status]) => `${tool}: ${status}`);
-    recorded("status.txt", [THINKING, ...statuses, `an unknown tool: ${statusLabel("something_new")}`, en.chat.reply.interrupted, en.chat.reply.stopFailed, en.chat.reply.stopSlow].join("\n"));
+    const statuses = Object.keys(en.activity.status.tools).map((tool) => `${tool}: ${statusText(en, { tool })}`);
+    recorded("status.txt", [statusText(en, "thinking"), ...statuses, `an unknown tool: ${statusText(en, { tool: "something_new" })}`, en.chat.reply.interrupted, en.chat.reply.stopFailed, en.chat.reply.stopSlow].join("\n"));
   });
 
   it.each(Object.keys(SCREENS))("the page reads the same: %s", (name) => recorded(`screen-${name}.html`, markup(SCREENS[name])));

@@ -58,6 +58,31 @@ export function examplesFor(t: Catalogue): Examples {
       deleteLabel: [["Measles in Nairobi"]],
       confirmDeleteLabel: [["Measles in Nairobi"]],
     },
+    dashboard: {
+      report: {
+        facts: [...eachCount((n): [number, number, number] => [3, n, 1500]), [3, 8, 1], [3, 8, 2], [3, 8, 1_000_000]],
+        ready: [
+          [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 1],
+          [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 2],
+        ],
+      },
+    },
+    activity: {
+      status: { unknownTool: [["something_new"]] },
+      summary: {
+        failed: [[t.activity.tools.run_simulation], ["something_new"]],
+        lookedUp: [["Measles"]],
+        fetched: COUNTS,
+        searched: [[2], [5], [21], [1_000_000]],
+        read: COUNTS,
+        ranIn: [[t.activity.seconds(42)], [t.activity.minutes(1.8)]],
+        wroteVersion: [[1], [2]],
+        rememberedThis: [["Prefers tables"]],
+        listed: COUNTS,
+      },
+      seconds: [[1], [2], [42], [59]],
+      minutes: [[1], [1.8], [2], [12.5]],
+    },
     share: {
       snapshot: eachCount((n): [string, number] => [longDate(t.locale, new Date(Date.UTC(2026, 9, 9))), n]),
     },

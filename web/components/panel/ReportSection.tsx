@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
 import { fetchReport, orderFormats, saveFile } from "@/lib/client/download";
+import type { Problem } from "@/lib/client/problem";
 import type { ExportFormat } from "@/lib/enums";
 import type { ReportPayload } from "@/lib/report/document";
 
 const LINK = "rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50";
 
-/** The four downloads, in the order the panel and the conversation offer them. */
+/** The four downloads, in the order the panel and the conversation offer them; their names are the same in every language. */
 export const FORMATS: { format: ExportFormat; label: string }[] = [
   { format: "md", label: "Markdown" },
   { format: "html", label: "HTML" },
@@ -20,6 +23,16 @@ const labelOf = (format: ExportFormat) => FORMATS.find((entry) => entry.format =
 /** How long the route's message stays under the buttons. */
 const MESSAGE_MS = 60_000;
 
+/** Why a download failed, under its button: EpiChat's own sentence, or the route's message, in English as it came. */
+export function DownloadProblem({ problem }: { problem: Problem }) {
+  const english = useEnglish();
+  return (
+    <p role="status" {...(problem.english ? english : {})} className="mt-2 text-xs text-warn-ink">
+      {problem.text}
+    </p>
+  );
+}
+
 /** `preferredFormat` (the profile's) goes first; without one the list keeps its order. */
 type DownloadsProps = { reportId: string; onExport: (format: ExportFormat) => void; preferredFormat?: ExportFormat };
 
@@ -30,7 +43,8 @@ type DownloadsProps = { reportId: string; onExport: (format: ExportFormat) => vo
  * minute instead of handing the browser a JSON file (report spec, section 11).
  */
 export function ReportDownloads({ reportId, onExport, preferredFormat }: DownloadsProps) {
-  const [message, setMessage] = useState<string | null>(null);
+  const texts = useTexts();
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const timer = useRef<number | null>(null);
   const base = `/api/reports/${reportId}`;
@@ -46,12 +60,12 @@ export function ReportDownloads({ reportId, onExport, preferredFormat }: Downloa
   async function download(format: ExportFormat) {
     onExport(format);
     setBusy(format);
-    const result = await fetchReport(hrefOf(format));
+    const result = await fetchReport(texts, hrefOf(format));
     setBusy(null);
     if (!result.ok) {
-      setMessage(result.message);
+      setProblem(result.problem);
       if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setMessage(null), MESSAGE_MS);
+      timer.current = window.setTimeout(() => setProblem(null), MESSAGE_MS);
       return;
     }
     saveFile(result);
@@ -73,14 +87,10 @@ export function ReportDownloads({ reportId, onExport, preferredFormat }: Downloa
           );
         })}
         <a href={`${base}?format=html`} target="_blank" rel="noreferrer" onClick={() => onExport("html")} className={LINK}>
-          Open
+          {texts.dashboard.downloads.open}
         </a>
       </div>
-      {message && (
-        <p role="status" className="mt-2 text-xs text-warn-ink">
-          {message}
-        </p>
-      )}
+      {problem && <DownloadProblem problem={problem} />}
     </div>
   );
 }
@@ -89,16 +99,20 @@ type Props = { report: ReportPayload | null; onExport: (format: ExportFormat) =>
 
 /** The latest report: its title and version, its sections, and the four downloads (report spec, section 10), the preferred one first. */
 export function ReportSection({ report, onExport, preferredFormat }: Props) {
-  if (!report || !report.report_id) return <p className="text-ink-faint">Ask the assistant for a report and it appears here, with downloads.</p>;
+  const t = useTexts().dashboard.report;
+  const english = useEnglish();
+  const written = useWritten();
+  if (!report || !report.report_id) return <p className="text-ink-faint">{t.empty}</p>;
   return (
     <div className="space-y-3">
       <div>
-        <p className="font-medium">{report.title}</p>
-        <p className="text-xs text-ink-faint">
-          Version {report.version} · {report.sections.length} sections · about {report.words} words of narrative
+        <p {...written} className="font-medium">
+          {report.title}
         </p>
+        <p className="text-xs text-ink-faint">{t.facts(report.version, report.sections.length, report.words)}</p>
       </div>
-      <ol className="list-decimal pl-5 text-xs text-ink-soft">
+      {/* the report's headings are written in English (lib/report/document.ts) */}
+      <ol {...english} className="list-decimal pl-5 text-xs text-ink-soft">
         {report.sections.map((section) => (
           <li key={section.id}>{section.heading}</li>
         ))}

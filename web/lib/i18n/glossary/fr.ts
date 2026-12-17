@@ -86,4 +86,5 @@ export const fr: Term[] = [
   { en: "attach", text: "joindre", note: "Counts added to the message from a file or a picture of a table: the paperclip button (\"Joindre des décomptes\"), and \"joignez le fichier de nouveau\" when a table is refused (chat.attach)." },
   { en: "snapshot", text: "instantané", note: "The frozen copy of a conversation a share link shows: \"Instantané du 9 octobre 2026\", \"Mettre à jour l'instantané\" (share)." },
   { en: "Tutorial", text: "Tutoriel", note: "The guided practice run: the account menu's item and the welcome's \"Suivre le tutoriel\"." },
+  { en: "Memory", text: "Mémoire", note: "What the assistant remembers for the person's later conversations: the name of the step that saves it (activity.tools), and of the Profile tab's section that lists it." },
 ];

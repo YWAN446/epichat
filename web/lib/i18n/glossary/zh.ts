@@ -87,4 +87,5 @@ export const zh: Term[] = [
   { en: "attach", text: "附加", note: "Counts added to the message from a file or a picture of a table: the paperclip button (\"附加计数\"), and \"重新附加\" when a table is refused (chat.attach)." },
   { en: "snapshot", text: "快照", note: "The frozen copy of a conversation a share link shows: \"快照时间\", \"更新快照\" (share)." },
   { en: "Tutorial", text: "教程", note: "The guided practice run: the account menu's item and the welcome's \"开始教程\"." },
+  { en: "Memory", text: "记忆", note: "What the assistant remembers for the person's later conversations: the name of the step that saves it (activity.tools), and of the Profile tab's section that lists it." },
 ];

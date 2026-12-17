@@ -1,0 +1,57 @@
+import { plural } from "../../plural";
+import { commaInt, fmtValue } from "../../../sim/pyformat";
+import type { Catalogue } from "../en";
+
+export const activity: Catalogue["activity"] = {
+  tools: {
+    configure_simulation: "Simulation configurée",
+    lookup_disease: "Base de données des maladies",
+    fetch_demographics: "Données démographiques (WPP de l'ONU)",
+    fetch_health_system: "Système de santé (Banque mondiale)",
+    fetch_vaccination_coverage: "Couverture vaccinale",
+    run_simulation: "Simulation",
+    write_report: "Rapport",
+    remember: "Mémoire",
+    describe_parameters: "Liste des paramètres",
+    web_search: "Recherche web",
+    web_fetch: "Page lue",
+  },
+  status: {
+    thinking: "Réflexion…",
+    tools: {
+      configure_simulation: "Configuration de la simulation…",
+      lookup_disease: "Recherche des paramètres de la maladie…",
+      fetch_demographics: "Récupération des données démographiques de l'ONU…",
+      fetch_health_system: "Récupération des données de la Banque mondiale sur le système de santé…",
+      fetch_vaccination_coverage: "Récupération de la couverture vaccinale…",
+      run_simulation: "Simulation en cours, cela prend en général 1 à 2 minutes…",
+      write_report: "Rédaction du rapport…",
+      remember: "Mémorisation…",
+      describe_parameters: "Préparation de la liste des paramètres…",
+      web_search: "Recherche sur le web…",
+      web_fetch: "Lecture de la page…",
+    },
+    unknownTool: (name: string) => `Outil ${name} en cours…`,
+  },
+  summary: {
+    failed: (tool: string) => `Échec : ${tool}`,
+    lookedUp: (disease: string) => `Maladie recherchée : ${disease}`,
+    lookedUpDisease: "Maladie recherchée dans la base de données",
+    newScenario: "Nouveau scénario créé",
+    configured: "Simulation configurée",
+    fetched: (n: number) => `${commaInt(n)} ${plural("fr", n, { one: "source de données récupérée", many: "de sources de données récupérées", other: "sources de données récupérées" })}`,
+    searchedOnce: "Recherche web effectuée",
+    searched: (n: number) => `Recherches web effectuées (${commaInt(n)})`,
+    read: (n: number) => `${commaInt(n)} ${plural("fr", n, { one: "page lue", many: "de pages lues", other: "pages lues" })}`,
+    askedBeforeRunning: "Confirmation demandée avant de simuler",
+    ran: "Simulation effectuée",
+    ranIn: (duration: string) => `Simulation effectuée en ${duration}`,
+    wroteReport: "Rapport rédigé",
+    wroteVersion: (version: number) => `Rapport rédigé, version ${version}`,
+    remembered: "Mémorisé",
+    rememberedThis: (text: string) => `Mémorisé : ${text}`,
+    listed: (n: number) => `${commaInt(n)} ${plural("fr", n, { one: "paramètre listé", many: "de paramètres listés", other: "paramètres listés" })}`,
+  },
+  seconds: (n: number) => `${commaInt(n)} s`,
+  minutes: (n: number) => `${fmtValue(n)} min`,
+};

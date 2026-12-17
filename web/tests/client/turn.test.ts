@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChatStreamEvent } from "@/lib/chat/events";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
-import { applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { LOCALES } from "@/lib/i18n/locales";
+import { applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, statusText, type TurnProgress } from "@/lib/client/turn";
 
 function play(events: ChatStreamEvent[]): TurnProgress {
   return events.reduce((progress, event) => applyEvent(progress, event), startTurn());
@@ -11,8 +13,9 @@ function play(events: ChatStreamEvent[]): TurnProgress {
 const CONFIG = { kind: "config" as const, applied: {}, approx_r0: 12, config: { disease: "measles", disease_type: "sir", country: null, n_agents: 10000, sim_dur_years: 1, dur_inf: 8, dur_exp: null, interventions: [] }, warnings: [], new_scenario: false };
 
 describe("applyEvent", () => {
-  it("starts with a status and no result", () => {
-    expect(startTurn()).toEqual({ blocks: [], status: "Thinking…", stage: null, suggestions: [], recap: [], result: null });
+  it("starts thinking, with no result", () => {
+    expect(startTurn()).toEqual({ blocks: [], status: "thinking", stage: null, suggestions: [], recap: [], result: null });
+    expect(statusText(en, "thinking")).toBe("Thinking…");
     expect(en.chat.reply.interrupted).toBe("The reply was interrupted. Please try again.");
   });
 
@@ -34,11 +37,27 @@ describe("applyEvent", () => {
 
   it("shows what is happening: the tool's status, thinking after a result, the web statuses", () => {
     expect(play([{ type: "text", delta: "x" }]).status).toBeNull();
-    expect(play([{ type: "tool_use", id: "tu_1", name: "run_simulation", input: {} }]).status).toBe("Running the simulation — this usually takes 1–2 minutes…");
-    expect(play([{ type: "tool_use", id: "tu_1", name: "run_simulation", input: {} }, { type: "tool_result", id: "tu_1", name: "run_simulation", ok: false, payload: { kind: "tool_error", message: "x" } }]).status).toBe("Thinking…");
-    expect(play([{ type: "web_search", query: "measles Kenya" }]).status).toBe("Searching the web…");
-    expect(play([{ type: "web_fetch", url: "https://www.who.int", title: "WHO" }]).status).toBe("Reading the page…");
-    expect(play([{ type: "tool_use", id: "tu_1", name: "something_new", input: {} }]).status).toBe("Running something_new…");
+    expect(play([{ type: "tool_use", id: "tu_1", name: "run_simulation", input: {} }]).status).toEqual({ tool: "run_simulation" });
+    expect(play([{ type: "tool_use", id: "tu_1", name: "run_simulation", input: {} }, { type: "tool_result", id: "tu_1", name: "run_simulation", ok: false, payload: { kind: "tool_error", message: "x" } }]).status).toBe("thinking");
+    expect(play([{ type: "web_search", query: "measles Kenya" }]).status).toEqual({ tool: "web_search" });
+    expect(play([{ type: "web_fetch", url: "https://www.who.int", title: "WHO" }]).status).toEqual({ tool: "web_fetch" });
+    expect(play([{ type: "tool_use", id: "tu_1", name: "something_new", input: {} }]).status).toEqual({ tool: "something_new" });
+    // the page words it, in English as before
+    expect(statusText(en, { tool: "run_simulation" })).toBe("Running the simulation — this usually takes 1–2 minutes…");
+    expect(statusText(en, { tool: "web_search" })).toBe("Searching the web…");
+    expect(statusText(en, { tool: "web_fetch" })).toBe("Reading the page…");
+    expect(statusText(en, { tool: "something_new" })).toBe("Running something_new…");
+  });
+
+  it.each(LOCALES)("in %s, words the status from the catalogue: thinking, each tool, and a tool it has no word for by its own name", (locale) => {
+    const t = catalogueFor(locale);
+    expect(statusText(t, "thinking")).toBe(t.activity.status.thinking);
+    for (const tool of Object.keys(en.activity.status.tools) as (keyof typeof en.activity.status.tools)[]) {
+      expect(statusText(t, { tool })).toBe(t.activity.status.tools[tool]);
+      if (locale !== "en") expect(statusText(t, { tool })).not.toBe(statusText(en, { tool }));
+    }
+    expect(statusText(t, { tool: "something_new" })).toBe(t.activity.status.unknownTool("something_new"));
+    expect(statusText(t, { tool: "something_new" })).toContain("something_new");
   });
 
   it("keeps the stage, the suggestions, and notices as blocks too", () => {

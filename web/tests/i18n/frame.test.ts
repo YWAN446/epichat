@@ -106,7 +106,7 @@ function frame(locale: Locale): [string, ReactNode][] {
   ];
 }
 
-const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common };
+const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common, dashboard: en.dashboard, activity: en.activity };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
   "student@emory.edu": "the person's address, under the avatar",
@@ -120,14 +120,18 @@ const SAMPLES: Record<string, string> = {
 };
 /** As the page writes a text: what React escapes, escaped. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-/** The Dashboard beside the chat has words of its own that later tasks move (Task 5 on): this test leaves it out. */
-const withoutDashboard = (html: string, locale: Locale) => withoutElements(html, (tag) => tag.startsWith("<aside ") && tag.includes(`aria-label="${catalogueFor(locale).header.dashboard}"`));
+/**
+ * What the Dashboard beside the chat holds that later tasks translate, left out here: the bodies of its sections Scenario
+ * and Parameters (Task 7), Data (Task 8) and Runs (Tasks 9 and 10), and the Profile tab (Task 11). Its frame (the tabs, the
+ * line at its top, the sections' titles) and the sections Report and Activity are checked.
+ */
+const withoutLaterParts = (html: string) => withoutElements(html, (tag) => /\sid="panel-(scenario|data|parameters|runs|profile)"/.test(tag));
 
 describe("the frame of the workspace in another language", () => {
   it.each(OTHERS)("in %s, no part of the frame shows an English sentence of its areas, or the fixed words of one", (locale) => {
     const english = englishOf(locale, AREAS);
     for (const [name, node] of frame(locale)) {
-      const html = withoutDashboard(withoutKeptText(renderIn(locale, node)), locale);
+      const html = withoutLaterParts(withoutKeptText(renderIn(locale, node)));
       expect(englishShown(html, english), `${name}\n\n${html}`).toEqual([]);
     }
   });
@@ -135,8 +139,8 @@ describe("the frame of the workspace in another language", () => {
   it.each(OTHERS)("in %s, no part of the frame shows a text in the very words of the English page, less the shared names and the test's data", (locale) => {
     const english = frame("en");
     frame(locale).forEach(([name, node], index) => {
-      const shown = withoutDashboard(renderIn(locale, node), locale);
-      expect(sameAsEnglish(locale, withoutDashboard(renderIn("en", english[index][1]), "en"), shown, SAMPLES), `${name}\n\n${shown}`).toEqual([]);
+      const shown = withoutLaterParts(renderIn(locale, node));
+      expect(sameAsEnglish(locale, withoutLaterParts(renderIn("en", english[index][1])), shown, SAMPLES), `${name}\n\n${shown}`).toEqual([]);
     });
   });
 

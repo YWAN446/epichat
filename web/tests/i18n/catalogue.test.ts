@@ -253,7 +253,13 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (
   it("repeats no English sentence outside the shared names and the entries this language may keep", () => {
     const kept = SAME_AS_ENGLISH[locale] ?? [];
     const own = new Map(leaves(catalogueFor(locale)));
-    for (const key of kept) expect(own.get(key), `${key} is kept as in English`).toBe(english.get(key));
+    const examples = new Map(callsIn("en").map((call) => [call.key, call.examples]));
+    for (const key of kept) {
+      const value = english.get(key);
+      if (typeof value !== "function") expect(own.get(key), `${key} is kept as in English`).toBe(value);
+      // a function entry kept is compared on what it writes, the English examples in
+      else for (const args of examples.get(key) ?? []) expect((own.get(key) as Entry)(...args), `${shown(key, args)} is kept as in English`).toBe((value as Entry)(...args));
+    }
     for (const [key, value] of own) {
       if (kept.includes(key)) continue;
       if (typeof value === "string" && value === english.get(key)) expect(SHARED, key).toContain(value);

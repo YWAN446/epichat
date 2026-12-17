@@ -7,16 +7,16 @@ import type { Block } from "@/lib/chat/events";
 import type { ReportPayload } from "@/lib/report/document";
 import { coerceParams, type SimParams } from "@/lib/sim/params";
 import type { ChosenSource, ConfigPayload, DataPayload, DiseasePayload, PopulationView, RunPayload } from "@/lib/tools/types";
-import { toolLabel, toolLine } from "./toolLine";
+import { toolDetail } from "./toolLine";
 
 /** effective: the run's parameters as today's schema reads them, or null for a stored run they no longer validate against (the payload then keeps its stored form, which nothing may read as SimParams). */
 export type RunArtifact = { turnId: string; index: number; payload: RunPayload; effective: SimParams | null };
+/** One step, in no language: the page names it from `name`. `detail` is a tool's payload fields, or a search's query, or a page's title or address. */
 export type ActivityItem = {
   turnId: string;
   kind: "tool" | "web_search" | "web_fetch";
   name: string;
   ok: boolean;
-  label: string;
   detail: string;
   durationMs: number | null;
 };
@@ -85,17 +85,16 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
   for (const turn of turns) {
     for (const block of turn.blocks) {
       if (block.kind === "web_search") {
-        out.activity.push({ turnId: turn.id, kind: "web_search", name: "web_search", ok: true, label: toolLabel("web_search"), detail: block.query, durationMs: null });
+        out.activity.push({ turnId: turn.id, kind: "web_search", name: "web_search", ok: true, detail: block.query, durationMs: null });
         continue;
       }
       if (block.kind === "web_fetch") {
-        out.activity.push({ turnId: turn.id, kind: "web_fetch", name: "web_fetch", ok: true, label: toolLabel("web_fetch"), detail: block.title || block.url, durationMs: null });
+        out.activity.push({ turnId: turn.id, kind: "web_fetch", name: "web_fetch", ok: true, detail: block.title || block.url, durationMs: null });
         continue;
       }
       if (block.kind !== "tool_result") continue;
-      const line = toolLine(block.name, block.payload, block.ok);
       const duration = block.payload?.duration_ms;
-      out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, label: line.label, detail: line.detail, durationMs: typeof duration === "number" ? duration : null });
+      out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, detail: toolDetail(block.payload), durationMs: typeof duration === "number" ? duration : null });
       if (!block.ok) continue;
       const payload = block.payload;
       if (payload.kind === "disease") {

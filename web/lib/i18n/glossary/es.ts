@@ -86,4 +86,5 @@ export const es: Term[] = [
   { en: "attach", text: "adjuntar", note: "Counts added to the message from a file or a picture of a table: the paperclip button, and \"vuelve a adjuntarla\" when a table is refused (chat.attach)." },
   { en: "snapshot", text: "instantánea", note: "The frozen copy of a conversation a share link shows: \"Instantánea del 9 de octubre de 2026\", \"Actualizar la instantánea\" (share)." },
   { en: "Tutorial", text: "Tutorial", note: "The guided practice run: the account menu's item and the welcome's \"Hacer el tutorial\"." },
+  { en: "Memory", text: "Memoria", note: "What the assistant remembers for the person's later conversations: the name of the step that saves it (activity.tools), and of the Profile tab's section that lists it." },
 ];

@@ -24,10 +24,13 @@ export function renderIn(locale: Locale, node: ReactNode): string {
 export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
   es: [
     "sidebar.account.tutorial", // "Tutorial" is also the Spanish word, the one the Real Academia gives for a guide to a program
+    "activity.seconds", // "42 s": s is the symbol of the second in Spanish too
+    "activity.minutes", // "1.8 min": min is the symbol of the minute in Spanish too
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
     "chat.composer.label", // "Message" is also the French word for what the box holds
+    "activity.tools.run_simulation", // "Simulation" is also the French word, the one fr.ts uses for a run throughout
   ],
 };
 
@@ -56,6 +59,12 @@ export const BARE_NUMBERS: ByPlace<string> = {
     0: "the length of the message, bare as English writes it today: 6004 characters long",
     1: "the longest message, bare as English writes it today: a message holds 6000",
   },
+  "activity.summary.wroteVersion": { 0: "a report's version is named by its number, as the report writes it: version 12345" },
+  "dashboard.report.facts": {
+    0: "a report's version is named by its number, as the report writes it: Version 12345",
+    2: "the report's words, bare as English writes them today: about 1500 words of narrative",
+  },
+  "dashboard.report.ready": { 2: "a report's version is named by its number, as the report writes it: version 12345" },
 };
 
 /**
@@ -68,7 +77,11 @@ export const SPELLED_OUT: ByPlace<Partial<Record<Locale, string>>> = {};
  * Numbers that cannot take a value of every plural class (0, 1, 2 and 1,000,000 reach them all), each with its reason:
  * their examples need not reach every class. One whose examples reach every class fails the catalogue test.
  */
-export const NARROW_COUNTS: ByPlace<string> = {};
+export const NARROW_COUNTS: ByPlace<string> = {
+  "activity.seconds": { 0: "a step's seconds are under a minute, from 1 to 59, and no language here counts them with a plural" },
+  "activity.minutes": { 0: "a step's minutes, from 1 with one decimal; a run stops within minutes, never near a million" },
+  "activity.summary.searched": { 0: "searches in a row, two or more: one is searchedOnce" },
+};
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
 export const leaves = (o: object, path = ""): [string, unknown][] =>
@@ -104,9 +117,13 @@ export function englishOf(locale: Locale, areas: object): string[] {
     .filter((words) => !SHARED.includes(words) && words.length > 3);
 }
 
-/** The words of `english` that the page shows (showsText). */
+/** The attributes that name an element for the code, never shown: "panel-parameters" is no English a reader sees. */
+const CODE_NAMES = /\s(?:id|for|aria-controls|aria-labelledby|aria-describedby|data-[\w-]+)="[^"]*"/g;
+
+/** The words of `english` that the page shows (showsText), less the names of its elements. */
 export function englishShown(html: string, english: readonly string[]): string[] {
-  return english.filter((words) => showsText(html, words));
+  const shown = html.replace(CODE_NAMES, "");
+  return english.filter((words) => showsText(shown, words));
 }
 
 const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);

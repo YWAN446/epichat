@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 
 export type PanelTab = "details" | "profile";
 
@@ -35,6 +36,7 @@ type Props = {
 
 /** The Dashboard's two tabs (profile spec, section 11): a real tab list, the arrow keys moving the selection. */
 export function PanelTabs({ tab, onTab, details, profile }: Props) {
+  const texts = useTexts();
   const buttons = useRef<Record<PanelTab, HTMLButtonElement | null>>({ details: null, profile: null });
   const setRef = (id: PanelTab, element: HTMLButtonElement | null) => {
     buttons.current[id] = element;
@@ -56,11 +58,12 @@ export function PanelTabs({ tab, onTab, details, profile }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div role="tablist" aria-label="Dashboard" onKeyDown={onKeyDown} className="flex shrink-0 border-b border-line px-2 pt-1">
-        {/* prettier-ignore */}
-        <Tab id="details" selected={tab === "details"} onSelect={onTab} setRef={setRef}>This conversation</Tab>
-        {/* prettier-ignore */}
-        <Tab id="profile" selected={tab === "profile"} onSelect={onTab} setRef={setRef}>Profile</Tab>
+      <div role="tablist" aria-label={texts.header.dashboard} onKeyDown={onKeyDown} className="flex shrink-0 border-b border-line px-2 pt-1">
+        {ORDER.map((id) => (
+          <Tab key={id} id={id} selected={tab === id} onSelect={onTab} setRef={setRef}>
+            {texts.dashboard.tabs[id]}
+          </Tab>
+        ))}
       </div>
       {/* Both panels stay mounted: a half-edited profile and the This conversation sections survive a tab switch. */}
       <div role="tabpanel" id="panel-details" aria-labelledby="tab-details" hidden={tab !== "details"} className="min-h-0 flex-1">

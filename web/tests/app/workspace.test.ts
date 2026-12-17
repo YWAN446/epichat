@@ -13,8 +13,10 @@ const read = (file: string) => readFileSync(file, "utf8");
 describe("the Dashboard's name (round-1 UI cleanup)", () => {
   it("calls the right-hand panel the Dashboard, with tabs This conversation and Profile", () => {
     const tabs = read("components/panel/PanelTabs.tsx");
-    expect(tabs).toContain(">This conversation</Tab>");
-    expect(tabs).toContain('aria-label="Dashboard"');
+    expect(tabs).toContain("{texts.dashboard.tabs[id]}");
+    expect(en.dashboard.tabs).toEqual({ details: "This conversation", profile: "Profile" });
+    expect(tabs).toContain("aria-label={texts.header.dashboard}");
+    expect(en.header.dashboard).toBe("Dashboard");
     expect(tabs).not.toContain(">Details</Tab>");
     expect(read("components/SharedConversation.tsx")).toContain('<aside aria-label="Dashboard"');
     expect(read("components/Welcome.tsx")).toContain("{t.profileHint}");
@@ -95,8 +97,9 @@ describe("the suggested replies (round-1 UI cleanup)", () => {
 describe("the Dashboard says what it is (tutorial spec, outside the tutorial)", () => {
   it("describes itself above its sections, once, and its old empty-state lines are gone", () => {
     const panel = read("components/panel/DetailsPanel.tsx");
-    expect(panel.match(/What this conversation has set up and produced: the scenario, its data, every run, and the report\./g)).toHaveLength(1);
-    expect(panel.indexOf("What this conversation has set up and produced")).toBeLessThan(panel.indexOf('title="Scenario"'));
+    expect(en.dashboard.intro).toBe("What this conversation has set up and produced: the scenario, its data, every run, and the report.");
+    expect(panel.match(/\{t\.intro\}/g)).toHaveLength(1);
+    expect(panel.indexOf("{t.intro}")).toBeLessThan(panel.indexOf("title={t.sections.scenario}"));
     const sources = ["ScenarioSection", "DataSection", "ParametersSection", "RunsSection", "ReportSection", "ActivitySection"].map((name) => read(`components/panel/${name}.tsx`)).join("");
     for (const old of ["The configuration appears here once", "Real data appears here once it is fetched", "Parameters appear here once a scenario", "Results appear here after the first run", "The report appears here once you ask", "Steps appear here as the assistant works"]) expect(sources).not.toContain(old);
   });
@@ -146,7 +149,8 @@ describe("the reply in the middle column", () => {
     expect(blocks).not.toContain("<ToolLine");
     expect(blocks).not.toContain("Web search");
     const line = read("components/ActivityLine.tsx");
-    for (const piece of ["summarizeActivity(", "aria-expanded", "<ToolLine", "Web search", "Read page"]) expect(line).toContain(piece);
+    for (const piece of ["summarizeActivity(", "aria-expanded", "<ToolLine", 'label("web_search")', 'label("web_fetch")']) expect(line).toContain(piece);
+    expect([en.activity.tools.web_search, en.activity.tools.web_fetch]).toEqual(["Web search", "Read page"]);
   });
 
   it("draws the run's tiles and curve, fetching a replayed series through the loader", () => {
@@ -162,14 +166,16 @@ describe("the details panel", () => {
   it("has six collapsible sections, Parameters between Data and Runs, with the spec's empty states", () => {
     const panel = read("components/panel/DetailsPanel.tsx");
     for (const piece of ["<ScenarioSection", "<DataSection", "<ParametersSection", "<RunsSection", "<ReportSection", "<ActivitySection", "runs.length"]) expect(panel).toContain(piece);
-    const order = ['title="Scenario"', 'title="Data"', 'title="Parameters"', 'title="Runs"', 'title="Report"', 'title="Activity"'].map((title) => panel.indexOf(title));
+    const order = ["scenario", "data", "parameters", "runs", "report", "activity"].map((section) => panel.indexOf(`title={t.sections.${section}}`));
+    expect(Object.values(en.dashboard.sections)).toEqual(["Scenario", "Data", "Parameters", "Runs", "Report", "Activity"]);
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(read("components/panel/ScenarioSection.tsx")).toContain("The outbreak you describe appears here: the disease, the place, the population and any interventions.");
     expect(read("components/panel/DataSection.tsx")).toContain("Once the assistant looks up real data, each figure and its source is listed here.");
     expect(read("components/panel/ParametersSection.tsx")).toContain("The exact values a run will use appear here once a scenario is set up.");
     expect(read("components/panel/RunsSection.tsx")).toContain("Each simulation you run appears here with its key numbers and chart.");
-    expect(read("components/panel/ActivitySection.tsx")).toContain("Each step the assistant takes is listed here as it works.");
+    expect(read("components/panel/ActivitySection.tsx")).toContain("{texts.dashboard.activityEmpty}");
+    expect(en.dashboard.activityEmpty).toBe("Each step the assistant takes is listed here as it works.");
     const section = read("components/panel/Section.tsx");
     expect(section).toContain("aria-expanded");
     expect(section).toContain("aria-controls");
@@ -386,11 +392,14 @@ describe("review fixes", () => {
 describe("the report in the panel", () => {
   it("shows the latest report with four downloads and Open, and the empty state", () => {
     const section = read("components/panel/ReportSection.tsx");
-    for (const piece of ["Ask the assistant for a report and it appears here, with downloads.", 'format: "md"', 'format: "html"', 'format: "docx"', 'format: "pdf"', "?format=${format}", "download", 'target="_blank"', "onExport(", "Version"]) {
+    for (const piece of ["{t.empty}", 'format: "md"', 'format: "html"', 'format: "docx"', 'format: "pdf"', "?format=${format}", "download", 'target="_blank"', "onExport(", "t.facts(report.version, report.sections.length, report.words)", "{texts.dashboard.downloads.open}"]) {
       expect(section).toContain(piece);
     }
+    expect(en.dashboard.report.empty).toBe("Ask the assistant for a report and it appears here, with downloads.");
+    expect(en.dashboard.report.facts(2, 8, 1500)).toBe("Version 2 · 8 sections · about 1500 words of narrative");
+    expect(en.dashboard.downloads.open).toBe("Open");
     const panel = read("components/panel/DetailsPanel.tsx");
-    for (const piece of ["<ReportSection", 'title="Report"', "artifacts.report", "onExport"]) expect(panel).toContain(piece);
+    for (const piece of ["<ReportSection", "title={t.sections.report}", "artifacts.report", "onExport"]) expect(panel).toContain(piece);
     const chat = read("components/Chat.tsx");
     expect(chat).toContain('kind: "export"');
     expect(chat).toContain("artifacts.report ? 1 : 0");
@@ -400,7 +409,8 @@ describe("the report in the panel", () => {
 describe("the report line in the conversation", () => {
   it("tells the participant the report is ready under the tool call, with the same downloads", () => {
     const line = read("components/ReportLine.tsx");
-    for (const piece of ["Report ready", "<ReportDownloads", "onExport"]) expect(line).toContain(piece);
+    for (const piece of ["t.readyLabel", "t.ready(", "<ReportDownloads", "onExport"]) expect(line).toContain(piece);
+    expect(en.dashboard.report.ready(en.dashboard.report.readyLabel, "Measles in Nairobi", 2)).toBe("Report ready: Measles in Nairobi, version 2");
     const blocks = read("components/TurnBlocks.tsx");
     expect(blocks).toContain("<ReportLine");
     expect(blocks).toContain('block.payload.kind === "report"');
@@ -413,9 +423,9 @@ describe("the report line in the conversation", () => {
 describe("review fixes (report)", () => {
   it("fetches Word and PDF so a 503 shows its message under the buttons for a minute, and keeps Markdown and HTML as plain links", () => {
     const section = read("components/panel/ReportSection.tsx");
-    for (const piece of ["fetchReport(", "saveFile(", "60_000", 'role="status"', 'format === "md" || format === "html"']) expect(section).toContain(piece);
+    for (const piece of ["fetchReport(", "saveFile(", "60_000", 'role="status"', "<DownloadProblem", 'format === "md" || format === "html"']) expect(section).toContain(piece);
     // the file is handed to the browser by the helper a run's Starsim code shares (components/RunCode.tsx)
     expect(read("lib/client/download.ts")).toContain("createObjectURL");
-    for (const piece of ["fetchReport(", "saveFile(", "60_000", 'role="status"']) expect(read("components/RunCode.tsx")).toContain(piece);
+    for (const piece of ["fetchReport(", "saveFile(", "60_000", "<DownloadProblem"]) expect(read("components/RunCode.tsx")).toContain(piece);
   });
 });
