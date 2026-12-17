@@ -67,11 +67,11 @@ describe("the language menu", () => {
   it("sits in the chat header and on the pages before it, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
     expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} compact onBeforeReload={onBeforeReload} />");
     // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call);
-    // the message being written is kept for the reload (lib/client/draftText.ts)
+    // once it has started, the page starts nothing new and keeps the message being written (tests/client/staleTab.test.ts)
     const chat = readFileSync("components/Chat.tsx", "utf8");
     expect(chat).toContain("const busy = live !== null || attaching;");
-    expect(chat).toContain("busy={busy}");
-    expect(chat).toContain("onBeforeReload={keepWriting}");
+    expect(chat).toContain("busy={busy || leaving}");
+    expect(chat).toContain("onBeforeReload={startLeaving}");
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
     // the tutorial stays English until its own stage: no menu there (tests/app/pages.test.ts renders it)
     expect(readFileSync("app/tutorial/page.tsx", "utf8")).toContain("languages={[]}");

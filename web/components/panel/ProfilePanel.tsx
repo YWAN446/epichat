@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import { useHoldReload } from "@/components/useHoldReload";
 import { ownProblem, type Problem } from "@/lib/client/problem";
 import { COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
 import {
@@ -111,6 +112,15 @@ export function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseO
   return patch;
 }
 
+/** The form holds what a reload would lose: a change a save would keep, a country the save does not know yet, or a save on its way. */
+export function unsavedForm(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[], saving: boolean): boolean {
+  if (saving) return true;
+  const iso3 = countryIso3For(draft.country);
+  const homeIso3 = homeCountryIso3For(draft.homeCountry);
+  if ((draft.country.trim() && !iso3) || (draft.homeCountry.trim() && !homeIso3)) return true;
+  return Object.keys(patchOf(draft, profile, diseases, iso3, homeIso3)).length > 0;
+}
+
 function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileFields; diseases: DiseaseOption[]; onProfileChange: (profile: ProfileFields) => void }) {
   const texts = useTexts();
   const t = texts.profile;
@@ -121,6 +131,7 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const timer = useRef<number | null>(null);
+  useHoldReload(unsavedForm(draft, profile, diseases, busy));
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
@@ -290,6 +301,7 @@ export function Preferences({ profile, onProfileChange }: { profile: ProfileFiel
   const t = texts.profile;
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
+  useHoldReload(busy);
 
   async function change(patch: ProfilePatchArgs) {
     setBusy(true);
@@ -347,6 +359,7 @@ function MemoryList({ enabled, memoryWrites }: { enabled: boolean; memoryWrites:
   const [problem, setProblem] = useState<Problem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  useHoldReload(busy);
   const generation = useRef(0);
 
   // The list is re-read after every edit and whenever a turn's remember call lands; a stale answer is dropped.
@@ -464,6 +477,7 @@ export function MemoryItem({ memory, busy, onSave, onRemove }: ItemProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(memory.text);
   const [kind, setKind] = useState<MemoryKind>(memory.kind);
+  useHoldReload(editing);
 
   function startEditing() {
     setText(memory.text);
@@ -527,6 +541,7 @@ function AddRow({ busy, onAdd }: { busy: boolean; onAdd: (kind: MemoryKind, text
   const t = useTexts().profile;
   const [kind, setKind] = useState<MemoryKind>("preference");
   const [text, setText] = useState("");
+  useHoldReload(text.trim() !== "");
 
   async function submit(event: FormEvent) {
     event.preventDefault();

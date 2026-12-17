@@ -2,42 +2,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { dropDraft, keepDraft, takeDraft } from "@/lib/client/draftText";
-
-/** A tab's sessionStorage. */
-class TabStorage implements Storage {
-  private items = new Map<string, string>();
-  get length() {
-    return this.items.size;
-  }
-  clear() {
-    this.items.clear();
-  }
-  getItem(key: string) {
-    return this.items.get(key) ?? null;
-  }
-  key(index: number) {
-    return [...this.items.keys()][index] ?? null;
-  }
-  removeItem(key: string) {
-    this.items.delete(key);
-  }
-  setItem(key: string, value: string) {
-    this.items.set(key, value);
-  }
-}
+import { TabStorage, blockedStorage } from "../helpers/storage";
 
 /** The .ts and .tsx files under a folder, by their paths from web/. */
 const sources = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" })
     .filter((name) => /\.tsx?$/.test(name))
     .map((name) => `${folder}/${name.replaceAll("\\", "/")}`);
-
-/** A private window, or site data blocked: every use of the storage throws. */
-const blocked = new Proxy({} as Storage, {
-  get() {
-    throw new DOMException("The operation is insecure.", "SecurityError");
-  },
-});
 
 describe("the message being written, across a reload", () => {
   it("comes back to its conversation, word for word, and only once", () => {
@@ -104,9 +75,9 @@ describe("the message being written, across a reload", () => {
   });
 
   it("is lost, and nothing else, when the tab cannot keep anything (a private window)", () => {
-    expect(() => keepDraft("c1", "Lost", blocked)).not.toThrow();
-    expect(takeDraft("c1", blocked)).toBe("");
-    expect(() => dropDraft(blocked)).not.toThrow();
+    expect(() => keepDraft("c1", "Lost", blockedStorage)).not.toThrow();
+    expect(takeDraft("c1", blockedStorage)).toBe("");
+    expect(() => dropDraft(blockedStorage)).not.toThrow();
     expect(() => keepDraft("c1", "Lost", null)).not.toThrow();
     expect(takeDraft("c1", null)).toBe("");
   });

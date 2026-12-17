@@ -128,7 +128,8 @@ describe("the reply in the middle column", () => {
     for (const piece of ["tryNextLabels(", "tryNext?.key ===", "onPick={offered?.onPick}"]) expect(blocks).toContain(piece);
     expect(read("components/Turn.tsx")).toContain("tryNext={tryNext}");
     const chat = read("components/Chat.tsx");
-    for (const piece of ["tryNextKey(turns, live !== null)", 'send(label, "option")']) expect(chat).toContain(piece);
+    // locked: a reply streams, or the page is leaving for a reload (tests/client/staleTab.test.ts)
+    for (const piece of ["const locked = live !== null || leaving;", "tryNextKey(turns, locked)", 'send(label, "option")']) expect(chat).toContain(piece);
     expect(chat.match(/tryNext=\{tryNext\}/g)).toHaveLength(1);                             // the stored turns; the live turn gets none
     expect(read("components/SharedConversation.tsx")).not.toContain("tryNext");
   });
@@ -140,7 +141,7 @@ describe("the reply in the middle column", () => {
     expect(read("components/panel/DetailsPanel.tsx")).toContain("canUseReferences(");
     for (const file of ["components/panel/LiteratureTable.tsx", "components/panel/DataSection.tsx", "components/panel/DetailsPanel.tsx"]) expect(read(file)).toContain("onUseReference");
     const chat = read("components/Chat.tsx");
-    for (const piece of ['send(message, "reference")', "busy={live !== null}"]) expect(chat).toContain(piece);
+    for (const piece of ['send(message, "reference")', "const locked = live !== null || leaving;", 'onUseReference={(message) => void send(message, "reference")} busy={locked}']) expect(chat).toContain(piece);
     expect(read("components/SharedConversation.tsx")).not.toContain("onUseReference");
   });
 
