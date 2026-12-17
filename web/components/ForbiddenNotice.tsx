@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { placed } from "@/components/i18n/placed";
 import { useTexts } from "@/components/i18n/TextsContext";
+import { dropDraft } from "@/lib/client/draftText";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -15,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 export function ForbiddenNotice({ contactEmail, open }: { contactEmail: string; open: boolean }) {
   const t = useTexts().signIn;
   useEffect(() => {
+    dropDraft();
     void createClient().auth.signOut().catch(() => {});
   }, []);
 

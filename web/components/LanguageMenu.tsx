@@ -18,7 +18,8 @@ export function languageCookie(locale: Locale): string {
 }
 
 // A full reload, not router.refresh(): the provider differs per language, and only a fresh render sends just that language's texts.
-function choose(locale: Locale) {
+export function chooseLanguage(locale: Locale, beforeReload?: () => void) {
+  beforeReload?.();
   document.cookie = languageCookie(locale);
   window.location.reload();
 }
@@ -32,9 +33,10 @@ export function menuChoices(offered: Locale[], current: Locale): Locale[] | null
 /**
  * The interface language. Nothing while the page's language is the only one; disabled while a reply is in progress, so a
  * reload cannot cut it. The page's own language is always among the options (a researcher's may not be offered), so the
- * menu shows what the page is in. `compact`: the chat's top bar, where it is a globe below 640 px.
+ * menu shows what the page is in. `compact`: the chat's top bar, where it is a globe below 640 px. `onBeforeReload`: keep what
+ * the page would lose (the chat's message being written).
  */
-export function LanguageMenu({ offered, disabled, compact }: { offered: Locale[]; disabled?: boolean; compact?: boolean }) {
+export function LanguageMenu({ offered, disabled, compact, onBeforeReload }: { offered: Locale[]; disabled?: boolean; compact?: boolean; onBeforeReload?: () => void }) {
   const texts = useTexts();
   const current = useLocale();
   const options = menuChoices(offered, current);
@@ -44,7 +46,7 @@ export function LanguageMenu({ offered, disabled, compact }: { offered: Locale[]
       aria-label={texts.languageMenu.label}
       value={current}
       disabled={disabled}
-      onChange={(event) => isLocale(event.target.value) && choose(event.target.value)}
+      onChange={(event) => isLocale(event.target.value) && chooseLanguage(event.target.value, onBeforeReload)}
       className={compact ? `${LOOK} ${OVER_GLOBE}` : LOOK}
     >
       {options.map((code) => (

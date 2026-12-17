@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTexts } from "@/components/i18n/TextsContext";
+import { dropDraft } from "@/lib/client/draftText";
 import { createClient } from "@/lib/supabase/client";
 
 /** A plain "Sign out" for pages without the account menu, so nobody is held on a page they will not answer. */
@@ -10,6 +11,7 @@ export function SignOutButton({ className }: { className?: string }) {
   const t = useTexts().common;
 
   async function signOut() {
+    dropDraft();
     await createClient().auth.signOut().catch(() => {});
     router.replace("/sign-in");
     router.refresh();

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { initialOf } from "@/lib/client/account";
+import { dropDraft } from "@/lib/client/draftText";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -74,6 +75,7 @@ export function AccountMenu({ email, contactEmail, websiteUrl, onProfile, resear
   }
 
   async function signOut() {
+    dropDraft();
     await createClient().auth.signOut();
     router.replace("/sign-in");
     router.refresh();

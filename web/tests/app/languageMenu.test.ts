@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { LanguageMenu, languageCookie } from "@/components/LanguageMenu";
+import { LanguageMenu, chooseLanguage, languageCookie } from "@/components/LanguageMenu";
 import type { Locale } from "@/lib/i18n/locales";
 import { renderIn } from "../helpers/i18n";
 
@@ -38,6 +38,19 @@ describe("the language menu", () => {
   it("writes a cookie for the whole site that lasts a year", () => {
     expect(languageCookie("fr")).toBe("epichat_lang=fr; path=/; max-age=31536000; samesite=lax");
   });
+  it("lets the page keep what it would lose, then sets the cookie and reloads", () => {
+    const order: string[] = [];
+    const page = { set cookie(value: string) { order.push(`cookie ${value}`); } };
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("window", { location: { reload: () => void order.push("reload") } });
+    try {
+      chooseLanguage("es", () => void order.push("keep"));
+      chooseLanguage("fr");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(order).toEqual(["keep", `cookie ${languageCookie("es")}`, "reload", `cookie ${languageCookie("fr")}`, "reload"]);
+  });
   it("is in the privacy notice: the cookie, and the language Anthropic is told when the pages are not in English", () => {
     const notice = readFileSync("../docs/privacy.html", "utf8").replace(/\s+/g, " ");
     expect(notice).toContain(
@@ -52,9 +65,13 @@ describe("the language menu", () => {
     expect(readFileSync("lib/i18n/server.ts", "utf8")).not.toMatch(/profiles|preferred_language|preferredLanguage/);
   });
   it("sits in the chat header and on the pages before it, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
-    expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} compact />");
-    // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call)
-    expect(readFileSync("components/Chat.tsx", "utf8")).toContain("busy={live !== null || attaching}");
+    expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} compact onBeforeReload={onBeforeReload} />");
+    // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call);
+    // the message being written is kept for the reload (lib/client/draftText.ts)
+    const chat = readFileSync("components/Chat.tsx", "utf8");
+    expect(chat).toContain("const busy = live !== null || attaching;");
+    expect(chat).toContain("busy={busy}");
+    expect(chat).toContain("onBeforeReload={keepWriting}");
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
     // the tutorial stays English until its own stage: no menu there (tests/app/pages.test.ts renders it)
     expect(readFileSync("app/tutorial/page.tsx", "utf8")).toContain("languages={[]}");

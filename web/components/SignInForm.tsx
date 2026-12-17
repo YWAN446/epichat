@@ -4,6 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, type FormEvent } from "reac
 import { useRouter } from "next/navigation";
 import { placed } from "@/components/i18n/placed";
 import { useTexts } from "@/components/i18n/TextsContext";
+import { dropDraft } from "@/lib/client/draftText";
 import {
   checkedEmail,
   confirmAccount,
@@ -45,6 +46,8 @@ export function SignInForm({ humanCheckKey = null, ...props }: Props) {
     source.current = next;
   }, []);
   const proof = useCallback<Proof>(() => source.current(), []);
+  // A message kept for a reload whose session then ran out, without anyone signing out, is not for whoever signs in here.
+  useEffect(() => dropDraft(), []);
   return (
     <>
       <Steps {...props} proof={proof} />

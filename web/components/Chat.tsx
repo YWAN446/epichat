@@ -1,17 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ChatStreamEvent } from "@/lib/chat/events";
 import type { Locale } from "@/lib/i18n/locales";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
 import { chipsFor, type ChipSource } from "@/lib/client/drafts";
+import { keepDraft, takeDraft } from "@/lib/client/draftText";
 import { layoutStore, useColumn, useLayout, type Side } from "@/lib/client/layout";
 import type { ShareState } from "@/lib/client/share";
 import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
+import { pageOpenedIn, reloadIfStale } from "@/lib/client/staleTab";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
 import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
@@ -23,11 +25,12 @@ import type { ExportFormat, PanelSection } from "@/lib/enums";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 import { AccountMenu } from "./AccountMenu";
-import { useTexts } from "./i18n/TextsContext";
+import { useLocale, useTexts } from "./i18n/TextsContext";
 import { useEnglish } from "./i18n/useEnglish";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { ConversationList } from "./ConversationList";
+import { menuChoices } from "./LanguageMenu";
 import { DetailsPanel } from "./panel/DetailsPanel";
 import { PanelTabs, type PanelTab } from "./panel/PanelTabs";
 import { ProfilePanel } from "./panel/ProfilePanel";
@@ -75,6 +78,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const router = useRouter();
   const texts = useTexts();
   const t = texts.chat;
+  const page = useLocale();
   const english = useEnglish();
   const sessionId = useSessionId();
   const [conversationId, setConversationId] = useState<string | null>(initial?.id ?? null);
@@ -111,6 +115,36 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const resumedReported = useRef(false);
 
   useEffect(() => () => inFlight.current?.abort(), []);
+
+  // A reload cuts a reply, and a picture being read (a paid call): the language menu waits, and so does a stale tab's reload.
+  const busy = live !== null || attaching;
+  const openedWith = initial?.id ?? null;
+  /** Before a reload that changes the language: the message being written comes back after it (lib/client/draftText.ts). */
+  const keepWriting = () => keepDraft(conversationId, input);
+
+  // After mounting, so the server's markup matches; not over anything typed before the page came to life.
+  useEffect(() => {
+    pageOpenedIn(page);
+    const draft = takeDraft(openedWith);
+    if (draft && !inputBox.current?.value) setInput((typed) => (typed === "" ? draft : typed));
+  }, [page, openedWith]);
+
+  // The language changed in another tab: this one follows when it comes back. Not where there is no menu (one language).
+  const onReturn = useEffectEvent(() => {
+    reloadIfStale({ cookies: document.cookie, page, offered: languages, busy }, { beforeReload: keepWriting, reload: () => window.location.reload() });
+  });
+  useEffect(() => {
+    if (menuChoices(languages, page) === null) return;
+    const check = () => {
+      if (document.visibilityState === "visible") onReturn();
+    };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [languages, page]);
 
   useEffect(() => {
     if (!initial || !sessionId || resumedReported.current) return;
@@ -438,7 +472,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     <WorkspaceShell
       header={
         <ChatHeader
-          busy={live !== null || attaching}
+          busy={busy}
           onShare={() => setShareOpen(true)}
           canShare={conversationId !== null && turns.length > 0}
           onMenu={onMenu}
@@ -447,6 +481,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           dashboardOpen={panelVisible}
           unseen={unseen}
           languages={languages}
+          onBeforeReload={keepWriting}
         />
       }
       sidebar={
