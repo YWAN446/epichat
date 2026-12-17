@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { SOURCE_LABELS, configurationRows, countryName, describeField, formatQuantity, formatRange, importsText, interventionLines, nationalNote, populationText, parameterLabel, populationRow, scenarioRows, type ViewRow } from "@/lib/client/format";
+import {
+  SOURCE_LABELS, ageStructure, configurationRows, contactsSourceLabel, countryName, describeField, durationText, fitText, fitValueText, formatQuantity, formatRange, importsText, interventionLines, nationalNote,
+  networkLabel, populationText, parameterLabel, populationRow, scenarioRows, seedText, type ViewRow,
+} from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
-import type { SimParams } from "@/lib/sim/params";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { en } from "@/lib/i18n/catalogue/en";
+import { InterventionSchema, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { englishOf, englishShown } from "../helpers/i18n";
 import { params } from "../tools/helpers";
 
 describe("country names", () => {
@@ -17,36 +23,36 @@ describe("country names", () => {
 
 describe("literature parameters", () => {
   it("labels every parameter of the disease database in words", () => {
-    expect(parameterLabel("r0")).toBe("R₀");
-    expect(parameterLabel("incubation_days")).toBe("Incubation period");
-    expect(parameterLabel("infectious_days")).toBe("Infectious period");
-    expect(parameterLabel("fatality_rate")).toBe("Case fatality");
-    expect(parameterLabel("average_contacts_daily")).toBe("Contacts per day");
-    expect(parameterLabel("immunity_duration")).toBe("Immunity duration");
-    expect(parameterLabel("asymptomatic_fraction")).toBe("Asymptomatic share");
-    expect(parameterLabel("something_new")).toBe("Something new");
+    expect(parameterLabel(en, "r0")).toBe("R₀");
+    expect(parameterLabel(en, "incubation_days")).toBe("Incubation period");
+    expect(parameterLabel(en, "infectious_days")).toBe("Infectious period");
+    expect(parameterLabel(en, "fatality_rate")).toBe("Case fatality");
+    expect(parameterLabel(en, "average_contacts_daily")).toBe("Contacts per day");
+    expect(parameterLabel(en, "immunity_duration")).toBe("Immunity duration");
+    expect(parameterLabel(en, "asymptomatic_fraction")).toBe("Asymptomatic share");
+    expect(parameterLabel(en, "something_new")).toBe("Something new");
   });
 
   it("writes a value with its unit the way a reader expects", () => {
-    expect(formatQuantity(15, "dimensionless")).toBe("15");
-    expect(formatQuantity(2.5, undefined)).toBe("2.5");
-    expect(formatQuantity(10, "days")).toBe("10 days");
-    expect(formatQuantity(1, "days")).toBe("1 day");
-    expect(formatQuantity(6, "months")).toBe("6 months");
-    expect(formatQuantity(12, "contacts/day")).toBe("12 contacts/day");
-    expect(formatQuantity(15, "percentage")).toBe("15%");
-    expect(formatQuantity(0.001, "fraction")).toBe("0.1%");
-    expect(formatQuantity(0.15, "fraction")).toBe("15%");
-    expect(formatQuantity(0.0005, "fraction")).toBe("0.05%");
-    expect(formatQuantity(1, "fraction")).toBe("100%");
-    expect(formatQuantity(3, "weeks")).toBe("3 weeks");
+    expect(formatQuantity(en, 15, "dimensionless")).toBe("15");
+    expect(formatQuantity(en, 2.5, undefined)).toBe("2.5");
+    expect(formatQuantity(en, 10, "days")).toBe("10 days");
+    expect(formatQuantity(en, 1, "days")).toBe("1 day");
+    expect(formatQuantity(en, 6, "months")).toBe("6 months");
+    expect(formatQuantity(en, 12, "contacts/day")).toBe("12 contacts/day");
+    expect(formatQuantity(en, 15, "percentage")).toBe("15%");
+    expect(formatQuantity(en, 0.001, "fraction")).toBe("0.1%");
+    expect(formatQuantity(en, 0.15, "fraction")).toBe("15%");
+    expect(formatQuantity(en, 0.0005, "fraction")).toBe("0.05%");
+    expect(formatQuantity(en, 1, "fraction")).toBe("100%");
+    expect(formatQuantity(en, 3, "weeks")).toBe("3 weeks");
   });
 
   it("writes a range once, with the unit at the end", () => {
-    expect(formatRange(12, 18, "dimensionless")).toBe("12–18");
-    expect(formatRange(7, 21, "days")).toBe("7–21 days");
-    expect(formatRange(0.001, 0.003, "fraction")).toBe("0.1–0.3%");
-    expect(formatRange(1, 1, "days")).toBe("1 day");
+    expect(formatRange(en, 12, 18, "dimensionless")).toBe("12–18");
+    expect(formatRange(en, 7, 21, "days")).toBe("7–21 days");
+    expect(formatRange(en, 0.001, 0.003, "fraction")).toBe("0.1–0.3%");
+    expect(formatRange(en, 1, 1, "days")).toBe("1 day");
   });
 });
 
@@ -105,27 +111,27 @@ describe("parameter rows", () => {
     expect(parameterRows(params({ schema_version: 2 }))).toContainEqual(["Initial infections", "0.05%"]);
     expect(parameterRows(params({ schema_version: 2, disease: { seed: { mode: "count", value: 10 } } }))).toContainEqual(["Initial infections", "10 people"]);
     // infections from outside (manual testing, 2026-12-15): none by default, a day's number, or one every so many days
-    expect(importsText(0)).toBe("none");
-    expect(importsText(5)).toBe("5 a day, from outside");
-    expect(importsText(2.5)).toBe("2.5 a day, from outside");
-    expect(importsText(0.1)).toBe("1 every 10 days, from outside");
-    expect(importsText(0.3)).toBe("1 every 3.3 days, from outside");
+    expect(importsText(en, 0)).toBe("none");
+    expect(importsText(en, 5)).toBe("5 a day, from outside");
+    expect(importsText(en, 2.5)).toBe("2.5 a day, from outside");
+    expect(importsText(en, 0.1)).toBe("1 every 10 days, from outside");
+    expect(importsText(en, 0.3)).toBe("1 every 3.3 days, from outside");
     expect(parameterRows(v2)).toEqual(expect.arrayContaining([["Infectious period", "8 days, gamma (sd 2.4)"], ["Initial infections", "20 people on day 5"], ["Initially immune", "40%"], ["Replicates", "3"]]));
   });
 
   it("writes each intervention as one line", () => {
-    expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.72, start_day: 60 }, { type: "treatment", coverage: 1, capacity: 252 }, { type: "seasonality", scale: 0.3 }] }))).toEqual([
+    expect(interventionLines(en, params({ interventions: [{ type: "vaccine", coverage: 0.72, start_day: 60 }, { type: "treatment", coverage: 1, capacity: 252 }, { type: "seasonality", scale: 0.3 }] }))).toEqual([
       "Vaccination campaign: 72% coverage from day 60",
       "Treatment: 100% of cases, capacity 252 people a day, from when they become infectious",
       "Seasonality: amplitude 0.3, shift 0",
     ]);
     // a vaccine from the start is initial immunity (spec 6.1): a Parameters row, not an intervention line
     const fromStart = params({ interventions: [{ type: "vaccine", coverage: 0.5 }, { type: "treatment", coverage: 0.8 }] });
-    expect(interventionLines(fromStart)).toEqual(["Treatment: 80% of cases, no capacity limit, from when they become infectious"]);
+    expect(interventionLines(en, fromStart)).toEqual(["Treatment: 80% of cases, no capacity limit, from when they become infectious"]);
     expect(parameterRows(fromStart)).toContainEqual(["Initially immune", "50%"]);
-    expect(interventionLines(params({}))).toEqual([]);
-    expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.8, start_day: 60 }] }))).toEqual(["Vaccination campaign: 80% coverage from day 60"]);
-    expect(interventionLines(params({ interventions: [{ type: "vaccine", coverage: 0.5, start_day: 0 }] }))).toEqual([]); // day 0 is initial immunity, never a line
+    expect(interventionLines(en, params({}))).toEqual([]);
+    expect(interventionLines(en, params({ interventions: [{ type: "vaccine", coverage: 0.8, start_day: 60 }] }))).toEqual(["Vaccination campaign: 80% coverage from day 60"]);
+    expect(interventionLines(en, params({ interventions: [{ type: "vaccine", coverage: 0.5, start_day: 0 }] }))).toEqual([]); // day 0 is initial immunity, never a line
   });
 });
 
@@ -203,7 +209,7 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
       { type: "transmission_reduction", scale: 0.3, start_day: 0, end_day: 90 },
       { type: "seasonality", scale: 0.3 },
     ] });
-    expect(interventionLines(hybrid)).toEqual([
+    expect(interventionLines(en, hybrid)).toEqual([
       "Vaccination campaign: 70% coverage, days 10\u201340, efficacy 80%, ages 5\u201317, protection 180 days",
       "Treatment: 100% of cases, capacity 20 people a day, from 3 days after becoming infectious, efficacy 70%, half transmissibility while waiting, symptomatic only",
       "School contacts reduced by 100% from day 30 to day 72",
@@ -217,7 +223,7 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
       { type: "contact_reduction", layer: "community", scale: 0.5, start_day: 10 },
       { type: "contact_reduction", scale: 0.4, start_day: 0, end_day: 60 },
     ] });
-    expect(interventionLines(more)).toEqual([
+    expect(interventionLines(en, more)).toEqual([
       "Vaccination campaign: 50% coverage, days 30\u2013120",
       "Vaccination campaign: 88% coverage on day 0, efficacy 93%",
       "Treatment: 80% of cases, no capacity limit, from when they become infectious, \u00d70.3 transmissibility while waiting, from day 20",
@@ -247,14 +253,14 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
 describe("the limits on spread in the panel (follow-up spec 4.5, 5.5, 6)", () => {
   it("writes the behaviour response as a line and the variation as a row", () => {
     const p = params({ schema_version: 2, disease: { rel_sus_cv: 1 }, interventions: [{ type: "behavior_response", scale: 0.5 }, { type: "seasonality", scale: 0.2 }] });
-    expect(interventionLines(p)).toEqual([
+    expect(interventionLines(en, p)).toEqual([
       "Behaviour response: transmission falls by up to 50% as infections rise (half of that at 1% infectious, 7-day memory)",
       "Seasonality: amplitude 0.2, shift 0",
     ]);
     expect(parameterRows(p)).toContainEqual(["Variation in susceptibility", "CV 1"]);
     expect(defaultRows(params({})).map(([label]) => label)).not.toContain("Variation in susceptibility");
     const windowed = params({ schema_version: 2, interventions: [{ type: "behavior_response", scale: 0.6, half_prevalence: 0.005, memory_days: 14, start_day: 20, end_day: 80 }] });
-    expect(interventionLines(windowed)).toEqual(["Behaviour response: transmission falls by up to 60% as infections rise (half of that at 0.5% infectious, 14-day memory), days 20\u201380"]);
+    expect(interventionLines(en, windowed)).toEqual(["Behaviour response: transmission falls by up to 60% as infections rise (half of that at 0.5% infectious, 14-day memory), days 20\u201380"]);
   });
 
   it("names the new fit levers and the applied notes", () => {
@@ -293,12 +299,189 @@ describe("the population line (round-1 spec 1)", () => {
     expect(populationRow(country)).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
   });
   it("writes the population without nesting brackets (round-1 UI cleanup)", () => {
-    expect(populationText(2000000, "Example County, Kenya", "you set it")).toBe("2,000,000, Example County, Kenya (you set it)");
-    expect(populationText(3271616, "Utah", "Census Bureau QuickFacts (2020 census)")).toBe("3,271,616, Utah; source: Census Bureau QuickFacts (2020 census)");
+    expect(populationText(en, 2000000, "Example County, Kenya", "you set it")).toBe("2,000,000, Example County, Kenya (you set it)");
+    expect(populationText(en, 3271616, "Utah", "Census Bureau QuickFacts (2020 census)")).toBe("3,271,616, Utah; source: Census Bureau QuickFacts (2020 census)");
     expect(populationRow({ value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }).value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
   });
   it("nationalNote", () => {
-    expect(nationalNote(area, "KEN")).toBe("Ages, contact patterns and vaccination coverage are Kenya's national figures.");
-    expect(nationalNote(country, "KEN")).toBeNull();
+    expect(nationalNote(en, area, "KEN")).toBe("Ages, contact patterns and vaccination coverage are Kenya's national figures.");
+    expect(nationalNote(en, country, "KEN")).toBeNull();
+  });
+});
+
+describe("the window of a testing, an isolation and a treatment line, last", () => {
+  const line = (intervention: Record<string, unknown>) => interventionLines(en, params({ schema_version: 2, interventions: [intervention] }))[0];
+  it.each<[string, Record<string, unknown>, string]>([
+    ["an open window", { start_day: 20 }, ", from day 20"],
+    ["a closed one", { start_day: 10, end_day: 40 }, ", days 10\u201340"],
+    ["a single day", { start_day: 15, end_day: 15 }, ", on day 15"],
+    ["none", {}, ""],
+  ])("%s", (_, window, written) => {
+    expect(line({ type: "testing", coverage: 0.2, every_days: 3, ...window })).toBe(`Testing: 20% of people every 3 days, positives treated${written}`);
+    expect(line({ type: "isolation", coverage: 0.4, ...window })).toBe(`Isolation: 40% of cases, from when they become infectious, they pass on nothing while isolated${written}`);
+    expect(line({ type: "treatment", coverage: 0.5, ...window })).toBe(`Treatment: 50% of cases, no capacity limit, from when they become infectious${written}`);
+  });
+
+  it("and of a routine vaccination and a behaviour response, after the head when it is a day or an open start", () => {
+    const lines = (interventions: unknown[]) => interventionLines(en, params({ schema_version: 2, demographics: { use_demographics: true }, interventions }));
+    expect(lines([{ type: "vaccine", coverage: 0.9, at_age_months: 0 }, { type: "vaccine", coverage: 0.9, at_age_months: 12, start_day: 30 }, { type: "vaccine", coverage: 0.9, at_age_months: 60, start_day: 30, end_day: 90 }])).toEqual([
+      "Routine vaccination: 90% of each birth cohort at birth from day 0",
+      "Routine vaccination: 90% of each birth cohort at 1 year from day 30",
+      "Routine vaccination: 90% of each birth cohort at 5 years, days 30\u201390",
+    ]);
+    // English writes "months" for every count, one included: kept as it is
+    expect(lines([{ type: "vaccine", coverage: 0.9, at_age_months: 1 }, { type: "vaccine", coverage: 0.9, at_age_months: 18 }])).toEqual([
+      "Routine vaccination: 90% of each birth cohort at 1 months from day 0",
+      "Routine vaccination: 90% of each birth cohort at 18 months from day 0",
+    ]);
+    expect(lines([{ type: "behavior_response", scale: 0.5, start_day: 20 }])).toEqual([
+      "Behaviour response: transmission falls by up to 50% as infections rise (half of that at 1% infectious, 7-day memory) from day 20",
+    ]);
+    expect(lines([{ type: "behavior_response", scale: 0.5, start_day: 30, end_day: 30 }])).toEqual([
+      "Behaviour response: transmission falls by up to 50% as infections rise (half of that at 1% infectious, 7-day memory) on day 30",
+    ]);
+    expect(lines([{ type: "vaccine", kind: "campaign", coverage: 0.5, start_day: 5, age_min: 60 }, { type: "vaccine", kind: "campaign", coverage: 0.5, start_day: 5, age_max: 5 }])).toEqual([
+      "Vaccination campaign: 50% coverage from day 5, ages 60 and over",
+      "Vaccination campaign: 50% coverage from day 5, ages under 5",
+    ]);
+  });
+});
+
+const OTHERS = ["es", "fr", "zh"] as const;
+type Other = (typeof OTHERS)[number];
+const COUNTED = [0, 1, 1.5, 2, 1_000_000];
+
+describe("quantities and periods in each language", () => {
+  const written: Record<"en" | Other, { days: string[]; people: string[]; gamma: string }> = {
+    // English writes "people" for every count, one included: kept as it is
+    en: { days: ["0 days", "1 day", "1.5 days", "2 days", "1,000,000 days"], people: ["0 people", "1 people", "1.5 people", "2 people", "1,000,000 people"], gamma: "8 days, gamma (sd 2.4)" },
+    es: {
+      days: ["0 días", "1 día", "1.5 días", "2 días", "1,000,000 de días"],
+      people: ["0 personas", "1 persona", "1.5 personas", "2 personas", "1,000,000 de personas"],
+      gamma: "8 días, distribución gamma (DE 2.4)",
+    },
+    fr: {
+      days: ["0\u00a0jour", "1\u00a0jour", "1.5\u00a0jour", "2\u00a0jours", "1,000,000\u00a0de jours"],
+      people: ["0\u00a0personne", "1\u00a0personne", "1.5\u00a0personne", "2\u00a0personnes", "1,000,000\u00a0de personnes"],
+      gamma: "8\u00a0jours, loi gamma (ET 2.4)",
+    },
+    zh: { days: ["0 天", "1 天", "1.5 天", "2 天", "1,000,000 天"], people: ["0 人", "1 人", "1.5 人", "2 人", "1,000,000 人"], gamma: "8 天，伽马分布（标准差 2.4）" },
+  };
+  const gamma = { mean_days: 8, dist: "gamma", sd_days: 2.4 } as Duration;
+
+  it.each(["en", ...OTHERS] as const)("%s: 0, 1, 1.5, 2 and 1,000,000 days and people; a distributed period", (locale) => {
+    const t = catalogueFor(locale);
+    expect(COUNTED.map((n) => formatQuantity(t, n, "days"))).toEqual(written[locale].days);
+    expect(COUNTED.map((n) => formatQuantity(t, n, "people"))).toEqual(written[locale].people);
+    expect(durationText(t, gamma)).toBe(written[locale].gamma);
+  });
+
+  it("show a unit the catalogue does not name as it is, after the number", () => {
+    for (const locale of ["en", ...OTHERS] as const) {
+      expect(formatQuantity(catalogueFor(locale), 12, "furlongs")).toBe("12 furlongs");
+      expect(formatRange(catalogueFor(locale), 3, 12, "furlongs")).toBe("3\u201312 furlongs");
+      expect(formatQuantity(catalogueFor(locale), 3, "dimensionless")).toBe("3");
+      expect(formatQuantity(catalogueFor(locale), 12, "toString")).toBe("12 toString");
+    }
+  });
+
+  it("write a peak size whole, as English wrote it", () => {
+    expect(fitValueText(en, "peak_infections", 1234.7)).toBe("1,234 people");
+    expect(fitValueText(catalogueFor("es"), "peak_infections", 1234.7)).toBe("1,234 personas");
+    expect(fitText(catalogueFor("zh"), "unknown_target", 300)).toBe("unknown target 300 人"); // a target of a later version: its key in words
+  });
+
+  it("write a range's unit once, agreeing with its highest number", () => {
+    expect(formatRange(catalogueFor("es"), 0.5, 1, "days")).toBe("0.5\u20131 día");
+    expect(formatRange(catalogueFor("fr"), 7, 21, "days")).toBe("7\u201321\u00a0jours");
+    expect(formatRange(catalogueFor("zh"), 0.1, 0.3, "fraction")).toBe("10%\u201330%");
+    expect(formatRange(catalogueFor("fr"), 0.1, 0.3, "fraction")).toBe("10\u201330\u00a0%");
+  });
+});
+
+describe("intervention lines in each language", () => {
+  const parsed = (input: Record<string, unknown>): Intervention => InterventionSchema.parse(input);
+  /** One line of every type of intervention, with every optional part; and the forms a part can take. */
+  const EVERY: Intervention[] = [
+    parsed({ type: "vaccine", kind: "campaign", coverage: 0.7, start_day: 10, end_day: 40, efficacy: 0.8, age_min: 5, age_max: 17, protection_days: 180, leaky: false }),
+    parsed({ type: "vaccine", kind: "campaign", coverage: null, start_day: 5, end_day: 5, age_min: 60 }),
+    parsed({ type: "vaccine", kind: "campaign", coverage: 0.5, start_day: 20, age_max: 5 }),
+    parsed({ type: "vaccine", coverage: 0.9, at_age_months: 18, start_day: 20, efficacy: 0.95, protection_days: 3650 }),
+    parsed({ type: "vaccine", coverage: null, at_age_months: 0 }),
+    parsed({ type: "vaccine", coverage: 0.9, at_age_months: 1, start_day: 30, end_day: 90 }),
+    parsed({ type: "vaccine", coverage: 0.9, at_age_months: 60 }),
+    // a vaccination of no kind, as the panel could be given it before validation settles the kind
+    { ...parsed({ type: "vaccine", kind: "campaign", coverage: 0.6, start_day: 0, end_day: 30 }), kind: "routine", at_age_months: null } as Intervention,
+    parsed({ type: "treatment", coverage: 0.5, capacity: 20, delay_days: 3, efficacy: 0.7, rel_trans_treated: 0.5, symptomatic_only: true, start_day: 10, end_day: 40 }),
+    parsed({ type: "treatment", coverage: null, capacity: 1, delay_days: 1, rel_trans_treated: 0.3, start_day: 20 }),
+    parsed({ type: "testing", coverage: 0.2, every_days: 3, efficacy: 0.8, sensitivity: 0.9, specificity: 0.98, start_day: 10, end_day: 100 }),
+    parsed({ type: "testing", coverage: 0.1, every_days: 1, start_day: 15, end_day: 15 }),
+    parsed({ type: "isolation", coverage: 0.5, delay_days: 2, efficacy: 0.8, symptomatic_only: true, start_day: 10 }),
+    parsed({ type: "isolation", coverage: 0.4 }),
+    ...["all", "household", "school", "work", "community"].map((layer) => parsed({ type: "contact_reduction", layer, scale: 0.4, start_day: 30, end_day: 72 })),
+    parsed({ type: "contact_reduction", layer: "school", scale: 1, start_day: 10 }),
+    parsed({ type: "transmission_reduction", scale: 0.3, start_day: 0, end_day: 90 }),
+    parsed({ type: "behavior_response", scale: 0.6, half_prevalence: 0.005, memory_days: 14, start_day: 20, end_day: 80 }),
+    parsed({ type: "behavior_response", scale: 0.5, memory_days: 1, start_day: 30 }),
+    parsed({ type: "seasonality", scale: 0.3, shift: 0.25 }),
+  ];
+  const p = { ...params({ schema_version: 2 }), interventions: EVERY } as SimParams;
+  /** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
+  const SAME_WORDS: Partial<Record<Other, string[]>> = {
+    fr: [
+      "contacts", // "Tous les contacts": the French word, which English writes in "School contacts reduced by…"
+      "protection", // "protection de 180 jours": the French word, which English writes in "protection 180 days"
+    ],
+  };
+  const FIRST: Record<Other, [string, string]> = {
+    es: [
+      "Campaña de vacunación: cobertura del 70 %, días 10\u201340, eficacia del 80 %, de 5 a 17 años, protección de 180 días, todo o nada",
+      "Tratamiento: 50 % de los casos, capacidad de 20 personas al día, 3 días después de volverse infecciosos, eficacia del 70 %, transmisibilidad reducida a la mitad mientras esperan el tratamiento, solo sintomáticos, días 10\u201340",
+    ],
+    fr: [
+      "Campagne de vaccination\u00a0: couverture de 70\u00a0%, jours 10 à 40, efficacité de 80\u00a0%, de 5 à 17\u00a0ans, protection de 180\u00a0jours, tout ou rien",
+      "Traitement\u00a0: 50\u00a0% des cas, capacité de 20\u00a0personnes par jour, 3\u00a0jours après être devenus infectieux, efficacité de 70\u00a0%, transmissibilité réduite de moitié en attendant le traitement, symptomatiques uniquement, jours 10 à 40",
+    ],
+    zh: [
+      "集中接种：接种率 70%，第 10\u201340 天，效力 80%，5\u201317 岁，保护期 180 天，全或无保护",
+      "治疗：50% 的病例，每天最多治疗 20 人，具有传染性 3 天后开始，疗效 70%，等待治疗期间传染性减半，仅限有症状者，第 10\u201340 天",
+    ],
+  };
+
+  it("English: one line for each", () => {
+    const lines = interventionLines(en, p);
+    expect(lines).toHaveLength(EVERY.length);
+    expect(lines[0]).toBe("Vaccination campaign: 70% coverage, days 10\u201340, efficacy 80%, ages 5\u201317, protection 180 days, all-or-nothing");
+    expect(lines[7]).toBe("Vaccination: 60% coverage, days 0\u201330");
+    expect(lines[8]).toBe("Treatment: 50% of cases, capacity 20 people a day, from 3 days after becoming infectious, efficacy 70%, half transmissibility while waiting, symptomatic only, days 10\u201340");
+  });
+
+  it.each(OTHERS)("%s: one line for each, with no English word and nothing undefined", (locale) => {
+    const lines = interventionLines(catalogueFor(locale), p);
+    expect(lines).toHaveLength(EVERY.length);
+    expect([lines[0], lines[8]]).toEqual(FIRST[locale]);
+    const english = englishOf(locale, { quantities: en.quantities, interventions: en.interventions }).filter((words) => !SAME_WORDS[locale]?.includes(words));
+    for (const line of lines) {
+      expect(englishShown(line, english), line).toEqual([]);
+      expect(line).not.toMatch(/undefined|NaN|null|\[object/);
+    }
+    expect(new Set(lines).size).toBe(lines.length);
+  });
+
+  it.each(OTHERS)("%s: the rows built from the same words, with no English word", (locale) => {
+    const t = catalogueFor(locale);
+    const english = englishOf(locale, { quantities: en.quantities }).filter((words) => !SAME_WORDS[locale]?.includes(words));
+    const texts = [
+      importsText(t, 0), importsText(t, 2.5), importsText(t, 0.2), seedText(t, { mode: "count", value: 20, day: 5 }), seedText(t, { mode: "fraction", value: 0.001, day: 0 }),
+      networkLabel(t, { ...params({}).network, network_type: "hybrid" }), networkLabel(t, { ...params({}).network, network_type: "age_structured" }),
+      contactsSourceLabel(t, "polymod_default"), contactsSourceLabel(t, "user"), fitText(t, "attack_rate", 0.3), fitText(t, "peak_day", 60), fitText(t, "peak_infections", 500),
+      ageStructure(t, { "0-17": 40, "18-64": 52, "65+": 8 }), parameterLabel(t, "infectious_days"), populationText(t, 2_000_000, "Example County, Kenya", "KNBS"),
+      nationalNote(t, { value: 1, place: "Nairobi", origin: "KNBS", url: null, national: false, ownAges: true, ownCoverage: true }, "KEN") ?? "",
+      formatQuantity(t, 3.2, "contacts/day"), formatQuantity(t, 12, "per 1,000 per year"), formatRange(t, 2, 4, "weeks"),
+    ];
+    for (const text of texts) {
+      expect(englishShown(text, english), text).toEqual([]);
+      expect(text).not.toMatch(/undefined|NaN|null|\[object/);
+    }
   });
 });

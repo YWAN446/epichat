@@ -11,6 +11,7 @@ import indicators from "@/data/vaccine_indicators.json";
 import { VACCINE_CODES, fetchVaccinationCoverage, stateCoverageField } from "@/lib/tools/fetchVaccinationCoverage";
 import { sourceOfCitation } from "@/lib/client/format";
 import { makeDeps, rf } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 async function configured(deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) {
   await configureSimulation({ model: "sir", ...input } as never, deps);                // these tests are not about the disease's default model
@@ -295,7 +296,7 @@ describe("fetch_vaccination_coverage", () => {
     // the Data section and the report say the coverage is the area's own
     const view = populationView(deps.scenario)!;
     expect(view.ownCoverage).toBe(true);
-    expect(nationalNote(view, "USA")).toBe("The ages and vaccination coverage are the area's own; contact patterns are United States of America's national figures.");
+    expect(nationalNote(en, view, "USA")).toBe("The ages and vaccination coverage are the area's own; contact patterns are United States of America's national figures.");
     const country = await configured(makeDeps({ unicef: national }), { disease: "measles", country_iso3: "USA" });
     expect(JSON.parse((await fetchVaccinationCoverage({ country_iso3: "USA", disease: "measles" }, country)).content).applied.mcv1_coverage).toBe(91);
   });

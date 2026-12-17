@@ -34,7 +34,7 @@ export const activity: Catalogue["activity"] = {
     unknownTool: (name: string) => `Ejecutando ${name}…`,
   },
   summary: {
-    failed: (tool: string) => `Error: ${tool}`,
+    failed: (tool: string) => `${tool}: error`,
     lookedUp: (disease: string) => `Enfermedad consultada: ${disease}`,
     lookedUpDisease: "Enfermedad consultada en la base de datos",
     newScenario: "Nuevo escenario iniciado",
@@ -50,7 +50,7 @@ export const activity: Catalogue["activity"] = {
     wroteVersion: (version: number) => `Informe redactado, versión ${version}`,
     remembered: "Guardado en la memoria",
     rememberedThis: (text: string) => `Guardado en la memoria: ${text}`,
-    listed: (n: number) => `${commaInt(n)} ${plural("es", n, { one: "parámetro listado", many: "de parámetros listados", other: "parámetros listados" })}`,
+    listed: (n: number) => `${commaInt(n)} ${plural("es", n, { one: "parámetro enumerado", many: "de parámetros enumerados", other: "parámetros enumerados" })}`,
   },
   // s and min are the Spanish symbols too
   seconds: (n: number) => `${commaInt(n)} s`,

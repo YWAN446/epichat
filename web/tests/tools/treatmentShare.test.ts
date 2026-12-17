@@ -3,6 +3,7 @@ import { assumedTreatmentDelay } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { interventionLines } from "@/lib/client/format";
 import { makeDeps } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
 const treatment = (deps: ReturnType<typeof makeDeps>) => deps.scenario.params?.interventions.find((i) => i.type === "treatment");
@@ -15,7 +16,7 @@ describe("treatment as a share of cases", () => {
     const out = JSON.parse((await run(deps, { interventions: [{ type: "treatment", coverage: 0.5 }] })).content);
     expect(treatment(deps)).toMatchObject({ coverage: 0.5, delay_days: 2 });
     expect(out.applied.treatment_delay_days).toEqual({ days: 2, assumed: true });
-    expect(interventionLines(deps.scenario.params!)).toEqual(["Treatment: 50% of cases, no capacity limit, from 2 days after becoming infectious"]);
+    expect(interventionLines(en, deps.scenario.params!)).toEqual(["Treatment: 50% of cases, no capacity limit, from 2 days after becoming infectious"]);
     // a delay the user gives is kept, 0 included, and is not reported as assumed
     const given = JSON.parse((await run(deps, { interventions: [{ type: "treatment", coverage: 0.5, delay_days: 0 }] })).content);
     expect(treatment(deps)?.delay_days).toBe(0);

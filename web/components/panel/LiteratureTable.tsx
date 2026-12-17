@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { formatQuantity, formatRange, parameterLabel } from "@/lib/client/format";
 import { referenceButtonLabel } from "@/lib/client/references";
 import type { DiseasePayload } from "@/lib/tools/types";
@@ -22,6 +23,7 @@ type Props = {
 
 /** The literature parameters behind the disease, each with its references a press away. The top of the Data section. */
 export function LiteratureTable({ disease, onReferencesOpen, references = true, onUseReference, busy }: Props) {
+  const texts = useTexts();
   const [open, setOpen] = useState<string | null>(null);
 
   function toggle(parameter: string) {
@@ -46,9 +48,9 @@ export function LiteratureTable({ disease, onReferencesOpen, references = true, 
           {Object.entries(disease.parameters).map(([name, p]) => (
             <Fragment key={name}>
               <tr className="border-t border-line">
-                <td className="py-1 pr-2">{parameterLabel(name)}</td>
-                <td className="py-1 pr-2 font-mono">{p.typical !== undefined ? formatQuantity(p.typical, p.unit) : "—"}</td>
-                <td className="py-1 pr-2 font-mono">{p.min !== undefined && p.max !== undefined ? formatRange(p.min, p.max, p.unit) : "—"}</td>
+                <td className="py-1 pr-2">{parameterLabel(texts, name)}</td>
+                <td className="py-1 pr-2 font-mono">{p.typical !== undefined ? formatQuantity(texts, p.typical, p.unit) : "—"}</td>
+                <td className="py-1 pr-2 font-mono">{p.min !== undefined && p.max !== undefined ? formatRange(texts, p.min, p.max, p.unit) : "—"}</td>
                 <td className="py-1 text-ink-soft">
                   {STATUS[p.status] ?? p.status}
                   {references && referenceButtonLabel(p) && (

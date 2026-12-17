@@ -6,6 +6,7 @@ import { approxR0, validateParams, type SimParams } from "@/lib/sim/params";
 import { getPath, setPath } from "@/lib/sim/paths";
 import { PARAM_REGISTRY, appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { params } from "../tools/helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const MODELS = ["sir", "seir", "sirs", "seirs", "seiar", "sis"] as const;
 const NETWORKS = ["random", "age_structured", "hybrid"] as const;
@@ -183,9 +184,9 @@ describe("the same rows in the report (follow-up spec 8.5)", () => {
     expect(labels).not.toContain("Interventions");                                           // neither run has any
     const closed = params({ schema_version: 2, network: { network_type: "hybrid" }, interventions: [{ type: "contact_reduction", layer: "school", scale: 1, start_day: 20, end_day: 62 }] });
     const withClosure = parameterTable([second, closed]);
-    expect(interventionLines(closed)).toHaveLength(1);
-    expect(interventionLines(closed)[0]).toContain("School contacts reduced by 100%");
-    expect(withClosure.find((r) => r.label === "Interventions")?.values).toEqual(["none", interventionLines(closed).join("; ")]);
+    expect(interventionLines(en, closed)).toHaveLength(1);
+    expect(interventionLines(en, closed)[0]).toContain("School contacts reduced by 100%");
+    expect(withClosure.find((r) => r.label === "Interventions")?.values).toEqual(["none", interventionLines(en, closed).join("; ")]);
     expect(withClosure.find((r) => r.id === "interventions")?.label).toBe("Interventions");
     expect(withClosure.find((r) => r.id === "initial_infections")?.label).toBe("Initial infections");
     expect(new Set(withClosure.map((r) => r.id)).size).toBe(withClosure.length);

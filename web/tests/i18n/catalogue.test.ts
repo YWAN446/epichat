@@ -257,8 +257,11 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (
     for (const key of kept) {
       const value = english.get(key);
       if (typeof value !== "function") expect(own.get(key), `${key} is kept as in English`).toBe(value);
-      // a function entry kept is compared on what it writes, the English examples in
-      else for (const args of examples.get(key) ?? []) expect((own.get(key) as Entry)(...args), `${shown(key, args)} is kept as in English`).toBe((value as Entry)(...args));
+      // a function entry kept is compared on what it writes, the English examples in; one with none to compare on fails
+      else {
+        expect(examples.get(key)?.length ?? 0, `${key} is kept as in English, but has no examples to compare it on`).toBeGreaterThan(0);
+        for (const args of examples.get(key) ?? []) expect((own.get(key) as Entry)(...args), `${shown(key, args)} is kept as in English`).toBe((value as Entry)(...args));
+      }
     }
     for (const [key, value] of own) {
       if (kept.includes(key)) continue;

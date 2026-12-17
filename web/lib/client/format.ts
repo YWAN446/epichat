@@ -2,7 +2,9 @@
  * Words for what the details panel shows: country names for ISO3 codes, the
  * literature parameters and their units, and the fields the data tools apply.
  * Values are formatted the way the Python app prints them (lib/sim/pyformat).
+ * The builders take the catalogue first: the screen passes the page's, the tools, the report and the script pass `en`.
  */
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { libraryModel } from "@/lib/sim/library";
 import names from "@/data/country_names.json";
 import type { Duration, Seed, SimParams } from "@/lib/sim/params";
@@ -37,37 +39,29 @@ export function countryName(iso3: string): string {
   return NAMES[iso3.trim().toUpperCase()] ?? iso3;
 }
 
-const PARAMETER_LABELS: Record<string, string> = {
-  past_infection: "Immune from past infection",
-  r0: "R₀",
-  incubation_days: "Incubation period",
-  infectious_days: "Infectious period",
-  fatality_rate: "Case fatality",
-  average_contacts_daily: "Contacts per day",
-  immunity_duration: "Immunity duration",
-  asymptomatic_fraction: "Asymptomatic share",
-};
-
 /** snake_case to a sentence-case phrase. */
 function words(key: string): string {
   const text = key.replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function parameterLabel(name: string): string {
-  return PARAMETER_LABELS[name] ?? words(name);
+/** The entry of a record by a key that comes from data, or undefined for a key it does not name (never a property of every object). */
+function entryOf<T>(record: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+export function parameterLabel(t: Catalogue, name: string): string {
+  return entryOf<string>(t.quantities.parameterLabels, name) ?? words(name);
 }
 
 const plain = (value: number): string => fmtValue(value);
-const PERIODS = new Set(["days", "weeks", "months", "years"]);
 
-/** 15 (dimensionless), "10 days", "1 day", "0.1%" for a fraction, "15%" for a percentage. */
-export function formatQuantity(value: number, unit?: string): string {
+/** 15 (dimensionless), "10 days", "1 day", "0.1%" for a fraction, "15%" for a percentage; a unit the catalogue does not name follows the number as it is. */
+export function formatQuantity(t: Catalogue, value: number, unit?: string): string {
   if (unit === undefined || unit === "dimensionless") return plain(value);
-  if (unit === "fraction") return `${plain(value * 100)}%`;
-  if (unit === "percentage") return `${plain(value)}%`;
-  if (PERIODS.has(unit)) return `${plain(value)} ${value === 1 ? unit.slice(0, -1) : unit}`;
-  return `${plain(value)} ${unit}`;
+  if (unit === "fraction") return t.quantities.units.percentage(value * 100);
+  const write = entryOf<(n: number) => string>(t.quantities.units, unit);
+  return write ? write(value) : `${plain(value)} ${unit}`;
 }
 
 /** What stands in the Agents row of a compartmental run. */
@@ -85,11 +79,11 @@ export function configurationRows(c: ConfigPayload["config"], approxR0: number, 
     { id: "model", label: "Model", value: modelLabel(c) },
     { id: "country", label: "Country", value: c.country ? countryName(c.country) : "—" },
     { id: "agents", label: "Agents", value: c.compartmental ? NO_AGENTS : commaInt(c.n_agents) },
-    { id: "duration", label: "Duration", value: formatQuantity(c.sim_dur_years, "years") },
+    { id: "duration", label: "Duration", value: formatQuantity(en, c.sim_dur_years, "years") },
     { id: "r0", label: "R₀ (approx.)", value: approxR0.toFixed(1) },
     // a library model keeps its own durations (the Parameters section and the report's table list them)
-    ...(c.library ? [] : [{ id: "infectious_period", label: "Infectious period", value: formatQuantity(c.dur_inf, "days") }]),
-    ...(c.dur_exp && !c.library ? [{ id: "exposed_period", label: "Exposed period", value: formatQuantity(c.dur_exp, "days") }] : []),
+    ...(c.library ? [] : [{ id: "infectious_period", label: "Infectious period", value: formatQuantity(en, c.dur_inf, "days") }]),
+    ...(c.dur_exp && !c.library ? [{ id: "exposed_period", label: "Exposed period", value: formatQuantity(en, c.dur_exp, "days") }] : []),
     { id: "interventions", label: "Interventions", value: c.interventions.length > 0 ? c.interventions.join(", ") : "none" },
   ];
 }
@@ -100,63 +94,64 @@ export function scenarioRows(c: ConfigPayload["config"], diseaseName: string): V
     { id: "disease", label: "Disease", value: diseaseName },
     { id: "model", label: "Model", value: modelLabel(c) },
     { id: "country", label: "Country", value: c.country ? countryName(c.country) : "—" },
-    { id: "duration", label: "Duration", value: formatQuantity(c.sim_dur_years, "years") },
+    { id: "duration", label: "Duration", value: formatQuantity(en, c.sim_dur_years, "years") },
     { id: "interventions", label: "Interventions", value: c.interventions.length > 0 ? c.interventions.join(", ") : "none" },
   ];
 }
 
 /** Round-1 spec 1: "2,000,000, Example County, Kenya (you set it)", or the country's total and its source. */
 export function populationRow(view: PopulationView): ViewRow {
-  return { id: "population", label: "Population", value: populationText(view.value, view.place, view.origin) };
+  return { id: "population", label: "Population", value: populationText(en, view.value, view.place, view.origin) };
 }
 
 /** The population, its place and where it came from. A source title with brackets of its own follows "; source:" so brackets never nest. */
-export function populationText(value: number, place: string, origin: string): string {
-  return /[()]/.test(origin) ? `${commaInt(value)}, ${place}; source: ${origin}` : `${commaInt(value)}, ${place} (${origin})`;
+export function populationText(t: Catalogue, value: number, place: string, origin: string): string {
+  return /[()]/.test(origin) ? t.quantities.population.sourced(value, place, origin) : t.quantities.population.inBrackets(value, place, origin);
 }
 
-/** Round-1 spec 1: what stays national in an area scenario; null for the whole country. */
-export function nationalNote(view: PopulationView, iso3: string): string | null {
+/** Round-1 spec 1: what stays national in an area scenario; null for the whole country. The country keeps its English name for now. */
+export function nationalNote(t: Catalogue, view: PopulationView, iso3: string): string | null {
   if (view.national) return null;
-  const country = `${countryName(iso3)}'s national figures`;
-  if (view.ownAges && view.ownCoverage) return `The ages and vaccination coverage are the area's own; contact patterns are ${country}.`;
-  if (view.ownAges) return `The ages are the area's own; contact patterns and vaccination coverage are ${country}.`;
-  if (view.ownCoverage) return `The vaccination coverage is the area's own; ages and contact patterns are ${country}.`;
-  return `Ages, contact patterns and vaccination coverage are ${country}.`;
+  const n = t.quantities.national;
+  const country = countryName(iso3);
+  if (view.ownAges && view.ownCoverage) return n.agesAndCoverage(country);
+  if (view.ownAges) return n.ages(country);
+  if (view.ownCoverage) return n.coverage(country);
+  return n.none(country);
 }
 
 /** "8 days", or "8 days, gamma (sd 2.4)" for a distributed period. */
-export function durationText(d: Duration): string {
-  const mean = formatQuantity(d.mean_days, "days");
-  return d.dist === "constant" ? mean : `${mean}, ${d.dist} (sd ${fmtValue(d.sd_days ?? 0)})`;
+export function durationText(t: Catalogue, d: Duration): string {
+  const mean = formatQuantity(t, d.mean_days, "days");
+  if (d.dist === "constant") return mean;
+  return t.quantities.distributed(mean, entryOf<string>(t.quantities.distributions, d.dist) ?? d.dist, d.sd_days ?? 0);
+}
+
+/** Infections brought in from outside (disease.imports_per_day): people a day, or one every so many days below one a day. */
+export function importsText(t: Catalogue, perDay: number): string {
+  if (!(perDay > 0)) return t.quantities.imports.none;
+  if (perDay >= 1) return t.quantities.imports.perDay(Number(perDay.toPrecision(3)));
+  return t.quantities.imports.oneEvery(Number((1 / perDay).toPrecision(2)));
 }
 
 /** "1%", "20 people", "20 people on day 5" (round-1 spec 3: a count is people). */
-/** Infections brought in from outside (disease.imports_per_day): people a day, or one every so many days below one a day. */
-export function importsText(perDay: number): string {
-  if (!(perDay > 0)) return "none";
-  if (perDay >= 1) return `${fmtValue(Number(perDay.toPrecision(3)))} a day, from outside`;
-  const every = 1 / perDay;
-  return `1 every ${fmtValue(Number(every.toPrecision(2)))} days, from outside`;
-}
-
-export function seedText(s: Seed): string {
-  const size = s.mode === "count" ? `${commaInt(s.value)} people` : formatQuantity(s.value, "fraction");
-  return s.day > 0 ? `${size} on day ${fmtValue(s.day)}` : size;
+export function seedText(t: Catalogue, s: Seed): string {
+  const size = s.mode === "count" ? t.quantities.units.people(s.value) : formatQuantity(t, s.value, "fraction");
+  return s.day > 0 ? t.quantities.seedOnDay(size, s.day) : size;
 }
 
 export const AGE_SOURCE_LABELS: Record<string, string> = { default: "Starsim's default ages", shares: "the three shares", un_wpp: "UN WPP 2024 pyramid" };
 
-export function networkLabel(n: SimParams["network"]): string {
-  return n.network_type === "hybrid" ? "hybrid (households, schools, workplaces, community)" : n.network_type.replace(/_/g, "-");
+export function networkLabel(t: Catalogue, n: SimParams["network"]): string {
+  return entryOf<string>(t.quantities.networks, n.network_type) ?? n.network_type.replace(/_/g, "-");
 }
 
-/** "POLYMOD default (European)", "Prem 2021, Kenya" or "user-set" (Part 2, 5.3). */
-export function contactsSourceLabel(source: string): string {
-  if (source === "polymod_default") return "illustrative default (not a country's)";
+/** "illustrative default (not a country's)", "Prem 2021, Kenya" or "user-set" (Part 2, 5.3). A published matrix is named as cited. */
+export function contactsSourceLabel(t: Catalogue, source: string): string {
+  if (source === "polymod_default") return t.quantities.contactSources.illustrative;
   const prem = /^prem_(2021|2017):([A-Z]{3})$/.exec(source);
   if (prem) return `Prem ${prem[1]}, ${countryName(prem[2])}`;
-  return source === "user" ? "user-set" : source;
+  return source === "user" ? t.quantities.contactSources.user : source;
 }
 
 /** How Starsim ran a scenario (stats.solver), in plain words for every reader: a compartmental model (deterministic, run once) or agents. */
@@ -170,117 +165,130 @@ export const LEVER_LABELS: Record<string, string> = {
   "behavior_response.scale": "the behaviour response",
 };
 const LEVER_NAMES: Record<string, string> = { beta: "Transmission rate", network_beta: "Network multiplier", rel_sus_cv: "Variation in susceptibility", behavior_response: "Behaviour response" };
-const LAYER_WORDS: Record<string, string> = { all: "All", household: "Household", school: "School", work: "Workplace", community: "Community" };
 
-/** A fit outcome in its unit: "30%" for an attack rate, "60" for a peak day, "500 agents" for a peak size (Part 2, 7.7). */
-export function fitValueText(target: string, value: number): string {
-  if (target === "attack_rate") return formatQuantity(value, "fraction");
+/** A fit outcome in its unit: "30%" for an attack rate, "60" for a peak day, "500 people" for a peak size (Part 2, 7.7). */
+export function fitValueText(t: Catalogue, target: string, value: number): string {
+  if (target === "attack_rate") return formatQuantity(t, value, "fraction");
   if (target === "peak_day") return fmtValue(value);
-  return `${commaInt(value)} people`;                                 // round-1 spec 3: a peak-size target is people
+  return t.quantities.units.people(Math.trunc(value));                // round-1 spec 3: a peak-size target is people, written whole
 }
 
-/** "attack rate 30%", "peak day 60", "peak infections 500 agents". */
-export function fitText(target: string, value: number): string {
-  return `${FIT_TARGET_LABELS[target] ?? words(target).toLowerCase()} ${fitValueText(target, value)}`;
+/** "attack rate 30%", "peak day 60", "peak infected 500 people". */
+export function fitText(t: Catalogue, target: string, value: number): string {
+  const text = fitValueText(t, target, value);
+  const write = entryOf<(value: string) => string>(t.quantities.fit, target);
+  return write ? write(text) : `${words(target).toLowerCase()} ${text}`;
 }
 
-/** " from day 30" (open), " on day 0" (one day) or ", days 10–40" (a window), as the suffix of an intervention line. */
-function windowText(start: number, end: number | null): string {
-  if (end === null) return ` from day ${fmtValue(start)}`;
-  return end === start ? ` on day ${fmtValue(start)}` : `, days ${fmtValue(start)}–${fmtValue(end)}`;
+/** "from day 30" (open), "on day 0" (one day) or "days 10–40" (a stretch): the caller places it, after the head or as a part of its own. */
+function windowText(t: Catalogue, start: number, end: number | null): string {
+  if (end === null) return t.interventions.window.from(start);
+  return end === start ? t.interventions.window.on(start) : t.interventions.window.days(start, end);
 }
 
-/** "9 months", "1 year", "5 years", "18 months". */
-function monthsText(months: number): string {
-  if (months === 0) return "birth";
-  if (months % 12 !== 0) return `${fmtValue(months)} months`;
-  return months === 12 ? "1 year" : `${fmtValue(months / 12)} years`;
+/** A head with its window: a day or an open start follows the head; a stretch of days is the next part of the line. */
+function headWithWindow(t: Catalogue, head: string, start: number, end: number | null): string[] {
+  const window = windowText(t, start, end);
+  return end !== null && end !== start ? [head, window] : [t.interventions.withWindow(head, window)];
 }
 
-function agesText(min: number | null, max: number | null): string {
-  if (min !== null && max !== null) return `ages ${fmtValue(min)}–${fmtValue(max)}`;
-  return min !== null ? `ages ${fmtValue(min)} and over` : `ages under ${fmtValue(max)}`;
+/** "at 9 months", "at 1 year", "at 5 years", "at 18 months", "at birth". */
+function ageAtDose(t: Catalogue, months: number): string {
+  const v = t.interventions.vaccination;
+  if (months === 0) return v.atBirth;
+  return months % 12 !== 0 ? v.atMonths(months) : v.atYears(months / 12);
+}
+
+function agesText(t: Catalogue, min: number | null, max: number | null): string {
+  const v = t.interventions.vaccination;
+  if (min !== null && max !== null) return v.agesBetween(min, max);
+  return min !== null ? v.agesOver(min) : v.agesUnder(max as number);
 }
 
 /** "from day 30 to day 72", or "from day 30" when the reduction runs to the end. */
-function spanText(start: number, end: number | null): string {
-  return end === null ? `from day ${fmtValue(start)}` : `from day ${fmtValue(start)} to day ${fmtValue(end)}`;
+function spanText(t: Catalogue, start: number, end: number | null): string {
+  return end === null ? t.interventions.window.from(start) : t.interventions.window.fromTo(start, end);
 }
 
 /**
  * One line per intervention (Part 2, 7.1): "Vaccination campaign: 70% coverage, days 10–40, efficacy 80%, ages 5–17, protection 180 days",
  * "Treatment: 100% coverage, capacity 20 people a day, after 3 days, efficacy 70%, half transmissibility while waiting, symptomatic only",
  * "School contacts reduced by 100% from day 30 to day 72", "Transmission reduced by 30% from day 0 to day 90", "Seasonality: amplitude 0.3, shift 0".
+ * A line is a list of whole parts (the catalogue's quantities.list joins them).
  */
-export function interventionLines(p: SimParams): string[] {
+export function interventionLines(t: Catalogue, p: SimParams): string[] {
+  const w = t.interventions;
+  const share = (value: number): string => formatQuantity(t, value, "fraction");
+  const days = (value: number): string => formatQuantity(t, value, "days");
+  // a treatment, testing or isolation names its window last, and only when it has one
+  const windowPart = (i: { start_day: number; end_day: number | null }): string[] => (i.start_day > 0 || i.end_day !== null ? [windowText(t, i.start_day, i.end_day)] : []);
+  const delay = (delayDays: number): string => (delayDays > 0 ? w.afterInfectious(days(delayDays)) : w.fromInfectious);
   return p.interventions.map((i) => {
-    const coverage = i.coverage === null ? "coverage not set" : `${formatQuantity(i.coverage, "fraction")} coverage`;
-    const efficacy = i.efficacy < 1 ? [`efficacy ${formatQuantity(i.efficacy, "fraction")}`] : [];
     if (i.type === "vaccine") {
       // A day-0 vaccine at full efficacy is disease.initial_immune_frac after validation (spec 18); a listed one has a window or a partial efficacy.
-      const routine = i.at_age_months !== null;
-      const head = routine
-        ? `Routine vaccination: ${i.coverage === null ? "coverage not set" : `${formatQuantity(i.coverage, "fraction")} of each birth cohort`} at ${monthsText(i.at_age_months as number)}${windowText(i.start_day, i.end_day)}`
-        : `Vaccination${i.kind === "campaign" ? " campaign" : ""}: ${coverage}${windowText(i.start_day, i.end_day)}`;
-      const rest = [
-        ...efficacy,
-        ...(i.age_min !== null || i.age_max !== null ? [agesText(i.age_min, i.age_max)] : []),
-        ...(i.protection_days !== null ? [`protection ${formatQuantity(i.protection_days, "days")}`] : []),
-        ...(i.leaky ? [] : ["all-or-nothing"]),
-      ];
-      return [head, ...rest].join(", ");
+      const v = w.vaccination;
+      const head = i.at_age_months !== null
+        ? v.routine(i.coverage === null ? v.coverageNotSet : v.cohort(share(i.coverage)), ageAtDose(t, i.at_age_months))
+        : (i.kind === "campaign" ? v.campaign : v.plain)(i.coverage === null ? v.coverageNotSet : v.coverage(share(i.coverage)));
+      return t.quantities.list([
+        ...headWithWindow(t, head, i.start_day, i.end_day),
+        ...(i.efficacy < 1 ? [v.efficacy(share(i.efficacy))] : []),
+        ...(i.age_min !== null || i.age_max !== null ? [agesText(t, i.age_min, i.age_max)] : []),
+        ...(i.protection_days !== null ? [v.protection(days(i.protection_days))] : []),
+        ...(i.leaky ? [] : [v.allOrNothing]),
+      ]);
     }
     if (i.type === "treatment") {
-      const waiting = i.rel_trans_treated < 1 ? [`${i.rel_trans_treated === 0.5 ? "half" : `×${fmtValue(i.rel_trans_treated)}`} transmissibility while waiting`] : [];
-      const parts = [
-        `Treatment: ${i.coverage === null ? "all cases" : `${formatQuantity(i.coverage, "fraction")} of cases`}`,
-        i.capacity === null ? "no capacity limit" : `capacity ${fmtValue(i.capacity)} people a day`,
-        i.delay_days > 0 ? `from ${formatQuantity(i.delay_days, "days")} after becoming infectious` : "from when they become infectious",
-        ...efficacy,
-        ...waiting,
-        ...(i.symptomatic_only ? ["symptomatic only"] : []),
-      ];
-      const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
-      return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
+      return t.quantities.list([
+        i.coverage === null ? w.treatment.all : w.treatment.share(share(i.coverage)),
+        i.capacity === null ? w.treatment.noCapacityLimit : w.treatment.capacity(i.capacity),
+        delay(i.delay_days),
+        ...(i.efficacy < 1 ? [w.treatment.efficacy(share(i.efficacy))] : []),
+        ...(i.rel_trans_treated < 1 ? [i.rel_trans_treated === 0.5 ? w.treatment.halfWhileWaiting : w.treatment.whileWaiting(i.rel_trans_treated)] : []),
+        ...(i.symptomatic_only ? [w.symptomaticOnly] : []),
+        ...windowPart(i),
+      ]);
     }
     if (i.type === "testing") {
-      const parts = [
-        `Testing: ${formatQuantity(i.coverage ?? 0, "fraction")} of people ${i.every_days === 1 ? "every day" : `every ${formatQuantity(i.every_days, "days")}`}`,
-        `positives treated${i.efficacy < 1 ? ` (efficacy ${formatQuantity(i.efficacy, "fraction")})` : ""}`,
-        ...(i.sensitivity < 1 ? [`sensitivity ${formatQuantity(i.sensitivity, "fraction")}`] : []),
-        ...(i.specificity < 1 ? [`specificity ${formatQuantity(i.specificity, "fraction")}`] : []),
-      ];
-      const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
-      return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
+      const coverage = share(i.coverage ?? 0);
+      return t.quantities.list([
+        i.every_days === 1 ? w.testing.everyDay(coverage) : w.testing.every(coverage, days(i.every_days)),
+        i.efficacy < 1 ? w.testing.positivesTreatedWithEfficacy(share(i.efficacy)) : w.testing.positivesTreated,
+        ...(i.sensitivity < 1 ? [w.testing.sensitivity(share(i.sensitivity))] : []),
+        ...(i.specificity < 1 ? [w.testing.specificity(share(i.specificity))] : []),
+        ...windowPart(i),
+      ]);
     }
     if (i.type === "isolation") {
-      const parts = [
-        `Isolation: ${formatQuantity(i.coverage ?? 0, "fraction")} of cases`,
-        i.delay_days > 0 ? `from ${formatQuantity(i.delay_days, "days")} after becoming infectious` : "from when they become infectious",
-        i.efficacy < 1 ? `cuts what they pass on by ${formatQuantity(i.efficacy, "fraction")}` : "they pass on nothing while isolated",
-        ...(i.symptomatic_only ? ["symptomatic only"] : []),
-      ];
-      const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day).replace(/^, /, "").trim() : "";
-      return window ? `${parts.join(", ")}, ${window}` : parts.join(", ");
+      return t.quantities.list([
+        w.isolation.share(share(i.coverage ?? 0)),
+        delay(i.delay_days),
+        i.efficacy < 1 ? w.isolation.cuts(share(i.efficacy)) : w.isolation.passNothing,
+        ...(i.symptomatic_only ? [w.symptomaticOnly] : []),
+        ...windowPart(i),
+      ]);
     }
-    if (i.type === "contact_reduction") return `${LAYER_WORDS[i.layer] ?? words(i.layer)} contacts reduced by ${formatQuantity(i.scale, "fraction")} ${spanText(i.start_day, i.end_day)}`;
-    if (i.type === "transmission_reduction") return `Transmission reduced by ${formatQuantity(i.scale, "fraction")} ${spanText(i.start_day, i.end_day)}`;
+    if (i.type === "contact_reduction") {
+      const contacts = entryOf<string>(w.contacts, i.layer) ?? w.otherContacts(words(i.layer));
+      return w.contactReduction(contacts, share(i.scale), spanText(t, i.start_day, i.end_day));
+    }
+    if (i.type === "transmission_reduction") return w.transmissionReduction(share(i.scale), spanText(t, i.start_day, i.end_day));
     if (i.type === "behavior_response") {
       // follow-up spec 5.5: people being careful as infections rise; the window only when it has one
-      const window = i.start_day > 0 || i.end_day !== null ? windowText(i.start_day, i.end_day) : "";
-      return `Behaviour response: transmission falls by up to ${formatQuantity(i.scale, "fraction")} as infections rise (half of that at ${formatQuantity(i.half_prevalence, "fraction")} infectious, ${fmtValue(i.memory_days)}-day memory)${window}`;
+      const line = w.behaviour(share(i.scale), share(i.half_prevalence), i.memory_days);
+      return i.start_day > 0 || i.end_day !== null ? t.quantities.list(headWithWindow(t, line, i.start_day, i.end_day)) : line;
     }
-    return `Seasonality: amplitude ${fmtValue(i.scale)}, shift ${fmtValue(i.shift)}`;
+    return w.seasonality(i.scale, i.shift);
   });
 }
 
-/** "12–18", "7–21 days", "0.1–0.3%": the unit once, at the end. */
-export function formatRange(min: number, max: number, unit?: string): string {
-  if (min === max) return formatQuantity(min, unit);
+/** "12–18", "7–21 days", "0.1–0.3%": the unit once, at the end; a unit the catalogue does not name follows the range as it is. */
+export function formatRange(t: Catalogue, min: number, max: number, unit?: string): string {
+  if (min === max) return formatQuantity(t, min, unit);
   if (unit === undefined || unit === "dimensionless") return `${plain(min)}–${plain(max)}`;
-  if (unit === "fraction") return `${plain(min * 100)}–${plain(max * 100)}%`;
-  if (unit === "percentage") return `${plain(min)}–${plain(max)}%`;
-  return `${plain(min)}–${plain(max)} ${unit}`;
+  if (unit === "fraction") return t.quantities.ranges.percentage(min * 100, max * 100);
+  const write = entryOf<(min: number, max: number) => string>(t.quantities.ranges, unit);
+  return write ? write(min, max) : `${plain(min)}–${plain(max)} ${unit}`;
 }
 
 type FieldSpec = { label: string; unit?: string; kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "calibration" | "interventions" | "intervention_keys" };
@@ -332,11 +340,9 @@ const FIELDS: Record<string, FieldSpec> = {
   hepb_prevalence: { label: "Hepatitis B prevalence", unit: "%" },
 };
 
-export function ageStructure(value: unknown): string {
+export function ageStructure(t: Catalogue, value: unknown): string {
   if (typeof value !== "object" || value === null) return fmtValue(value);
-  return Object.entries(value as Record<string, unknown>)
-    .map(([band, share]) => `${band.replace("-", "–")}: ${Math.round(Number(share))}%`)
-    .join(", ");
+  return t.quantities.list(Object.entries(value as Record<string, unknown>).map(([band, share]) => t.quantities.ageBand(band.replace("-", "–"), Math.round(Number(share)))));
 }
 
 /** "contact reduction (school)" for "contact_reduction:school" or an entry with a layer; "vaccine" otherwise. */
@@ -350,7 +356,7 @@ function fitFieldText(value: unknown): string {
   const f = value as { target?: string; value?: number; value_in_agents?: number };
   if (typeof f.target !== "string" || typeof f.value !== "number") return fmtValue(value);
   if (typeof f.value_in_agents === "number") return `${FIT_TARGET_LABELS[f.target] ?? f.target} ${commaInt(f.value)} people (${commaInt(f.value_in_agents)} agents)`;
-  return fitText(f.target, f.value);
+  return fitText(en, f.target, f.value);
 }
 
 /** What a configure call set of a calibration: "12 counts, weekly, 30% of infections reported, fitting the seed". */
@@ -389,7 +395,7 @@ export function describeField(key: string, value: unknown): { label: string; val
     // follow-up spec 9.4: a literature reference the participant chose, its value in the unit it was applied in;
     // disease scope: for a disease outside the database, a web value the participant confirmed
     const unit = REFERENCE_UNITS[chosen[1]];
-    return { label: `${parameterLabel(chosen[1])} (${key.startsWith("web:") ? "web source" : "literature"})`, value: unit && typeof value === "number" ? formatQuantity(value, unit) : fmtValue(value) };
+    return { label: `${parameterLabel(en, chosen[1])} (${key.startsWith("web:") ? "web source" : "literature"})`, value: unit && typeof value === "number" ? formatQuantity(en, value, unit) : fmtValue(value) };
   }
   const spec = FIELDS[key];
   if (!spec) return { label: words(key), value: fmtValue(value) };
@@ -397,9 +403,9 @@ export function describeField(key: string, value: unknown): { label: string; val
   if (spec.kind === "calibration") return { label: spec.label, value: calibrationFieldText(value) };
   if (spec.kind === "interventions" && Array.isArray(value)) return { label: spec.label, value: value.map((i) => interventionName(String((i as { type?: unknown })?.type ?? "?"), (i as { layer?: unknown })?.layer)).join(", ") };
   if (spec.kind === "intervention_keys" && Array.isArray(value)) return { label: spec.label, value: value.map((k) => { const [type, layer] = String(k).split(":"); return interventionName(type, layer); }).join(", ") };
-  if (spec.kind === "age") return { label: spec.label, value: ageStructure(value) };
+  if (spec.kind === "age") return { label: spec.label, value: ageStructure(en, value) };
   if (spec.kind === "network") return { label: spec.label, value: String(value).replace(/_/g, "-") };
-  if (spec.kind === "contacts") return { label: spec.label, value: contactsSourceLabel(String(value)) };
+  if (spec.kind === "contacts") return { label: spec.label, value: contactsSourceLabel(en, String(value)) };
   if (spec.kind === "age_source") return { label: spec.label, value: AGE_SOURCE_LABELS[String(value)] ?? String(value) };
   if (spec.kind === "percent_of_one") return { label: spec.label, value: `${plain(Number(value) * 100)}%` };
   if (spec.kind === "reduction") return { label: spec.label, value: `${plain(Math.round((1 - Number(value)) * 1000) / 10)}%` };          // a factor of 0.53 is a reduction of 47%

@@ -8,7 +8,6 @@ import { bedsReference } from "@/components/panel/RunsSection";
 import type { RunArtifact } from "@/lib/client/artifacts";
 import { seriesFor, stackLines, viewsFor, yScale } from "@/lib/client/chart";
 import { avertedTotals, baselineOf, compareDays, compareLines, compareSpans, compareViews, rtNote, rtNotes, type ComparedRun } from "@/lib/client/compare";
-import { interventionSpans } from "@/lib/client/spans";
 import { CHART_VIEWS } from "@/lib/enums";
 import { composeReport } from "@/lib/report/compose";
 import { figureSvg } from "@/lib/report/svg";
@@ -42,22 +41,6 @@ describe("stacked compartments", () => {
     expect(pile[0].lower).toEqual([0, 0, 0, 0, 0]);
     expect(pile[1].lower).toEqual(pile[0].upper);
     expect(pile[2].upper).toEqual([100, 100, 100, 100, 100]);
-  });
-});
-
-describe("the measures of a run as spans", () => {
-  it("gives a span to each measure with a window, and none to those that act all along", () => {
-    const spans = interventionSpans(v2([closure, { type: "transmission_reduction", scale: 0.2, start_day: 100 }, { type: "seasonality", scale: 0.3 }, { type: "behavior_response", scale: 0.5 },
-      { type: "vaccine", coverage: 0.5, start_day: 20, end_day: 60 }, { type: "contact_reduction", layer: "all", scale: 0.2, start_day: 400 }]), 182);
-    expect(spans).toEqual([
-      { start: 1, end: 3, label: "contact reduction, days 1 to 3" },
-      { start: 100, end: 182, label: "transmission reduction, days 100 to 182 (to the end)" },
-      { start: 20, end: 60, label: "vaccination, days 20 to 60" },
-    ]);
-    expect(interventionSpans(null, 100)).toEqual([]);
-    expect(interventionSpans({ disease: {} } as never, 100)).toEqual([]);                    // stored parameters of an older shape
-    // review: a behaviour response or routine vaccination is shaded only when it was given a window
-    expect(interventionSpans(v2([{ type: "behavior_response", scale: 0.5, start_day: 30, end_day: 90 }, { type: "vaccine", kind: "routine", coverage: 0.9 }]), 182).map((s) => s.label)).toEqual(["behaviour response, days 30 to 90"]);
   });
 });
 

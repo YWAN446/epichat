@@ -1,6 +1,7 @@
 "use client";
 
 import { FitChart } from "@/components/FitChart";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { useEffect, useState } from "react";
 import { runViews, type Series } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
@@ -55,6 +56,7 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
 
 /** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest, and a line here names it. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send the reply. */
 export function RunSummary({ payload, options, onPick, optionTarget }: { payload: RunPayload; options?: string[]; onPick?: (label: string) => void; /** The tutorial: the option it asks the participant to press. */ optionTarget?: string }) {
+  const texts = useTexts();
   const series = useRunSeries(payload);
   // manual testing, 2026-12-09: the card draws one view (and the fit); it names the others, so they are found
   // (the same card is on a shared conversation's page, which has a Runs section and no Dashboard by name)
@@ -66,7 +68,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
         {series === "loading" ? (
           <p className="text-sm text-ink-faint">Loading the curve…</p>
         ) : series ? (
-          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(coerceParams(payload.effective_params), series.day?.at(-1) ?? 0)} />
+          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(texts, coerceParams(payload.effective_params), series.day?.at(-1) ?? 0)} />
         ) : (
           <p className="text-sm text-ink-faint">Series unavailable.</p>
         )}

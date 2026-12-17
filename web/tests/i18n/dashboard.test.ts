@@ -112,7 +112,6 @@ const SAMPLES: Record<string, string> = {
 };
 /** As each language writes the same as English in these renders, with why. */
 const OWN_SAMPLES: Partial<Record<Locale, Record<string, string>>> = {
-  es: { "1 s": "Spanish writes a step's seconds as English does (s, the symbol)" },
   fr: { "▶️ Simulation": "French names the simulation tool as English does, after its icon", "⚠ ▶️ Simulation": "the same, failed" },
 };
 /** The bodies of the sections that later tasks translate: Scenario and Parameters (Task 7), Data (Task 8), Runs (Tasks 9 and 10). */

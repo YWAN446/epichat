@@ -1,4 +1,5 @@
 /** The literature behind a disease's parameters comes from GET /api/diseases/[key]/references, fetched on first open. */
+import { en } from "@/lib/i18n/catalogue/en";
 import { formatQuantity, formatRange, parameterLabel } from "./format";
 
 export type Reference = {
@@ -63,8 +64,8 @@ export function referenceMeta(ref: Reference): string {
 export function referenceValue(ref: Reference, unit?: string): string {
   if (ref.special_value) return ref.special_value;
   const prefix = ref.metric ? `${ref.metric} ` : "";
-  const range = ref.range ? formatRange(ref.range[0], ref.range[1], unit) : null;
-  if (ref.value !== undefined) return prefix + (range ? `${formatQuantity(ref.value, unit)} (${range})` : formatQuantity(ref.value, unit));
+  const range = ref.range ? formatRange(en, ref.range[0], ref.range[1], unit) : null;
+  if (ref.value !== undefined) return prefix + (range ? `${formatQuantity(en, ref.value, unit)} (${range})` : formatQuantity(en, ref.value, unit));
   return range ? prefix + range : "";
 }
 
@@ -91,9 +92,9 @@ export function referenceMessage(parameter: string, index: number, ref: Referenc
   const title = ref.title.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
   const short = title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1).trimEnd()}…` : title;
   const paper = ref.year !== undefined ? `${short}, ${ref.year}` : short;
-  const value = typeof ref.value === "number" ? formatQuantity(ref.value, unit) : "";
+  const value = typeof ref.value === "number" ? formatQuantity(en, ref.value, unit) : "";
   // the disease whose list this is: the panel lists the last disease looked up, which need not be the scenario's
-  return `Use ${disease ? `${disease} ` : ""}reference ${index} for ${parameterLabel(parameter)}: ${value} (${paper}).`.slice(0, MESSAGE_MAX);
+  return `Use ${disease ? `${disease} ` : ""}reference ${index} for ${parameterLabel(en, parameter)}: ${value} (${paper}).`.slice(0, MESSAGE_MAX);
 }
 
 /** The buttons are offered when the list on show is the scenario's own disease: an estimate of another disease is not this scenario's to apply. */

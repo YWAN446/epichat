@@ -110,7 +110,6 @@ const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
   "student@emory.edu": "the person's address, under the avatar",
-  "Measles in Nairobi": "the person's message in the conversation (the reply's own words are marked when Turn is translated)",
   "Measles it is.": "the assistant's reply in the conversation",
   S: "the avatar's letter, from the address",
   COMPOSER: "the message box's place in the welcome, a stand-in",

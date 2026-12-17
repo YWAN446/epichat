@@ -16,6 +16,8 @@ import { activity } from "./en/activity";
 import { chat } from "./en/chat";
 import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
+import { interventions } from "./en/interventions";
+import { quantities } from "./en/quantities";
 import { share } from "./en/share";
 import { sidebar } from "./en/sidebar";
 
@@ -39,6 +41,8 @@ export const en = {
   share,
   dashboard,
   activity,
+  quantities,
+  interventions,
   signIn: {
     tagline: "Ask an epidemiological question in plain language and get a validated Starsim simulation, grounded in real data. A research prototype from Emory University.",
     googleDidNotFinish: "Google sign-in did not finish. Try again, or use your email address.",

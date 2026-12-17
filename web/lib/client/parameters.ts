@@ -7,6 +7,7 @@
  * the report's appendix.
  */
 import { NO_AGENTS } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import { agentsRequired } from "@/lib/sim/solver";
 import { AGE_GROUPS, approxR0, immuneAtStart, deathProbabilities, type SimParams } from "@/lib/sim/params";
 import { flattenParams, getPath } from "@/lib/sim/paths";
@@ -69,7 +70,7 @@ const yesNo = (value: unknown): string => (value ? "yes" : "no");
 const times = (value: unknown): string => `×${fmtValue(value)}`;
 const duration = (p: SimParams, name: "dur_exp" | "dur_inf" | "dur_immune"): string => {
   const d = p.disease[name];
-  return d ? durationText(d) : "not set";
+  return d ? durationText(en, d) : "not set";
 };
 const three = (base: string): string[] => ["children", "adults", "elderly"].map((group) => `${base}.${group}`);
 const CONTACT_GROUPS = ["children", "adults", "elderly"] as const;
@@ -87,44 +88,44 @@ const DISEASE: RowSpec[] = [
   { id: "infectious_period", label: "Infectious period", paths: ["disease.dur_inf.mean_days", "disease.dur_inf.dist", "disease.dur_inf.sd_days"], text: (p) => duration(p, "dur_inf") },
   { id: "exposed_period", label: "Exposed period", paths: ["disease.dur_exp.mean_days", "disease.dur_exp.dist", "disease.dur_exp.sd_days"], text: (p) => duration(p, "dur_exp") },
   { id: "immunity_duration", label: "Immunity duration", paths: ["disease.dur_immune.mean_days", "disease.dur_immune.dist", "disease.dur_immune.sd_days"], text: (p) => duration(p, "dur_immune") },
-  { id: "death_probability", label: "Death probability", paths: ["disease.p_death"], text: (p) => formatQuantity(p.disease.p_death, "fraction") },
+  { id: "death_probability", label: "Death probability", paths: ["disease.p_death"], text: (p) => formatQuantity(en, p.disease.p_death, "fraction") },
   {
     id: "fatality_by_age", label: "Fatality by age", paths: three("disease.p_death_age"),
-    text: (p) => (Object.values(p.disease.p_death_age).some((v) => v !== null) ? deathProbabilities(p.disease).map((q, i) => `${AGE_GROUPS[i]} ${formatQuantity(q, "fraction")}`).join(", ") : "same for every age"),
+    text: (p) => (Object.values(p.disease.p_death_age).some((v) => v !== null) ? deathProbabilities(p.disease).map((q, i) => `${AGE_GROUPS[i]} ${formatQuantity(en, q, "fraction")}`).join(", ") : "same for every age"),
   },
-  { id: "asymptomatic_share", label: "Asymptomatic share", paths: ["disease.p_asymp"], text: (p) => formatQuantity(p.disease.p_asymp, "fraction") },
-  { id: "asymptomatic_transmission", label: "Asymptomatic transmission", paths: ["disease.rel_trans_asymp"], text: (p) => `${formatQuantity(p.disease.rel_trans_asymp, "fraction")} of symptomatic` },
-  { id: "presymptomatic_transmission", label: "Presymptomatic transmission", paths: ["disease.rel_trans_exposed"], text: (p) => (p.disease.rel_trans_exposed > 0 ? `${formatQuantity(p.disease.rel_trans_exposed, "fraction")} of the infectious value` : "none") },
+  { id: "asymptomatic_share", label: "Asymptomatic share", paths: ["disease.p_asymp"], text: (p) => formatQuantity(en, p.disease.p_asymp, "fraction") },
+  { id: "asymptomatic_transmission", label: "Asymptomatic transmission", paths: ["disease.rel_trans_asymp"], text: (p) => `${formatQuantity(en, p.disease.rel_trans_asymp, "fraction")} of symptomatic` },
+  { id: "presymptomatic_transmission", label: "Presymptomatic transmission", paths: ["disease.rel_trans_exposed"], text: (p) => (p.disease.rel_trans_exposed > 0 ? `${formatQuantity(en, p.disease.rel_trans_exposed, "fraction")} of the infectious value` : "none") },
   { id: "susceptibility_variation", label: "Variation in susceptibility", paths: ["disease.rel_sus_cv"], text: (p) => (p.disease.rel_sus_cv > 0 ? `CV ${fmtValue(p.disease.rel_sus_cv)}` : "none") },
   { id: "susceptibility_by_age", label: "Susceptibility by age", paths: three("disease.rel_sus_age"), text: (p) => `children ${times(p.disease.rel_sus_age.children)}, adults ${times(p.disease.rel_sus_age.adults)}, elderly ${times(p.disease.rel_sus_age.elderly)}` },
   { id: "immunity_waning", label: "Immunity waning", paths: ["disease.sis_waning"], text: (p) => `${fmtValue(p.disease.sis_waning)} per year` },
   { id: "immunity_boost", label: "Immunity boost", paths: ["disease.sis_imm_boost"], text: (p) => fmtValue(p.disease.sis_imm_boost) },
-  { id: "initial_infections", label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(p.disease.seed) },
-  { id: "imported_cases", label: "Imported cases", paths: ["disease.imports_per_day"], text: (p) => importsText(p.disease.imports_per_day) },
-  { id: "initially_immune", label: "Initially immune", paths: ["disease.initial_immune_frac", "disease.vaccinated_under_age"], text: (p) => formatQuantity(p.disease.initial_immune_frac, "fraction") + (p.disease.vaccinated_under_age !== null && p.disease.initial_immune_frac > 0 ? ` of people under ${p.disease.vaccinated_under_age}` : "") },
+  { id: "initial_infections", label: "Initial infections", paths: ["disease.seed.value", "disease.seed.mode", "disease.seed.day"], text: (p) => seedText(en, p.disease.seed) },
+  { id: "imported_cases", label: "Imported cases", paths: ["disease.imports_per_day"], text: (p) => importsText(en, p.disease.imports_per_day) },
+  { id: "initially_immune", label: "Initially immune", paths: ["disease.initial_immune_frac", "disease.vaccinated_under_age"], text: (p) => formatQuantity(en, p.disease.initial_immune_frac, "fraction") + (p.disease.vaccinated_under_age !== null && p.disease.initial_immune_frac > 0 ? ` of people under ${p.disease.vaccinated_under_age}` : "") },
   {
     id: "past_infection", label: "Immune from past infection", paths: ["disease.past_infection_frac", "disease.past_infection_min_age"],
     // with vaccination too, the share the run starts with: the two taken as independent
-    text: (p) => formatQuantity(p.disease.past_infection_frac, "fraction")
+    text: (p) => formatQuantity(en, p.disease.past_infection_frac, "fraction")
       + (p.disease.past_infection_min_age !== null && p.disease.past_infection_frac > 0 ? ` of people ${p.disease.past_infection_min_age} and over` : "")
-      + (p.disease.past_infection_frac > 0 && p.disease.initial_immune_frac > 0 ? ` (with vaccination, ${p.disease.vaccinated_under_age !== null || p.disease.past_infection_min_age !== null ? `about ${formatQuantity(Math.round(immuneAtStart(p) * 100) / 100, "fraction")}` : formatQuantity(immuneAtStart(p), "fraction")} of everyone immune at the start)` : ""),
+      + (p.disease.past_infection_frac > 0 && p.disease.initial_immune_frac > 0 ? ` (with vaccination, ${p.disease.vaccinated_under_age !== null || p.disease.past_infection_min_age !== null ? `about ${formatQuantity(en, Math.round(immuneAtStart(p) * 100) / 100, "fraction")}` : formatQuantity(en, immuneAtStart(p), "fraction")} of everyone immune at the start)` : ""),
   },
 ];
 
 const NETWORK: RowSpec[] = [
-  { id: "contact_network", label: "Contact network", paths: ["network.network_type"], text: (p) => networkLabel(p.network) },
+  { id: "contact_network", label: "Contact network", paths: ["network.network_type"], text: (p) => networkLabel(en, p.network) },
   { id: "contacts_per_day", label: "Contacts per day", paths: ["network.n_contacts"], text: (p) => fmtValue(p.network.n_contacts) },
   { id: "contacts_distribution", label: "Contacts distribution", paths: ["network.contacts_dist"], text: (p) => (p.network.contacts_dist === "poisson" ? "Poisson" : "constant") },
-  { id: "contact_duration", label: "Contact duration", paths: ["network.contact_duration_days"], text: (p) => (p.network.contact_duration_days > 0 ? formatQuantity(p.network.contact_duration_days, "days") : "a fresh contact every day") },
+  { id: "contact_duration", label: "Contact duration", paths: ["network.contact_duration_days"], text: (p) => (p.network.contact_duration_days > 0 ? formatQuantity(en, p.network.contact_duration_days, "days") : "a fresh contact every day") },
   { id: "network_multiplier", label: "Network transmission multiplier", paths: ["network.network_beta"], text: (p) => times(p.network.network_beta) },
   {
     id: "contact_matrix", label: "Contact matrix", paths: ["network.contacts_source", ...CONTACT_CELLS], always: true,
-    text: (p) => contactsSourceLabel(p.network.contacts_source),
+    text: (p) => contactsSourceLabel(en, p.network.contacts_source),
     // a person of the row's group has this many contacts a day with the column's group. The stored cell network.contacts.<s>_<t>
     // is what a person of t has with s (registry.py), so the row's own contacts are the cells that end in the row's group
     // (network audit, 2026-12-07: the grid read the other way round, an elderly person's contacts with children as a child's).
     grid: (p) => ({ columns: ["a person among / contacts a day with", ...CONTACT_GROUPS], rows: CONTACT_GROUPS.map((person) => [person, ...CONTACT_GROUPS.map((other) => contact(p, other, person))]) }),
-    detail: (p) => `${contactsSourceLabel(p.network.contacts_source)}: ${CONTACT_GROUPS.map((person) => `${person} ${CONTACT_GROUPS.map((other) => contact(p, other, person)).join(" / ")}`).join(", ")} a day with ${CONTACT_GROUPS.join(" / ")}`,
+    detail: (p) => `${contactsSourceLabel(en, p.network.contacts_source)}: ${CONTACT_GROUPS.map((person) => `${person} ${CONTACT_GROUPS.map((other) => contact(p, other, person)).join(" / ")}`).join(", ")} a day with ${CONTACT_GROUPS.join(" / ")}`,
   },
   { id: "household_size", label: "Household size", paths: ["network.household_size"], text: (p) => `${fmtValue(p.network.household_size)} people` },
   {
@@ -152,7 +153,7 @@ const DEMOGRAPHICS: RowSpec[] = [
     id: "age_structure", label: "Age structure", paths: ["demographics.age_pct_under18", "demographics.age_pct_18_64", "demographics.age_pct_over65"],
     text: (p) => {
       const g = p.demographics;
-      return g.age_pct_under18 !== null && g.age_pct_18_64 !== null && g.age_pct_over65 !== null ? ageStructure({ "0-17": g.age_pct_under18, "18-64": g.age_pct_18_64, "65+": g.age_pct_over65 }) : "Starsim's default ages";
+      return g.age_pct_under18 !== null && g.age_pct_18_64 !== null && g.age_pct_over65 !== null ? ageStructure(en, { "0-17": g.age_pct_under18, "18-64": g.age_pct_18_64, "65+": g.age_pct_over65 }) : "Starsim's default ages";
     },
   },
   { id: "country", label: "Country", paths: ["demographics.country"], text: (p) => (p.demographics.country ? countryName(p.demographics.country) : "not set") },
@@ -164,14 +165,14 @@ const DEMOGRAPHICS: RowSpec[] = [
 
 const RUN: RowSpec[] = [
   { id: "agents", label: "Agents", paths: ["run.n_agents"], text: (p) => (p.run.solver === "ode" && !agentsRequired(p) ? NO_AGENTS : commaInt(p.run.n_agents)) },
-  { id: "duration", label: "Duration", paths: ["run.sim_dur_years"], text: (p) => formatQuantity(p.run.sim_dur_years, "years") },
+  { id: "duration", label: "Duration", paths: ["run.sim_dur_years"], text: (p) => formatQuantity(en, p.run.sim_dur_years, "years") },
   { id: "replicates", label: "Replicates", paths: ["run.n_replicates"], text: (p) => (p.run.n_replicates > 1 && p.run.solver === "ode" && !agentsRequired(p) ? `${fmtValue(p.run.n_replicates)} (not used: a compartmental run has no chance in it, so it runs once)` : fmtValue(p.run.n_replicates)) },
   { id: "run_as", label: "Run as", paths: ["run.solver"], text: (p) => (agentsRequired(p) ? `${SOLVER_LABELS.abm}, which this scenario needs` : p.run.solver === null ? "not chosen yet" : SOLVER_LABELS[p.run.solver]) },
   // the service runs an unset seed as seed 1 (and 1, 2, 3… for replicates), so an unchanged scenario reruns identically
   { id: "random_seed", label: "Random seed", paths: ["run.rand_seed"], text: (p) => (p.run.rand_seed === null ? "1 (not set)" : fmtValue(p.run.rand_seed)) },
   {
     id: "fitted_to", label: "Fitted to", paths: ["run.fit.target", "run.fit.value", "run.fit.lever"],
-    text: (p) => (p.run.fit ? `${fitText(p.run.fit.target, p.run.fit.value)} by moving ${LEVER_LABELS[p.run.fit.lever] ?? p.run.fit.lever}` : "not fitted"),
+    text: (p) => (p.run.fit ? `${fitText(en, p.run.fit.target, p.run.fit.value)} by moving ${LEVER_LABELS[p.run.fit.lever] ?? p.run.fit.lever}` : "not fitted"),
     show: (p) => p.run.fit !== null,
   },
   { id: "calibrated_to", label: "Calibrated to", paths: [], text: (p) => (p.run.calibration ? calibrationSetting(p.run.calibration) : "not calibrated"), show: (p) => p.run.calibration !== null },
@@ -248,7 +249,7 @@ export function parameterGroups(p: SimParams, sources?: Record<string, string> |
       // (their ids are prefixed so that none can be a spec's)
       for (const par of library.parameters) rows.push({ id: `library_${par.name}`, label: par.label, value: libraryValueText(library, par), paths: [], shown: true, sources: [] });
     }
-    return id === "interventions" ? { id, title, rows, lines: interventionLines(p) } : { id, title, rows };
+    return id === "interventions" ? { id, title, rows, lines: interventionLines(en, p) } : { id, title, rows };
   });
 }
 

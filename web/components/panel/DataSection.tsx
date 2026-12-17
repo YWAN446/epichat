@@ -1,3 +1,4 @@
+import { useTexts } from "@/components/i18n/TextsContext";
 import { SOURCE_LABELS, countryName, describeField, nationalNote } from "@/lib/client/format";
 import type { ChosenSource, DataPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
 import { LiteratureTable } from "./LiteratureTable";
@@ -38,7 +39,8 @@ function Citation({ text }: { text: string }) {
 
 /** The literature behind the disease, then every data fetch applied to the current scenario, each field in words with its unit. */
 export function DataSection({ data, disease, onReferencesOpen, references, onUseReference, busy, population, countryIso3, chosen = [] }: Props) {
-  const note = population && countryIso3 ? nationalNote(population, countryIso3) : null;
+  const texts = useTexts();
+  const note = population && countryIso3 ? nationalNote(texts, population, countryIso3) : null;
   return (
     <div className="space-y-4">
       {note && <p className="rounded-r-lg border-l-[3px] border-accent bg-accent-wash px-3 py-2 text-ink-soft">{note}</p>}

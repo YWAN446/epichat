@@ -6,6 +6,8 @@ import { activity } from "./fr/activity";
 import { chat } from "./fr/chat";
 import { common } from "./fr/common";
 import { dashboard } from "./fr/dashboard";
+import { interventions } from "./fr/interventions";
+import { quantities } from "./fr/quantities";
 import { share } from "./fr/share";
 import { sidebar } from "./fr/sidebar";
 
@@ -27,6 +29,8 @@ export const fr: Catalogue = {
   share,
   dashboard,
   activity,
+  quantities,
+  interventions,
   signIn: {
     tagline: "Posez une question d'épidémiologie en langage courant et obtenez une simulation Starsim validée, fondée sur des données réelles. Un prototype de recherche d'Emory University.",
     googleDidNotFinish: "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre adresse e-mail.",

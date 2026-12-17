@@ -9,6 +9,7 @@
  * are cut here to what the service accepts, so a long citation never refuses the download.
  */
 import { describeField, formatQuantity } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { ResolvedField } from "@/lib/data/types";
 import { lookup } from "@/lib/disease/db";
 import { dbRange, valueSources } from "@/lib/tools/sources";
@@ -61,7 +62,7 @@ export function scriptSources(dataSources: unknown, params: SimParams | null, di
       const range = dbRange(entry, path === "disease.beta" ? "r0" : (specFor(path)?.db_field ?? null));
       if (!range || range.typical === null || !range.source) continue;
       const label = path === "disease.beta" ? "R0, which the transmission rate is set from" : (specFor(path)?.label ?? path);
-      add(databaseOf(entry.display_name), label, formatQuantity(range.typical, range.unit ?? undefined), range.source);
+      add(databaseOf(entry.display_name), label, formatQuantity(en, range.typical, range.unit ?? undefined), range.source);
     }
   }
   return out;

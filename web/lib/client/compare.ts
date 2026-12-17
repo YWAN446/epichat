@@ -1,6 +1,7 @@
 /** Runs side by side on one chart, and each against a baseline (visualization round, 2026-12-08). Pure. */
 import type { Series, Span } from "@/lib/client/chart";
 import { interventionSpans } from "@/lib/client/spans";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { SimParams } from "@/lib/sim/params";
 
 export const COMPARE_VIEWS = ["infected", "incidence", "cumulative", "averted", "rt"] as const;
@@ -108,7 +109,7 @@ export function avertedTotals(runs: ComparedRun[]): Averted[] {
 /** The measures of every compared run, each named with its run, without repeats. */
 export function compareSpans(runs: ComparedRun[]): Span[] {
   const seen = new Set<string>();
-  return runs.flatMap((run) => interventionSpans(run.params, run.series.day.at(-1) ?? 0).flatMap((span) => {
+  return runs.flatMap((run) => interventionSpans(en, run.params, run.series.day.at(-1) ?? 0).flatMap((span) => {
     const key = `${span.start}-${span.end}-${span.label}`;
     const first = !seen.has(key);
     seen.add(key);

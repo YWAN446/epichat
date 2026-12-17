@@ -7,6 +7,7 @@ import { ZhTexts } from "@/components/i18n/ZhTexts";
 import { SHARED } from "@/lib/i18n/catalogue";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
+import { EXAMPLES } from "@/lib/i18n/examples";
 import { MARK_OPEN } from "@/lib/i18n/marks";
 
 // The providers themselves, not Texts: Texts loads the other languages with next/dynamic, which renders only in a stream.
@@ -26,11 +27,19 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "sidebar.account.tutorial", // "Tutorial" is also the Spanish word, the one the Real Academia gives for a guide to a program
     "activity.seconds", // "42 s": s is the symbol of the second in Spanish too
     "activity.minutes", // "1.8 min": min is the symbol of the minute in Spanish too
+    "quantities.list", // the parts of a list joined by a comma and a space, as in English
+    "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
     "chat.composer.label", // "Message" is also the French word for what the box holds
     "activity.tools.run_simulation", // "Simulation" is also the French word, the one fr.ts uses for a run throughout
+    "quantities.list", // the parts of a list joined by a comma and a space, as in English
+    "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
+    "interventions.spans.names.vaccine", // "vaccination" is also the French word, the one the glossary gives
+  ],
+  zh: [
+    "quantities.units.percentage", // "15%": Chinese writes the percent sign after the number with no space, as English does
   ],
 };
 
@@ -65,6 +74,11 @@ export const BARE_NUMBERS: ByPlace<string> = {
     2: "the report's words, bare as English writes them today: about 1500 words of narrative",
   },
   "dashboard.report.ready": { 2: "a report's version is named by its number, as the report writes it: version 12345" },
+  "interventions.spans.days": {
+    1: "a day of the run on a chart's shaded stretch, bare as English writes it today: days 12345 to 182",
+    2: "a day of the run on a chart's shaded stretch, bare as English writes it today: days 50 to 12345",
+  },
+  "interventions.spans.day": { 1: "a day of the run on a chart's shaded stretch, bare as English writes it today: day 12345" },
 };
 
 /**
@@ -81,6 +95,16 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "activity.seconds": { 0: "a step's seconds are under a minute, from 1 to 59, and no language here counts them with a plural" },
   "activity.minutes": { 0: "a step's minutes, from 1 with one decimal; a run stops within minutes, never near a million" },
   "activity.summary.searched": { 0: "searches in a row, two or more: one is searchedOnce" },
+  "quantities.distributed": { 2: "a standard deviation in days, a plain number after its abbreviation: no noun agrees with it" },
+  "quantities.seedOnDay": { 1: "a day of the run, named by its number: no noun agrees with it" },
+  "quantities.imports.oneEvery": { 0: "more than one day between imported cases: below one a day only (one a day or more is perDay)" },
+  "quantities.ageBand": { 1: "a share in percent, before the percent sign: no noun agrees with it" },
+  "interventions.window.from": { 0: "a day of the run, named by its number: no noun agrees with it" },
+  "interventions.window.on": { 0: "a day of the run, named by its number: no noun agrees with it" },
+  "interventions.window.days": { 0: "a day of the run, named by its number: no noun agrees with it", 1: "a day of the run, named by its number: no noun agrees with it" },
+  "interventions.window.fromTo": { 0: "a day of the run, named by its number: no noun agrees with it", 1: "a day of the run, named by its number: no noun agrees with it" },
+  "interventions.treatment.whileWaiting": { 0: "a factor below one, after ×: no noun agrees with it" },
+  "interventions.seasonality": { 0: "an amplitude, a plain number below one: no noun agrees with it", 1: "a shift, a fraction of a year after its name: no noun agrees with it" },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -94,7 +118,13 @@ export const leaves = (o: object, path = ""): [string, unknown][] =>
 export function fixedParts(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (typeof value !== "function") return [];
-  const text = (value as (...args: string[]) => string)(...Array.from({ length: value.length }, () => MARK_OPEN));
+  const call = (place: unknown) => (value as (...args: unknown[]) => string)(...Array.from({ length: value.length }, () => place));
+  let text: string;
+  try {
+    text = call(MARK_OPEN);
+  } catch {
+    text = call([MARK_OPEN]); // an entry that takes a list (quantities.list) is given a list of one value
+  }
   return text.split(new RegExp(`${MARK_OPEN}|NaN`)).map((part) => part.trim());
 }
 
@@ -173,11 +203,17 @@ export function shownTexts(html: string): string[] {
   return [...attributes, ...between].map((text) => decoded(text).trim()).filter((text) => /\p{L}/u.test(text));
 }
 
-/** The English of the entries `locale` may write as in English (SAME_AS_ENGLISH). */
+/** The English examples of a function entry, by its dotted key (lib/i18n/examples.ts). */
+function englishExamples(key: string): unknown[][] {
+  const found = key.split(".").reduce<unknown>((group, name) => (group && typeof group === "object" ? (group as Record<string, unknown>)[name] : undefined), EXAMPLES);
+  return Array.isArray(found) ? (found as unknown[][]) : [];
+}
+
+/** The English of the entries `locale` may write as in English (SAME_AS_ENGLISH): a text, or what a function writes with its English examples. */
 const keptAsEnglish = (locale: Locale): string[] =>
   leaves(en)
     .filter(([key]) => SAME_AS_ENGLISH[locale]?.includes(key))
-    .flatMap(([, value]) => (typeof value === "string" ? [value] : []));
+    .flatMap(([key, value]) => (typeof value === "string" ? [value] : typeof value === "function" ? englishExamples(key).map((args) => (value as (...args: unknown[]) => string)(...args)) : []));
 
 /**
  * What the `locale` render of an element tree shows in the very words of the English render of the same tree: a text or a

@@ -5,6 +5,7 @@
  */
 import { SOLVER_LABELS, configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, type ViewRow } from "@/lib/client/format";
 import { parameterTable } from "@/lib/client/parameters";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
@@ -216,7 +217,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   // visualization round, 2026-12-08: the measures in place are shaded, and the runs are also drawn as cumulative infections (the
   // gap between two lines is the infections averted) and as the reproduction number over time
   const seen = new Set<string>();                         // the same measure in two runs is shaded and named once
-  const spans = runs.flatMap((run, i) => (hasCurve(run) ? interventionSpans(run.effectiveParams, run.series!.day.at(-1) ?? 0).filter((span) => !seen.has(span.label) && Boolean(seen.add(span.label))).map((span) => ({ ...span, label: `${labels[i]}: ${span.label}` })) : []));
+  const spans = runs.flatMap((run, i) => (hasCurve(run) ? interventionSpans(en, run.effectiveParams, run.series!.day.at(-1) ?? 0).filter((span) => !seen.has(span.label) && Boolean(seen.add(span.label))).map((span) => ({ ...span, label: `${labels[i]}: ${span.label}` })) : []));
   const shaded = spans.length > 0 ? ` Shaded: ${spans.map((span) => span.label).join("; ")}.` : "";
   const withSpans = spans.length > 0 ? { spans } : {};
   if (lines.length > 0) blocks.push({ kind: "figure", id: "infected", caption: `${caption}${shaded}`, xLabel: "Day", yLabel: "People infected", lines, ...withSpans });
@@ -307,13 +308,13 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
   if (rows) {
     // round-1 spec 1: an area's population and where it came from; otherwise the country's total
     const view = populationView(scenario);
-    if (view && !view.national && scenario.area) rows.splice(3, 0, { id: "population", label: "Population", value: populationText(view.value, scenario.area.name, view.origin) });
+    if (view && !view.national && scenario.area) rows.splice(3, 0, { id: "population", label: "Population", value: populationText(en, view.value, scenario.area.name, view.origin) });
     else if (scenario.totalPopulation) rows.splice(3, 0, { id: "population", label: "Population", value: commaInt(scenario.totalPopulation) });
     // Part 2, 7.7: the latest run's fit, after the R0 rows: what was asked for, what the search reached, in how many runs.
     const fit = runs.at(-1)?.stats.fit;
     if (fit) {
       const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
-      rows.splice(after, 0, { id: "fitted_to", label: "Fitted to", value: `${fitText(fit.target, fit.wanted)} (reached ${fitValueText(fit.target, fit.achieved)} in ${fit.runs} runs)` });
+      rows.splice(after, 0, { id: "fitted_to", label: "Fitted to", value: `${fitText(en, fit.target, fit.wanted)} (reached ${fitValueText(en, fit.target, fit.achieved)} in ${fit.runs} runs)` });
     }
     // the latest calibrated run: what its R0 was fitted to and what the fit found
     const calibrated = runs.findLast((run) => run.stats.calibration);
@@ -389,9 +390,9 @@ function appendix(runs: ReportRun[], labels: string[], literature: DiseasePayloa
   }
   if (literature) {
     const rows = Object.entries(literature.parameters).map(([name, p]) => [
-      parameterLabel(name),
-      p.typical !== undefined ? formatQuantity(p.typical, p.unit) : "—",
-      p.min !== undefined && p.max !== undefined ? formatRange(p.min, p.max, p.unit) : "—",
+      parameterLabel(en, name),
+      p.typical !== undefined ? formatQuantity(en, p.typical, p.unit) : "—",
+      p.min !== undefined && p.max !== undefined ? formatRange(en, p.min, p.max, p.unit) : "—",
       p.status.replace(/_/g, " "),
       p.source ?? "—",
     ]);
@@ -404,13 +405,13 @@ function appendix(runs: ReportRun[], labels: string[], literature: DiseasePayloa
 /** Round-1 spec 1: an area scenario's limitations always say what stays national. */
 function nationalBlock(scenario: Scenario): ReportBlock[] {
   const view = populationView(scenario);
-  const note = view && scenario.countryIso3 ? nationalNote(view, scenario.countryIso3) : null;
+  const note = view && scenario.countryIso3 ? nationalNote(en, view, scenario.countryIso3) : null;
   return note ? [{ kind: "paragraph", text: note }] : [];
 }
 
 /** "2 years", "1.1 years", "0.5 years", and "120 days" for under a year that is not a round quarter. */
 export function durationText(years: number): string {
-  return years >= 1 || Number.isInteger(years * 4) ? formatQuantity(years, "years") : formatQuantity(simDays(years), "days");
+  return years >= 1 || Number.isInteger(years * 4) ? formatQuantity(en, years, "years") : formatQuantity(en, simDays(years), "days");
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
