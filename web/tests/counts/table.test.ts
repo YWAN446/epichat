@@ -209,6 +209,21 @@ describe("the lines a table adds to a message", () => {
     expect(write(t, cases[3][0], cases[3][1]).split("\n")).toEqual([c.fromPicture(c.unnamedPicture, 2), `${c.column(1)}: 3, 5`]);
   });
 
+  it.each(["en", "es", "fr", "zh"] as const)("in %s, names a picture's nameless column the same way whether the server writes it empty or, as the version before did, 'column N' (a deploy)", (locale) => {
+    const t = catalogueFor(locale);
+    const read = parseTable("3,day 1\n5,day 2\n")!;
+    const table = (names: string[]) => ({ ...read, columns: read.columns.map((column, i) => ({ ...column, name: names[i] })) });
+    const from = { name: "table.png", source: "picture" as const };
+    const now = countsBlock(t, table(["", ""]), from);
+    expect(now.ok && now.text.split("\n").slice(1)).toEqual([`${t.suggestions.counts.column(1)}: 3, 5`, `${t.suggestions.counts.column(2)}: ${t.suggestions.counts.span("day 1", "day 2")}`]);
+    expect(countsBlock(t, table(["column 1", "column 2"]), from)).toEqual(now);
+    // a picture's own heading that says so at another place, and any name of a file, stay as they are
+    const kept = countsBlock(t, table(["column 2", "cases"]), from);
+    expect(kept.ok && kept.text.split("\n")[1]).toBe("column 2: 3, 5");
+    const file = countsBlock(t, table(["column 1", ""]), { name: "a.csv", source: "file" });
+    expect(file.ok && file.text.split("\n")[1]).toBe("column 1: 3, 5");
+  });
+
   it("goes under what is typed, or alone in an empty box, and says when the message would be too long", () => {
     expect(withCounts(en, "", "Counts…", 100)).toEqual({ ok: true, text: "Counts…" });
     expect(withCounts(en, "Ebola in Liberia, fit to these  \n", "Counts…", 100)).toEqual({ ok: true, text: "Ebola in Liberia, fit to these\n\nCounts…" });

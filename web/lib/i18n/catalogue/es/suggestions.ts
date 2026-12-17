@@ -46,7 +46,7 @@ export const suggestions: Catalogue["suggestions"] = {
     cutCommunityContacts: (percent: number, start: number) =>
       `Reduce los contactos en la comunidad un ${commaInt(percent)} % desde el día ${start} durante ocho semanas y vuelve a simular`,
     masks: (percent: number, start: number) => `Añade mascarillas (${commaInt(percent)} % menos de transmisión) desde el día ${start} durante 90 días y vuelve a simular`,
-    careful: "Haz que la gente sea más prudente a medida que aumentan los casos y vuelve a simular",
+    careful: "Deja que la gente sea más prudente a medida que aumentan los casos y vuelve a simular",
   },
   reference: {
     use: (disease: string, index: number, parameter: string, value: string, paper: string) => `Usa la referencia ${index} de ${disease} para ${parameter}: ${value} (${paper}).`,

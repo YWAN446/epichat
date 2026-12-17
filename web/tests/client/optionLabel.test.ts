@@ -6,6 +6,7 @@ import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import type { Lever } from "@/lib/sim/client";
 import type { RunPayload } from "@/lib/tools/types";
+import service from "../fixtures/what_if_levers.json";
 import { WHAT_IF_PAYLOADS } from "../helpers/whatIf";
 
 const OTHERS = ["es", "fr", "zh"] as const;
@@ -15,6 +16,15 @@ const payload = (levers: Lever[], severity = "info"): RunPayload =>
   ({ kind: "run", diagnostics: [{ id: "unfinished", severity, title: "t", evidence: {}, levers: [] }, { id: "what_if", severity: "info", title: "Interventions to try", evidence: {}, levers }] }) as unknown as RunPayload;
 const numbers = (text: string) => (text.match(/\d+/g) ?? []).sort();
 const lever = (label: string, interventions: Record<string, unknown>[]): Lever => ({ patch: {}, current: {}, direction: "change", rationale: "r", basis: "rule", interventions, label });
+/** Every option of the service's own fixture (scripts/export_parity_fixtures.py writes it from diagnose), as Python wrote it. */
+const SERVICE_LEVERS = (service.cases as unknown as { diagnostics: { levers: Lever[] }[] }[]).flatMap((c) => c.diagnostics).flatMap((d) => d.levers);
+const kind = (l: Lever) => `${l.interventions![0].type} ${l.interventions![0].layer ?? ""}`;
+/**
+ * The most an option may take on a phone, in letters, a Chinese character counted as two: at 320 px the option's box holds
+ * about 30 letters a line, so this is four lines. The English longest, at the same numbers, is 69.
+ */
+const LONGEST_OPTION = 110;
+const width = (text: string) => [...text].reduce((sum, letter) => sum + (/[\u3000-\u9fff\uff00-\uffef]/.test(letter) ? 2 : 1), 0);
 const CAMPAIGN = LEVERS[0];
 const campaign = CAMPAIGN.interventions![0];
 
@@ -22,6 +32,22 @@ describe("an option under a run, in the page's language (multi-language stage 3)
   it("rebuilds every option the service sends, letter for letter, in English", () => {
     expect(new Set(LEVERS.map((l) => `${l.interventions![0].type} ${l.interventions![0].layer ?? ""}`)).size).toBe(6);
     for (const l of LEVERS) expect(optionLabel(en, l)).toBe(l.label);
+  });
+
+  it("rebuilds, letter for letter, every option of the service's own fixture that adds one measure, so a change of its wording fails here", () => {
+    const measures = SERVICE_LEVERS.filter((l) => l.interventions?.length === 1);
+    expect(new Set(measures.map(kind)).size).toBe(6);
+    for (const l of measures) expect(optionLabel(en, l), l.label ?? undefined).toBe(l.label);
+    // a change of the model, not a measure ("Switch to the hybrid network and rerun"), keeps the service's English
+    const others = SERVICE_LEVERS.filter((l) => !l.interventions?.length);
+    expect(others.length).toBeGreaterThan(0);
+    for (const l of others) expect(optionLabel(en, l), l.label ?? undefined).toBeNull();
+  });
+
+  it.each(["en", ...OTHERS] as const)("in %s, writes no option longer than LONGEST_OPTION, with a share of 100 % and days of three digits", (locale) => {
+    const o = catalogueFor(locale).suggestions.options;
+    const longest = Math.max(...[o.campaign(100, 365, 730), o.closeSchools(365), o.cutContacts(100, 365), o.cutCommunityContacts(100, 365), o.masks(100, 365), o.careful].map(width));
+    expect(longest).toBeLessThanOrEqual(LONGEST_OPTION);
   });
 
   it.each(OTHERS)("writes each as a whole sentence of its own in %s, with the service's numbers", (locale) => {

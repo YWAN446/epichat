@@ -3,7 +3,6 @@ import { commaInt } from "../../../sim/pyformat";
 import type { Catalogue } from "../en";
 
 const lignes = (n: number) => `${commaInt(n)} ${plural("fr", n, { one: "ligne", many: "de lignes", other: "lignes" })}`;
-const relancez = "et relancez la simulation";
 
 export const suggestions: Catalogue["suggestions"] = {
   introQuestions: {
@@ -40,15 +39,13 @@ export const suggestions: Catalogue["suggestions"] = {
     },
   },
   options: {
-    campaign: (percent: number, start: number, end: number) =>
-      `Vaccinez ${commaInt(percent)} % de la population lors d'une campagne du jour ${start} au jour ${end} ${relancez}`,
-    closeSchools: (start: number) => `Fermez les écoles à partir du jour ${start} pendant six semaines ${relancez}`,
-    cutContacts: (percent: number, start: number) => `Réduisez les contacts de ${commaInt(percent)} % à partir du jour ${start} pendant huit semaines ${relancez}`,
+    campaign: (percent: number, start: number, end: number) => `Vaccinez ${commaInt(percent)} % de la population lors d'une campagne du jour ${start} au jour ${end} et relancez`,
+    closeSchools: (start: number) => `Fermez les écoles à partir du jour ${start} pendant six semaines et relancez`,
+    cutContacts: (percent: number, start: number) => `Réduisez les contacts de ${commaInt(percent)} % à partir du jour ${start} pendant huit semaines et relancez`,
     cutCommunityContacts: (percent: number, start: number) =>
-      `Réduisez les contacts dans la communauté de ${commaInt(percent)} % à partir du jour ${start} pendant huit semaines ${relancez}`,
-    masks: (percent: number, start: number) =>
-      `Ajoutez le port du masque (${commaInt(percent)} % de transmission en moins) à partir du jour ${start} pendant 90 jours ${relancez}`,
-    careful: `Laissez la population devenir plus prudente à mesure que les cas augmentent ${relancez}`,
+      `Réduisez les contacts dans la communauté de ${commaInt(percent)} % à partir du jour ${start} pendant huit semaines et relancez`,
+    masks: (percent: number, start: number) => `Ajoutez le port du masque (${commaInt(percent)} % de transmission en moins) à partir du jour ${start} pendant 90 jours et relancez`,
+    careful: "Laissez la population devenir plus prudente à mesure que les cas augmentent et relancez",
   },
   // the disease in brackets: a name before which "de" would change with its gender and its first letter
   reference: {

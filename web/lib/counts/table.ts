@@ -193,12 +193,19 @@ export type CountsSource = "file" | "picture";
 /** A file's or a picture's name as the lines and the refusals write it; empty when it has none. */
 const nameOf = (name: string) => clean(name, 80).replace(/"/g, "'");
 
+/**
+ * The name a column had when it had none, as readTable wrote it before the page wrote it in its language (multi-language stage
+ * 3): a picture's table is read on the server, so during a deploy a server of the version before can still send it.
+ */
+const namelessBefore = (name: string, place: number) => name === `column ${place + 1}`;
+
 /** Why countsBlock added nothing, for the person. A picture without a name (some pasted ones) has sentences of its own. */
 export function countsProblem(t: Catalogue, refused: CountsRefusal, from: { name: string; source: CountsSource }): string {
   const a = t.chat.attach;
   const name = nameOf(from.name);
   if (!name && from.source === "picture") return refused.reason === "no_numbers" ? a.unnamedPictureNoNumbers : a.unnamedPictureTooManyRows(refused.rows, MAX_ROWS);
-  // a file always has a name: from the picker, or from what was copied
+  // a file always has a name: from the picker, or from what was copied. (suggestions.counts.unnamedFile is no fallback here: it
+  // is written to stand in the heading's quotes after the word for a file, "del archivo «sin nombre»", not alone in a sentence.)
   const named = name || "file";
   return refused.reason === "no_numbers" ? a.noNumbers(named) : a.tooManyRows(named, refused.rows, MAX_ROWS);
 }
@@ -223,7 +230,8 @@ export function countsBlock(t: Catalogue, table: Table, from: { name: string; so
   let gaps = false;
   let odd = false;
   const lines = read.map(({ column, numbers, kind }, place) => {
-    const title = short(column.name || c.column(place + 1), PICTURE_NAME_CHARS);
+    const nameless = column.name === "" || (picture && namelessBefore(column.name, place));
+    const title = short(nameless ? c.column(place + 1) : column.name, PICTURE_NAME_CHARS);
     if (kind !== "labels") {
       const values = column.values.map((v, i) => {
         if (numbers[i] !== null) return numbers[i];

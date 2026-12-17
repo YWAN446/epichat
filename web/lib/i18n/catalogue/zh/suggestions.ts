@@ -41,7 +41,7 @@ export const suggestions: Catalogue["suggestions"] = {
     cutContacts: (percent: number, start: number) => `从第 ${start} 天起将接触减少 ${commaInt(percent)}%，持续八周，然后重新运行`,
     cutCommunityContacts: (percent: number, start: number) => `从第 ${start} 天起将社区接触减少 ${commaInt(percent)}%，持续八周，然后重新运行`,
     masks: (percent: number, start: number) => `从第 ${start} 天起佩戴口罩（传播减少 ${commaInt(percent)}%），持续 90 天，然后重新运行`,
-    careful: "让人们随着病例增加而更加谨慎，然后重新运行",
+    careful: "假设人们会随着病例增加而更加谨慎，然后重新运行",
   },
   // the parameter in quotation marks: its name may be Latin (R₀), which would otherwise run into the Chinese around it
   reference: {

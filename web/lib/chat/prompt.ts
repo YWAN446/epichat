@@ -235,7 +235,7 @@ function screenNames(t: Catalogue): string[] {
     `- The views of the comparison of runs: ${listed(compare)}.`,
     `- The buttons: ${named(code)}; ${named(share)}; ${named(use)}; the account menu's ${named(study)}.`,
     ...(shared.length > 0 ? [`- One name for two parts: ${shared.join("; ")}. Say which one you mean.`] : []),
-    // what the page still shows in English (the buttons' messages are in its language: appMessages)
+    // what the page still shows in English (the buttons' messages are in its language: quotedMessages and appForms below)
     "- Still in English on the screen: the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.",
   ];
 }
@@ -288,7 +288,11 @@ export function languageBlock(locale: Locale): string | null {
   ].join("\n");
 }
 
-/** The long instructions stay one cached block for every language; the language block follows it, uncached. */
+/**
+ * The long instructions stay one cached block, the same for every language (their own breakpoint). The language block follows
+ * it without a breakpoint of its own: the request's breakpoint on its last block (lib/chat/runTurn.ts) caches it with each
+ * conversation: written by a conversation's first model call and read by the calls after it.
+ */
 export function systemBlocks(locale: Locale = "en"): Anthropic.Beta.BetaTextBlockParam[] {
   const blocks: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }];
   const language = languageBlock(locale);

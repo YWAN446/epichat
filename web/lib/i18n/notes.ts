@@ -55,7 +55,8 @@ export const NOTES: Record<string, string> = {
   "suggestions.drafts": "Buttons above the message box, three at each stage, offered when the assistant suggested no reply of its own; the first stage's three are also the examples under the empty conversation's box. Each asks the assistant for something, as the person would.",
   "suggestions.drafts.understand": "Also the examples under the empty conversation's message box, below “Or try an example”. A disease and a country of the database, as a sentence writes them.",
   "suggestions.options":
-    "Buttons under the latest run's card, after “Try next”: a change to try, which the assistant makes before it runs the scenario again. A day is the run's, from its start; the share is in percent; the lengths (six weeks, eight weeks, 90 days) are the simulation service's. An option that the page cannot write in the language keeps the service's English.",
+    "Buttons under the latest run's card, after “Try next”: a change to try, which the assistant makes before it runs the scenario again. A day is the run's, from its start; the share is in percent; the lengths (six weeks, eight weeks, 90 days) are the simulation service's. An option that the page cannot write in the language keeps the service's English. Each is a button that wraps on a phone: keep it short (tests/client/optionLabel.test.ts, LONGEST_OPTION).",
+  "suggestions.options.careful": "The behaviour response: people become careful of their own accord as cases rise, an assumption of the model, never a measure imposed on them.",
   "suggestions.reference":
     "The message sent by “Use this value” under a study's estimate in the Dashboard's Data section: the number is the estimate's in the list, the parameter's name and the value are as the list shows them, and the study's title stays as published, with its year.",
   "suggestions.reference.useWithoutDisease": "The same, when the list does not say which disease it is.",
