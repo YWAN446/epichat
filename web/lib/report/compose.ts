@@ -330,7 +330,7 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
       caption: "Data sources",
       columns: ["Source", "Field", "Value", "Citation"],
       rows: scenario.dataSources.map((f) => {
-        const d = describeField(f.field, f.value);
+        const d = describeField(en, f.field, f.value);
         return [f.field.startsWith("ref:") ? "Literature" : f.field.startsWith("web:") ? "Web" : sourceOfCitation(f.citation), d.label, d.value, f.citation];
       }),
     });

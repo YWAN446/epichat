@@ -57,7 +57,7 @@ describe("immunity from past infection", () => {
     // a confirmed web source, not fetched data: the scenario is not "grounded in real data" by it, and the Data section lists it
     expect(deriveStage(deps.scenario)).toBe("configure");
     expect(chosenSources(deps.scenario)).toHaveLength(1);
-    expect(describeField("web:past_infection", 0.48)).toEqual({ label: "Immune from past infection (web source)", value: "48%" });
+    expect(describeField(en, "web:past_infection", 0.48)).toEqual({ label: "Immune from past infection (web source)", value: "48%" });
     expect(JSON.parse(out.content).applied.past_infection).toEqual({ share: 0.48, source: SURVEY.title });
     // another change keeps it
     await run(deps, { sim_dur_years: 2 });

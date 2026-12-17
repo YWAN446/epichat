@@ -10,7 +10,8 @@ import { calibrationSetting, periodWord } from "@/lib/sim/calibration";
 import { libraryLabel, libraryModel, libraryValueText } from "@/lib/sim/library";
 import { params } from "../tools/helpers";
 import { en } from "@/lib/i18n/catalogue/en";
-import { englishOf, englishShown } from "../helpers/i18n";
+import library from "@/data/library_models.json";
+import { SAME_AS_ENGLISH, englishOf, englishShown } from "../helpers/i18n";
 
 const MODELS = ["sir", "seir", "sirs", "seirs", "seiar", "sis"] as const;
 const NETWORKS = ["random", "age_structured", "hybrid"] as const;
@@ -327,6 +328,9 @@ const SAME_WORDS: Partial<Record<(typeof OTHERS)[number], string[]>> = {
 };
 /** The English of the areas a page in `locale` must not show. */
 const englishOfAreas = (locale: (typeof OTHERS)[number]) => englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
+/** The dotted key of a row's label: a library value's by its name, any other row's by its id. */
+const labelKey = (id: string) => (id.startsWith("library_") ? `parameters.library.${id.slice("library_".length)}` : `parameters.rows.${id}`);
+
 /** A compartmental run with replicates it does not use. */
 const COMPARTMENTAL = params({ schema_version: 2, run: { n_replicates: 3, solver: "ode" } });
 
@@ -341,10 +345,11 @@ describe("the rows in every language (multi-language stage 2)", () => {
         const text = readable(groups).join("\n");
         expect(englishShown(text, english), `${model} on ${network}\n\n${text}`).toEqual([]);
         expect(text, `${model} on ${network}`).not.toMatch(/undefined|NaN|null|\[object/);
-        // the same rows as in English, each under its own label in this language
+        // the same rows as in English, each under its own label in this language, unless the language may keep the English
         const own = groups.flatMap((g) => g.rows);
-        expect(own.map((row) => row.id)).toEqual(parameterGroups(en, p).flatMap((g) => g.rows).map((row) => row.id));
-        for (const row of own) expect(row.label, row.id).not.toBe(parameterGroups(en, p).flatMap((g) => g.rows).find((r) => r.id === row.id)!.label);
+        const theirs = parameterGroups(en, p).flatMap((g) => g.rows);
+        expect(own.map((row) => row.id)).toEqual(theirs.map((row) => row.id));
+        for (const row of own.filter((row) => !SAME_AS_ENGLISH[locale]?.includes(labelKey(row.id)))) expect(row.label, row.id).not.toBe(theirs.find((r) => r.id === row.id)!.label);
       }
     }
   });
@@ -390,6 +395,16 @@ describe("the rows in every language (multi-language stage 2)", () => {
     }
     expect(libraryLabel(en, model.parameters[0])).toBe(model.parameters[0].label);
     expect(libraryValueText(en, model, model.parameters.find((par) => par.name === "dur_sym")!)).toBe("0-4: 7, 5-14: 7, 15-34: 7.1, 35-59: 6.9, 60-79: 6.8, 80+: 6.8 (days)");
+  });
+
+  it("names the library model and its values in English as the file does, so that the file and the catalogue cannot drift apart", () => {
+    const models = library.models as Record<string, { label: string; parameters: { name: string; label: string }[] }>;
+    expect(Object.keys(en.parameters.libraryModels).sort()).toEqual(Object.keys(models).sort());
+    for (const [key, model] of Object.entries(models)) {
+      expect(en.parameters.libraryModels[key as keyof typeof en.parameters.libraryModels], key).toBe(model.label);
+      expect(Object.keys(en.parameters.library).sort(), key).toEqual(model.parameters.map((par) => par.name).sort());
+      for (const par of model.parameters) expect(en.parameters.library[par.name as keyof typeof en.parameters.library], par.name).toBe(par.label);
+    }
   });
 
   it("keeps a row by its id when two labels are the same in a language", () => {

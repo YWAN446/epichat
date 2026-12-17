@@ -134,7 +134,8 @@ describe("the reply in the middle column", () => {
 
   it("lets the participant apply a literature estimate from the reference list, not on the share page (follow-up spec 9.2)", () => {
     const list = read("components/panel/ReferenceList.tsx");
-    for (const piece of ["Use this value", "referenceUsable(", "referenceMessage(parameter, index + 1, ref, unit, disease)", "disabled={busy}"]) expect(list).toContain(piece);
+    for (const piece of ["{r.use}", "referenceUsable(", "referenceMessage(parameter, index + 1, ref, unit, disease)", "disabled={busy}"]) expect(list).toContain(piece);
+    expect(en.data.references.use).toBe("Use this value");
     expect(read("components/panel/DetailsPanel.tsx")).toContain("canUseReferences(");
     for (const file of ["components/panel/LiteratureTable.tsx", "components/panel/DataSection.tsx", "components/panel/DetailsPanel.tsx"]) expect(read(file)).toContain("onUseReference");
     const chat = read("components/Chat.tsx");
@@ -172,7 +173,8 @@ describe("the details panel", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(read("components/panel/ScenarioSection.tsx")).toContain("{texts.parameters.scenarioEmpty}");
     expect(en.parameters.scenarioEmpty).toBe("The outbreak you describe appears here: the disease, the place, the population and any interventions.");
-    expect(read("components/panel/DataSection.tsx")).toContain("Once the assistant looks up real data, each figure and its source is listed here.");
+    expect(read("components/panel/DataSection.tsx")).toContain("texts.data.empty");
+    expect(en.data.empty).toBe("Once the assistant looks up real data, each figure and its source is listed here.");
     expect(read("components/panel/ParametersSection.tsx")).toContain("texts.parameters.empty");
     expect(en.parameters.empty).toBe("The exact values a run will use appear here once a scenario is set up.");
     expect(read("components/panel/RunsSection.tsx")).toContain("Each simulation you run appears here with its key numbers and chart.");
@@ -209,10 +211,11 @@ describe("the details panel", () => {
     const scenario = read("components/panel/ScenarioSection.tsx");
     for (const piece of ["in the literature", "<ReferenceList", "<table"]) expect(scenario).not.toContain(piece);
     const literature = read("components/panel/LiteratureTable.tsx");
-    for (const piece of ["in the literature", "<ReferenceList", "referenceButtonLabel(", "references = true"]) expect(literature).toContain(piece);
+    for (const piece of ["t.heading(disease.display_name)", "<ReferenceList", "referenceButtonLabel(", "references = true"]) expect(literature).toContain(piece);
+    expect(en.data.literature.heading("Measles")).toBe("Measles in the literature");
     const data = read("components/panel/DataSection.tsx");
     expect(data).toContain("<LiteratureTable");
-    expect(data.indexOf("<LiteratureTable")).toBeLessThan(data.indexOf("Once the assistant looks up real data, each figure and its source is listed here."));
+    expect(data.indexOf("<LiteratureTable")).toBeLessThan(data.indexOf("texts.data.empty"));
   });
 
   it("gives every run its tiles, a chart with the four views, its parameters, repairs, and sources", () => {
@@ -323,16 +326,19 @@ describe("references behind a parameter", () => {
 
   it("heads the column with what it holds: the references, not a status", () => {
     const literature = read("components/panel/LiteratureTable.tsx");
-    expect(literature).toContain(">References</th>");
+    expect(literature).toContain(">{t.columns.references}</th>");
+    expect(en.data.literature.columns.references).toBe("References");
     expect(literature).not.toContain(">Status</th>");
-    for (const word of ["under review", "estimates only", "no source"]) expect(literature).toContain(word); // the status words stay beside the button
+    expect(literature).toContain("t.status");                                              // the status words stay beside the button
+    expect(Object.values(en.data.literature.status)).toEqual(["under review", "estimates only", "no source"]);
   });
 
   it("lists the consensus source first, then every estimate with its link, value, and study line", () => {
     const list = read("components/panel/ReferenceList.tsx");
-    for (const piece of ["loadReferences(", "referenceHref(", "referenceMeta(", "referenceValue(", "Consensus", "Loading references…", "References unavailable.", 'rel="noreferrer"']) {
+    for (const piece of ["loadReferences(", "referenceHref(", "referenceMeta(", "referenceValue(", "r.consensusFrom", "{r.loading}", "{r.unavailable}", 'rel="noreferrer"']) {
       expect(list).toContain(piece);
     }
+    expect([en.data.references.consensusFrom("x"), en.data.references.loading, en.data.references.unavailable]).toEqual(["Consensus value from x", "Loading references…", "References unavailable."]);
   });
 
   it("reports an opened reference list as a card expansion", () => {

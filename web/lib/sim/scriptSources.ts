@@ -50,7 +50,7 @@ export function scriptSources(dataSources: unknown, params: SimParams | null, di
     out.push(row);
   };
   for (const f of fields) {
-    const described = describeField(f.field, f.value);
+    const described = describeField(en, f.field, f.value);
     add(f.field.startsWith("ref:") ? LITERATURE : f.field.startsWith("web:") ? WEB : DATA, described.label, described.value, f.citation);
   }
   const entry = disease ? lookup(disease) : null;

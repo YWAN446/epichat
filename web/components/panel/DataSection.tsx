@@ -1,9 +1,8 @@
 import { useTexts } from "@/components/i18n/TextsContext";
-import { SOURCE_LABELS, countryName, describeField, nationalNote } from "@/lib/client/format";
+import { useEnglish } from "@/components/i18n/useEnglish";
+import { countryName, describeField, nationalNote, sourceLabel } from "@/lib/client/format";
 import type { ChosenSource, DataPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
 import { LiteratureTable } from "./LiteratureTable";
-
-export { SOURCE_LABELS };
 
 type Props = {
   data: DataPayload[];
@@ -37,9 +36,13 @@ function Citation({ text }: { text: string }) {
   );
 }
 
-/** The literature behind the disease, then every data fetch applied to the current scenario, each field in words with its unit. */
+/**
+ * The literature behind the disease, then every data fetch applied to the current scenario, each field in words with its unit.
+ * A citation and a tool's warning are stored in English and stay so.
+ */
 export function DataSection({ data, disease, onReferencesOpen, references, onUseReference, busy, population, countryIso3, chosen = [] }: Props) {
   const texts = useTexts();
+  const english = useEnglish();
   const note = population && countryIso3 ? nationalNote(texts, population, countryIso3) : null;
   return (
     <div className="space-y-4">
@@ -47,14 +50,14 @@ export function DataSection({ data, disease, onReferencesOpen, references, onUse
       {disease && <LiteratureTable disease={disease} onReferencesOpen={onReferencesOpen} references={references} onUseReference={onUseReference} busy={busy} />}
       {chosen.length > 0 && (
         <div>
-          <p className="font-medium">Values from sources you chose</p>
+          <p className="font-medium">{texts.data.chosen}</p>
           <ul className="mt-1 space-y-1.5 text-xs">
             {chosen.map((source) => {
-              const field = describeField(source.field, source.value);
+              const field = describeField(texts, source.field, source.value);
               return (
                 <li key={source.field}>
                   <span className="text-ink-faint">{field.label}</span> <span className="font-mono">{field.value}</span>
-                  <p className="text-ink-soft">
+                  <p {...english} className="text-ink-soft">
                     <Citation text={source.citation} />
                   </p>
                 </li>
@@ -64,17 +67,17 @@ export function DataSection({ data, disease, onReferencesOpen, references, onUse
         </div>
       )}
       {data.length === 0 ? (
-        <p className="text-ink-faint">{chosen.length > 0 ? "No data has been fetched for this scenario yet." : "Once the assistant looks up real data, each figure and its source is listed here."}</p>
+        <p className="text-ink-faint">{chosen.length > 0 ? texts.data.nothingFetched : texts.data.empty}</p>
       ) : (
         <ul className="space-y-3">
           {data.map((entry, index) => (
             <li key={index}>
               <p className="font-medium">
-                {SOURCE_LABELS[entry.source] ?? entry.source} <span className="font-normal text-ink-faint">· {countryName(entry.iso3)}</span>
+                {sourceLabel(texts, entry.source)} <span className="font-normal text-ink-faint">· {countryName(entry.iso3)}</span>
               </p>
               <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
                 {Object.entries(entry.applied).map(([key, value]) => {
-                  const field = describeField(key, value);
+                  const field = describeField(texts, key, value);
                   return (
                     <div key={key} className="contents">
                       <dt className="text-ink-faint">{field.label}</dt>
@@ -83,9 +86,9 @@ export function DataSection({ data, disease, onReferencesOpen, references, onUse
                   );
                 })}
               </dl>
-              {entry.warnings && entry.warnings.length > 0 && <p className="mt-1 text-xs text-warn-ink">{entry.warnings.join(" ")}</p>}
+              {entry.warnings && entry.warnings.length > 0 && <p {...english} className="mt-1 text-xs text-warn-ink">{entry.warnings.join(" ")}</p>}
               {entry.citations.length > 0 && (
-                <ul className="mt-1 text-xs text-ink-soft">
+                <ul {...english} className="mt-1 text-xs text-ink-soft">
                   {entry.citations.map((citation) => (
                     <li key={citation}>
                       {/^https?:\/\//.test(citation) ? (

@@ -13,6 +13,7 @@ import { DataSection } from "@/components/panel/DataSection";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeDeps } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const PARAMETERS = ["r0", "infectious_days", "incubation_days", "fatality_rate", "average_contacts_daily", "immunity_duration", "asymptomatic_fraction"];
 /** A conversation whose searches returned a page for every parameter, as the tool requires of a cited address. */
@@ -69,8 +70,8 @@ describe("a disease outside the database (disease scope, 2026-12-04)", () => {
   });
 
   it("labels a web value in the Data section and does not count it as real data", () => {
-    expect(describeField("web:r0", 3)).toEqual({ label: "R₀ (web source)", value: "3" });
-    expect(describeField("web:incubation_days", 5.5)).toEqual({ label: "Incubation period (web source)", value: "5.5 days" });
+    expect(describeField(en, "web:r0", 3)).toEqual({ label: "R₀ (web source)", value: "3" });
+    expect(describeField(en, "web:incubation_days", 5.5)).toEqual({ label: "Incubation period (web source)", value: "5.5 days" });
     expect(isChosenReference("web:r0")).toBe(true);
     expect(isChosenReference("total_population")).toBe(false);
   });

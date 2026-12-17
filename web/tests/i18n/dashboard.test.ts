@@ -93,10 +93,12 @@ function dashboard(locale: Locale): [string, ReactNode][] {
   ];
 }
 
-const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities };
+const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data };
 /** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
 const SAME_WORDS: Partial<Record<Locale, string[]>> = {
-  fr: ["Version"], // "Version 2 · 8 sections · …": the French word for a report's version
+  // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which
+  // English writes after the count of a parameter's studies (data.references.count)
+  fr: ["Version", "sources"],
 };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
@@ -105,6 +107,7 @@ const SAMPLES: Record<string, string> = {
   Measles: "the disease's name in the Scenario section, as the disease database writes it (its own names are Task 8's)",
   SIR: "the model's name in the Scenario section: the letters of its compartments, the same in every language",
   Kenya: "the country's name in the Scenario section, as the UN writes it in English (UN country names are not translated yet)",
+  "· Kenya": "the same, after a data source's name in the Data section",
   something_new: "the same tool, alone in the line that sums up the steps",
   "Show all (12)": "the label of the rest of a list, given by the section that has the list (Data and Parameters, translated in Tasks 7 and 8)",
   ABOUT: "what the list is of, for a screen reader, a stand-in: given by the same section",
@@ -117,8 +120,8 @@ const SAMPLES: Record<string, string> = {
 const OWN_SAMPLES: Partial<Record<Locale, Record<string, string>>> = {
   fr: { "▶️ Simulation": "French names the simulation tool as English does, after its icon", "⚠ ▶️ Simulation": "the same, failed" },
 };
-/** The bodies of the sections that later tasks translate: Data (Task 8), Runs (Tasks 9 and 10). */
-const withoutLaterSections = (html: string) => withoutElements(html, (tag) => /\sid="panel-(data|runs)"/.test(tag));
+/** The body of the section that later tasks translate: Runs (Tasks 9 and 10). */
+const withoutLaterSections = (html: string) => withoutElements(html, (tag) => /\sid="panel-runs"/.test(tag));
 /** As the page writes a text: what React escapes, escaped. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 const plain = (html: string) => html.replaceAll("<!-- -->", "");

@@ -9,32 +9,24 @@ import { libraryModel } from "@/lib/sim/library";
 import names from "@/data/country_names.json";
 import type { Duration, Seed, SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
-import type { ConfigPayload, DataPayload, PopulationView } from "@/lib/tools/types";
+import { entryOf } from "@/lib/records";
+import type { ConfigPayload, PopulationView } from "@/lib/tools/types";
 
 const NAMES = names as Record<string, string>;
 
-/** The data sources, by the field's source key. */
-export const SOURCE_LABELS: Record<DataPayload["source"], string> = {
-  un_wpp: "UN World Population Prospects",
-  wb_data360: "World Bank Data360",
-  unicef: "WHO/UNICEF immunization estimates",
-  who_gho: "WHO Global Health Observatory",                       // conversations stored before its API was retired
-  sim_fallback: "Built-in fallback",
-  cdc_nis: "CDC National Immunization Survey",
-};
-
-/** The UN's English name for an ISO3 code; the code itself when it is not a UN location. */
 /** Which data source a citation came from, by its address. Citations stay English in this version: this matches English citation text. */
 export function sourceOfCitation(citation: string): string {
   const url = citation.toLowerCase();
-  if (url.includes("population.un.org") || url.includes("un wpp")) return SOURCE_LABELS.un_wpp;
-  if (url.includes("data.cdc.gov")) return SOURCE_LABELS.cdc_nis;
-  if (url.includes("unicef")) return SOURCE_LABELS.unicef;
-  if (url.includes("who.int")) return SOURCE_LABELS.who_gho;
-  if (url.includes("worldbank") || url.includes("data360") || url.startsWith("wb ")) return SOURCE_LABELS.wb_data360;
+  const sources = en.data.sources;
+  if (url.includes("population.un.org") || url.includes("un wpp")) return sources.un_wpp;
+  if (url.includes("data.cdc.gov")) return sources.cdc_nis;
+  if (url.includes("unicef")) return sources.unicef;
+  if (url.includes("who.int")) return sources.who_gho;
+  if (url.includes("worldbank") || url.includes("data360") || url.startsWith("wb ")) return sources.wb_data360;
   return en.parameters.populationView.source;
 }
 
+/** The UN's English name for an ISO3 code; the code itself when it is not a UN location. */
 export function countryName(iso3: string): string {
   return NAMES[iso3.trim().toUpperCase()] ?? iso3;
 }
@@ -45,9 +37,9 @@ function words(key: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The entry of a record by a key that comes from data, or undefined for a key it does not name (never a property of every object). */
-export function entryOf<T>(record: Record<string, T>, key: string): T | undefined {
-  return Object.hasOwn(record, key) ? record[key] : undefined;
+/** A data source's name, by its code; a code the catalogue does not name is shown as it is (who_gho: conversations stored before its API was retired). */
+export function sourceLabel(t: Catalogue, source: string): string {
+  return entryOf<string>(t.data.sources, source) ?? source;
 }
 
 export function parameterLabel(t: Catalogue, name: string): string {
@@ -163,8 +155,6 @@ export function seedText(t: Catalogue, s: Seed): string {
   return s.day > 0 ? t.quantities.seedOnDay(size, s.day) : size;
 }
 
-const AGE_SOURCE_LABELS: Record<string, string> = en.parameters.ageSources;
-
 export function networkLabel(t: Catalogue, n: SimParams["network"]): string {
   return entryOf<string>(t.quantities.networks, n.network_type) ?? n.network_type.replace(/_/g, "-");
 }
@@ -176,8 +166,6 @@ export function contactsSourceLabel(t: Catalogue, source: string): string {
   if (prem) return `Prem ${prem[1]}, ${countryName(prem[2])}`;
   return source === "user" ? t.quantities.contactSources.user : source;
 }
-
-const LEVER_NAMES: Record<string, string> = { beta: "Transmission rate", network_beta: "Network multiplier", rel_sus_cv: "Variation in susceptibility", behavior_response: "Behaviour response" };
 
 /** A fit outcome in its unit: "30%" for an attack rate, "60" for a peak day, "500 people" for a peak size (Part 2, 7.7). */
 export function fitValueText(t: Catalogue, target: string, value: number): string {
@@ -304,127 +292,153 @@ export function formatRange(t: Catalogue, min: number, max: number, unit?: strin
   return write ? write(min, max) : `${plain(min)}–${plain(max)} ${unit}`;
 }
 
-type FieldSpec = { label: string; unit?: string; kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "calibration" | "interventions" | "intervention_keys" };
-
-/** WHO routine-immunization indicators, by the prefix of the field the adapter names. */
-const VACCINES: Record<string, string> = {
-  bcg: "BCG",
-  dtp3: "DTP3",
-  polio: "Polio (Pol3)",
-  hepb3: "Hepatitis B (HepB3)",
-  hib3: "Hib3",
-  mcv1: "Measles, first dose (MCV1)",
-  mcv2: "Measles, second dose (MCV2)",
-  rcv1: "Rubella, first dose (RCV1)",
-  pcv3: "Pneumococcal (PCV3)",
-  rotac: "Rotavirus",
-  hpv: "HPV",
-  menga: "Meningococcal A (MenA)",
-  yfv: "Yellow fever",
-  pab: "Tetanus, protected at birth (PAB)",
+/**
+ * How a field's value is written: in a unit of quantities.units, in the field's own unit ("own": data.values names it), or by
+ * its kind; a field with neither is a plain number.
+ */
+type FieldSpec = {
+  unit?: "per 1,000 per year" | "people" | "percentage" | "own";
+  kind?: "percent_of_one" | "reduction" | "age" | "network" | "contacts" | "age_source" | "fit" | "calibration" | "interventions" | "intervention_keys";
 };
 
-/** Every field the demographics, health-system, and vaccination tools can apply (lib/data, lib/tools). */
-const FIELDS: Record<string, FieldSpec> = {
-  birth_rate: { label: "Birth rate", unit: "per 1,000 per year" },
-  death_rate: { label: "Death rate", unit: "per 1,000 per year" },
-  total_population: { label: "Country population" },
-  age_structure_pct: { label: "Age structure", kind: "age" },
-  network_type: { label: "Contact network", kind: "network" },
-  beta_recalibrated_to_hold_r0: { label: "Transmission rate recalibrated to hold R₀" },
-  household_size: { label: "Household size", unit: "people" },
-  contact_matrix: { label: "Contact matrix", kind: "contacts" },
-  age_source: { label: "Age source", kind: "age_source" },
-  treatment_capacity: { label: "Treatment capacity", unit: "per 1,000 people" },
-  applied_treatment_capacity: { label: "Treatment capacity applied", unit: "people a day" },
-  uhc_coverage: { label: "UHC service coverage index", unit: "of 100" },
-  applied_vaccine_coverage: { label: "Vaccine coverage applied", kind: "percent_of_one" },
-  applied_vaccine_efficacy: { label: "Vaccine efficacy applied", kind: "percent_of_one" },
-  applied_to_ages_under: { label: "Coverage applied to people under", unit: "years" },
-  behavior_response_min_factor: { label: "Strongest reduction by the behaviour response", kind: "reduction" },
-  fit: { label: "Fit", kind: "fit" },
-  calibration: { label: "Calibration", kind: "calibration" },
-  interventions: { label: "Interventions set", kind: "interventions" },
-  remove_interventions: { label: "Interventions removed", kind: "intervention_keys" },
-  tb_incidence: { label: "TB incidence", unit: "per 100,000 per year" },
-  malaria_incidence: { label: "Malaria incidence", unit: "per 1,000 at risk per year" },
-  hiv_prevalence: { label: "HIV prevalence" },
-  diabetes_prevalence: { label: "Diabetes prevalence", unit: "% of adults" },
-  hepb_prevalence: { label: "Hepatitis B prevalence", unit: "%" },
+type FieldKey = keyof Catalogue["data"]["fields"];
+
+/** Every field the demographics, health-system, and vaccination tools can apply (lib/data, lib/tools); t.data.fields names each. */
+const FIELDS: Record<FieldKey, FieldSpec> = {
+  birth_rate: { unit: "per 1,000 per year" },
+  death_rate: { unit: "per 1,000 per year" },
+  total_population: {},
+  age_structure_pct: { kind: "age" },
+  network_type: { kind: "network" },
+  beta_recalibrated_to_hold_r0: {},
+  household_size: { unit: "people" },
+  contact_matrix: { kind: "contacts" },
+  age_source: { kind: "age_source" },
+  treatment_capacity: { unit: "own" },
+  applied_treatment_capacity: { unit: "own" },
+  uhc_coverage: { unit: "own" },
+  applied_vaccine_coverage: { kind: "percent_of_one" },
+  applied_vaccine_efficacy: { kind: "percent_of_one" },
+  applied_to_ages_under: { unit: "own" },
+  behavior_response_min_factor: { kind: "reduction" },
+  fit: { kind: "fit" },
+  calibration: { kind: "calibration" },
+  interventions: { kind: "interventions" },
+  remove_interventions: { kind: "intervention_keys" },
+  tb_incidence: { unit: "own" },
+  malaria_incidence: { unit: "own" },
+  hiv_prevalence: {},
+  diabetes_prevalence: { unit: "own" },
+  hepb_prevalence: { unit: "percentage" },
 };
+
+/** Every field a data tool can apply, by its key (the tests describe each). */
+export const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
 
 export function ageStructure(t: Catalogue, value: unknown): string {
   if (typeof value !== "object" || value === null) return fmtValue(value);
   return t.quantities.list(Object.entries(value as Record<string, unknown>).map(([band, share]) => t.quantities.ageBand(band.replace("-", "–"), Math.round(Number(share)))));
 }
 
-/** "contact reduction (school)" for "contact_reduction:school" or an entry with a layer; "vaccine" otherwise. */
-function interventionName(type: string, layer?: unknown): string {
-  const name = type.replace(/_/g, " ");
-  return layer && layer !== "all" ? `${name} (${layer})` : name;
+/** A number written in a unit; a value that is not a number is shown as it is stored. */
+const inUnit = (value: unknown, write: ((n: number) => string) | undefined): string => (typeof value === "number" && write ? write(value) : fmtValue(value));
+
+/** "contact reduction (school)" for "contact_reduction:school" or an entry with a layer; "vaccine" otherwise. A type or a layer the catalogue does not name keeps its own name. */
+function interventionName(t: Catalogue, type: string, layer?: unknown): string {
+  const name = entryOf<string>(t.data.interventions, type) ?? type.replace(/_/g, " ");
+  return layer && layer !== "all" ? t.data.inLayer(name, entryOf<string>(t.data.layers, String(layer)) ?? String(layer)) : name;
 }
 
-function fitFieldText(value: unknown): string {
-  if (value === null || value === undefined) return "cleared";
+function fitFieldText(t: Catalogue, value: unknown): string {
+  if (value === null || value === undefined) return t.data.fit.cleared;
   const f = value as { target?: string; value?: number; value_in_agents?: number };
   if (typeof f.target !== "string" || typeof f.value !== "number") return fmtValue(value);
   if (typeof f.value_in_agents === "number") {
-    const written = `${commaInt(f.value)} people (${commaInt(f.value_in_agents)} agents)`;
-    return entryOf<(value: string) => string>(en.quantities.fit, f.target)?.(written) ?? `${f.target} ${written}`;
+    const written = t.data.fit.peopleAndAgents(f.value, f.value_in_agents);
+    return entryOf<(value: string) => string>(t.quantities.fit, f.target)?.(written) ?? `${f.target} ${written}`;
   }
-  return fitText(en, f.target, f.value);
+  return fitText(t, f.target, f.value);
+}
+
+/** How many counts a stored "12 counts" holds (lib/tools/configureSimulation.ts writes it so); null for anything else. */
+function countsIn(stored: string): number | null {
+  const match = /^(\d+) counts$/.exec(stored);
+  return match ? Number(match[1]) : null;
 }
 
 /** What a configure call set of a calibration: "12 counts, weekly, 30% of infections reported, fitting the seed". */
-function calibrationFieldText(value: unknown): string {
-  if (value === null || value === undefined) return "ended";
+function calibrationFieldText(t: Catalogue, value: unknown): string {
+  const w = t.data.calibration;
+  if (value === null || value === undefined) return w.ended;
   const c = value as Record<string, unknown>;
+  const share = (rate: number): string => t.quantities.units.percentage(rate * 100);
+  // a count stored in another form is shown as it is
+  const counts = (stored: unknown, write: (n: number) => string): string | null => {
+    if (typeof stored !== "string") return null;
+    const n = countsIn(stored);
+    return n === null ? stored : write(n);
+  };
+  const caseDelay = (days: number): string => (days > 0 ? (typeof c.case_delay_sd_days === "number" ? w.caseDelaySpread(days, c.case_delay_sd_days) : w.caseDelay(days)) : w.noCaseDelay);
+  const deathDelay = (days: number): string => (days > 0 ? (typeof c.death_delay_sd_days === "number" ? w.deathDelaySpread(days, c.death_delay_sd_days) : w.deathDelay(days)) : w.noDeathDelay);
   const parts = [
-    typeof c.cases === "string" ? (typeof c.deaths === "string" ? `${c.cases} of cases` : c.cases) : null,
-    typeof c.deaths === "string" ? `${c.deaths} of deaths` : null,
-    typeof c.case_delay_days === "number" ? (c.case_delay_days > 0 ? `cases reported ${plain(c.case_delay_days)} days after infection${typeof c.case_delay_sd_days === "number" ? ` (sd ${plain(c.case_delay_sd_days)})` : ""}` : "no case delay") : null,
-    typeof c.death_reporting_rate === "number" ? `${plain(c.death_reporting_rate * 100)}% of deaths reported` : null,
-    typeof c.death_delay_days === "number" ? (c.death_delay_days > 0 ? `deaths ${plain(c.death_delay_days)} days after the infectious period${typeof c.death_delay_sd_days === "number" ? ` (sd ${plain(c.death_delay_sd_days)})` : ""}` : "no death delay") : null,
-    typeof c.period_days === "number" ? (c.period_days === 7 ? "weekly" : c.period_days === 1 ? "daily" : `every ${c.period_days} days`) : null,
-    typeof c.start_day === "number" ? `from day ${c.start_day}` : null,
-    typeof c.reporting_rate === "number" ? `${plain(c.reporting_rate * 100)}% of infections reported` : null,
-    ...([["fit_reporting_rate", "the reporting rate"], ["fit_seed", "the seed"], ["fit_start", "the start day"], ["fit_death_delay", "the delay of the reported deaths"]] as const).map(([key, name]) => (c[key] === true ? `fitting ${name}` : c[key] === false ? `not fitting ${name}` : null)),
-    c.interval === false ? "no interval" : null,
+    counts(c.cases, typeof c.deaths === "string" ? w.countsOfCases : w.counts),
+    counts(c.deaths, w.countsOfDeaths),
+    typeof c.case_delay_days === "number" ? caseDelay(c.case_delay_days) : null,
+    typeof c.death_reporting_rate === "number" ? t.parameters.calibration.deathsReported(share(c.death_reporting_rate)) : null,
+    typeof c.death_delay_days === "number" ? deathDelay(c.death_delay_days) : null,
+    typeof c.period_days === "number" ? (c.period_days === 7 ? w.weekly : c.period_days === 1 ? w.daily : w.every(c.period_days)) : null,
+    typeof c.start_day === "number" ? w.fromDay(c.start_day) : null,
+    typeof c.reporting_rate === "number" ? t.parameters.calibration.infectionsReported(share(c.reporting_rate)) : null,
+    ...(["reporting_rate", "seed", "start", "death_delay"] as const).map((name) => {
+      const flag = c[`fit_${name}`];
+      return flag === true ? w.fitting[name] : flag === false ? w.notFitting[name] : null;
+    }),
+    c.interval === false ? w.noInterval : null,
   ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(", ") : "set";
+  return parts.length > 0 ? t.quantities.list(parts) : w.set;
 }
 
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
 const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction", past_infection: "fraction" };
 
-/** A label and a readable value for a field a data tool applied; unknown fields fall back to the key in words. */
-export function describeField(key: string, value: unknown): { label: string; value: string } {
+/**
+ * A label and a readable value for a field a data tool applied, in the catalogue's language; an unknown field is shown as its
+ * key in words and its value as it is.
+ */
+export function describeField(t: Catalogue, key: string, value: unknown): { label: string; value: string } {
+  const d = t.data;
+  const percentage = t.quantities.units.percentage;
   const vaccine = /^([a-z0-9]+)_coverage$/.exec(key);
-  if (vaccine && VACCINES[vaccine[1]]) return { label: `${VACCINES[vaccine[1]]} coverage`, value: `${fmtValue(value)}%` };
+  const vaccineName = vaccine ? entryOf<string>(d.vaccines, vaccine[1]) : undefined;
+  if (vaccineName) return { label: d.vaccineCoverage(vaccineName), value: inUnit(value, percentage) };
   const fitted = /^(\w+)_fitted_to_(\w+)$/.exec(key);
   if (fitted) {
-    const label = `${LEVER_NAMES[fitted[1]] ?? words(fitted[1])} fitted to ${entryOf<string>(en.quantities.fitTargets, fitted[2]) ?? words(fitted[2]).toLowerCase()}`;
-    return { label, value: fitted[1] === "behavior_response" ? `${plain(Number(value) * 100)}%` : fmtValue(value) };      // the response's scale is a share
+    const label = d.fittedTo(entryOf<string>(d.levers, fitted[1]) ?? words(fitted[1]), entryOf<string>(t.quantities.fitTargets, fitted[2]) ?? words(fitted[2]).toLowerCase());
+    return { label, value: fitted[1] === "behavior_response" ? percentage(Number(value) * 100) : fmtValue(value) };      // the response's scale is a share
   }
   const chosen = /^(?:ref|web):(\w+)$/.exec(key);
   if (chosen) {
     // follow-up spec 9.4: a literature reference the participant chose, its value in the unit it was applied in;
     // disease scope: for a disease outside the database, a web value the participant confirmed
-    const unit = REFERENCE_UNITS[chosen[1]];
-    return { label: `${parameterLabel(en, chosen[1])} (${key.startsWith("web:") ? "web source" : "literature"})`, value: unit && typeof value === "number" ? formatQuantity(en, value, unit) : fmtValue(value) };
+    const unit = entryOf<string>(REFERENCE_UNITS, chosen[1]);
+    const parameter = parameterLabel(t, chosen[1]);
+    return { label: key.startsWith("web:") ? d.fromWeb(parameter) : d.fromLiterature(parameter), value: unit && typeof value === "number" ? formatQuantity(t, value, unit) : fmtValue(value) };
   }
-  const spec = FIELDS[key];
+  const spec = entryOf<FieldSpec>(FIELDS, key);
   if (!spec) return { label: words(key), value: fmtValue(value) };
-  if (spec.kind === "fit") return { label: spec.label, value: fitFieldText(value) };
-  if (spec.kind === "calibration") return { label: spec.label, value: calibrationFieldText(value) };
-  if (spec.kind === "interventions" && Array.isArray(value)) return { label: spec.label, value: value.map((i) => interventionName(String((i as { type?: unknown })?.type ?? "?"), (i as { layer?: unknown })?.layer)).join(", ") };
-  if (spec.kind === "intervention_keys" && Array.isArray(value)) return { label: spec.label, value: value.map((k) => { const [type, layer] = String(k).split(":"); return interventionName(type, layer); }).join(", ") };
-  if (spec.kind === "age") return { label: spec.label, value: ageStructure(en, value) };
-  if (spec.kind === "network") return { label: spec.label, value: String(value).replace(/_/g, "-") };
-  if (spec.kind === "contacts") return { label: spec.label, value: contactsSourceLabel(en, String(value)) };
-  if (spec.kind === "age_source") return { label: spec.label, value: AGE_SOURCE_LABELS[String(value)] ?? String(value) };
-  if (spec.kind === "percent_of_one") return { label: spec.label, value: `${plain(Number(value) * 100)}%` };
-  if (spec.kind === "reduction") return { label: spec.label, value: `${plain(Math.round((1 - Number(value)) * 1000) / 10)}%` };          // a factor of 0.53 is a reduction of 47%
-  if (!spec.unit) return { label: spec.label, value: fmtValue(value) };
-  return { label: spec.label, value: `${fmtValue(value)}${spec.unit.startsWith("%") ? "" : " "}${spec.unit}` };
+  const label = d.fields[key as FieldKey];
+  if (spec.kind === "fit") return { label, value: fitFieldText(t, value) };
+  if (spec.kind === "calibration") return { label, value: calibrationFieldText(t, value) };
+  if (spec.kind === "interventions" && Array.isArray(value)) return { label, value: t.quantities.list(value.map((i) => interventionName(t, String((i as { type?: unknown })?.type ?? "?"), (i as { layer?: unknown })?.layer))) };
+  if (spec.kind === "intervention_keys" && Array.isArray(value)) {
+    return { label, value: t.quantities.list(value.map((k) => { const [type, layer] = String(k).split(":"); return interventionName(t, type, layer); })) };
+  }
+  if (spec.kind === "age") return { label, value: ageStructure(t, value) };
+  if (spec.kind === "network") return { label, value: entryOf<string>(d.networks, String(value)) ?? String(value).replace(/_/g, "-") };
+  if (spec.kind === "contacts") return { label, value: contactsSourceLabel(t, String(value)) };
+  if (spec.kind === "age_source") return { label, value: entryOf<string>(t.parameters.ageSources, String(value)) ?? String(value) };
+  if (spec.kind === "percent_of_one") return { label, value: percentage(Number(value) * 100) };
+  if (spec.kind === "reduction") return { label, value: percentage(Math.round((1 - Number(value)) * 1000) / 10) };          // a factor of 0.53 is a reduction of 47%
+  if (spec.unit === "own") return { label, value: inUnit(value, entryOf<(n: number) => string>(d.values, key)) };
+  return { label, value: spec.unit ? inUnit(value, t.quantities.units[spec.unit]) : fmtValue(value) };
 }

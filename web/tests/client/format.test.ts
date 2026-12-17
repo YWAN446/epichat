@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  SOURCE_LABELS, ageStructure, configurationRows, contactsSourceLabel, countryName, describeField, durationText, fitText, fitValueText, formatQuantity, formatRange, importsText, interventionLines, nationalNote,
-  networkLabel, populationText, parameterLabel, populationRow, scenarioRows, seedText, type ViewRow,
+  FIELD_KEYS, ageStructure, configurationRows, contactsSourceLabel, countryName, describeField, durationText, fitText, fitValueText, formatQuantity, formatRange, importsText, interventionLines, nationalNote,
+  networkLabel, populationText, parameterLabel, populationRow, scenarioRows, seedText, sourceLabel, sourceOfCitation, type ViewRow,
 } from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { InterventionSchema, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
-import { englishOf, englishShown } from "../helpers/i18n";
+import { SAME_AS_ENGLISH, englishOf, englishShown } from "../helpers/i18n";
 import { params } from "../tools/helpers";
 
 describe("country names", () => {
@@ -58,32 +58,32 @@ describe("literature parameters", () => {
 
 describe("applied data fields", () => {
   it("names the demographic fields with their units", () => {
-    expect(describeField("birth_rate", 28.3)).toEqual({ label: "Birth rate", value: "28.3 per 1,000 per year" });
-    expect(describeField("death_rate", 7.9)).toEqual({ label: "Death rate", value: "7.9 per 1,000 per year" });
-    expect(describeField("total_population", 55100586)).toEqual({ label: "Country population", value: "55,100,586" });   // final review 7
-    expect(describeField("age_structure_pct", { "0-17": 42.13, "18-64": 53.4, "65+": 4.47 })).toEqual({ label: "Age structure", value: "0–17: 42%, 18–64: 53%, 65+: 4%" });
-    expect(describeField("network_type", "age_structured")).toEqual({ label: "Contact network", value: "age-structured" });
-    expect(describeField("beta_recalibrated_to_hold_r0", 14.9)).toEqual({ label: "Transmission rate recalibrated to hold R₀", value: "14.9" });
+    expect(describeField(en, "birth_rate", 28.3)).toEqual({ label: "Birth rate", value: "28.3 per 1,000 per year" });
+    expect(describeField(en, "death_rate", 7.9)).toEqual({ label: "Death rate", value: "7.9 per 1,000 per year" });
+    expect(describeField(en, "total_population", 55100586)).toEqual({ label: "Country population", value: "55,100,586" });   // final review 7
+    expect(describeField(en, "age_structure_pct", { "0-17": 42.13, "18-64": 53.4, "65+": 4.47 })).toEqual({ label: "Age structure", value: "0–17: 42%, 18–64: 53%, 65+: 4%" });
+    expect(describeField(en, "network_type", "age_structured")).toEqual({ label: "Contact network", value: "age-structured" });
+    expect(describeField(en, "beta_recalibrated_to_hold_r0", 14.9)).toEqual({ label: "Transmission rate recalibrated to hold R₀", value: "14.9" });
   });
 
   it("names the health-system and vaccination fields", () => {
-    expect(describeField("treatment_capacity", 1.4)).toEqual({ label: "Treatment capacity", value: "1.4 per 1,000 people" });
-    expect(describeField("applied_treatment_capacity", 14)).toEqual({ label: "Treatment capacity applied", value: "14 people a day" });
-    expect(describeField("uhc_coverage", 56)).toEqual({ label: "UHC service coverage index", value: "56 of 100" });
-    expect(describeField("mcv1_coverage", 89)).toEqual({ label: "Measles, first dose (MCV1) coverage", value: "89%" });
-    expect(describeField("mcv2_coverage", 52)).toEqual({ label: "Measles, second dose (MCV2) coverage", value: "52%" });
-    expect(describeField("bcg_coverage", 97)).toEqual({ label: "BCG coverage", value: "97%" });
-    expect(describeField("yfv_coverage", 80)).toEqual({ label: "Yellow fever coverage", value: "80%" });
-    expect(describeField("rcv1_coverage", 80)).toEqual({ label: "Rubella, first dose (RCV1) coverage", value: "80%" });
-    expect(describeField("polio_coverage", 87)).toEqual({ label: "Polio (Pol3) coverage", value: "87%" });
-    expect(describeField("applied_vaccine_coverage", 0.72)).toEqual({ label: "Vaccine coverage applied", value: "72%" });
-    expect(describeField("tb_incidence", 233)).toEqual({ label: "TB incidence", value: "233 per 100,000 per year" });
-    expect(describeField("malaria_incidence", 80.2)).toEqual({ label: "Malaria incidence", value: "80.2 per 1,000 at risk per year" });
+    expect(describeField(en, "treatment_capacity", 1.4)).toEqual({ label: "Treatment capacity", value: "1.4 per 1,000 people" });
+    expect(describeField(en, "applied_treatment_capacity", 14)).toEqual({ label: "Treatment capacity applied", value: "14 people a day" });
+    expect(describeField(en, "uhc_coverage", 56)).toEqual({ label: "UHC service coverage index", value: "56 of 100" });
+    expect(describeField(en, "mcv1_coverage", 89)).toEqual({ label: "Measles, first dose (MCV1) coverage", value: "89%" });
+    expect(describeField(en, "mcv2_coverage", 52)).toEqual({ label: "Measles, second dose (MCV2) coverage", value: "52%" });
+    expect(describeField(en, "bcg_coverage", 97)).toEqual({ label: "BCG coverage", value: "97%" });
+    expect(describeField(en, "yfv_coverage", 80)).toEqual({ label: "Yellow fever coverage", value: "80%" });
+    expect(describeField(en, "rcv1_coverage", 80)).toEqual({ label: "Rubella, first dose (RCV1) coverage", value: "80%" });
+    expect(describeField(en, "polio_coverage", 87)).toEqual({ label: "Polio (Pol3) coverage", value: "87%" });
+    expect(describeField(en, "applied_vaccine_coverage", 0.72)).toEqual({ label: "Vaccine coverage applied", value: "72%" });
+    expect(describeField(en, "tb_incidence", 233)).toEqual({ label: "TB incidence", value: "233 per 100,000 per year" });
+    expect(describeField(en, "malaria_incidence", 80.2)).toEqual({ label: "Malaria incidence", value: "80.2 per 1,000 at risk per year" });
   });
 
   it("falls back to the key in words and the raw value", () => {
-    expect(describeField("hiv_prevalence", 4.2)).toEqual({ label: "HIV prevalence", value: "4.2" });
-    expect(describeField("some_new_thing", true)).toEqual({ label: "Some new thing", value: "True" });
+    expect(describeField(en, "hiv_prevalence", 4.2)).toEqual({ label: "HIV prevalence", value: "4.2" });
+    expect(describeField(en, "some_new_thing", true)).toEqual({ label: "Some new thing", value: "True" });
   });
 });
 
@@ -194,9 +194,9 @@ describe("network rows and field labels (Part 2, section 5)", () => {
     lasting.network = { ...lasting.network, contact_duration_days: 7, contacts_dist: "poisson" };
     expect(parameterRows(lasting)).toContainEqual(["Contact duration", "7 days"]);
     expect(parameterRows(lasting)).toContainEqual(["Contacts distribution", "Poisson"]);
-    expect(describeField("household_size", 4.2)).toEqual({ label: "Household size", value: "4.2 people" });
-    expect(describeField("contact_matrix", "prem_2021:KEN")).toEqual({ label: "Contact matrix", value: "Prem 2021, Kenya" });
-    expect(describeField("age_source", "un_wpp")).toEqual({ label: "Age source", value: "UN WPP 2024 pyramid" });
+    expect(describeField(en, "household_size", 4.2)).toEqual({ label: "Household size", value: "4.2 people" });
+    expect(describeField(en, "contact_matrix", "prem_2021:KEN")).toEqual({ label: "Contact matrix", value: "Prem 2021, Kenya" });
+    expect(describeField(en, "age_source", "un_wpp")).toEqual({ label: "Age source", value: "UN WPP 2024 pyramid" });
   });
 });
 
@@ -239,14 +239,14 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
     expect(parameterRows(params({ schema_version: 2, run: { fit: { target: "peak_day", value: 60, lever: "network.network_beta" } } }))).toContainEqual(["Fitted to", "peak day 60 by moving the network multiplier"]);
     expect(parameterRows(params({ schema_version: 2, run: { fit: { target: "peak_infections", value: 500 } } }))).toContainEqual(["Fitted to", "peak infected 500 people by moving the transmission rate"]);
     expect(defaultRows(en, params({})).map((row) => row.label)).not.toContain("Fitted to");
-    expect(describeField("applied_vaccine_efficacy", 0.93)).toEqual({ label: "Vaccine efficacy applied", value: "93%" });
-    expect(describeField("fit", { target: "attack_rate", value: 0.3 })).toEqual({ label: "Fit", value: "attack rate 30%" });
-    expect(describeField("fit", { target: "peak_infections", value: 50000, value_in_agents: 500 })).toEqual({ label: "Fit", value: "peak infected 50,000 people (500 agents)" });
-    expect(describeField("fit", null)).toEqual({ label: "Fit", value: "cleared" });
-    expect(describeField("remove_interventions", ["transmission_reduction", "contact_reduction:school"])).toEqual({ label: "Interventions removed", value: "transmission reduction, contact reduction (school)" });
-    expect(describeField("interventions", [{ type: "contact_reduction", layer: "school", scale: 1 }, { type: "vaccine", coverage: 0.7 }])).toEqual({ label: "Interventions set", value: "contact reduction (school), vaccine" });
-    expect(describeField("beta_fitted_to_attack_rate", 9.5)).toEqual({ label: "Transmission rate fitted to attack rate", value: "9.5" });
-    expect(describeField("network_beta_fitted_to_peak_day", 1.3)).toEqual({ label: "Network multiplier fitted to peak day", value: "1.3" });
+    expect(describeField(en, "applied_vaccine_efficacy", 0.93)).toEqual({ label: "Vaccine efficacy applied", value: "93%" });
+    expect(describeField(en, "fit", { target: "attack_rate", value: 0.3 })).toEqual({ label: "Fit", value: "attack rate 30%" });
+    expect(describeField(en, "fit", { target: "peak_infections", value: 50000, value_in_agents: 500 })).toEqual({ label: "Fit", value: "peak infected 50,000 people (500 agents)" });
+    expect(describeField(en, "fit", null)).toEqual({ label: "Fit", value: "cleared" });
+    expect(describeField(en, "remove_interventions", ["transmission_reduction", "contact_reduction:school"])).toEqual({ label: "Interventions removed", value: "transmission reduction, contact reduction (school)" });
+    expect(describeField(en, "interventions", [{ type: "contact_reduction", layer: "school", scale: 1 }, { type: "vaccine", coverage: 0.7 }])).toEqual({ label: "Interventions set", value: "contact reduction (school), vaccine" });
+    expect(describeField(en, "beta_fitted_to_attack_rate", 9.5)).toEqual({ label: "Transmission rate fitted to attack rate", value: "9.5" });
+    expect(describeField(en, "network_beta_fitted_to_peak_day", 1.3)).toEqual({ label: "Network multiplier fitted to peak day", value: "1.3" });
   });
 });
 
@@ -266,28 +266,39 @@ describe("the limits on spread in the panel (follow-up spec 4.5, 5.5, 6)", () =>
   it("names the new fit levers and the applied notes", () => {
     expect(parameterRows(params({ schema_version: 2, disease: { rel_sus_cv: 0.5 }, run: { fit: { target: "attack_rate", value: 0.3, lever: "disease.rel_sus_cv" } } }))).toContainEqual(["Fitted to", "attack rate 30% by moving the variation in susceptibility"]);
     expect(parameterRows(params({ schema_version: 2, interventions: [{ type: "behavior_response" }], run: { fit: { target: "attack_rate", value: 0.3, lever: "behavior_response.scale" } } }))).toContainEqual(["Fitted to", "attack rate 30% by moving the behaviour response"]);
-    expect(describeField("rel_sus_cv_fitted_to_attack_rate", 0.92)).toEqual({ label: "Variation in susceptibility fitted to attack rate", value: "0.92" });
-    expect(describeField("behavior_response_fitted_to_attack_rate", 0.61)).toEqual({ label: "Behaviour response fitted to attack rate", value: "61%" });
-    expect(describeField("behavior_response_min_factor", 0.53)).toEqual({ label: "Strongest reduction by the behaviour response", value: "47%" });
-    expect(describeField("beta_fitted_to_attack_rate", 9.5)).toEqual({ label: "Transmission rate fitted to attack rate", value: "9.5" });
+    expect(describeField(en, "rel_sus_cv_fitted_to_attack_rate", 0.92)).toEqual({ label: "Variation in susceptibility fitted to attack rate", value: "0.92" });
+    expect(describeField(en, "behavior_response_fitted_to_attack_rate", 0.61)).toEqual({ label: "Behaviour response fitted to attack rate", value: "61%" });
+    expect(describeField(en, "behavior_response_min_factor", 0.53)).toEqual({ label: "Strongest reduction by the behaviour response", value: "47%" });
+    expect(describeField(en, "beta_fitted_to_attack_rate", 9.5)).toEqual({ label: "Transmission rate fitted to attack rate", value: "9.5" });
   });
 });
 
 describe("a chosen reference among the data sources (follow-up spec 9.4)", () => {
   it("is named by its parameter, with the value in the unit it was applied in", () => {
-    expect(describeField("ref:fatality_rate", 0.015)).toEqual({ label: "Case fatality (literature)", value: "1.5%" });
-    expect(describeField("ref:asymptomatic_fraction", 0.441)).toEqual({ label: "Asymptomatic share (literature)", value: "44.1%" });
-    expect(describeField("ref:r0", 14)).toEqual({ label: "R₀ (literature)", value: "14" });
-    expect(describeField("ref:incubation_days", 12)).toEqual({ label: "Incubation period (literature)", value: "12 days" });
-    expect(describeField("ref:immunity_duration", 7300)).toEqual({ label: "Immunity duration (literature)", value: "7,300 days" });
-    expect(describeField("ref:average_contacts_daily", 9)).toEqual({ label: "Contacts per day (literature)", value: "9" });
+    expect(describeField(en, "ref:fatality_rate", 0.015)).toEqual({ label: "Case fatality (literature)", value: "1.5%" });
+    expect(describeField(en, "ref:asymptomatic_fraction", 0.441)).toEqual({ label: "Asymptomatic share (literature)", value: "44.1%" });
+    expect(describeField(en, "ref:r0", 14)).toEqual({ label: "R₀ (literature)", value: "14" });
+    expect(describeField(en, "ref:incubation_days", 12)).toEqual({ label: "Incubation period (literature)", value: "12 days" });
+    expect(describeField(en, "ref:immunity_duration", 7300)).toEqual({ label: "Immunity duration (literature)", value: "7,300 days" });
+    expect(describeField(en, "ref:average_contacts_daily", 9)).toEqual({ label: "Contacts per day (literature)", value: "9" });
   });
 });
 
 describe("the data sources' names", () => {
   it("name UNICEF's WHO/UNICEF estimates and keep WHO's for conversations stored before its API was retired", () => {
-    expect(SOURCE_LABELS.unicef).toBe("WHO/UNICEF immunization estimates");
-    expect(SOURCE_LABELS.who_gho).toBe("WHO Global Health Observatory");
+    expect(sourceLabel(en, "unicef")).toBe("WHO/UNICEF immunization estimates");
+    expect(sourceLabel(en, "who_gho")).toBe("WHO Global Health Observatory");
+  });
+
+  it("name a source in each language, one they do not know by its code, and a citation's source in English for the report", () => {
+    for (const locale of ["es", "fr", "zh"] as const) {
+      const t = catalogueFor(locale);
+      for (const [source, name] of Object.entries(en.data.sources)) expect(sourceLabel(t, source), `${locale} ${source}`).not.toBe(name);
+      expect(sourceLabel(t, "new_source")).toBe("new_source");
+      expect(sourceLabel(t, "constructor")).toBe("constructor");
+    }
+    expect(sourceOfCitation("https://population.un.org/wpp/")).toBe("UN World Population Prospects");
+    expect(sourceOfCitation("WHO GHO, KEN, 2023 https://www.who.int/data/gho")).toBe("WHO Global Health Observatory");
   });
 });
 
@@ -510,5 +521,190 @@ describe("intervention lines in each language", () => {
       expect(englishShown(text, english), text).toEqual([]);
       expect(text).not.toMatch(/undefined|NaN|null|None|\[object/);
     }
+  });
+});
+
+describe("the Data section's fields in every language (multi-language stage 2)", () => {
+  type FieldKey = (typeof FIELD_KEYS)[number];
+  /** A value of every field a data tool can apply, as the tools store it. */
+  const SAMPLE: Record<FieldKey, unknown> = {
+    birth_rate: 28.1, death_rate: 7.9, total_population: 55_100_586, age_structure_pct: { "0-17": 42.13, "18-64": 53.4, "65+": 4.47 }, network_type: "age_structured",
+    beta_recalibrated_to_hold_r0: 14.9, household_size: 3.9, contact_matrix: "prem_2021:KEN", age_source: "un_wpp", treatment_capacity: 1.4, applied_treatment_capacity: 14,
+    uhc_coverage: 56, applied_vaccine_coverage: 0.72, applied_vaccine_efficacy: 0.97, applied_to_ages_under: 5, behavior_response_min_factor: 0.53,
+    fit: { target: "peak_infections", value: 5000, value_in_agents: 500 },
+    calibration: { cases: "12 counts", deaths: "12 counts", period_days: 7, reporting_rate: 0.3, fit_seed: true, fit_start: false },
+    interventions: [{ type: "contact_reduction", layer: "school" }, { type: "vaccine", layer: "all" }], remove_interventions: ["contact_reduction:work", "isolation"],
+    tb_incidence: 233, malaria_incidence: 80.2, hiv_prevalence: 4.2, diabetes_prevalence: 4.5, hepb_prevalence: 6.1,
+  };
+  /** The English the Data section wrote before the languages, word for word: it must not change. */
+  const ENGLISH: Record<FieldKey, [string, string]> = {
+    birth_rate: ["Birth rate", "28.1 per 1,000 per year"],
+    death_rate: ["Death rate", "7.9 per 1,000 per year"],
+    total_population: ["Country population", "55,100,586"],
+    age_structure_pct: ["Age structure", "0–17: 42%, 18–64: 53%, 65+: 4%"],
+    network_type: ["Contact network", "age-structured"],
+    beta_recalibrated_to_hold_r0: ["Transmission rate recalibrated to hold R₀", "14.9"],
+    household_size: ["Household size", "3.9 people"],
+    contact_matrix: ["Contact matrix", "Prem 2021, Kenya"],
+    age_source: ["Age source", "UN WPP 2024 pyramid"],
+    treatment_capacity: ["Treatment capacity", "1.4 per 1,000 people"],
+    applied_treatment_capacity: ["Treatment capacity applied", "14 people a day"],
+    uhc_coverage: ["UHC service coverage index", "56 of 100"],
+    applied_vaccine_coverage: ["Vaccine coverage applied", "72%"],
+    applied_vaccine_efficacy: ["Vaccine efficacy applied", "97%"],
+    applied_to_ages_under: ["Coverage applied to people under", "5 years"],
+    behavior_response_min_factor: ["Strongest reduction by the behaviour response", "47%"],
+    fit: ["Fit", "peak infected 5,000 people (500 agents)"],
+    calibration: ["Calibration", "12 counts of cases, 12 counts of deaths, weekly, 30% of infections reported, fitting the seed, not fitting the start day"],
+    interventions: ["Interventions set", "contact reduction (school), vaccine"],
+    remove_interventions: ["Interventions removed", "contact reduction (work), isolation"],
+    tb_incidence: ["TB incidence", "233 per 100,000 per year"],
+    malaria_incidence: ["Malaria incidence", "80.2 per 1,000 at risk per year"],
+    hiv_prevalence: ["HIV prevalence", "4.2"],
+    diabetes_prevalence: ["Diabetes prevalence", "4.5% of adults"],
+    hepb_prevalence: ["Hepatitis B prevalence", "6.1%"],
+  };
+  const AREAS = { data: en.data, quantities: en.quantities, parameters: en.parameters, interventions: en.interventions };
+  /** Words a language writes as English does, where they are a part of an entry of the areas: each with why. */
+  const SAME_WORDS: Partial<Record<Other, string[]>> = {
+    es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+    // "Contacts par jour" (interventions.otherContacts); "loi gamma" (quantities.distributions.gamma); "tétanos, protection à
+    // la naissance": the French word, which English writes before a vaccine's days of protection (interventions.vaccination.protection);
+    // "(500 agents)": the glossary's French word for simulated people, as English writes it before the bracket (data.fit.peopleAndAgents)
+    fr: ["contacts", "gamma", "protection", "agents)"],
+    zh: ["DTP3", "Hib3"], // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
+  };
+  const englishOfAreas = (locale: Other) => englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
+  const sameAllowed = (locale: Other, key: string) => SAME_AS_ENGLISH[locale]?.includes(key) ?? false;
+  /** Values the same in every language: a published contact matrix, named as cited. */
+  const SAME_VALUES: FieldKey[] = ["contact_matrix"];
+
+  it("writes every field in English as before", () => {
+    expect(FIELD_KEYS).toHaveLength(25);
+    for (const key of FIELD_KEYS) expect(describeField(en, key, SAMPLE[key]), key).toEqual({ label: ENGLISH[key][0], value: ENGLISH[key][1] });
+  });
+
+  it.each(OTHERS)("in %s, names every field and writes its value in the language, with no English word and nothing undefined", (locale) => {
+    const t = catalogueFor(locale);
+    const english = englishOfAreas(locale);
+    for (const key of FIELD_KEYS) {
+      const field = describeField(t, key, SAMPLE[key]);
+      expect(field.label, key).toBe(t.data.fields[key]);
+      if (!sameAllowed(locale, `data.fields.${key}`)) expect(field.label, key).not.toBe(ENGLISH[key][0]);
+      // a value of numbers alone ("55,100,586", "14.9") is the same in every language
+      if (/\p{L}/u.test(field.value) && !SAME_VALUES.includes(key)) expect(field.value, key).not.toBe(ENGLISH[key][1]);
+      expect(`${field.label} ${field.value}`, key).not.toMatch(/undefined|NaN|null|None|\[object/);
+      expect(englishShown(`${field.label}\n${field.value}`, english), `${key}: ${field.label} ${field.value}`).toEqual([]);
+    }
+  });
+
+  it.each(OTHERS)("in %s, names each vaccine's coverage in the language", (locale) => {
+    const t = catalogueFor(locale);
+    for (const [vaccine, name] of Object.entries(t.data.vaccines)) {
+      const field = describeField(t, `${vaccine}_coverage`, 80);
+      expect(field).toEqual({ label: t.data.vaccineCoverage(name), value: t.quantities.units.percentage(80) });
+      expect(field.label, vaccine).not.toBe(describeField(en, `${vaccine}_coverage`, 80).label);
+      expect(englishShown(field.label, englishOfAreas(locale)), field.label).toEqual([]);
+    }
+  });
+
+  /** A field of each other kind, as each language writes it, word for word. */
+  const KINDS: [string, unknown][] = [
+    ["mcv1_coverage", 89],
+    ["beta_fitted_to_attack_rate", 0.031],
+    ["behavior_response_fitted_to_peak_day", 0.4],
+    ["ref:infectious_days", 8],
+    ["web:r0", 3],
+    ["fit", { target: "peak_infections", value: 5000, value_in_agents: 500 }],
+    ["fit", { target: "attack_rate", value: 0.3 }],
+    ["fit", null],
+    ["calibration", { cases: "12 counts", reporting_rate: 0.3, fit_seed: true }],
+    ["calibration", { case_delay_days: 6, case_delay_sd_days: 2, death_delay_days: 0, period_days: 3, start_day: 14, interval: false }],
+    ["calibration", {}],
+    ["calibration", null],
+    ["interventions", [{ type: "contact_reduction", layer: "school" }, { type: "vaccine", layer: "all" }]],
+    ["remove_interventions", ["contact_reduction:work", "isolation"]],
+  ];
+  const WRITTEN: Record<"en" | Other, [string, string][]> = {
+    en: [
+      ["Measles, first dose (MCV1) coverage", "89%"],
+      ["Transmission rate fitted to attack rate", "0.031"],
+      ["Behaviour response fitted to peak day", "40%"],
+      ["Infectious period (literature)", "8 days"],
+      ["R₀ (web source)", "3"],
+      ["Fit", "peak infected 5,000 people (500 agents)"],
+      ["Fit", "attack rate 30%"],
+      ["Fit", "cleared"],
+      ["Calibration", "12 counts, 30% of infections reported, fitting the seed"],
+      ["Calibration", "cases reported 6 days after infection (sd 2), no death delay, every 3 days, from day 14, no interval"],
+      ["Calibration", "set"],
+      ["Calibration", "ended"],
+      ["Interventions set", "contact reduction (school), vaccine"],
+      ["Interventions removed", "contact reduction (work), isolation"],
+    ],
+    es: [
+      ["Cobertura de vacunación: sarampión, primera dosis (MCV1)", "89\u00a0%"],
+      ["Tasa de transmisión (ajuste: tasa de ataque)", "0.031"],
+      ["Respuesta conductual (ajuste: día del pico)", "40\u00a0%"],
+      ["Período infeccioso (bibliografía)", "8 días"],
+      ["R₀ (fuente web)", "3"],
+      ["Ajuste", "pico de infectados de 5,000 personas (500 agentes)"],
+      ["Ajuste", "tasa de ataque del 30\u00a0%"],
+      ["Ajuste", "eliminado"],
+      ["Calibración", "12 recuentos, se notifica el 30\u00a0% de las infecciones, con ajuste de las infecciones iniciales"],
+      ["Calibración", "casos notificados 6 días después de la infección (DE 2), sin retraso de notificación de las defunciones, cada 3 días, desde el día 14, sin intervalo"],
+      ["Calibración", "definida"],
+      ["Calibración", "finalizada"],
+      ["Intervenciones definidas", "reducción de contactos (escuela), vacunación"],
+      ["Intervenciones eliminadas", "reducción de contactos (trabajo), aislamiento"],
+    ],
+    fr: [
+      ["Couverture vaccinale\u00a0: rougeole, première dose (MCV1)", "89\u00a0%"],
+      ["Taux de transmission (ajustement\u00a0: taux d'attaque)", "0.031"],
+      ["Réponse comportementale (ajustement\u00a0: jour du pic)", "40\u00a0%"],
+      ["Période de contagiosité (littérature)", "8\u00a0jours"],
+      ["R₀ (source web)", "3"],
+      ["Ajustement", "pic d'infectés de 5,000\u00a0personnes (500\u00a0agents)"],
+      ["Ajustement", "taux d'attaque de 30\u00a0%"],
+      ["Ajustement", "supprimé"],
+      ["Calibration", "12\u00a0décomptes, 30\u00a0% des infections sont déclarées, avec ajustement des infections initiales"],
+      ["Calibration", "cas déclarés 6\u00a0jours après l'infection (écart-type 2), aucun délai de déclaration des décès, tous les 3\u00a0jours, à partir du jour 14, sans intervalle"],
+      ["Calibration", "définie"],
+      ["Calibration", "terminée"],
+      ["Interventions définies", "réduction des contacts (école), vaccination"],
+      ["Interventions supprimées", "réduction des contacts (travail), isolement"],
+    ],
+    zh: [
+      ["含麻疹成分疫苗第一剂（MCV1）接种率", "89%"],
+      ["按罹患率拟合的传播率", "0.031"],
+      ["按高峰日拟合的行为反应", "40%"],
+      ["传染期（文献）", "8 天"],
+      ["R₀（网络来源）", "3"],
+      ["拟合", "高峰感染人数 5,000 人（模拟中 500 个个体）"],
+      ["拟合", "罹患率 30%"],
+      ["拟合", "已清除"],
+      ["校准", "12 个计数，30% 的感染得到报告，拟合初始感染"],
+      ["校准", "病例在感染后 6 天报告（标准差 2），死亡报告无延迟，每 3 天，从第 3 天起，不计算区间".replace("第 3 天起", "第 14 天起")],
+      ["校准", "已设定"],
+      ["校准", "已结束"],
+      ["设定的干预措施", "减少接触（学校），疫苗接种"],
+      ["移除的干预措施", "减少接触（工作场所），隔离"],
+    ],
+  };
+
+  it.each(["en", ...OTHERS] as const)("in %s, writes a vaccine, a fitted lever, a chosen value, a fit, a calibration and interventions word for word", (locale) => {
+    const t = locale === "en" ? en : catalogueFor(locale);
+    expect(KINDS.map(([key, value]) => describeField(t, key, value)).map(({ label, value }) => [label, value])).toEqual(WRITTEN[locale]);
+  });
+
+  it.each(["en", ...OTHERS] as const)("in %s, shows a field and a source it does not know by their own names, the field's in words", (locale) => {
+    const t = locale === "en" ? en : catalogueFor(locale);
+    expect(describeField(t, "some_new_thing", true)).toEqual({ label: "Some new thing", value: "True" });
+    expect(describeField(t, "constructor", 2)).toEqual({ label: "Constructor", value: "2" });
+    expect(describeField(t, "xyz_coverage", 50)).toEqual({ label: "Xyz coverage", value: "50" });
+    expect(describeField(t, "rel_sus_fitted_to_new_target", 2).label).toBe(t.data.fittedTo("Rel sus", "new target"));
+    expect(describeField(t, "interventions", [{ type: "new_measure", layer: "market" }]).value).toBe("new measure (market)".replace("new measure (market)", t.data.inLayer("new measure", "market")));
+    expect(describeField(t, "network_type", "small_world").value).toBe("small-world");
+    expect(sourceLabel(t, "new_source")).toBe("new_source");
   });
 });

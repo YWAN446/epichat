@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -9,7 +9,8 @@ import { UNITS_TITLE, US_STATES_TITLE } from "@/lib/data/adminUnits";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutElements, withoutKeptText } from "../helpers/i18n";
+import { duplicateKeys, treeOf } from "../helpers/elements";
+import { elementById, englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 import { screens } from "../helpers/screens";
 import { params } from "../tools/helpers";
 
@@ -93,13 +94,6 @@ describe("a chosen reference as it renders (follow-up spec 9.4)", () => {
 
 const OTHERS = ["es", "fr", "zh"] as const;
 const AREAS = { parameters: en.parameters, quantities: en.quantities, interventions: en.interventions };
-/** The markup of the element whose start tag has this id, contents and all. */
-function elementById(html: string, id: string): string {
-  const at = html.indexOf(` id="${id}"`);
-  if (at < 0) return "";
-  const rest = html.slice(html.lastIndexOf("<", at));
-  return rest.slice(0, rest.length - withoutElements(rest, (tag) => tag.includes(` id="${id}"`)).length);
-}
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
   Measles: "the disease's name, from the database (stage 3 translates the names)",
@@ -190,12 +184,16 @@ describe("the Parameters section in every language (multi-language stage 2)", ()
     expect(renderIn(locale, createElement(ParametersSection, props({ params: params({}) })))).toContain(t.parameters.noInterventions);
   });
 
-  it("shows two rows that have the same label in a language, each once", () => {
+  it("shows two rows that have the same label in a language, each once and each under a key of its own", () => {
     const stub = { ...en, parameters: { ...en.parameters, rows: { ...en.parameters.rows, model: "Same", agents: "Same", infectious_period: "Twice", exposed_period: "Twice" }, layers: { ...en.parameters.layers, school: "Same layer", work: "Same layer" } } };
-    const html = renderToStaticMarkup(createElement(TextsContext.Provider, { value: { locale: "en", texts: stub } }, createElement(ParametersSection, props())));
+    const inStub = (node: ReactNode) => createElement(TextsContext.Provider, { value: { locale: "en", texts: stub } }, node);
+    const html = renderToStaticMarkup(inStub(createElement(ParametersSection, props())));
     expect(html.split(">Same</dt>")).toHaveLength(3);
     expect(html.split(">Twice</dt>")).toHaveLength(3);
     expect(html.split(">Same layer</th>")).toHaveLength(3);
+    // a static render shows two elements under one key all the same (React only warns): the keys are read from the elements
+    expect(duplicateKeys(treeOf(createElement(ParametersSection, props()), inStub))).toEqual([]);
+    expect(duplicateKeys(treeOf([createElement("dt", { key: "Same" }), createElement("dt", { key: "Same" }), createElement("dt", { key: "Other" })]))).toEqual(["Same"]);
   });
 });
 

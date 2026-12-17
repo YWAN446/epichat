@@ -4,6 +4,7 @@
  */
 import data from "@/data/library_models.json";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { entryOf } from "@/lib/records";
 import { fmtValue } from "@/lib/sim/pyformat";
 
 export type LibraryParameter = { name: string; label: string; unit: string; by_age: boolean; values: number[] };
@@ -23,9 +24,6 @@ export function libraryFor(disease: string | null | undefined): { key: string; m
   const found = Object.entries(MODELS).find(([, model]) => model.disease === disease);
   return found ? { key: found[0], model: found[1] } : null;
 }
-
-/** The entry of a record by a key that comes from data, or undefined for a key it does not name (never a property of every object). */
-const entryOf = <T>(record: Record<string, T>, key: string): T | undefined => (Object.hasOwn(record, key) ? record[key] : undefined);
 
 /** A library value's name in the page's language, by its name in the file; one the catalogue does not name keeps the file's English label. */
 export function libraryLabel(t: Catalogue, p: LibraryParameter): string {

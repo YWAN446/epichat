@@ -14,7 +14,8 @@ import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { calibrationSetting } from "@/lib/sim/calibration";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { libraryLabel, libraryModel, libraryValueText } from "@/lib/sim/library";
-import { ageStructure, contactsSourceLabel, countryName, durationText, entryOf, fitText, formatQuantity, importsText, interventionLines, libraryModelName, networkLabel, seedText } from "./format";
+import { entryOf } from "@/lib/records";
+import { ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, importsText, interventionLines, libraryModelName, networkLabel, seedText } from "./format";
 
 /**
  * Where a value came from (spec 8.4), as a code the section shows in plain words (t.parameters.sourceTags). chat ("set in chat")

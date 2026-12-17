@@ -251,6 +251,56 @@ export function examplesFor(t: Catalogue): Examples {
         ranAs: [[p.solvers.ode], [p.solvers.abm]],
       };
     })(),
+    data: (() => {
+      const d = t.data;
+      // a calibration's counts: 4 to 400 of them (CALIBRATION_POINTS)
+      const counts: [[number], ...[number][]] = [[4], [12], [52], [400]];
+      return {
+        values: {
+          treatment_capacity: VALUES,
+          applied_treatment_capacity: VALUES,
+          uhc_coverage: VALUES,
+          applied_to_ages_under: VALUES,
+          tb_incidence: VALUES,
+          malaria_incidence: VALUES,
+          diabetes_prevalence: VALUES,
+        },
+        vaccineCoverage: [[d.vaccines.mcv1], [d.vaccines.bcg], [d.vaccines.yfv]],
+        fittedTo: [
+          [d.levers.beta, q.fitTargets.attack_rate],
+          [d.levers.network_beta, q.fitTargets.peak_day],
+          [d.levers.behavior_response, q.fitTargets.peak_infections],
+        ],
+        fromLiterature: [[q.parameterLabels.infectious_days], [q.parameterLabels.r0]],
+        fromWeb: [[q.parameterLabels.past_infection], [q.parameterLabels.incubation_days]],
+        inLayer: [[d.interventions.contact_reduction, d.layers.school], [d.interventions.contact_reduction, d.layers.work]],
+        fit: { peopleAndAgents: [...eachCount((n): [number, number] => [n, 500]), ...eachCount((n): [number, number] => [5000, n])] },
+        calibration: {
+          counts,
+          countsOfCases: counts,
+          countsOfDeaths: counts,
+          caseDelay: VALUES,
+          caseDelaySpread: [...eachCount((n): [number, number] => [n, 2.4]), [1.5, 2.4], ...eachCount((n): [number, number] => [6, n])],
+          deathDelay: VALUES,
+          deathDelaySpread: [...eachCount((n): [number, number] => [n, 4]), [1.5, 4], ...eachCount((n): [number, number] => [12, n])],
+          every: [[2], [3], [14], [31]],
+          fromDay: [[0], [14]],
+        },
+        literature: { heading: [["Measles"], ["COVID-19"]] },
+        references: {
+          count: COUNTS,
+          consensusFrom: [["[pubmed.ncbi.nlm.nih.gov]"]],
+          withRange: [
+            [q.units.days(10), q.ranges.days(7, 21)],
+            [q.units.percentage(10), q.ranges.percentage(8, 11)],
+          ],
+          withMetric: [
+            ["CFR", q.units.percentage(10)],
+            ["IFR", q.ranges.percentage(0.1, 0.3)],
+          ],
+        },
+      };
+    })(),
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

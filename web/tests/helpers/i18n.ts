@@ -13,6 +13,13 @@ import { MARK_OPEN } from "@/lib/i18n/marks";
 // The providers themselves, not Texts: Texts loads the other languages with next/dynamic, which renders only in a stream.
 const PROVIDERS: Record<Locale, ComponentType<{ children: ReactNode }>> = { en: EnTexts, es: EsTexts, fr: FrTexts, zh: ZhTexts };
 
+/** `node` inside that language's provider, as the layout gives it. */
+export function inLanguage(locale: Locale): (node: ReactNode) => ReactNode {
+  return function inProvider(node: ReactNode): ReactNode {
+    return createElement(PROVIDERS[locale], null, node);
+  };
+}
+
 /** Static markup of `node` inside that language's provider, as the layout gives it. */
 export function renderIn(locale: Locale, node: ReactNode): string {
   return renderToStaticMarkup(createElement(PROVIDERS[locale], null, node));
@@ -34,6 +41,12 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "parameters.values.no", // "no" is also the Spanish word
     "parameters.libraryByAge", // "0-4: 7": an age group, a colon and its value, no word of its own
     "parameters.inUnit", // "0-4: 7, 5-14: 7.1 (días)": values and their unit in brackets, no word of its own
+    "data.vaccines.bcg", // "BCG": the vaccine's name in Spanish too
+    "data.vaccines.dtp3", // "DTP3": the indicator's name in Spanish too, as the PAHO writes it
+    "data.vaccines.hib3", // "Hib3": the indicator's name in Spanish too
+    "data.inLayer", // "reducción de contactos (escuela)": an intervention and its setting in brackets, no word of its own
+    "data.references.withRange", // "10 días (7–21 días)": an estimate and its range in brackets, no word of its own
+    "data.references.withMetric", // "CFR 10 %": what a study measured, as it names it, and its estimate, no word of its own
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
@@ -49,10 +62,21 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "parameters.scenario.population", // "Population" is also the French word, the one the glossary gives
     "parameters.populationView.source", // "Source" is also the French word, the one the glossary gives
     "parameters.runPopulation", // "population" is also the French word, the one the glossary gives
+    "parameters.rows.r0", // "R₀ (approx.)": "approx." is also the French abbreviation of "approximativement"
+    "parameters.scenario.r0", // the same, as the Scenario section's row
+    "data.fields.calibration", // "Calibration" is also the French word, the one the glossary gives
+    "data.vaccines.bcg", // "BCG": the vaccine's name in French too
+    "data.vaccines.hib3", // "Hib3": the indicator's name in French too
+    "data.references.consensus", // "source" is also the French word, the one the glossary gives
+    "data.references.sourceTypes.surveillance", // "surveillance" is also the French word for a study of reported cases
+    "data.inLayer", // "réduction des contacts (école)": an intervention and its setting in brackets, no word of its own
+    "data.references.withRange", // "10 jours (7–21 jours)": an estimate and its range in brackets, no word of its own
+    "data.references.withMetric", // "CFR 10 %": what a study measured, as it names it, and its estimate, no word of its own
   ],
   zh: [
     "quantities.units.percentage", // "15%": Chinese writes the percent sign after the number with no space, as English does
     "parameters.values.perGroup", // "儿童 ×1.5": an age group and its value side by side, no word of its own
+    "data.references.withMetric", // "CFR 10%": what a study measured, as it names it, and its estimate, no word of its own
   ],
 };
 
@@ -93,6 +117,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
   },
   "interventions.spans.day": { 1: "a day of the run on a chart's shaded stretch, bare as English writes it today: day 12345" },
   "parameters.calibration.countsFrom": { 3: "the day of the run the counts start on, bare as English writes it today: from day 12345" },
+  "data.calibration.fromDay": { 0: "the day of the run the counts start on, bare as English writes it today: from day 12345" },
 };
 
 /**
@@ -121,6 +146,10 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "interventions.seasonality": { 0: "an amplitude, a plain number below one: no noun agrees with it", 1: "a shift, a fraction of a year after its name: no noun agrees with it" },
   "parameters.calibration.counts": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "parameters.calibration.countsFrom": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "data.calibration.counts": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "data.calibration.countsOfCases": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "data.calibration.countsOfDeaths": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "data.calibration.every": { 0: "the days between a calibration's counts, 2 to 31 (1 is daily, 7 weekly: CALIBRATION_PERIOD_DAYS): never one, never a million" },
   "parameters.values.schoolAndWorkAges": {
     0: "an age at which school starts, a few years: never a million",
     1: "an age at which school ends, in the teens or twenties: never a million",
@@ -182,6 +211,14 @@ export function englishShown(html: string, english: readonly string[]): string[]
 }
 
 const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+
+/** The markup of the element whose start tag has this id, contents and all; "" when there is none. */
+export function elementById(html: string, id: string): string {
+  const at = html.indexOf(` id="${id}"`);
+  if (at < 0) return "";
+  const rest = html.slice(html.lastIndexOf("<", at));
+  return rest.slice(0, rest.length - withoutElements(rest, (tag) => tag.includes(` id="${id}"`)).length);
+}
 
 /** The markup without each element whose start tag `drop` picks, contents and all (an element of the same name inside it included). */
 export function withoutElements(html: string, drop: (startTag: string) => boolean): string {

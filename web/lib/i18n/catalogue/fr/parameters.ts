@@ -30,7 +30,7 @@ export const parameters: Catalogue["parameters"] = {
     reference: "référence",
   },
   rows: {
-    r0: "R₀ (valeur approchée)",
+    r0: "R₀ (approx.)",
     model: "Modèle",
     transmission_rate: "Taux de transmission (β)",
     infectious_period: "Période de contagiosité",
@@ -100,7 +100,7 @@ export const parameters: Catalogue["parameters"] = {
   layerColumns: { layer: "Couche", contacts: "Contacts par jour", transmissibility: "Transmissibilité" },
   // "aucune": the values it stands for are feminine (la transmission, la variation, la source, les interventions)
   values: {
-    notSet: "non défini",
+    notSet: "aucune valeur",
     none: "aucune",
     yes: "oui",
     no: "non",
@@ -148,9 +148,9 @@ export const parameters: Catalogue["parameters"] = {
       deaths: (n: number) => `${commaInt(n)} décès`,
       both: (caseCount: number, deathCount: number) => `${commaInt(caseCount)} cas et ${commaInt(deathCount)} décès`,
     },
-    infectionsReported: (share: string) => `${share} des infections déclarées`,
+    infectionsReported: (share: string) => `${share} des infections sont déclarées`,
     caseDelay: (n: number) => `cas déclarés ${fmtValue(n)} ${days(n)} après l'infection`,
-    deathsReported: (share: string) => `${share} des décès déclarés`,
+    deathsReported: (share: string) => `${share} des décès sont déclarés`,
     deathDelay: (n: number) => `décès déclarés ${fmtValue(n)} ${days(n)} après la période de contagiosité`,
     alsoFitted: (setting: string, fitted: string[]) => `${setting} ; autres valeurs ajustées : ${fitted.join(", ")}`,
     fitted: {
@@ -176,7 +176,7 @@ export const parameters: Catalogue["parameters"] = {
     population: "Population",
     agents: "Nombre d'agents",
     duration: "Durée",
-    r0: "R₀ (valeur approchée)",
+    r0: "R₀ (approx.)",
     infectious_period: "Période de contagiosité",
     exposed_period: "Période de latence",
     interventions: "Interventions",

@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { placed } from "@/components/i18n/placed";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { loadReferences, referenceHref, referenceMessage, referenceMeta, referenceUsable, referenceValue, type DiseaseReferences, type ParameterReferences } from "@/lib/client/references";
 
 type Use = {
@@ -22,37 +25,48 @@ function hostOf(url: string): string {
   }
 }
 
-/** The loaded references of one parameter: the consensus source, then the numbered estimates, each with a "Use this value" button when it is one number and something can be applied. */
+/**
+ * The loaded references of one parameter: the consensus source, then the numbered estimates, each with a "Use this value" button
+ * when it is one number and something can be applied. A study's title and notes stay as published; the message a button sends
+ * stays English, the assistant's to read (referenceMessage).
+ */
 export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }: { param: ParameterReferences; parameter: string; unit?: string; /** The display name of the disease whose list this is. */ disease?: string } & Use) {
+  const texts = useTexts();
+  const english = useEnglish();
+  const r = texts.data.references;
   return (
     <div className="space-y-1.5 text-xs">
       {param.source && (
-        <p>
-          <span className="text-ink-faint">Consensus value from </span>
-          <a href={param.source} target="_blank" rel="noreferrer" className={LINK}>
-            {hostOf(param.source)}
-          </a>
+        <p className="text-ink-faint">
+          {placed(
+            r.consensusFrom,
+            <a href={param.source} target="_blank" rel="noreferrer" className={`${LINK} text-ink`}>
+              {hostOf(param.source)}
+            </a>,
+          )}
         </p>
       )}
       {param.estimates.length > 0 && (
         <ol className="list-decimal space-y-1 pl-4">
           {param.estimates.map((ref, index) => {
             const href = referenceHref(ref);
-            const detail = [referenceValue(ref, unit), referenceMeta(ref)].filter(Boolean).join(" · ");
+            const detail = [referenceValue(texts, ref, unit), referenceMeta(texts, ref)].filter(Boolean).join(" · ");
             return (
               <li key={index}>
                 {href ? (
-                  <a href={href} target="_blank" rel="noreferrer" className={LINK}>
+                  <a href={href} target="_blank" rel="noreferrer" className={LINK} {...english}>
                     {ref.title}
                   </a>
+                ) : english.lang ? (
+                  <span {...english}>{ref.title}</span>
                 ) : (
                   ref.title
                 )}
                 {detail && <span className="block text-ink-faint">{detail}</span>}
-                {ref.notes && <span className="block text-ink-faint">{ref.notes}</span>}
+                {ref.notes && <span {...english} className="block text-ink-faint">{ref.notes}</span>}
                 {onUse && referenceUsable(ref) && (
                   <button type="button" disabled={busy} onClick={() => onUse(referenceMessage(parameter, index + 1, ref, unit, disease))} className={USE}>
-                    Use this value
+                    {r.use}
                   </button>
                 )}
               </li>
@@ -66,6 +80,7 @@ export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }:
 
 /** The consensus source first, then every literature estimate behind one parameter, each linked to its paper. Mount with a key per disease. */
 export function ReferenceList({ diseaseKey, parameter, unit, onUse, busy }: Props) {
+  const r = useTexts().data.references;
   const [refs, setRefs] = useState<DiseaseReferences | null | "loading">("loading");
 
   useEffect(() => {
@@ -78,10 +93,10 @@ export function ReferenceList({ diseaseKey, parameter, unit, onUse, busy }: Prop
     };
   }, [diseaseKey]);
 
-  if (refs === "loading") return <p className="text-ink-faint">Loading references…</p>;
-  if (!refs) return <p className="text-ink-faint">References unavailable.</p>;
+  if (refs === "loading") return <p className="text-ink-faint">{r.loading}</p>;
+  if (!refs) return <p className="text-ink-faint">{r.unavailable}</p>;
   const param = refs.parameters[parameter];
-  if (!param || (param.estimates.length === 0 && !param.source)) return <p className="text-ink-faint">No references for this parameter.</p>;
+  if (!param || (param.estimates.length === 0 && !param.source)) return <p className="text-ink-faint">{r.none}</p>;
 
   return <ReferenceItems param={param} parameter={parameter} unit={unit} disease={refs.display_name} onUse={onUse} busy={busy} />;
 }

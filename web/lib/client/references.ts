@@ -1,5 +1,6 @@
 /** The literature behind a disease's parameters comes from GET /api/diseases/[key]/references, fetched on first open. */
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import { entryOf } from "@/lib/records";
 import { formatQuantity, formatRange, parameterLabel } from "./format";
 
 export type Reference = {
@@ -55,24 +56,33 @@ export function referenceHref(ref: Reference): string | null {
   return null;
 }
 
-/** One line about the study: year, country, population, and the kind of source, whichever are known. */
-export function referenceMeta(ref: Reference): string {
-  return [ref.year, ref.country, ref.population, ref.source_type?.replace(/_/g, " ")].filter((part) => part !== undefined && part !== "").join(" · ");
+/**
+ * One line about the study: year, country, population, and the kind of source, whichever are known. The country and the
+ * population are the literature's own words and stay as they are; a kind of source the catalogue does not name is shown by
+ * its code in words.
+ */
+export function referenceMeta(t: Catalogue, ref: Reference): string {
+  const kind = ref.source_type === undefined ? undefined : (entryOf<string>(t.data.references.sourceTypes, ref.source_type) ?? ref.source_type.replace(/_/g, " "));
+  return [ref.year, ref.country, ref.population, kind].filter((part) => part !== undefined && part !== "").join(" · ");
 }
 
-/** The estimate in the parameter's unit: "15 (12–18)", "10 days", "0.1–0.3%", "CFR 10%" when the study names its metric, or a special value such as "lifelong". */
-export function referenceValue(ref: Reference, unit?: string): string {
+/**
+ * The estimate in the parameter's unit: "15 (12–18)", "10 days", "0.1–0.3%", "CFR 10%" when the study names its metric, or a
+ * special value such as "lifelong". The metric and the special value are the study's own words and stay as they are.
+ */
+export function referenceValue(t: Catalogue, ref: Reference, unit?: string): string {
   if (ref.special_value) return ref.special_value;
-  const prefix = ref.metric ? `${ref.metric} ` : "";
-  const range = ref.range ? formatRange(en, ref.range[0], ref.range[1], unit) : null;
-  if (ref.value !== undefined) return prefix + (range ? `${formatQuantity(en, ref.value, unit)} (${range})` : formatQuantity(en, ref.value, unit));
-  return range ? prefix + range : "";
+  const r = t.data.references;
+  const range = ref.range ? formatRange(t, ref.range[0], ref.range[1], unit) : null;
+  const estimate = ref.value !== undefined ? (range ? r.withRange(formatQuantity(t, ref.value, unit), range) : formatQuantity(t, ref.value, unit)) : range;
+  if (estimate === null) return "";
+  return ref.metric ? r.withMetric(ref.metric, estimate) : estimate;
 }
 
 /** What the References column's button says: the estimate count, "source" when only a consensus source exists, nothing when there is nothing to open. */
-export function referenceButtonLabel(summary: { n_estimates: number; source?: string }): string | null {
-  if (summary.n_estimates > 0) return `${summary.n_estimates} ${summary.n_estimates === 1 ? "source" : "sources"}`;
-  return summary.source ? "source" : null;
+export function referenceButtonLabel(t: Catalogue, summary: { n_estimates: number; source?: string }): string | null {
+  if (summary.n_estimates > 0) return t.data.references.count(summary.n_estimates);
+  return summary.source ? t.data.references.consensus : null;
 }
 
 /** Follow-up spec 9.2: an estimate can be applied when it is one number; a range alone or a special value such as "lifelong" cannot. */
@@ -84,7 +94,8 @@ const TITLE_MAX = 80;
 const MESSAGE_MAX = 240;
 
 /**
- * The message a "Use this value" button sends in the participant's name: "Use Measles reference 3 for R₀: 14 (title, 2017)." The number
+ * The message a "Use this value" button sends in the participant's name, in English whatever the page's language (the assistant
+ * is told to recognise it): "Use Measles reference 3 for R₀: 14 (title, 2017)." The number
  * is the one the list shows; the agent passes it to configure_simulation, which reads the value itself. The title is the paper's
  * own text, so it is put on one line, stripped of control characters and cut short before it goes into a message.
  */
