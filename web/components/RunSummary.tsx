@@ -94,7 +94,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
               data-tutorial={label === optionTarget ? "option" : undefined}
               {...(kept ? english : {})}
               onClick={() => onPick(label)}
-              className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash"
+              className="max-w-full rounded-2xl border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash"
             >
               {label}
             </button>
