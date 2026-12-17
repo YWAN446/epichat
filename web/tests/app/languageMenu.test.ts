@@ -51,6 +51,23 @@ describe("the language menu", () => {
     }
     expect(order).toEqual(["keep", `cookie ${languageCookie("es")}`, "reload", `cookie ${languageCookie("fr")}`, "reload"]);
   });
+  it("asks first where the page says so: on a no it keeps nothing, writes no cookie and does not reload; on a yes it goes on", () => {
+    const order: string[] = [];
+    const page = { set cookie(value: string) { order.push(`cookie ${value}`); } };
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("window", { location: { reload: () => void order.push("reload") } });
+    const asked = (answer: boolean) => () => {
+      order.push(`asked: ${answer ? "yes" : "no"}`);
+      return answer;
+    };
+    try {
+      chooseLanguage("es", () => void order.push("keep"), asked(false));
+      chooseLanguage("fr", () => void order.push("keep"), asked(true));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(order).toEqual(["asked: no", "asked: yes", "keep", `cookie ${languageCookie("fr")}`, "reload"]);
+  });
   it("is in the privacy notice: the cookie, and the language Anthropic is told when the pages are not in English", () => {
     const notice = readFileSync("../docs/privacy.html", "utf8").replace(/\s+/g, " ");
     expect(notice).toContain(
@@ -65,7 +82,7 @@ describe("the language menu", () => {
     expect(readFileSync("lib/i18n/server.ts", "utf8")).not.toMatch(/profiles|preferred_language|preferredLanguage/);
   });
   it("sits in the chat header and on the pages before it, fed by the pages, and leaves the sign-in page alone when one language is offered", () => {
-    expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} compact onBeforeReload={onBeforeReload} />");
+    expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("<LanguageMenu offered={languages} disabled={busy} compact onBeforeReload={onBeforeReload} mayReload={mayReload} />");
     // a switch reloads the page, which would throw away a reply in progress or an attached picture being read (a paid call);
     // once it has started, the page starts nothing new and keeps the message being written (tests/client/staleTab.test.ts)
     const chat = readFileSync("components/Chat.tsx", "utf8");

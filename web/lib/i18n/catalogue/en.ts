@@ -32,6 +32,8 @@ export const en = {
   common,
   languageMenu: {
     label: "Language",
+    /** Asked by the browser when the chat's menu is used while the Dashboard's Profile tab holds something not yet saved. */
+    unsavedProfile: "Changing the language reloads the page. Unsaved changes in your profile will be lost. Change it anyway?",
   },
   header: {
     conversations: "Conversations",

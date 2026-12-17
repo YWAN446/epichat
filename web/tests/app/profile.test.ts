@@ -139,7 +139,7 @@ const SAMPLES: Record<string, string> = {
   "Kenya": "a country's English name, as the list has it", "United States": "a country's English name, as the list has it", "English": "a language's English name, as the list has it",
 };
 
-const setup = (initial: ProfileFields, completed: boolean) => h(ProfileSetup, { initial, prefillRole: null, diseases: DISEASES, completed });
+const setup = (initial: ProfileFields, completed: boolean) => h(ProfileSetup, { initial, prefillRole: null, diseases: DISEASES, completed, accountId: "u-1" });
 /** Each form control as the form reads it when it sends: its tag with the values and choices, less what is only read (labels, placeholders, the mark of a language). */
 const controls = (html: string) => [...html.matchAll(/<(?:input|select|option|textarea|datalist|button)\b[^>]*>/g)].map((match) => match[0].replace(/\s(?:placeholder|aria-label|lang)="[^"]*"/g, ""));
 const englishFor = (locale: Locale) => englishOf(locale, { profile: en.profile, firstSteps: en.firstSteps });

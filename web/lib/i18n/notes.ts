@@ -12,6 +12,7 @@ export const NOTES: Record<string, string> = {
 
   languageMenu: "The language menu, at the top of the sign-in page, the agreement page, the questionnaire's page and a shared conversation's page, and in the chat's top bar.",
   "languageMenu.label": "Not shown: the menu's name, read by a screen reader.",
+  "languageMenu.unsavedProfile": "A question in the browser's own small window, with its OK and Cancel buttons, when the language is changed in the chat while something in the Dashboard's Profile tab is not saved yet: the profile's answers, a preference on its way to being saved, a memory being written or edited. \"Profile\" is the tab, the Memory section included. Cancel keeps the page as it is.",
 
   header: "The chat page's top bar: the buttons beside EpiChat's name.",
   "header.conversations": "Not shown: the name of the top bar's ☰ button, which opens the list of the person's conversations, and of that list's column, read by a screen reader.",

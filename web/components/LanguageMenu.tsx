@@ -18,7 +18,10 @@ export function languageCookie(locale: Locale): string {
 }
 
 // A full reload, not router.refresh(): the provider differs per language, and only a fresh render sends just that language's texts.
-export function chooseLanguage(locale: Locale, beforeReload?: () => void) {
+// `mayReload` asks first where the reload would lose something: on a no nothing happens, and the controlled select shows the
+// page's language again (React puts a controlled select back to its value after the change event).
+export function chooseLanguage(locale: Locale, beforeReload?: () => void, mayReload?: () => boolean) {
+  if (mayReload && !mayReload()) return;
   beforeReload?.();
   document.cookie = languageCookie(locale);
   window.location.reload();
@@ -34,9 +37,10 @@ export function menuChoices(offered: Locale[], current: Locale): Locale[] | null
  * The interface language. Nothing while the page's language is the only one; disabled while a reply is in progress, so a
  * reload cannot cut it. The page's own language is always among the options (a researcher's may not be offered), so the
  * menu shows what the page is in. `compact`: the chat's top bar, where it is a globe below 640 px. `onBeforeReload`: keep what
- * the page would lose (the chat's message being written).
+ * the page would lose (the chat's message being written, the questionnaire's answers). `mayReload`: ask first about what it
+ * cannot keep (the chat's unsaved profile edits); false leaves the page as it is.
  */
-export function LanguageMenu({ offered, disabled, compact, onBeforeReload }: { offered: Locale[]; disabled?: boolean; compact?: boolean; onBeforeReload?: () => void }) {
+export function LanguageMenu({ offered, disabled, compact, onBeforeReload, mayReload }: { offered: Locale[]; disabled?: boolean; compact?: boolean; onBeforeReload?: () => void; mayReload?: () => boolean }) {
   const texts = useTexts();
   const current = useLocale();
   const options = menuChoices(offered, current);
@@ -46,7 +50,7 @@ export function LanguageMenu({ offered, disabled, compact, onBeforeReload }: { o
       aria-label={texts.languageMenu.label}
       value={current}
       disabled={disabled}
-      onChange={(event) => isLocale(event.target.value) && chooseLanguage(event.target.value, onBeforeReload)}
+      onChange={(event) => isLocale(event.target.value) && chooseLanguage(event.target.value, onBeforeReload, mayReload)}
       className={compact ? `${LOOK} ${OVER_GLOBE}` : LOOK}
     >
       {options.map((code) => (

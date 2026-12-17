@@ -374,6 +374,13 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   3. The language was tried on production with a researcher account: the
      menu, the Dashboard's tabs and sections, a conversation with a run, its
      charts and a report, and a change of language in the middle of it.
+     A change of language loses nothing being written; try each of these:
+     text in the message box (it is back in the box after the reload); a
+     second tab left in the old language (it follows when it comes back,
+     with its own text); in that tab, the paperclip's file window open (it
+     does not reload under the window); the questionnaire at `/profile` half
+     filled (the answers come back); and unsaved edits in the Dashboard's
+     Profile tab (the menu asks first, and Cancel keeps them).
 
   Then add it in Vercel (Production only) and redeploy, and open a page in
   that language with an account that is not a researcher's.

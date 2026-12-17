@@ -22,6 +22,7 @@ export const es: Catalogue = {
   common,
   languageMenu: {
     label: "Idioma",
+    unsavedProfile: "Cambiar el idioma vuelve a cargar la página. Los cambios sin guardar de tu perfil se perderán. ¿Quieres cambiarlo de todos modos?",
   },
   header: {
     conversations: "Conversaciones",

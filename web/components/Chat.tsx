@@ -8,7 +8,7 @@ import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
 import { chipsFor, type ChipSource } from "@/lib/client/drafts";
-import { dropDraft, keepDraft, takeDraft } from "@/lib/client/draftText";
+import { dropDraft, keepDraft, restoreDraft } from "@/lib/client/draftText";
 import { layoutStore, useColumn, useLayout, type Side } from "@/lib/client/layout";
 import type { ShareState } from "@/lib/client/share";
 import { keepFollowing } from "@/lib/client/scroll";
@@ -49,6 +49,8 @@ export type { DisplayTurn };
 
 type Props = {
   email: string;
+  /** The account's opaque id (participant.user.id, never the email): the message kept across a reload comes back to it only. */
+  accountId: string;
   conversations: ConversationSummary[];
   /** The conversation being resumed, or null for a new one. */
   initial: { id: string; title: string; turns: DisplayTurn[] } | null;
@@ -74,7 +76,7 @@ type Props = {
 type BoxNote = { kind: "stop_failed" | "stopped" | "attached"; text: string };
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
-export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
+export function Chat({ email, accountId, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
   const texts = useTexts();
@@ -108,7 +110,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const onPicking = useCallback((open: boolean) => {
     picking.current = open;
   }, []);
-  /** Parts of the Profile tab with unsaved input: the automatic reload waits for them (components/useHoldReload.ts). */
+  /** Parts of the Profile tab with unsaved input: the automatic reload waits for them, the menu asks first (components/useHoldReload.ts). */
   const [holds] = useState(reloadHolds);
   const [drawer, setDrawer] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -144,7 +146,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     setLeaving(true);
     leavingPage.current?.start();
   }
-  const keepAtExit = useEffectEvent(() => keepDraft(conversationId, inputBox.current?.value ?? input));
+  const keepAtExit = useEffectEvent(() => keepDraft({ conversation: conversationId, account: accountId }, inputBox.current?.value ?? input));
   useEffect(() => {
     const page = reloadLeaving(window, {
       keep: () => keepAtExit(),
@@ -161,12 +163,14 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     };
   }, []);
 
-  // After mounting, so the server's markup matches; not over anything typed before the page came to life.
+  // After mounting, so the server's markup matches: the kept message, with anything typed before the page came to life.
   useEffect(() => {
     pageOpenedIn(page);
-    const draft = takeDraft(openedWith);
-    if (draft && !inputBox.current?.value) setInput((typed) => (typed === "" ? draft : typed));
-  }, [page, openedWith]);
+    restoreDraft({ conversation: openedWith, account: accountId }, inputBox.current, setInput);
+  }, [page, openedWith, accountId]);
+
+  /** The menu, used while the Profile tab holds unsaved input, asks first; the message being written is kept either way. */
+  const mayReload = () => !holds.held() || window.confirm(texts.languageMenu.unsavedProfile);
 
   // The language changed in another tab: this one follows when it comes back, unless something is in progress or unsaved; a
   // click or a chosen file that brought it back acts first. Not where there is no menu (one language).
@@ -517,6 +521,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           unseen={unseen}
           languages={languages}
           onBeforeReload={startLeaving}
+          mayReload={mayReload}
         />
       }
       sidebar={

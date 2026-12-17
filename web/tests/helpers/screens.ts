@@ -523,7 +523,7 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
   const consent = await loadConsent();
   const markdown = withContact(consent.markdown, CONTACT);
   const chat = (over: Partial<Parameters<typeof Chat>[0]>) => h(Chat, {
-    email: EMAIL, conversations: CONVERSATIONS, initial: null, maxMessageChars: 6000, contactEmail: CONTACT, websiteUrl: WEBSITE, initialShare: null, initialProfile: FULL_PROFILE,
+    email: EMAIL, accountId: "u-1", conversations: CONVERSATIONS, initial: null, maxMessageChars: 6000, contactEmail: CONTACT, websiteUrl: WEBSITE, initialShare: null, initialProfile: FULL_PROFILE,
     diseases, tutorialOffer: false, researcher: false, languages: [...LANGUAGES], ...over,
   });
   const runs = deriveArtifacts(turns).runs;

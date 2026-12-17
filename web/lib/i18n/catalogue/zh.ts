@@ -22,6 +22,7 @@ export const zh: Catalogue = {
   common,
   languageMenu: {
     label: "语言",
+    unsavedProfile: "更改语言会刷新页面，您在个人资料中未保存的更改将会丢失。仍要更改吗？",
   },
   header: {
     conversations: "对话列表",

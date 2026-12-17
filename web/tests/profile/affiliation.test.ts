@@ -56,7 +56,7 @@ describe("the question", () => {
   });
 
   it("is in the questionnaire, marked optional, with what the answer is for", () => {
-    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, affiliation: "Emory University" }, prefillRole: null, diseases: [], completed: false }));
+    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, affiliation: "Emory University" }, prefillRole: null, diseases: [], completed: false, accountId: "u-1" }));
     expect(html).toContain('<label for="affiliation"');
     expect(html).toMatch(/Institution or organization <span[^>]*>\(optional\)<\/span>/);
     expect(html).toMatch(/<input id="affiliation"[^>]*value="Emory University"/);

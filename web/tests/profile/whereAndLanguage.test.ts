@@ -145,7 +145,7 @@ describe("the two questions", () => {
   });
 
   it("are in the questionnaire, marked optional, with what the answers are for", () => {
-    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" }, prefillRole: null, diseases: [], completed: false }));
+    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" }, prefillRole: null, diseases: [], completed: false, accountId: "u-1" }));
     expect(html).toMatch(/<label for="home-country"[^>]*>Country you are based in <span[^>]*>\(optional\)<\/span>/);
     expect(html).toMatch(/<label for="language"[^>]*>Preferred language <span[^>]*>\(optional\)<\/span>/);
     expect(html).toMatch(/<input id="home-country"[^>]*value="Kenya"/);

@@ -26,13 +26,15 @@ type Props = {
   languages: Locale[];
   /** The language menu is about to reload the page. */
   onBeforeReload?: () => void;
+  /** Asked before the language menu reloads the page: false leaves it as it is. */
+  mayReload?: () => boolean;
 };
 
 /**
  * The full-width bar: the conversations toggle, the brand, the language menu, Share, and the Dashboard toggle. The toggles open
  * overlays on narrow screens and collapse columns on wide ones. A researcher's link to the researcher view is in the account menu.
  */
-export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, languages, onBeforeReload }: Props) {
+export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, languages, onBeforeReload, mayReload }: Props) {
   const t = useTexts().header;
   const globe = menuChoices(languages, useLocale()) !== null;
   return (
@@ -43,7 +45,7 @@ export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuO
         </button>
         <Brand />
         <nav aria-label={t.chat} className="ml-auto flex items-center gap-1">
-          <LanguageMenu offered={languages} disabled={busy} compact onBeforeReload={onBeforeReload} />
+          <LanguageMenu offered={languages} disabled={busy} compact onBeforeReload={onBeforeReload} mayReload={mayReload} />
           {canShare && <button type="button" onClick={onShare} disabled={busy} className={QUIET}>{t.share}</button>}
           <button type="button" data-tutorial="dashboard-button" onClick={onDashboard} aria-expanded={dashboardOpen} aria-label={t.dashboard} className={ICON}>
             <span className="sm:hidden">{t.dashboardShort}</span><span className="max-sm:hidden">{t.dashboard}</span>

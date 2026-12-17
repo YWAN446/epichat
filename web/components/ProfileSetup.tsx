@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish } from "@/components/i18n/useEnglish";
+import { LanguageMenu } from "@/components/LanguageMenu";
+import { dropAnswers, keepAnswers, restoreAnswers, type Answers } from "@/lib/client/keptAnswers";
 import { COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For } from "@/lib/client/profile";
+import { reloadLeaving } from "@/lib/client/staleTab";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
@@ -19,6 +22,7 @@ import {
   type ResultsPref,
   type Role,
 } from "@/lib/enums";
+import type { Locale } from "@/lib/i18n/locales";
 import { LANGUAGES, LANGUAGE_MAX, languageLabel, languageOption } from "@/lib/languages";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
@@ -40,10 +44,51 @@ type Props = {
   diseases: DiseaseOption[];
   /** True when the questionnaire was saved before: the participant came back to edit. */
   completed: boolean;
+  /** The account's opaque id (participant.user.id, never the email): answers kept across a reload come back to it only. */
+  accountId: string;
 };
 
+/** The form's first values: what is saved, else the role the study category implies; a saved code by its list's English name. */
+function startOf(initial: ProfileFields, prefillRole: Role | null, diseases: DiseaseOption[]): Answers {
+  return {
+    role: initial.role ?? prefillRole ?? "",
+    experience: initial.experience ?? "",
+    goals: initial.goals,
+    disease: diseaseLabel(initial.diseaseInterest, diseases),
+    country: countryLabel(initial.countryInterest),
+    decisions: initial.decisions ?? "",
+    affiliation: initial.affiliation ?? "",
+    homeCountry: countryLabel(initial.homeCountry),
+    language: languageLabel(initial.preferredLanguage),
+    resultsPref: initial.resultsPref,
+    reportFormat: initial.reportFormat,
+  };
+}
+
+/** What the questionnaire tells its page's language menu: a save is on its way (the menu waits), and how its reload starts. */
+type ForMenu = { saving: boolean; leave: () => void };
+const MenuContext = createContext<((menu: ForMenu) => void) | null>(null);
+
+/**
+ * The questionnaire's page and its language menu, where more than one language is offered; it adds no markup of its own. The
+ * menu waits while a save is on its way, and when it reloads the page the answers not yet saved are kept for the next one.
+ */
+export function QuestionnaireLanguages({ languages, children }: { languages: Locale[]; children: ReactNode }) {
+  const [menu, setMenu] = useState<ForMenu>({ saving: false, leave: () => {} });
+  return (
+    <MenuContext value={setMenu}>
+      {languages.length > 1 && (
+        <div className="absolute top-4 right-4">
+          <LanguageMenu offered={languages} disabled={menu.saving} onBeforeReload={menu.leave} />
+        </div>
+      )}
+      {children}
+    </MenuContext>
+  );
+}
+
 /** The questionnaire after consent (profile spec, section 3): role, experience, and goals required; the rest optional. */
-export function ProfileSetup({ initial, prefillRole, diseases, completed }: Props) {
+export function ProfileSetup({ initial, prefillRole, diseases, completed, accountId }: Props) {
   const router = useRouter();
   const texts = useTexts();
   const t = texts.profile;
@@ -51,20 +96,52 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
   const english = useEnglish();
   const problems: Record<Field, string> = { role: t.problems.role, experience: t.problems.experience, goals: t.problems.goals, countryInterest: t.problems.country, homeCountry: t.problems.country };
   const optional = <span className="font-normal text-ink-faint">{t.optional}</span>;
-  const [role, setRole] = useState<Role | "">(initial.role ?? prefillRole ?? "");
-  const [experience, setExperience] = useState<Experience | "">(initial.experience ?? "");
-  const [goals, setGoals] = useState<Goal[]>(initial.goals);
-  const [disease, setDisease] = useState(diseaseLabel(initial.diseaseInterest, diseases));
-  const [country, setCountry] = useState(countryLabel(initial.countryInterest));
-  const [decisions, setDecisions] = useState(initial.decisions ?? "");
-  const [affiliation, setAffiliation] = useState(initial.affiliation ?? "");
-  const [homeCountry, setHomeCountry] = useState(countryLabel(initial.homeCountry));
-  const [language, setLanguage] = useState(languageLabel(initial.preferredLanguage));
-  const [resultsPref, setResultsPref] = useState<ResultsPref>(initial.resultsPref);
-  const [reportFormat, setReportFormat] = useState<ExportFormat>(initial.reportFormat);
+  const [start] = useState(() => startOf(initial, prefillRole, diseases));
+  const [role, setRole] = useState<Role | "">(start.role);
+  const [experience, setExperience] = useState<Experience | "">(start.experience);
+  const [goals, setGoals] = useState<Goal[]>(start.goals);
+  const [disease, setDisease] = useState(start.disease);
+  const [country, setCountry] = useState(start.country);
+  const [decisions, setDecisions] = useState(start.decisions);
+  const [affiliation, setAffiliation] = useState(start.affiliation);
+  const [homeCountry, setHomeCountry] = useState(start.homeCountry);
+  const [language, setLanguage] = useState(start.language);
+  const [resultsPref, setResultsPref] = useState<ResultsPref>(start.resultsPref);
+  const [reportFormat, setReportFormat] = useState<ExportFormat>(start.reportFormat);
   const [problem, setProblem] = useState<Field | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // After mounting, so the server's markup matches: the answers a change of language kept (lib/client/keptAnswers.ts).
+  useEffect(() => {
+    restoreAnswers(accountId, start, (kept) => {
+      setRole(kept.role);
+      setExperience(kept.experience);
+      setGoals(kept.goals);
+      setDisease(kept.disease);
+      setCountry(kept.country);
+      setDecisions(kept.decisions);
+      setAffiliation(kept.affiliation);
+      setHomeCountry(kept.homeCountry);
+      setLanguage(kept.language);
+      setResultsPref(kept.resultsPref);
+      setReportFormat(kept.reportFormat);
+    });
+  }, [accountId, start]);
+
+  // The page's language menu: the answers are kept when the page goes for its reload, as the form holds them then.
+  const tellMenu = useContext(MenuContext);
+  const leaving = useRef<ReturnType<typeof reloadLeaving> | null>(null);
+  const keepAtExit = useEffectEvent(() => keepAnswers(accountId, { role, experience, goals, disease, country, decisions, affiliation, homeCountry, language, resultsPref, reportFormat }));
+  useEffect(() => {
+    const page = reloadLeaving(window, { keep: () => keepAtExit(), drop: () => dropAnswers(), stay: () => {} });
+    leaving.current = page;
+    return () => {
+      page.stop();
+      leaving.current = null;
+    };
+  }, []);
+  useEffect(() => tellMenu?.({ saving: busy, leave: () => leaving.current?.start() }), [tellMenu, busy]);
 
   function toggleGoal(goal: Goal) {
     setGoals((list) => (list.includes(goal) ? list.filter((g) => g !== goal) : [...list, goal]));
@@ -83,6 +160,9 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed }: Prop
     const response = await fetch("/api/profile/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
     if (response?.status === 204) {
+      // saved: nothing is left to bring back, also when a reload the menu started is still on its way
+      leaving.current?.stop();
+      dropAnswers();
       router.replace("/chat");
       router.refresh();
       return;

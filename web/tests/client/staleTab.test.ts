@@ -378,7 +378,7 @@ describe("what holds the automatic reload", () => {
     expect(unsavedForm({ ...none, homeCountry: "Narnia" }, EMPTY_PROFILE, [], false)).toBe(true);
   });
 
-  it("is held by each part of the Profile tab that holds what a reload would lose; the menu, pressed by the person, is not", () => {
+  it("is held by each part of the Profile tab that holds what a reload would lose; the menu, used by the person, asks first", () => {
     const panel = readFileSync("components/panel/ProfilePanel.tsx", "utf8");
     expect(panel).toContain("useHoldReload(unsavedForm(draft, profile, diseases, busy));");
     expect(panel.match(/useHoldReload\(busy\);/g)).toHaveLength(2); // the preferences, the memory list
@@ -386,6 +386,10 @@ describe("what holds the automatic reload", () => {
     expect(panel).toContain('useHoldReload(text.trim() !== "");');
     const chat = readFileSync("components/Chat.tsx", "utf8");
     expect(chat).toContain("<HoldReloadContext value={holds.hold}>");
-    expect(readFileSync("components/LanguageMenu.tsx", "utf8")).not.toContain("held");
+    // the same holds, in the page's language; on Cancel nothing happens (chooseLanguage, tests/app/languageMenu.test.ts)
+    expect(chat).toContain("const mayReload = () => !holds.held() || window.confirm(texts.languageMenu.unsavedProfile);");
+    expect(chat).toContain("mayReload={mayReload}");
+    expect(readFileSync("components/ChatHeader.tsx", "utf8")).toContain("onBeforeReload={onBeforeReload} mayReload={mayReload} />");
+    expect(readFileSync("components/LanguageMenu.tsx", "utf8")).toContain("chooseLanguage(event.target.value, onBeforeReload, mayReload)");
   });
 });

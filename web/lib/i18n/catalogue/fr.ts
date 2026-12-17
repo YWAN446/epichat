@@ -22,6 +22,7 @@ export const fr: Catalogue = {
   common,
   languageMenu: {
     label: "Langue",
+    unsavedProfile: "Changer de langue recharge la page. Les modifications non enregistrées de votre profil seront perdues. Voulez-vous quand même changer de langue ?",
   },
   header: {
     conversations: "Conversations",
