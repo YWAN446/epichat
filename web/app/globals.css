@@ -36,11 +36,17 @@
 
 /* Chinese text: Newsreader and JetBrains Mono have no Chinese letters, so name Chinese faces before the generic
    family. The block above is @theme, not @theme inline, so font-serif and font-mono read these variables in the
-   browser and a new value here reaches them; the base layer comes after Tailwind's theme layer, so it wins. */
+   browser and a new value here reaches them; the base layer comes after Tailwind's theme layer, so it wins.
+   A font-family inherits as the list its parent wrote out, so a Chinese element in a page of another language (a cell
+   of the readers' page) would keep the Latin faces: the element that carries the lang writes the list again, and only
+   it, so a font-mono inside it keeps its own. */
 @layer base {
   :lang(zh-Hans) {
     --font-serif: var(--font-newsreader), "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
     --font-mono: var(--font-jetbrains), ui-monospace, Menlo, "Noto Sans Mono CJK SC", monospace;
+  }
+  [lang="zh-Hans"] {
+    font-family: var(--font-serif);
   }
 }
 

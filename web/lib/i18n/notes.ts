@@ -1,0 +1,52 @@
+// Where each text appears, for the readers' page (app/admin/texts): by area (the catalogue's top-level key) or by the key
+// path of a group or an entry inside one. A text takes its entry's note, else its nearest group's, else its area's
+// (lib/i18n/review.ts). Every area has one (tests/i18n/glossary.test.ts): a new area adds its note here.
+export const NOTES: Record<string, string> = {
+  common: "Words used in several parts of the screen.",
+  "common.run": "A run's name: on its card in the Dashboard's Runs section, in the charts' legends and in the comparison of runs. The number stays as it is.",
+  "common.days": "Under a chart: the name of its horizontal axis.",
+  "common.loadingCurve": "In place of a run's chart while its curve is fetched.",
+
+  languageMenu: "The language menu, at the top of the sign-in page and in the chat's top bar.",
+  "languageMenu.label": "Not shown: the menu's name, read by a screen reader.",
+
+  header: "The chat page's top bar: the buttons beside EpiChat's name.",
+  "header.conversations": "The top bar's button that opens the list of the person's conversations.",
+  "header.chat": "Not shown: the name of the top bar's group of buttons, read by a screen reader.",
+  "header.researcherView": "A link in the top bar, for the study's researchers only, to their pages.",
+  "header.share": "The top bar's button that shares the conversation by a link.",
+  "header.dashboard": "The top bar's button that opens the Dashboard, the panel beside the conversation.",
+
+  signIn: "The sign-in page: the line under EpiChat's name, the forms to sign in, create an account or set a password, and the box \"About EpiChat and its study\" at the foot of the page.",
+  "signIn.googleDidNotFinish": "A message on the form, when a person comes back from Google without being signed in.",
+  "signIn.aboutHeading": "The heading of the box at the foot of the sign-in page.",
+  "signIn.openToAnyone": "The first sentence of the box at the foot of the sign-in page, when anyone may use EpiChat.",
+  "signIn.openToInstitutions": "The first sentence of the box at the foot of the sign-in page, when only addresses at participating institutions may use EpiChat.",
+  "signIn.about": "The box at the foot of the sign-in page; the words in square brackets are links.",
+  "signIn.privacyNotice": "A link inside the box at the foot of the sign-in page, to the privacy notice.",
+  "signIn.termsOfUse": "A link inside the box at the foot of the sign-in page, to the terms of use.",
+  "signIn.questions": "The last line of the box at the foot of the sign-in page; the address is a link.",
+  "signIn.unconfirmedAccount": "A notice above the form, after a person was signed out.",
+  "signIn.ineligibleAccount": "A notice above the form, after a person was signed out.",
+  "signIn.ifMistakenWriteTo": "A notice above the form, after a person was signed out; the address is a link.",
+  "signIn.ifMistakenWriteToTeam": "A notice above the form, after a person was signed out.",
+  "signIn.or": "Between the Google button and the email form.",
+  "signIn.codePlaceholder": "Inside the empty field for the code, until something is typed.",
+  "signIn.checking": "On the button while a code or an address is checked.",
+  "signIn.creating": "On the button while an account is created.",
+  "signIn.sending": "On the button while a code is sent.",
+  "signIn.signingIn": "On the button while the person is signed in.",
+  "signIn.show": "On the button beside a password field.",
+  "signIn.hide": "On the button beside a password field.",
+  "signIn.passwordFields": "A password field's label, and the name of the button beside it, read by a screen reader.",
+  "signIn.passwordRules": "The rules under a new password field, each marked as met or not yet.",
+  "signIn.humanCheckAsking": "Above the box that checks that a person, not a program, fills in the form.",
+  "signIn.enterAddress": "A message on the form when the email field is empty, before anything is sent.",
+  "signIn.fullAddress": "A message on the form when the address is not whole, before anything is sent.",
+  "signIn.useDomain": "A message on the form when only institutions' addresses may sign in and this address is not one, before anything is sent.",
+  "signIn.notConfirmedNewCode": "Under the heading of the code form, when the address was never confirmed.",
+  "signIn.notConfirmedOldCode": "Under the heading of the code form, when the address was never confirmed.",
+  "signIn.problems": "A message on the form when a step is refused.",
+
+  legal: "Above the parts of the first steps that stay in English: the terms of use and the consent to the study.",
+};
