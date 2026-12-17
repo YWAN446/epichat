@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
+import { DRAFTS } from "@/lib/client/drafts";
+import { INTRO_QUESTIONS } from "@/lib/client/welcome";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { fr } from "@/lib/i18n/catalogue/fr";
@@ -309,14 +311,25 @@ describe("the interface language block", () => {
   it.each(OTHERS)("answers a message the app wrote in English in the conversation's language, and recognises it in its English form (%s)", (locale) => {
     const block = languageBlock(locale)!;
     // review: a Spanish person who starts from an example draft sends a full English sentence
-    expect(block).toContain(`A message in English because the app wrote it (a suggestion of the welcome, an option under a run, "${en.data.references.use}", the lines of attached counts, each in the form these instructions give)`);
-    expect(block).toContain(`is answered in the language of the conversation so far, or in ${ENGLISH_NAMES[locale]} when it opens the conversation.`);
+    expect(block).toContain(`A message that is one of them word for word is the app's, and so are a lever's label from under a run and the messages of "${en.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`);
+    expect(block).toContain(`A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${ENGLISH_NAMES[locale]} when it opens the conversation.`);
+  });
+
+  it.each(OTHERS)("quotes, word for word, every message the welcome and the stage drafts send, and only those (%s)", (locale) => {
+    const opening = "- The app's buttons send these messages in English: ";
+    const line = languageBlock(locale)!.split("\n").find((text) => text.startsWith(opening)) ?? "";
+    const quoted = [...line.slice(opening.length, line.indexOf(". A message that is one of them")).matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    // the welcome's questions and examples, and the drafts chipsFor shows above the box when the assistant suggested nothing
+    expect(quoted).toEqual([...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()]);
+    for (const text of [...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()]) expect(line).toContain(`"${text}"`);
   });
 
   it.each(OTHERS)("quotes what is still English as it reads on the screen, and relays it in the language of the reply (%s)", (locale) => {
     const block = languageBlock(locale)!;
-    expect(block).toContain("- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. To point to one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.");
+    expect(block).toContain("- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.");
     expect(block).not.toContain("Name or quote those in English");
+    // review: the English instructions forbid pointing to the options under a run; the line must not invite it
+    expect(block).not.toContain("To point to one");
   });
 
   it.each(OTHERS)("names the Dashboard button's short form where a phone shows it (%s)", (locale) => {

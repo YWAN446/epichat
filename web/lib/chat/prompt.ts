@@ -7,6 +7,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import refs from "@/data/disease_refs.json";
 import promptFile from "@/data/system_prompt.json";
+import { DRAFTS } from "@/lib/client/drafts";
+import { INTRO_QUESTIONS } from "@/lib/client/welcome";
 import { knownDiseases } from "@/lib/disease/db";
 import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
 import { ENGLISH_NAMES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
@@ -233,9 +235,12 @@ function screenNames(t: Catalogue): string[] {
     `- The buttons: ${named(code)}; ${named(share)}; ${named(use)}; the account menu's ${named(study)}.`,
     ...(shared.length > 0 ? [`- One name for two parts: ${shared.join("; ")}. Say which one you mean.`] : []),
     // stage 3 translates these; the welcome's drafts and the "Try next" options are full English messages until then
-    "- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. To point to one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.",
+    "- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.",
   ];
 }
+
+/** The messages the welcome's buttons and the stage drafts above the box (chipsFor) send, English until stage 3: read from their lists so the block cannot drift from them. */
+const APP_MESSAGES = [...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()].map((text) => `"${text}"`).join(", ");
 
 /** What the assistant is told about the person's interface language; English says nothing, so its request is as it was. No trailing newline, like the blocks above. */
 export function languageBlock(locale: Locale): string | null {
@@ -247,7 +252,8 @@ export function languageBlock(locale: Locale): string | null {
     `The person's EpiChat pages are shown in ${language} (${LOCALE_NAMES[locale]}).`,
     "These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.",
     ...screenNames(t),
-    `- Answer in the language the person writes in, as always; your suggested replies and your recap are in that same language. A message in English because the app wrote it (a suggestion of the welcome, an option under a run, "${EN.data.references.use}", the lines of attached counts, each in the form these instructions give), or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${language} when it opens the conversation.`,
+    `- The app's buttons send these messages in English: ${APP_MESSAGES}. A message that is one of them word for word is the app's, and so are a lever's label from under a run and the messages of "${EN.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`,
+    `- Answer in the language the person writes in, as always; your suggested replies and your recap are in that same language. A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${language} when it opens the conversation.`,
     // until stage 4 the report's headings, tables and its check of run numbers (writeReport's namedRuns) are English
     `- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`,
     "- Write numbers the same way in every language: 12,345.6, with a comma between thousands and a point for decimals.",
