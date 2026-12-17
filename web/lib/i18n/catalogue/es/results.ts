@@ -41,27 +41,27 @@ export const results: Catalogue["results"] = {
     held: {
       start_day: "también el día de inicio ajustado",
       death_delay: "también el retraso ajustado de las defunciones notificadas",
-      both: "también el día de inicio y el retraso de las defunciones notificadas ajustados",
+      both: "también el día de inicio ajustado y el retraso ajustado de las defunciones notificadas",
     },
     note: {
       plain: (level: number, runs: number, of: string) =>
         `Los rangos y la banda del gráfico contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que el ajuste admite. Todos los demás valores se mantienen fijos, así que la incertidumbre real es mayor.`,
       approximate: (level: number, runs: number, of: string) =>
-        `Los rangos y la banda del gráfico contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que el ajuste admite (aproximado: el muestreador del ajuste no se había estabilizado). Todos los demás valores se mantienen fijos, así que la incertidumbre real es mayor.`,
+        `Los rangos y la banda del gráfico contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que el ajuste admite (valores aproximados: el muestreador del ajuste no se había estabilizado). Todos los demás valores se mantienen fijos, así que la incertidumbre real es mayor.`,
       held: (level: number, runs: number, of: string, held: string) =>
         `Los rangos y la banda del gráfico contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que el ajuste admite. Todos los demás valores se mantienen fijos, ${held}, así que la incertidumbre real es mayor.`,
       approximateHeld: (level: number, runs: number, of: string, held: string) =>
-        `Los rangos y la banda del gráfico contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que el ajuste admite (aproximado: el muestreador del ajuste no se había estabilizado). Todos los demás valores se mantienen fijos, ${held}, así que la incertidumbre real es mayor.`,
+        `Los rangos y la banda del gráfico contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que el ajuste admite (valores aproximados: el muestreador del ajuste no se había estabilizado). Todos los demás valores se mantienen fijos, ${held}, así que la incertidumbre real es mayor.`,
     },
     brackets: {
       plain: (level: number, runs: number, of: string) =>
         `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos, así que la incertidumbre real es mayor`,
       approximate: (level: number, runs: number, of: string) =>
-        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (aproximado: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos, así que la incertidumbre real es mayor`,
+        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos, así que la incertidumbre real es mayor`,
       held: (level: number, runs: number, of: string, held: string) =>
         `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
       approximateHeld: (level: number, runs: number, of: string, held: string) =>
-        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (aproximado: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
+        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
     },
   },
   fit: {

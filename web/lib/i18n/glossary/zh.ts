@@ -33,7 +33,7 @@ export const zh: Term[] = [
   { en: "case", text: "病例", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (charts.reference.rt)." },
   { en: "count", text: "计数", note: "The reported numbers of cases or deaths per period that a calibration uses (病例数、死亡数)." },
   { en: "reporting rate", text: "报告率", note: "The share of infections that are reported, a proportion." },
-  { en: "reporting delay", text: "报告延迟", note: "The days between a case and its report." },
+  { en: "reporting delay", text: "报告延迟", note: "The days between a case and its report. Not the delay of the reported deaths, which is a term of its own (死亡延迟)." },
   { en: "fit", text: "拟合", avoid: ["适配"], note: "Finding the parameter values that reproduce a target (an attack rate, a peak) or reported counts. One word everywhere. A fit to a series of counts is a calibration." },
   { en: "calibration", text: "校准", avoid: ["标定"], note: "A fit to a series of reported counts of cases or deaths." },
   { en: "interval", text: "区间", avoid: ["置信区间"], note: "The 95% interval of a fitted value: 95% 区间. The English does not say \"confidence interval\"." },
@@ -93,4 +93,5 @@ export const zh: Term[] = [
   { en: "random seed", text: "随机种子", note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
   { en: "usability study", text: "可用性研究", avoid: ["易用性研究"], note: "The study a person may join or leave, apart from using EpiChat: the account menu's item and the heading of the page it opens. Its consent text stays English." },
   { en: "Emory University", text: "Emory University", avoid: ["埃默里大学"], note: "The institution EpiChat comes from, kept as it writes its own name, never 埃默里大学 (signIn.tagline, share.page.footer)." },
+  { en: "delay of the reported deaths", text: "死亡延迟", avoid: ["死亡报告延迟"], note: "The days from the end of the infectious period, where the model's deaths fall, to a death as it is reported (epichat/sim/calibrate.py): the time to the death and to its report together, so not a reporting delay (报告延迟). One name in the Parameters section (parameters.calibration.fitted), the Data section's Calibration (data.calibration) and the fit's notes (results.posterior.held, results.fit.also): 拟合死亡延迟; with none, 死亡无延迟." },
 ];

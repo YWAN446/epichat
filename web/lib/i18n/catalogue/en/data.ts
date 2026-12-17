@@ -119,7 +119,7 @@ export const data = {
     peopleAndAgents: (people: number, agents: number) => `${commaInt(people)} people (${commaInt(agents)} agents)`,
   },
   /**
-   * The Calibration field: what a call set of a calibration, its parts joined by quantities.list; how many counts of cases
+   * The Calibration field: what a call set of a calibration, its parts joined by quantities.phrases; how many counts of cases
    * and of deaths, the delays, how often the counts were taken, from which day, and what is fitted. The shares reported are
    * parameters.calibration's.
    */

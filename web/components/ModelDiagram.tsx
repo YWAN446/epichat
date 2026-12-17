@@ -19,7 +19,7 @@ export function ModelDiagram({ diagram }: { diagram: Diagram }) {
   const kept = (text: string, starsim: boolean): ReactNode => (starsim && english.lang ? <span {...english}>{text}</span> : text);
   return (
     <figure>
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="w-full" style={{ maxWidth: layout.width * 1.15 }} role="img" aria-label={d.statesLabel(texts.quantities.list(layout.nodes.map((node) => node.label)))}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="w-full" style={{ maxWidth: layout.width * 1.15 }} role="img" aria-label={d.statesLabel(texts.quantities.names(layout.nodes.map((node) => node.label)))}>
         <defs>
           <marker id={`${id}arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" fill="var(--color-ink-soft)" />

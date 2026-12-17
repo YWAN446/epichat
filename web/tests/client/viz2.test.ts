@@ -271,7 +271,7 @@ describe("the ages and the diagram in every language (multi-language stage 2)", 
     const t = catalogueFor(locale);
     const d = t.charts.diagram;
     const html = renderIn(locale, createElement(ModelDiagram, { diagram: SEIRS })).replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
-    expect(html).toContain(`aria-label="${d.statesLabel(t.quantities.list(["S", "E", "I", "R"].map((id) => d.states[id as keyof typeof d.states])))}"`);
+    expect(html).toContain(`aria-label="${d.statesLabel(t.quantities.names(["S", "E", "I", "R"].map((id) => d.states[id as keyof typeof d.states])))}"`);
     expect(html).toContain(`>${d.flows.waning}</text>`);
     expect(html).toContain(`<figcaption class="mt-1 text-xs text-ink-soft">${d.caption}<details`);
     expect(html).toContain(`>${d.rates}</summary>`);
@@ -307,7 +307,7 @@ describe("the ages and the diagram in every language (multi-language stage 2)", 
     expect(html).not.toContain("data-state=");
     // the card names the views it does not draw, as their buttons in the Runs section name them
     const rich = renderIn(locale, createElement(RunSummary, { payload: payload({ day: DAYS, n_infected: [1, 2, 3, 4], rt: [2, 2, 1, 1], new_infections_age0: [1, 1, 1, 1], new_infections_age1: [1, 1, 1, 1] }, { diagram: { states: [], flows: [] } }) }));
-    const views = t.quantities.list([...(["compartments", "incidence", "cumulative", "deaths", "rt", "age"] as const).map((view) => t.charts.views[view]), t.charts.modelDiagram]);
+    const views = t.quantities.names([...(["compartments", "incidence", "cumulative", "deaths", "rt", "age"] as const).map((view) => t.charts.views[view]), t.charts.modelDiagram]);
     const [before, after] = t.charts.moreViews("\uE000").split("\uE000");
     expect(rich).toContain(`${before}<span class="text-ink-soft">${views}</span>${after}`);
   });

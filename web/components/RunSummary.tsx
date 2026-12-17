@@ -78,7 +78,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
       </div>
       {payload.stats.calibration && <FitChart calibration={payload.stats.calibration} />}
       {more.length > 0 && (
-        <p className="mt-2 text-xs text-ink-faint">{placed(texts.charts.moreViews, <span className="text-ink-soft">{texts.quantities.list(more)}</span>)}</p>
+        <p className="mt-2 text-xs text-ink-faint">{placed(texts.charts.moreViews, <span className="text-ink-soft">{texts.quantities.names(more)}</span>)}</p>
       )}
       {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">{texts.parameters.ranAs(texts.parameters.solvers[payload.stats.solver])}</p>}
       <RunCode runId={payload.run_id} />

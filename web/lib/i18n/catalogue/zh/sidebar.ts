@@ -11,7 +11,7 @@ export const sidebar: Catalogue["sidebar"] = {
   confirmDeleteLabel: (title: string) => `确认删除对话“${title}”`,
   deleteFailed: "无法删除该对话，请重试。",
   account: {
-    label: "账户",
+    label: "账号",
     profile: "个人资料",
     password: "密码",
     tutorial: "教程",

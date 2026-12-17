@@ -382,7 +382,7 @@ describe("the rows in every language (multi-language stage 2)", () => {
       expect(libraryLabel(catalogueFor(locale), unknown)).toBe("Something new");
       expect(libraryValueText(catalogueFor(locale), model, unknown)).toBe("2 weeks");
       const t = catalogueFor(locale);
-      const byAge = t.quantities.list(model.age_groups.map((group, i) => t.parameters.libraryByAge(group, i + 1)));
+      const byAge = t.quantities.phrases(model.age_groups.map((group, i) => t.parameters.libraryByAge(group, i + 1)));
       expect(libraryValueText(t, model, { ...unknown, by_age: true, values: [1, 2, 3, 4, 5, 6] })).toBe(t.parameters.inUnit(byAge, "weeks"));
     }
     expect(libraryLabel(en, model.parameters[0])).toBe(model.parameters[0].label);
@@ -418,7 +418,7 @@ describe("a calibration as it is set, and its period", () => {
     const t = catalogueFor(locale);
     const c = { cases: null, deaths: [0, 1, 1, 2, 4], death_reporting_rate: 1, death_delay_days: 12, period_days: 3, start_day: 0, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false, fit_death_delay: false };
     const text = calibrationSetting(t, c);
-    expect(text).toBe(t.quantities.list([t.parameters.calibration.countsFrom(5, t.parameters.periods.ofDaysPlural(3), t.parameters.calibration.series.deaths, 0, t.parameters.calibration.total.deaths(8)), t.parameters.calibration.deathDelay(12)]));
+    expect(text).toBe(t.quantities.phrases([t.parameters.calibration.countsFrom(5, t.parameters.periods.ofDaysPlural(3), t.parameters.calibration.series.deaths, 0, t.parameters.calibration.total.deaths(8)), t.parameters.calibration.deathDelay(12)]));
     expect(englishShown(text, englishOfAreas(locale)), text).toEqual([]);
     expect(periodWord(t, 7, true)).toBe(t.parameters.periods.weeks);
     expect(periodWord(t, 1, false)).toBe(t.parameters.periods.day);

@@ -55,7 +55,7 @@ export const chat: Catalogue["chat"] = {
   reply: {
     interrupted: "La respuesta se interrumpió. Vuelve a intentarlo.",
     stopFailed: "No se pudo detener la respuesta. Seguirá hasta el final.",
-    stopSlow: "Se pidió detener la respuesta, pero no ha contestado. Vuelve a cargar la página para ver qué se conservó.",
+    stopSlow: "Se pidió detener la respuesta, pero aún no hay confirmación. Vuelve a cargar la página para ver qué se conservó.",
     stoppedNothing: "Se detuvo antes de hacer nada.",
     backInTheBox: (stopped: string) => `${stopped} Tu mensaje volvió al cuadro de texto.`,
   },
@@ -82,7 +82,7 @@ export const chat: Catalogue["chat"] = {
     raggedLine: (line: number, name: string) =>
       `La línea ${line} de ${name} no coincide con las demás filas, así que sus números no se pueden ubicar. Usa un archivo CSV con las mismas columnas en todas las filas (un número como 1,234 debe ir entre comillas o escribirse sin coma).`,
     tooManyColumns: (name: string, max: number) =>
-      `${name} tiene más de ${commaInt(max)} ${plural("es", max, { one: "columna", many: "de columnas", other: "columnas" })}. Deja la fecha y los recuentos, y vuelve a adjuntarlo.`,
+      `${name} tiene más de ${commaInt(max)} ${plural("es", max, { one: "columna", many: "de columnas", other: "columnas" })}. Deja solo la fecha y los recuentos, y vuelve a adjuntarlo.`,
     tooLargeForTable: (name: string, max: number) => `${name} es demasiado grande para ser una tabla de recuentos. Un ajuste admite como máximo ${commaInt(max)} ${recuentos(max)}.`,
     notATable: (name: string) => `No se pudo leer ${name} como tabla. Usa un archivo CSV con una fila por cada día o semana.`,
     noNumbers: (name: string) => `No se encontró ninguna columna de números en ${name}.`,

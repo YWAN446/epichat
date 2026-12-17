@@ -12,7 +12,7 @@ export const chat: Catalogue["chat"] = {
   },
   stageHints: {
     understand: "请描述您想建模的疫情暴发：疾病、地点，以及您想了解的问题。",
-    configure: "请检查配置。确认无误后，结合真实数据。",
+    configure: "请检查配置。确认无误后，即可结合真实数据。",
     ground: "已应用真实数据。准备好后即可运行模拟。",
     run: "模拟正在运行，通常需要一到两分钟。",
     interpret: "查看结果，修改设置后再次运行，或请求生成报告。",
@@ -26,7 +26,7 @@ export const chat: Catalogue["chat"] = {
     takeTutorial: "开始教程",
     notNow: "以后再说",
     tryAnExample: "或试试示例",
-    questions: (address: string) => `关于 EpiChat 的问题：${address}。`,
+    questions: (address: string) => `如对 EpiChat 有疑问，请联系：${address}。`,
     profileHint: "您的个人资料会影响回答。可在仪表板的“个人资料”标签页中编辑。",
   },
 
@@ -50,7 +50,7 @@ export const chat: Catalogue["chat"] = {
   reply: {
     interrupted: "回复已中断，请重试。",
     stopFailed: "无法停止回复，回复将继续直到结束。",
-    stopSlow: "已请求停止回复，但没有响应。请重新加载页面，查看保留了哪些内容。",
+    stopSlow: "已请求停止回复，但没有响应。请刷新页面，查看保留了哪些内容。",
     stoppedNothing: "在执行任何操作之前已停止。",
     backInTheBox: (stopped: string) => `${stopped}您的消息已放回输入框。`,
   },
@@ -62,10 +62,10 @@ export const chat: Catalogue["chat"] = {
     addedFromFile: (rows: number, name: string) => `已从 ${name} 添加 ${commaInt(rows)} 行。请说明这些数据是什么（病例还是死亡、地点、按日还是按周），然后发送。`,
     readFromPicture: (rows: number, name: string) => `已从 ${name} 读取 ${commaInt(rows)} 行。读取结果可能有误：发送前请对照图片核对每个数字。`,
     readFromUnnamedPicture: (rows: number) => `已从图片中读取 ${commaInt(rows)} 行。读取结果可能有误：发送前请对照图片核对每个数字。`,
-    unsupported: "EpiChat 可以从 CSV 或文本文件、或表格图片（PNG 或 JPEG）中读取计数。请先将电子表格另存为 CSV。",
+    unsupported: "EpiChat 可以从 CSV 文件、文本文件或表格图片（PNG 或 JPEG）中读取计数。请先将电子表格另存为 CSV。",
     pictureFailed: "暂时无法读取图片。请稍后重试，或直接输入或粘贴计数。",
     pictureTooNarrow: "图片太长太窄，无法一次读取。请将其切分为每部分约 50 行，再逐一附加。",
-    signedOut: "您的登录已失效。请重新加载页面并再次登录。",
+    signedOut: "您的登录已失效。请刷新页面并重新登录。",
     pictureUnopened: "无法打开图片。请尝试 PNG 或 JPEG 文件。",
     fileUnopened: (name: string) => `无法打开 ${name}。请重新选择文件。`,
     pictureTooLarge: (name: string) => `${name} 太大。请使用小于 12 MB 的图片。`,
@@ -81,7 +81,7 @@ export const chat: Catalogue["chat"] = {
       `${name} 有 ${rows} 行。一次拟合最多使用 ${commaInt(max)} 个计数：请缩短表格，或将每日数据汇总为每周数据，然后重新附加。`,
     unnamedPictureNoNumbers: "在图片中没有找到数字列。",
     unnamedPictureTooManyRows: (rows: number, max: number) =>
-      `图片有 ${rows} 行。一次拟合最多使用 ${commaInt(max)} 个计数：请缩短表格，或将每日数据汇总为每周数据，然后重新附加。`,
+      `图片中的表格有 ${rows} 行。一次拟合最多使用 ${commaInt(max)} 个计数：请缩短表格，或将每日数据汇总为每周数据，然后重新附加。`,
     countsTooLong: (length: number, max: number) =>
       `加入这些计数后，消息长度为 ${length} 个字符，而一条消息最多 ${max} 个字符。请缩短表格或已输入的内容，然后重新附加。`,
   },

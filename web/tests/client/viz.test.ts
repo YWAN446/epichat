@@ -232,7 +232,7 @@ describe("the comparison, the reasons for no Rt and the beds in every language (
     expect(html).toContain(`aria-label="${c.viewsLabel}"`);
     for (const index of [1, 2]) expect(html).toContain(`>${t.common.run(index)}</button>`);
     for (const view of ["infected", "incidence", "cumulative", "averted", "rt"] as const) expect(html).toContain(`>${t.charts.compareViews[view]}</button>`);
-    expect(html).toContain(`aria-label="${c.figure(t.charts.compareViews.infected, t.quantities.list([t.common.run(1), t.common.run(2)]))}"`);
+    expect(html).toContain(`aria-label="${c.figure(t.charts.compareViews.infected, t.quantities.names([t.common.run(1), t.common.run(2)]))}"`);
     expect(html).toContain(`${t.charts.logScale}</label>`);
     expect(html).toContain(`<span>${t.common.days}</span>`);
     const measure = compareSpans(t, [base, closed])[0].label;

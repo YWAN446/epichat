@@ -18,7 +18,7 @@ export const dashboard: Catalogue["dashboard"] = {
   showFewer: "收起",
   activityEmpty: "助手每执行一步，都会在这里列出。",
   report: {
-    empty: "请助手撰写报告，报告及其下载链接将显示在这里。",
+    empty: "向助手请求报告后，报告及其下载链接会显示在这里。",
     facts: (version: number, sections: number, words: number) => `第 ${version} 版 · ${commaInt(sections)} 个章节 · 正文约 ${words} 词`,
     readyLabel: "报告已就绪：",
     ready: (ready: string, title: string, version: number) => `${ready}${title}，第 ${version} 版`,

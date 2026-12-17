@@ -71,7 +71,7 @@ export type ViewRow = { id: ViewRowId; label: string; value: string };
 
 /** The kinds of intervention, each by its name in the page's language; a kind the catalogue does not know by its own name. */
 const interventionKinds = (t: Catalogue, kinds: string[]): string =>
-  kinds.length > 0 ? t.quantities.list(kinds.map((kind) => entryOf<string>(t.parameters.interventionTypes, kind) ?? kind)) : t.parameters.values.none;
+  kinds.length > 0 ? t.quantities.names(kinds.map((kind) => entryOf<string>(t.parameters.interventionTypes, kind) ?? kind)) : t.parameters.values.none;
 
 /** The configuration as rows, shared by the panel's Scenario section and the report. */
 export function configurationRows(t: Catalogue, c: ConfigPayload["config"], approxR0: number, diseaseName: string): ViewRow[] {
@@ -218,7 +218,7 @@ function spanText(t: Catalogue, start: number, end: number | null): string {
  * One line per intervention (Part 2, 7.1): "Vaccination campaign: 70% coverage, days 10–40, efficacy 80%, ages 5–17, protection 180 days",
  * "Treatment: 100% coverage, capacity 20 people a day, after 3 days, efficacy 70%, half transmissibility while waiting, symptomatic only",
  * "School contacts reduced by 100% from day 30 to day 72", "Transmission reduced by 30% from day 0 to day 90", "Seasonality: amplitude 0.3, shift 0".
- * A line is a list of whole parts (the catalogue's quantities.list joins them).
+ * A line is a list of whole parts (the catalogue's quantities.phrases joins them).
  */
 export function interventionLines(t: Catalogue, p: SimParams): string[] {
   const w = t.interventions;
@@ -234,7 +234,7 @@ export function interventionLines(t: Catalogue, p: SimParams): string[] {
       const head = i.at_age_months !== null
         ? v.routine(i.coverage === null ? v.coverageNotSet : v.cohort(share(i.coverage)), ageAtDose(t, i.at_age_months))
         : (i.kind === "campaign" ? v.campaign : v.plain)(i.coverage === null ? v.coverageNotSet : v.coverage(share(i.coverage)));
-      return t.quantities.list([
+      return t.quantities.phrases([
         ...headWithWindow(t, head, i.start_day, i.end_day),
         ...(i.efficacy < 1 ? [v.efficacy(share(i.efficacy))] : []),
         ...(i.age_min !== null || i.age_max !== null ? [agesText(t, i.age_min, i.age_max)] : []),
@@ -243,7 +243,7 @@ export function interventionLines(t: Catalogue, p: SimParams): string[] {
       ]);
     }
     if (i.type === "treatment") {
-      return t.quantities.list([
+      return t.quantities.phrases([
         i.coverage === null ? w.treatment.all : w.treatment.share(share(i.coverage)),
         i.capacity === null ? w.treatment.noCapacityLimit : w.treatment.capacity(i.capacity),
         delay(i.delay_days),
@@ -255,7 +255,7 @@ export function interventionLines(t: Catalogue, p: SimParams): string[] {
     }
     if (i.type === "testing") {
       const coverage = share(i.coverage ?? 0);
-      return t.quantities.list([
+      return t.quantities.phrases([
         i.every_days === 1 ? w.testing.everyDay(coverage) : w.testing.every(coverage, days(i.every_days)),
         i.efficacy < 1 ? w.testing.positivesTreatedWithEfficacy(share(i.efficacy)) : w.testing.positivesTreated,
         ...(i.sensitivity < 1 ? [w.testing.sensitivity(share(i.sensitivity))] : []),
@@ -264,7 +264,7 @@ export function interventionLines(t: Catalogue, p: SimParams): string[] {
       ]);
     }
     if (i.type === "isolation") {
-      return t.quantities.list([
+      return t.quantities.phrases([
         w.isolation.share(share(i.coverage ?? 0)),
         delay(i.delay_days),
         i.efficacy < 1 ? w.isolation.cuts(share(i.efficacy)) : w.isolation.passNothing,
@@ -280,7 +280,7 @@ export function interventionLines(t: Catalogue, p: SimParams): string[] {
     if (i.type === "behavior_response") {
       // follow-up spec 5.5: people being careful as infections rise; the window only when it has one
       const line = w.behaviour(share(i.scale), share(i.half_prevalence), i.memory_days);
-      return i.start_day > 0 || i.end_day !== null ? t.quantities.list(headWithWindow(t, line, i.start_day, i.end_day)) : line;
+      return i.start_day > 0 || i.end_day !== null ? t.quantities.phrases(headWithWindow(t, line, i.start_day, i.end_day)) : line;
     }
     return w.seasonality(i.scale, i.shift);
   });
@@ -351,7 +351,7 @@ export const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
 
 export function ageStructure(t: Catalogue, value: unknown): string {
   if (typeof value !== "object" || value === null) return fmtValue(value);
-  return t.quantities.list(Object.entries(value as Record<string, unknown>).map(([band, share]) => t.quantities.ageBand(band.replace("-", "–"), Math.round(Number(share)))));
+  return t.quantities.phrases(Object.entries(value as Record<string, unknown>).map(([band, share]) => t.quantities.ageBand(band.replace("-", "–"), Math.round(Number(share)))));
 }
 
 /** A number written in a unit; a value that is not a number is shown as it is stored. */
@@ -409,7 +409,7 @@ function calibrationFieldText(t: Catalogue, value: unknown): string {
     }),
     c.interval === false ? w.noInterval : null,
   ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? t.quantities.list(parts) : w.set;
+  return parts.length > 0 ? t.quantities.phrases(parts) : w.set;
 }
 
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
@@ -446,9 +446,9 @@ export function describeField(t: Catalogue, key: string, value: unknown): Descri
   const label = d.fields[key as FieldKey];
   if (spec.kind === "fit") return { label, value: fitFieldText(t, value) };
   if (spec.kind === "calibration") return { label, value: calibrationFieldText(t, value) };
-  if (spec.kind === "interventions" && Array.isArray(value)) return { label, value: t.quantities.list(value.map((i) => interventionName(t, String((i as { type?: unknown })?.type ?? "?"), (i as { layer?: unknown })?.layer))) };
+  if (spec.kind === "interventions" && Array.isArray(value)) return { label, value: t.quantities.names(value.map((i) => interventionName(t, String((i as { type?: unknown })?.type ?? "?"), (i as { layer?: unknown })?.layer))) };
   if (spec.kind === "intervention_keys" && Array.isArray(value)) {
-    return { label, value: t.quantities.list(value.map((k) => { const [type, layer] = String(k).split(":"); return interventionName(t, type, layer); })) };
+    return { label, value: t.quantities.names(value.map((k) => { const [type, layer] = String(k).split(":"); return interventionName(t, type, layer); })) };
   }
   if (spec.kind === "age") return { label, value: ageStructure(t, value) };
   if (spec.kind === "network") return { label, value: entryOf<string>(d.networks, String(value)) ?? String(value).replace(/_/g, "-") };

@@ -149,6 +149,11 @@ describe.each(LOCALES)("the %s catalogue's sentences with values", (locale) => {
   it("belong to a catalogue that names its own language", () => {
     expect(catalogueFor(locale).locale).toBe(locale);
   });
+
+  it("join a list of names and a list of phrases each its own way: Chinese names by 、 and phrases by ，, the others both by a comma", () => {
+    const { names, phrases } = catalogueFor(locale).quantities;
+    expect([names(["A", "B", "C"]), phrases(["A", "B", "C"])]).toEqual(locale === "zh" ? ["A、B、C", "A，B，C"] : ["A, B, C", "A, B, C"]);
+  });
 });
 
 describe("the lists of numbers written another way", () => {

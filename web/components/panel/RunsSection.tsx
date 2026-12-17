@@ -37,7 +37,7 @@ export function bedsReference(t: Catalogue, payload: RunArtifact["payload"]): { 
 
 /** A run's measures in its list of parameters: each by its kind (the Scenario section's names), with its coverage when it has one. */
 function interventionsLine(t: Catalogue, interventions: SimParams["interventions"]): string {
-  return t.quantities.list(interventions.map((i) => {
+  return t.quantities.names(interventions.map((i) => {
     const name = entryOf<string>(t.parameters.interventionTypes, i.type) ?? i.type;
     return i.coverage !== null && i.coverage !== undefined ? t.charts.card.withCoverage(name, Math.round(i.coverage * 100)) : name;
   }));

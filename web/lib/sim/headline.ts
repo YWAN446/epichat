@@ -117,7 +117,7 @@ function coarse(t: Catalogue, base: Headline, stats: SimStats, peoplePerAgent?: 
     ...base,
     cells: base.cells.map((cell) => {
       const count = counts[cell.id];
-      return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: t.quantities.list([cell.range, t.results.steps(perAgent(peoplePerAgent))].filter((part): part is string => Boolean(part))) } : cell;
+      return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: t.quantities.phrases([cell.range, t.results.steps(perAgent(peoplePerAgent))].filter((part): part is string => Boolean(part))) } : cell;
     }),
   };
 }

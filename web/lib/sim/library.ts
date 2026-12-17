@@ -40,6 +40,6 @@ export function libraryValueText(t: Catalogue, model: LibraryModel, p: LibraryPa
     const write = entryOf<(n: number) => string>(t.quantities.units, p.unit);
     return write ? write(p.values[0]) : `${fmtValue(p.values[0])} ${p.unit}`;
   }
-  const values = t.quantities.list(model.age_groups.map((group, i) => t.parameters.libraryByAge(group, p.values[i])));
+  const values = t.quantities.phrases(model.age_groups.map((group, i) => t.parameters.libraryByAge(group, p.values[i])));
   return p.unit ? t.parameters.inUnit(values, entryOf<string>(t.parameters.libraryUnits, p.unit) ?? p.unit) : values;
 }

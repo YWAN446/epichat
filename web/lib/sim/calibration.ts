@@ -133,7 +133,7 @@ export function calibrationSetting(t: Catalogue, c: { cases: number[] | null; de
   if (c.deaths && c.death_reporting_rate !== undefined && c.death_reporting_rate < 1) parts.push(words.deathsReported(share(c.death_reporting_rate)));
   if (c.deaths && c.death_delay_days && !c.fit_death_delay) parts.push(words.deathDelay(Number(c.death_delay_days.toFixed(1))));
   const also = [c.fit_reporting_rate ? words.fitted.reporting_rate : null, c.fit_seed ? words.fitted.seed : null, c.fit_start ? words.fitted.start : null, c.fit_death_delay ? words.fitted.death_delay : null].filter((word): word is string => word !== null);
-  const setting = t.quantities.list(parts);
+  const setting = t.quantities.phrases(parts);
   return also.length > 0 ? words.alsoFitted(setting, also) : setting;
 }
 

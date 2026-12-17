@@ -22,7 +22,7 @@ export const data: Catalogue["data"] = {
     beta_recalibrated_to_hold_r0: "为保持 R₀ 而重新计算的传播率",
     household_size: "家庭户规模",
     contact_matrix: "接触矩阵",
-    age_source: "年龄来源",
+    age_source: "年龄结构来源",
     treatment_capacity: "治疗能力",
     applied_treatment_capacity: "采用的治疗能力",
     uhc_coverage: "全民健康覆盖服务覆盖指数",
@@ -38,7 +38,7 @@ export const data: Catalogue["data"] = {
     // new cases a year, not 发病率 (the glossary keeps "incidence" for new infections)
     tb_incidence: "结核病年新发病例",
     malaria_incidence: "疟疾年新发病例",
-    hiv_prevalence: "艾滋病毒感染者比例",
+    hiv_prevalence: "艾滋病病毒感染率",
     diabetes_prevalence: "糖尿病患病率",
     hepb_prevalence: "乙型肝炎患病率",
     household_size_kept: "保留的家庭户规模",
@@ -78,7 +78,7 @@ export const data: Catalogue["data"] = {
   fittedTo: (lever: string, target: string) => `按${target}拟合的${lever}`,
   fromLiterature: (parameter: string) => `${parameter}（文献）`,
   fromWeb: (parameter: string) => `${parameter}（网络来源）`,
-  networks: { random: "随机", age_structured: "按年龄分层", hybrid: "混合" },
+  networks: { random: "随机", age_structured: "年龄结构化", hybrid: "混合" },
   interventions: {
     vaccine: "疫苗接种",
     treatment: "治疗",
@@ -96,7 +96,7 @@ export const data: Catalogue["data"] = {
     peopleAndAgents: (people: number, agents: number) => `${commaInt(people)} 人（模拟中 ${commaInt(agents)} 个个体）`,
   },
   calibration: {
-    ended: "已结束",
+    ended: "已清除",
     set: "已设定",
     counts: (counts: number) => `${commaInt(counts)} 个计数`,
     countsOfCases: (counts: number) => `${commaInt(counts)} 个病例计数`,
@@ -110,8 +110,8 @@ export const data: Catalogue["data"] = {
     daily: "每天",
     every: (days: number) => `每 ${fmtValue(days)} 天`,
     fromDay: (day: number) => `从第 ${day} 天起`,
-    fitting: { reporting_rate: "拟合报告率", seed: "拟合初始感染", start: "拟合起始日", death_delay: "拟合死亡报告延迟" },
-    notFitting: { reporting_rate: "不拟合报告率", seed: "不拟合初始感染", start: "不拟合起始日", death_delay: "不拟合死亡报告延迟" },
+    fitting: { reporting_rate: "拟合报告率", seed: "拟合初始感染", start: "拟合起始日", death_delay: "拟合死亡延迟" },
+    notFitting: { reporting_rate: "不拟合报告率", seed: "不拟合初始感染", start: "不拟合起始日", death_delay: "不拟合死亡延迟" },
     noInterval: "不计算区间",
   },
   literature: {
@@ -122,7 +122,7 @@ export const data: Catalogue["data"] = {
   references: {
     count: (studies: number) => `${commaInt(studies)} 个来源`,
     consensus: "来源",
-    loading: "正在加载参考文献…",
+    loading: "正在加载参考文献……",
     unavailable: "无法获取参考文献。",
     none: "此参数没有参考文献。",
     consensusFrom: (source: string) => `共识值来自 ${source}`,

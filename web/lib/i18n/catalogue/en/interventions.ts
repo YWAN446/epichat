@@ -1,7 +1,7 @@
 import { fmtValue } from "../../../sim/pyformat";
 
 // The measures of a scenario, one line each (lib/client/format.ts interventionLines), and their names on the shaded stretches
-// of a run's charts (lib/client/spans.ts). A line is a list of parts, each a whole entry, joined by quantities.list; a share
+// of a run's charts (lib/client/spans.ts). A line is a list of parts, each a whole entry, joined by quantities.phrases; a share
 // (`share`) is already written as a percentage (quantities.units.percentage), a period (`days`) as quantities.units.days.
 export const interventions = {
   /** When a measure acts, in days of the run. */

@@ -17,7 +17,7 @@ describe("describeShare", () => {
   });
 
   it("says it in the page's language, with the language's date", () => {
-    expect(describeShare(catalogueFor("es"), SHARE)).toBe("Instantánea del 9 de octubre de 2026 · 3 turnos");
+    expect(describeShare(catalogueFor("es"), SHARE)).toBe("Instantánea del 9 de octubre de 2026 · 3 intercambios");
     expect(describeShare(catalogueFor("fr"), { ...SHARE, turnCount: 1 })).toBe("Instantané du 9 octobre 2026 · 1 échange");
     expect(describeShare(catalogueFor("zh"), SHARE)).toBe("快照时间：2026年10月9日 · 3 轮对话");
   });

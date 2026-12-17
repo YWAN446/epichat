@@ -32,7 +32,8 @@ export const quantities: Catalogue["quantities"] = {
   },
   distributions: { gamma: "distribución gamma", lognormal: "distribución log-normal" },
   distributed: (mean: string, distribution: string, sd: number) => `${mean}, ${distribution} (DE ${fmtValue(sd)})`,
-  list: (items: string[]) => items.join(", "),
+  names: (items: string[]) => items.join(", "),
+  phrases: (items: string[]) => items.join(", "),
   seedOnDay: (size: string, day: number) => `${size} el día ${fmtValue(day)}`,
   imports: {
     none: "ninguno",
@@ -53,7 +54,7 @@ export const quantities: Catalogue["quantities"] = {
   contactSources: { illustrative: "ilustrativa por defecto (no la de un país)", user: "fijada en la conversación" },
   fit: {
     attack_rate: (value: string) => `tasa de ataque del ${value}`,
-    peak_day: (value: string) => `día del pico ${value}`,
+    peak_day: (value: string) => `pico el día ${value}`,
     peak_infections: (value: string) => `pico de infectados de ${value}`,
   },
   fitTargets: { attack_rate: "tasa de ataque", peak_day: "día del pico", peak_infections: "pico de infectados" },

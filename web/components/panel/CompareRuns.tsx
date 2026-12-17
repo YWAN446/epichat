@@ -104,7 +104,7 @@ export function CompareRuns({ runs, initialView = "infected" }: { runs: RunArtif
         <p className="mt-2 text-sm text-ink-faint">{compared.length === 0 ? c.pick : shown === "rt" ? c.noRt : c.nothing}</p>
       ) : (
         <figure className="mt-2">
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={c.figure(texts.charts.compareViews[shown], texts.quantities.list(lines.map((line) => line.label)))}>
+          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={c.figure(texts.charts.compareViews[shown], texts.quantities.names(lines.map((line) => line.label)))}>
             <g transform={`translate(${PAD.left} ${PAD.top})`}>
               {spans.map((span, i) => (
                 <rect key={`${span.label}${i}`} data-span={span.label} x={x(Math.min(span.start, xMax))} width={Math.max(1.5, x(Math.min(span.end, xMax)) - x(Math.min(span.start, xMax)))} y={0} height={plotH} fill="var(--color-ink)" fillOpacity={0.07} />

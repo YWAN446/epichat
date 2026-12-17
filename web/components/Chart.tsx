@@ -85,7 +85,7 @@ export function ChartFigure({ series, view, height = 240, width = 640, replicate
         viewBox={`0 0 ${width} ${height}`}
         className="w-full touch-pan-y"
         role="img"
-        aria-label={texts.quantities.list(lines.map((line) => line.label))}
+        aria-label={texts.quantities.names(lines.map((line) => line.label))}
         onPointerMove={onMove}
         onPointerLeave={() => onHover(null)}
       >

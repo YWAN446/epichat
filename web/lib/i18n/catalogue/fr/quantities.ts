@@ -32,7 +32,8 @@ export const quantities: Catalogue["quantities"] = {
   },
   distributions: { gamma: "loi gamma", lognormal: "loi log-normale" },
   distributed: (mean: string, distribution: string, sd: number) => `${mean}, ${distribution} (ET ${fmtValue(sd)})`,
-  list: (items: string[]) => items.join(", "),
+  names: (items: string[]) => items.join(", "),
+  phrases: (items: string[]) => items.join(", "),
   seedOnDay: (size: string, day: number) => `${size} au jour ${fmtValue(day)}`,
   imports: {
     none: "aucun",
@@ -52,10 +53,10 @@ export const quantities: Catalogue["quantities"] = {
     none: (country: string) => `Les âges, les profils de contact et la couverture vaccinale reprennent les chiffres nationaux du pays (${country}).`,
   },
   networks: { random: "aléatoire", age_structured: "structuré par âge", hybrid: "hybride (ménages, écoles, lieux de travail, communauté)" },
-  contactSources: { illustrative: "illustrative par défaut (pas celle d'un pays)", user: "définie dans la conversation" },
+  contactSources: { illustrative: "par défaut, à titre d'illustration (pas celle d'un pays)", user: "définie dans la conversation" },
   fit: {
     attack_rate: (value: string) => `taux d'attaque de ${value}`,
-    peak_day: (value: string) => `jour du pic ${value}`,
+    peak_day: (value: string) => `pic au jour ${value}`,
     peak_infections: (value: string) => `pic d'infectés de ${value}`,
   },
   fitTargets: { attack_rate: "taux d'attaque", peak_day: "jour du pic", peak_infections: "pic d'infectés" },
@@ -68,6 +69,6 @@ export const quantities: Catalogue["quantities"] = {
     fatality_rate: "Létalité",
     average_contacts_daily: "Contacts par jour",
     immunity_duration: "Durée de l'immunité",
-    asymptomatic_fraction: "Part d'asymptomatiques",
+    asymptomatic_fraction: "Proportion d'asymptomatiques",
   },
 };

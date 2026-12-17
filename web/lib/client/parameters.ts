@@ -85,7 +85,7 @@ const duration = (t: Catalogue, p: SimParams, name: "dur_exp" | "dur_inf" | "dur
 };
 /** Each age group's value, in the groups' order, joined as a list: "children ×1, adults ×1, elderly ×1". */
 const perGroup = (t: Catalogue, value: (group: (typeof AGE_GROUPS)[number], index: number) => string): string =>
-  t.quantities.list(AGE_GROUPS.map((group, index) => t.parameters.values.perGroup(t.parameters.ageGroups[group], value(group, index))));
+  t.quantities.phrases(AGE_GROUPS.map((group, index) => t.parameters.values.perGroup(t.parameters.ageGroups[group], value(group, index))));
 const three = (base: string): string[] => AGE_GROUPS.map((group) => `${base}.${group}`);
 const CONTACT_CELLS = AGE_GROUPS.flatMap((source) => AGE_GROUPS.map((target) => `network.contacts.${source}_${target}`));
 const contact = (p: SimParams, source: string, target: string): string => fmtValue(at(p, `network.contacts.${source}_${target}`));

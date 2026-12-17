@@ -18,6 +18,6 @@ export const share: Catalogue["share"] = {
     viewReport: "查看报告",
     noReport: "尚未撰写报告。",
     footer: "EpiChat 是 Emory University 的研究原型。",
-    unavailable: "此共享对话已不可用。",
+    unavailable: "此分享的对话已不可用。",
   },
 };

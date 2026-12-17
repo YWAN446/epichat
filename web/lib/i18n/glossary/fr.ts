@@ -32,7 +32,7 @@ export const fr: Term[] = [
   { en: "case", text: "cas", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (charts.reference.rt)." },
   { en: "count", text: "décompte", avoid: ["comptage"], note: "The reported numbers of cases or deaths per period that a calibration uses: \"décomptes de cas\"." },
   { en: "reporting rate", text: "taux de déclaration", avoid: ["cas rapportés", "taux de rapport", "taux de notification"], note: "The share of infections that are reported, a proportion. In French surveillance a case is \"déclaré\"." },
-  { en: "reporting delay", text: "délai de déclaration", note: "The days between a case and its report." },
+  { en: "reporting delay", text: "délai de déclaration", note: "The days between a case and its report. Not the delay of the reported deaths, which is a term of its own." },
   { en: "fit", text: "ajustement", avoid: ["ajustage"], note: "Finding the parameter values that reproduce a target (an attack rate, a peak) or reported counts; the verb is \"ajuster\". One word everywhere. A fit to a series of counts is a calibration." },
   { en: "calibration", text: "calibration", avoid: ["calibrage"], note: "A fit to a series of reported counts of cases or deaths." },
   { en: "interval", text: "intervalle", avoid: ["intervalle de confiance"], note: "The 95% interval of a fitted value: \"intervalle à 95 %\". The English does not say \"confidence interval\"." },
@@ -92,4 +92,5 @@ export const fr: Term[] = [
   { en: "random seed", text: "graine aléatoire", avoid: ["semence"], note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
   { en: "usability study", text: "étude d'utilisabilité", note: "The study a person may join or leave, apart from using EpiChat: the account menu's item and the heading of the page it opens (\"Étude d'utilisabilité\"). Its consent text stays English." },
   { en: "Emory University", text: "Emory University", avoid: ["Université Emory"], note: "The institution EpiChat comes from, kept as it writes its own name, never \"Université Emory\" (signIn.tagline, share.page.footer)." },
+  { en: "delay of the reported deaths", text: "délai des décès déclarés", avoid: ["délai de déclaration des décès"], note: "The days from the end of the infectious period, where the model's deaths fall, to a death as it is reported (epichat/sim/calibrate.py): the time to the death and to its report together, so not a reporting delay (délai de déclaration). One name in the Parameters section (parameters.calibration.fitted), the Data section's Calibration (data.calibration) and the fit's notes (results.posterior.held): \"avec ajustement du délai des décès déclarés\"." },
 ];

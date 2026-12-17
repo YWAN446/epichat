@@ -102,7 +102,7 @@ export const parameters = {
   libraryModels: { covid: "COVID-19 (Starsim library)" },
   /** A library value's unit alone, after values by age group; a unit not named here is shown as it is. */
   libraryUnits: { days: "days" },
-  /** One age group's value of a library model; `values` are these, joined by quantities.list, and `unit` is one of libraryUnits. */
+  /** One age group's value of a library model; `values` are these, joined by quantities.phrases, and `unit` is one of libraryUnits. */
   libraryByAge: (group: string, value: number) => `${group}: ${fmtValue(value)}`,
   inUnit: (values: string, unit: string) => `${values} (${unit})`,
   /** The three age groups of EpiChat's own structures, as they stand in a row's value and in the contact matrix. */
@@ -131,7 +131,7 @@ export const parameters = {
     yes: "yes",
     no: "no",
     sameForEveryAge: "same for every age",
-    /** One group's value: an age group (ageGroups) with its share or factor; the groups are joined by quantities.list. */
+    /** One group's value: an age group (ageGroups) with its share or factor; the groups are joined by quantities.phrases. */
     perGroup: (group: string, value: string) => `${group} ${value}`,
     ofSymptomatic: (share: string) => `${share} of symptomatic`,
     ofInfectious: (share: string) => `${share} of the infectious value`,
@@ -192,7 +192,7 @@ export const parameters = {
     caseDelay: (days: number) => `cases ${fmtValue(days)} days after infection`,
     deathsReported: (share: string) => `${share} of deaths reported`,
     deathDelay: (days: number) => `deaths ${fmtValue(days)} days after the infectious period`,
-    /** `setting` is the calibration as it is set, its parts joined by quantities.list; `fitted` are items of fitted. */
+    /** `setting` is the calibration as it is set, its parts joined by quantities.phrases; `fitted` are items of fitted. */
     alsoFitted: (setting: string, fitted: string[]) => `${setting}; also fitted: ${fitted.join(", ")}`,
     fitted: { reporting_rate: "the reporting rate", seed: "the seed", start: "the day the counts start on", death_delay: "the delay of the reported deaths" },
   },

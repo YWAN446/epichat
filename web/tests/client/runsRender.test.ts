@@ -81,7 +81,7 @@ describe("the charts, the comparison and the Runs section in every language (mul
     expect(html).toContain(`aria-label="${t.charts.viewsLabel}"`);
     for (const view of ["infected", "compartments", "incidence", "cumulative", "deaths"] as const) expect(html).toContain(`>${t.charts.views[view]}</button>`);
     expect(html).toContain(`${t.charts.logScale}</label>`);
-    expect(html).toContain(`>${t.charts.card.interventions}</dt><dd>${t.quantities.list([t.charts.card.withCoverage(t.parameters.interventionTypes.vaccine, 80), t.parameters.interventionTypes.seasonality])}</dd>`);
+    expect(html).toContain(`>${t.charts.card.interventions}</dt><dd>${t.quantities.names([t.charts.card.withCoverage(t.parameters.interventionTypes.vaccine, 80), t.parameters.interventionTypes.seasonality])}</dd>`);
     const stacked = renderIn(locale, createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks: [cold] }]).runs, onChartView: () => {}, view: "compartments" }));
     expect(stacked).toContain(`${t.charts.stacked}</label>`);
     expect(renderIn(locale, createElement(RunsSection, { runs: [], onChartView: () => {} }))).toBe(`<p class="text-ink-faint">${t.charts.runs.empty}</p>`);

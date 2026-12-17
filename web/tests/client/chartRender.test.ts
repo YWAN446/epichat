@@ -56,7 +56,7 @@ describe("the chart in every language (multi-language stage 2)", () => {
     // the compartments, each by its name
     const compartments = figure(locale, { view: "compartments" });
     for (const key of ["n_susceptible", "n_infectious", "n_recovered"] as const) expect(compartments).toContain(`</span>${t.charts.lines[key]}</span>`);
-    expect(compartments).toContain(`aria-label="${t.quantities.list([t.charts.lines.n_susceptible, t.charts.lines.n_infectious, t.charts.lines.n_recovered])}"`);
+    expect(compartments).toContain(`aria-label="${t.quantities.names([t.charts.lines.n_susceptible, t.charts.lines.n_infectious, t.charts.lines.n_recovered])}"`);
   });
 
   it.each(LOCALES)("in %s, reads out the day under the pointer and each line's value there, the numbers written one way", (locale) => {

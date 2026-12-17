@@ -110,9 +110,9 @@ export const charts: Catalogue["charts"] = {
     },
     share: (share: string) => `${share} %`,
     note: {
-      people: "Las personas son las de cada grupo al inicio de la simulación; las infecciones no incluyen a las personas infectadas al inicio.",
+      people: "Las personas son las de cada grupo al inicio de la simulación; las infecciones no incluyen a las personas infectadas para iniciar el brote.",
       overHundred: (note: string) =>
-        `${note} Un porcentaje superior al 100 %: durante la simulación hay personas que envejecen o nacen dentro de un grupo, así que este tuvo más infecciones que personas al inicio.`,
+        `${note} Un porcentaje superior al 100 %: durante la simulación hay personas que pasan a un grupo al envejecer o que nacen en él, así que el grupo tuvo más infecciones que personas al inicio.`,
       ofShownReplicate: (note: string) => `De la única réplica mostrada, no la mediana de las réplicas. ${note}`,
     },
   },
@@ -145,7 +145,7 @@ export const charts: Catalogue["charts"] = {
     statesLabel: (states: string) => `Estados del modelo: ${states}`,
     caption: "Los estados por los que pasa una persona, según el propio diagrama de Starsim para este modelo. Línea discontinua: transmisión. La vacunación, el tratamiento y otras medidas actúan sobre estas flechas y no se dibujan.",
     captionWithBackground:
-      "Los estados por los que pasa una persona, según el propio diagrama de Starsim para este modelo. Línea discontinua: transmisión. La vacunación, el tratamiento y otras medidas actúan sobre estas flechas y no se dibujan; tampoco los nacimientos ni las defunciones por otras causas, que tiene cada estado.",
+      "Los estados por los que pasa una persona, según el propio diagrama de Starsim para este modelo. Línea discontinua: transmisión. La vacunación, el tratamiento y otras medidas actúan sobre estas flechas y no se dibujan; tampoco los nacimientos ni las defunciones por otras causas, que se producen en todos los estados.",
     rates: "Tasas y duraciones",
     transition: (name: string, from: string, to: string, detail: string) => `${name} (${from} → ${to}): ${detail}`,
   },

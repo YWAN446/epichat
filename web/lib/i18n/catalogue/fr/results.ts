@@ -28,20 +28,20 @@ export const results: Catalogue["results"] = {
   scale: (people: number) => `1 agent = ${fmtValue(people)} ${personnes(people)}, donc les nombres varient par pas de ${fmtValue(people)}.`,
   unfinished: "La simulation s'est terminée avant l'épidémie : ce sont les chiffres obtenus jusqu'ici, pas les chiffres définitifs.",
   replicates: {
-    mean: (replicates: number) => `Moyenne de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition du milieu.`,
-    median: (replicates: number) => `Médiane de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition du milieu.`,
+    mean: (replicates: number) => `Moyenne de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition médiane.`,
+    median: (replicates: number) => `Médiane de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition médiane.`,
     allDiedOut: (replicates: number) => `Les ${commaInt(replicates)} ${repetitions(replicates)} se sont éteintes tôt : les chiffres sont leur médiane, avec le minimum et le maximum.`,
     oneTookOff: (died: number, replicates: number) =>
       `${commaInt(died)} ${repetitions(died)} sur ${commaInt(replicates)} ${eteintes(died)} tôt. Les chiffres et le graphique sont ceux de la seule qui a pris de l'ampleur.`,
     someDiedOut: (died: number, replicates: number, tookOff: number) =>
-      `${commaInt(died)} ${repetitions(died)} sur ${commaInt(replicates)} ${eteintes(died)} tôt. Les chiffres sont la médiane des ${commaInt(tookOff)} qui ont pris de l'ampleur, avec le minimum et le maximum, et le graphique trace celle du milieu.`,
+      `${commaInt(died)} ${repetitions(died)} sur ${commaInt(replicates)} ${eteintes(died)} tôt. Les chiffres sont la médiane des ${commaInt(tookOff)} qui ont pris de l'ampleur, avec le minimum et le maximum, et le graphique trace la répétition médiane parmi elles.`,
   },
   posterior: {
     of: { r0: "R₀", r0AndSeed: "R₀ et des infections initiales" },
     held: {
       start_day: "y compris le jour de début ajusté",
       death_delay: "y compris le délai ajusté des décès déclarés",
-      both: "y compris le jour de début et le délai des décès déclarés ajustés",
+      both: "y compris le jour de début ajusté et le délai ajusté des décès déclarés",
     },
     note: {
       plain: (level: number, runs: number, of: string) =>
@@ -69,7 +69,7 @@ export const results: Catalogue["results"] = {
     perPeriod: (series: string, period: string) => `${series} par ${period}`,
     figure: (series: string, period: string) => `${series} par ${period} et le modèle ajusté`,
     model: "Modèle ajusté",
-    band: "Fourchette à 95 % de la courbe ajustée (chaque décompte pris seul s'en écarte davantage)",
+    band: "Fourchette à 95 % de la courbe ajustée (les décomptes, pris un à un, sont plus dispersés)",
     sentence: (summary: string) => `${summary}.`,
     r0: (r0: number) => `R₀ ${fmtValue(r0)}`,
     r0Interval: (r0: number, low: number, high: number) => `R₀ ${fmtValue(r0)} (intervalle à 95 % : ${fmtValue(low)} à ${fmtValue(high)})`,

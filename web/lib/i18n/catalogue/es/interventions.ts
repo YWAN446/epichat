@@ -17,7 +17,7 @@ export const interventions: Catalogue["interventions"] = {
     campaign: (coverage: string) => `Campaña de vacunación: ${coverage}`,
     routine: (coverage: string, age: string) => `Vacunación de rutina: ${coverage} ${age}`,
     coverage: (share: string) => `cobertura del ${share}`,
-    cohort: (share: string) => `${share} de cada cohorte de nacimientos`,
+    cohort: (share: string) => `${share} de cada cohorte de nacimiento`,
     coverageNotSet: "cobertura sin definir",
     atBirth: "al nacer",
     atMonths: (months: number) => `a la edad de ${fmtValue(months)} ${plural("es", months, { one: "mes", many: "de meses", other: "meses" })}`,

@@ -42,8 +42,13 @@ export const quantities = {
   distributions: { gamma: "gamma", lognormal: "lognormal" },
   /** `mean` is units.days; `distribution` is one of distributions; `sd` is in days. */
   distributed: (mean: string, distribution: string, sd: number) => `${mean}, ${distribution} (sd ${fmtValue(sd)})`,
-  /** The parts of a list, each whole: an age structure's bands, the parts of an intervention's line. */
-  list: (items: string[]) => items.join(", "),
+  /**
+   * A list of names, each whole: the measures of a scenario or a run, the views of a run, the lines of a chart, the states of
+   * a diagram. Chinese joins them by 、, as a list of nouns.
+   */
+  names: (items: string[]) => items.join(", "),
+  /** A list of phrases, each whole: the parts of an intervention's line or of a calibration, an age structure's bands, a value by age group. */
+  phrases: (items: string[]) => items.join(", "),
   /** The initial infections when they start on a later day; `size` is people (units.people) or a share (units.percentage). */
   seedOnDay: (size: string, day: number) => `${size} on day ${fmtValue(day)}`,
   /** Infections brought in from outside: a number a day, or one every so many days below one a day. */

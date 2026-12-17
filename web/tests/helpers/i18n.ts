@@ -34,7 +34,8 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "sidebar.account.tutorial", // "Tutorial" is also the Spanish word, the one the Real Academia gives for a guide to a program
     "activity.seconds", // "42 s": s is the symbol of the second in Spanish too
     "activity.minutes", // "1.8 min": min is the symbol of the minute in Spanish too
-    "quantities.list", // the parts of a list joined by a comma and a space, as in English
+    "quantities.names", // names joined by a comma and a space, as in English
+    "quantities.phrases", // phrases joined by a comma and a space, as in English
     "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
     "parameters.values.perGroup", // "niños ×1.5": an age group and its value side by side, no word of its own
     "parameters.values.parts", // the parts of a line that are lists of their own, joined by a semicolon and a space, as in English
@@ -58,7 +59,8 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
     "chat.composer.label", // "Message" is also the French word for what the box holds
     "activity.tools.run_simulation", // "Simulation" is also the French word, the one fr.ts uses for a run throughout
-    "quantities.list", // the parts of a list joined by a comma and a space, as in English
+    "quantities.names", // names joined by a comma and a space, as in English
+    "quantities.phrases", // phrases joined by a comma and a space, as in English
     "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
     "interventions.spans.names.vaccine", // "vaccination" is also the French word, the one the glossary gives
     "parameters.values.perGroup", // "enfants ×1.5": an age group and its value side by side, no word of its own
@@ -248,7 +250,7 @@ export function fixedParts(value: unknown): string[] {
   try {
     text = call(MARK_OPEN);
   } catch {
-    text = call([MARK_OPEN]); // an entry that takes a list (quantities.list) is given a list of one value
+    text = call([MARK_OPEN]); // an entry that takes a list (quantities.names, quantities.phrases) is given a list of one value
   }
   return text.split(new RegExp(`${MARK_OPEN}|NaN`)).map((part) => part.trim());
 }

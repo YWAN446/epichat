@@ -35,8 +35,8 @@ export const results: Catalogue["results"] = {
     of: { r0: "R₀ 值", r0AndSeed: "R₀ 和初始感染的值" },
     held: {
       start_day: "包括拟合得到的起始日",
-      death_delay: "包括拟合得到的死亡报告延迟",
-      both: "包括拟合得到的起始日和死亡报告延迟",
+      death_delay: "包括拟合得到的死亡延迟",
+      both: "包括拟合得到的起始日和死亡延迟",
     },
     note: {
       plain: (level: number, runs: number, of: string) =>
@@ -74,7 +74,7 @@ export const results: Catalogue["results"] = {
       reportingRate: (share: string) => `报告率（${share}）`,
       seed: (share: string) => `第 0 天的感染比例（${share}）`,
       start: (day: number) => `计数起始日（第 ${day} 天）`,
-      deathDelay: (days: number) => `死亡报告延迟（传染期结束后平均 ${fmtValue(days)} 天）`,
+      deathDelay: (days: number) => `死亡延迟（传染期结束后平均 ${fmtValue(days)} 天）`,
     },
   },
 };

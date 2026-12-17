@@ -54,8 +54,8 @@ export const charts: Catalogue["charts"] = {
   replicates: {
     each: (drawn: number) => `Chacune des ${commaInt(drawn)} ${repetitions(drawn)}`,
     eachOf: (drawn: number, total: number) => `Chacune de ${commaInt(drawn)} ${repetitions(drawn)} sur ${commaInt(total)}`,
-    eachWithDiedOut: (drawn: number) => `Chacune des ${commaInt(drawn)} ${repetitions(drawn)}, y compris celles éteintes tôt`,
-    eachOfWithDiedOut: (drawn: number, total: number) => `Chacune de ${commaInt(drawn)} ${repetitions(drawn)} sur ${commaInt(total)}, y compris celles éteintes tôt`,
+    eachWithDiedOut: (drawn: number) => `Chacune des ${commaInt(drawn)} ${repetitions(drawn)}, y compris celles qui se sont éteintes tôt`,
+    eachOfWithDiedOut: (drawn: number, total: number) => `Chacune de ${commaInt(drawn)} ${repetitions(drawn)} sur ${commaInt(total)}, y compris celles qui se sont éteintes tôt`,
   },
   band: {
     replicates: (replicates: number) => `10 à 90 % de ${commaInt(replicates)} ${repetitions(replicates)}`,
@@ -71,7 +71,7 @@ export const charts: Catalogue["charts"] = {
   moreViews: (views: string) => `Autres vues de cette simulation dans la section Simulations : ${views}.`,
   rt: {
     missing: {
-      agents: "ses contacts ne peuvent être simulés qu'avec des agents, et le Rt se calcule à partir du modèle compartimental",
+      agents: "ses contacts ne peuvent être simulés qu'avec des agents, et le Rt se calcule à partir de la version compartimentale du modèle",
       measures: "le traitement, le dépistage et l'isolement réduisent les infections d'une manière que le Rt ne prend pas en compte",
       long: "son modèle comporte de nombreux groupes sur une longue simulation, et le Rt serait trop long à calculer",
     },
@@ -113,7 +113,7 @@ export const charts: Catalogue["charts"] = {
       people: "Les personnes sont celles de chaque classe d'âge au début de la simulation ; les infections ne comprennent pas les personnes infectées au départ.",
       overHundred: (note: string) =>
         `${note} Une part supérieure à 100 % : pendant la simulation, des personnes vieillissent ou naissent dans une classe d'âge, qui compte alors plus d'infections que de personnes au début.`,
-      ofShownReplicate: (note: string) => `De la seule répétition affichée, et non la médiane des répétitions. ${note}`,
+      ofShownReplicate: (note: string) => `De la seule répétition affichée, et non de la médiane des répétitions. ${note}`,
     },
   },
   diagram: {

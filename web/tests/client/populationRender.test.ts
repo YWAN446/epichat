@@ -42,7 +42,7 @@ describe("the Scenario section in every language (multi-language stage 2)", () =
     const area = renderIn(locale, createElement(ScenarioSection, { config: WARNED, disease: null, population: AREA }));
     for (const id of ["disease", "model", "country", "population", "duration", "interventions"] as const) expect(area).toContain(`>${t.parameters.scenario[id]}</dt>`);
     expect(area).toContain(t.quantities.population.inBrackets(2_000_000, "Example County, Kenya", t.parameters.populationView.user));
-    expect(area).toContain(t.quantities.list([t.parameters.interventionTypes.vaccine, t.parameters.interventionTypes.contact_reduction, "something_new"]));
+    expect(area).toContain(t.quantities.names([t.parameters.interventionTypes.vaccine, t.parameters.interventionTypes.contact_reduction, "something_new"]));
     expect(englishShown(withoutKeptText(area), english), area).toEqual([]);
     const country = renderIn(locale, createElement(ScenarioSection, { config: CONFIG, disease: null, population: COUNTRY }));
     expect(country).toContain(t.quantities.population.inBrackets(55_100_000, t.parameters.populationView.country, t.parameters.populationView.countryTotal));

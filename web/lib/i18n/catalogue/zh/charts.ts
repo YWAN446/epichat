@@ -49,8 +49,8 @@ export const charts: Catalogue["charts"] = {
   replicates: {
     each: (drawn: number) => `${commaInt(drawn)} 次重复，各一条曲线`,
     eachOf: (drawn: number, total: number) => `${commaInt(total)} 次重复中的 ${commaInt(drawn)} 次，各一条曲线`,
-    eachWithDiedOut: (drawn: number) => `${commaInt(drawn)} 次重复（含疫情过早消退的），各一条曲线`,
-    eachOfWithDiedOut: (drawn: number, total: number) => `${commaInt(total)} 次重复中的 ${commaInt(drawn)} 次（含疫情过早消退的），各一条曲线`,
+    eachWithDiedOut: (drawn: number) => `${commaInt(drawn)} 次重复（含过早消亡的），各一条曲线`,
+    eachOfWithDiedOut: (drawn: number, total: number) => `${commaInt(total)} 次重复中的 ${commaInt(drawn)} 次（含过早消亡的），各一条曲线`,
   },
   band: {
     replicates: (replicates: number) => `${commaInt(replicates)} 次重复的 10% 至 90% 范围`,
@@ -68,7 +68,7 @@ export const charts: Catalogue["charts"] = {
     missing: {
       agents: "其接触只能以个体方式模拟，而 Rt 是按仓室模型计算的",
       measures: "治疗、检测和隔离减少感染的方式不计入 Rt",
-      long: "其模型分组多、运行时间长，计算 Rt 耗时过长",
+      long: "其模型分组多、模拟时间跨度长，计算 Rt 耗时过长",
     },
     run: (run: number) => `第 ${run} 次运行没有有效再生数。`,
     runBecause: (run: number, why: string) => `第 ${run} 次运行没有有效再生数：${why}。`,
@@ -128,9 +128,9 @@ export const charts: Catalogue["charts"] = {
       death: "死亡",
       asymp_recovery: "无症状康复",
       waning: "免疫衰减",
-      symptoms: "症状",
-      severe: "重症",
-      critical: "危重症",
+      symptoms: "出现症状",
+      severe: "转为重症",
+      critical: "转为危重症",
       outcome: "转归",
       deaths: "死亡",
     },
@@ -141,7 +141,7 @@ export const charts: Catalogue["charts"] = {
     transition: (name: string, from: string, to: string, detail: string) => `${name}（${from} → ${to}）：${detail}`,
   },
   runs: {
-    empty: "您运行的每次模拟都会显示在这里，并附上关键数字和图表。",
+    empty: "您的每次运行都会显示在这里，并附上关键数字和图表。",
     numbersSkip: "运行按创建顺序编号。此处缺少的编号属于未保留的回复。",
   },
   card: {

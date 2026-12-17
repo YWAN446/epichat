@@ -27,7 +27,7 @@ export const chat: Catalogue["chat"] = {
 
   welcome: {
     heading: "Quel scénario de maladie infectieuse souhaitez-vous explorer aujourd'hui ?",
-    tutorialOffer: "Première visite, ou besoin d'un rappel ? Suivez une visite guidée de 5 minutes.",
+    tutorialOffer: "Première visite ou besoin d'un rappel ? Suivez une présentation guidée de 5 minutes.",
     takeTutorial: "Suivre le tutoriel",
     notNow: "Pas maintenant",
     tryAnExample: "Ou essayez un exemple",
@@ -36,7 +36,7 @@ export const chat: Catalogue["chat"] = {
   },
 
   recap: {
-    label: "Décisions prises",
+    label: "Décisions prises jusqu'ici",
     more: (n: number) => `+${commaInt(n)} ${plural("fr", n, { one: "autre", other: "autres" })}`,
   },
   suggestedReplies: "Réponses suggérées",

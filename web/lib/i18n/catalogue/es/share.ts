@@ -8,7 +8,7 @@ export const share: Catalogue["share"] = {
   linkLabel: "Enlace para compartir",
   copy: "Copiar",
   copied: "Copiado",
-  snapshot: (date: string, turns: number) => `Instantánea del ${date} · ${commaInt(turns)} ${plural("es", turns, { one: "turno", many: "de turnos", other: "turnos" })}`,
+  snapshot: (date: string, turns: number) => `Instantánea del ${date} · ${commaInt(turns)} ${plural("es", turns, { one: "intercambio", many: "de intercambios", other: "intercambios" })}`,
   update: "Actualizar la instantánea",
   stop: "Dejar de compartir",
   create: "Crear enlace",

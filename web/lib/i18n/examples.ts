@@ -100,7 +100,8 @@ export function examplesFor(t: Catalogue): Examples {
         [q.units.days(8), q.distributions.gamma, 2.4],
         [q.units.days(1), q.distributions.lognormal, 0.5],
       ],
-      list: [[[q.ageBand("0–17", 40), q.ageBand("18–64", 52), q.ageBand("65+", 8)]], [[i.treatment.all, i.treatment.noCapacityLimit, i.fromInfectious]]],
+      names: [[[t.charts.lines.n_susceptible, t.charts.lines.n_infectious, t.charts.lines.n_recovered]], [[t.charts.views.incidence, t.charts.views.cumulative, t.charts.modelDiagram]]],
+      phrases: [[[q.ageBand("0–17", 40), q.ageBand("18–64", 52), q.ageBand("65+", 8)]], [[i.treatment.all, i.treatment.noCapacityLimit, i.fromInfectious]]],
       seedOnDay: [
         [q.units.people(20), 5],
         [q.units.percentage(0.1), 30],
@@ -192,7 +193,7 @@ export function examplesFor(t: Catalogue): Examples {
       return {
         showAll: COUNTS,
         libraryByAge: eachCount((n): [string, number] => ["60-79", n]),
-        inUnit: [[q.list([p.libraryByAge("0-4", 7), p.libraryByAge("5-14", 7.1)]), p.libraryUnits.days]],
+        inUnit: [[q.phrases([p.libraryByAge("0-4", 7), p.libraryByAge("5-14", 7.1)]), p.libraryUnits.days]],
         values: {
           perGroup: [
             [p.ageGroups.children, "×1.5"],
@@ -244,7 +245,7 @@ export function examplesFor(t: Catalogue): Examples {
           deathDelay: VALUES,
           alsoFitted: [
             [c.countsFrom(20, p.periods.weeks, c.series.cases, 0, c.total.cases(4512)), [c.fitted.seed]],
-            [q.list([c.counts(12, p.periods.weeks, c.series.deaths, c.total.deaths(107)), c.deathDelay(12)]), [c.fitted.reporting_rate, c.fitted.death_delay]],
+            [q.phrases([c.counts(12, p.periods.weeks, c.series.deaths, c.total.deaths(107)), c.deathDelay(12)]), [c.fitted.reporting_rate, c.fitted.death_delay]],
           ],
         },
         periods: { ofDays: COUNTS, ofDaysPlural: COUNTS },
@@ -323,7 +324,7 @@ export function examplesFor(t: Catalogue): Examples {
         band: { replicates: COUNTS },
         reference: { beds: COUNTS, aboveTheChart: [[c.reference.beds(2800)]] },
         shaded: [[[closed]], [[closed, isolation]]],
-        moreViews: [[`[${q.list([c.views.compartments, c.views.incidence, c.modelDiagram])}]`]],
+        moreViews: [[`[${q.names([c.views.compartments, c.views.incidence, c.modelDiagram])}]`]],
         rt: {
           run: [[2], [12]],
           runBecause: [
@@ -335,8 +336,8 @@ export function examplesFor(t: Catalogue): Examples {
         },
         compare: {
           figure: [
-            [c.compareViews.infected, q.list([t.common.run(1), t.common.run(2)])],
-            [c.compareViews.averted, q.list([c.compare.against(2, 1), c.compare.against(3, 1)])],
+            [c.compareViews.infected, q.names([t.common.run(1), t.common.run(2)])],
+            [c.compareViews.averted, q.names([c.compare.against(2, 1), c.compare.against(3, 1)])],
           ],
           against: [[2, 1], [5, 3]],
           measureOfRun: [
@@ -353,7 +354,7 @@ export function examplesFor(t: Catalogue): Examples {
           note: { overHundred: [[c.byAge.note.people]], ofShownReplicate: [[c.byAge.note.people], [c.byAge.note.overHundred(c.byAge.note.people)]] },
         },
         diagram: {
-          statesLabel: [[q.list([d.states.S, d.states.E, d.states.I, d.states.R])]],
+          statesLabel: [[q.names([d.states.S, d.states.E, d.states.I, d.states.R])]],
           transition: [
             [d.flows.waning, d.states.R, d.states.S, "[200 days]"],
             [d.flows.infection, d.states.S, d.states.E, "[91 per year × I]"],
