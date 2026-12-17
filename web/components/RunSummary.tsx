@@ -2,6 +2,7 @@
 
 import { FitChart } from "@/components/FitChart";
 import { useTexts } from "@/components/i18n/TextsContext";
+import { placed } from "@/components/i18n/placed";
 import { useEffect, useState } from "react";
 import { runViews, type Series } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
@@ -59,24 +60,22 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
   const series = useRunSeries(payload);
   // manual testing, 2026-12-09: the card draws one view (and the fit); it names the others, so they are found
   // (the same card is on a shared conversation's page, which has a Runs section and no Dashboard by name)
-  const more = series && series !== "loading" ? runViews(series, payload.stats, CHART_VIEWS).slice(1) : [];
+  const more = series && series !== "loading" ? runViews(texts, series, payload.stats, CHART_VIEWS).slice(1) : [];
   return (
     <section aria-label="Simulation results" className="my-3 rounded-xl border border-line bg-surface p-3">
       <StatTiles payload={payload} />
       <div className="mt-3">
         {series === "loading" ? (
-          <p className="text-sm text-ink-faint">Loading the curve…</p>
+          <p className="text-sm text-ink-faint">{texts.common.loadingCurve}</p>
         ) : series ? (
           <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(texts, coerceParams(payload.effective_params), series.day?.at(-1) ?? 0)} />
         ) : (
-          <p className="text-sm text-ink-faint">Series unavailable.</p>
+          <p className="text-sm text-ink-faint">{texts.charts.unavailable}</p>
         )}
       </div>
       {payload.stats.calibration && <FitChart calibration={payload.stats.calibration} />}
       {more.length > 0 && (
-        <p className="mt-2 text-xs text-ink-faint">
-          More views of this run in the Runs section: <span className="text-ink-soft">{more.join(", ")}</span>.
-        </p>
+        <p className="mt-2 text-xs text-ink-faint">{placed(texts.charts.moreViews, <span className="text-ink-soft">{texts.quantities.list(more)}</span>)}</p>
       )}
       {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">{texts.parameters.ranAs(texts.parameters.solvers[payload.stats.solver])}</p>}
       <RunCode runId={payload.run_id} />

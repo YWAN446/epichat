@@ -300,6 +300,75 @@ export function examplesFor(t: Catalogue): Examples {
         },
       };
     })(),
+    charts: (() => {
+      const c = t.charts;
+      const d = c.diagram;
+      const closed = i.spans.days(i.spans.names.contact_reduction, 40, 82);
+      const isolation = i.spans.toTheEnd(i.spans.day(i.spans.names.isolation, 60));
+      // the replicates drawn faint, two or more (NARROW_COUNTS); a total above them
+      const drawn: [[number], ...[number][]] = [[2], [3], [10], [21]];
+      const ofTotal: [[number, number], ...[number, number][]] = [[3, 30], [2, 10], [5, 21]];
+      return {
+        day: [[12], [0]],
+        readout: [
+          [c.lines.n_infected, "1.2k"],
+          [c.lines.rt, "1.25"],
+        ],
+        age: [["0-17"], ["65+"]],
+        ageGroup: [[1], [3]],
+        ageGroups: [[1, 2], [3, 4]],
+        replicate: [[1], [3]],
+        replicates: { each: drawn, eachOf: ofTotal, eachWithDiedOut: drawn, eachOfWithDiedOut: ofTotal },
+        band: { replicates: COUNTS },
+        reference: { beds: COUNTS, aboveTheChart: [[c.reference.beds(2800)]] },
+        shaded: [[[closed]], [[closed, isolation]]],
+        moreViews: [[`[${q.list([c.views.compartments, c.views.incidence, c.modelDiagram])}]`]],
+        rt: {
+          run: [[2], [12]],
+          runBecause: [
+            [2, c.rt.missing.agents],
+            [3, c.rt.missing.measures],
+            [4, c.rt.missing.long],
+          ],
+          thisRunBecause: [[c.rt.missing.agents], [c.rt.missing.measures], [c.rt.missing.long]],
+        },
+        compare: {
+          figure: [
+            [c.compareViews.infected, q.list([t.common.run(1), t.common.run(2)])],
+            [c.compareViews.averted, q.list([c.compare.against(2, 1), c.compare.against(3, 1)])],
+          ],
+          against: [[2, 1], [5, 3]],
+          measureOfRun: [
+            [2, closed],
+            [3, isolation],
+          ],
+          averted: eachCount((n) => [7, 4, n]),
+          avertedShare: eachCount((n) => [7, 4, n, "30.0"]),
+          more: eachCount((n) => [7, 4, n]),
+          moreShare: eachCount((n) => [7, 4, n, "20.0"]),
+        },
+        byAge: {
+          share: [["97.4"], ["103.0"]],
+          note: { overHundred: [[c.byAge.note.people]], ofShownReplicate: [[c.byAge.note.people], [c.byAge.note.overHundred(c.byAge.note.people)]] },
+        },
+        diagram: {
+          statesLabel: [[q.list([d.states.S, d.states.E, d.states.I, d.states.R])]],
+          transition: [
+            [d.flows.waning, d.states.R, d.states.S, "[200 days]"],
+            [d.flows.infection, d.states.S, d.states.E, "[91 per year × I]"],
+          ],
+        },
+        card: {
+          coldStart: [[t.activity.seconds(4)], [t.activity.minutes(1.8)]],
+          withCoverage: [
+            [t.parameters.interventionTypes.vaccine, 80],
+            [t.parameters.interventionTypes.treatment, 50],
+          ],
+          repairs: COUNTS,
+          dataSources: COUNTS,
+        },
+      };
+    })(),
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

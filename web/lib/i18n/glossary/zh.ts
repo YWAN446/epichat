@@ -4,7 +4,7 @@
 import type { Term } from "./index";
 
 export const zh: Term[] = [
-  { en: "run", text: "运行", note: "One execution of the simulation, numbered: \"第 3 次运行\" (common.run); 模拟 is the simulation in general. Where the English \"runs\" counts a run's replicates, write 次重复, never 运行: the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write 次模拟 (200 次模拟)." },
+  { en: "run", text: "运行", note: "One execution of the simulation, numbered: \"第 3 次运行\" (common.run); 模拟 is the simulation in general. Where the English \"runs\" counts a run's replicates, write 次重复, never 运行: the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (charts.replicates, charts.band), \"the one run shown\" and \"the median of the runs\" (charts.byAge.note.ofShownReplicate), each replicate's line \"Run k\" and \"The run shown\" (charts.replicate, charts.replicateShown). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write 次模拟 (200 次模拟)." },
   { en: "scenario", text: "情景", avoid: ["场景"], note: "What is modelled: a disease in a place, with its settings (as in 情景分析)." },
   { en: "simulation", text: "模拟", avoid: ["仿真"], note: "The simulation in general, and a fit's draws (数千次模拟); one numbered execution of it is a run (运行)." },
   { en: "outbreak", text: "暴发", avoid: ["爆发"], note: "疫情暴发, written 暴发 as China CDC writes it." },
@@ -30,7 +30,7 @@ export const zh: Term[] = [
   { en: "waning", text: "免疫衰减", note: "Immunity running out, so that a person can be infected again (the arrow back in SIRS and SIS models)." },
   { en: "asymptomatic", text: "无症状" },
   { en: "presymptomatic", text: "症状前", note: "Before the symptoms show: 症状前传播." },
-  { en: "case", text: "病例", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
+  { en: "case", text: "病例", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (charts.reference.rt)." },
   { en: "count", text: "计数", note: "The reported numbers of cases or deaths per period that a calibration uses (病例数、死亡数)." },
   { en: "reporting rate", text: "报告率", note: "The share of infections that are reported, a proportion." },
   { en: "reporting delay", text: "报告延迟", note: "The days between a case and its report." },
@@ -39,7 +39,7 @@ export const zh: Term[] = [
   { en: "interval", text: "区间", avoid: ["置信区间"], note: "The 95% interval of a fitted value: 95% 区间. The English does not say \"confidence interval\"." },
   { en: "median", text: "中位数" },
   { en: "range", text: "范围", note: "From the lowest to the highest value, or the 95% range of a fitted curve. Not 区间, which is the interval." },
-  { en: "replicate", text: "重复模拟", note: "One repetition, with its own chance, inside a run of simulated people; the Replicates tab is 重复模拟 (not 重复 alone, which reads as a Repeat button). Counted, 10 次重复; one replicate's line, 第 k 次重复. Where the English says \"runs\" for a run's replicates (components/Chart.tsx:116, 122; lib/client/byAge.ts:9; lib/client/chart.ts:139–140, \"Run k\" and \"The run shown\"), write 次重复, never 运行." },
+  { en: "replicate", text: "重复模拟", note: "One repetition, with its own chance, inside a run of simulated people; the Replicates tab is 重复模拟 (not 重复 alone, which reads as a Repeat button). Counted, 10 次重复; one replicate's line, 第 k 次重复. Where the English says \"runs\" for a run's replicates (charts.replicates and charts.band; charts.byAge.note.ofShownReplicate; charts.replicate, \"Run k\", and charts.replicateShown, \"The run shown\"), write 次重复, never 运行." },
   { en: "agent", text: "个体", avoid: ["智能体"], note: "One simulated person (模拟个体), never the infectious agent; 疾病监测 writes of models with the individual as their unit. Not 智能体 or 代理." },
   { en: "agent-based model", text: "基于个体的模型", avoid: ["基于代理", "基于智能体"] },
   { en: "compartmental model", text: "仓室模型", avoid: ["房室模型"], note: "A model of the population's averages moving between compartments (S, E, I, R). 房室模型 is pharmacokinetics." },

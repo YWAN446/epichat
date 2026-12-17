@@ -212,12 +212,11 @@ describe("a run's parameters in every language (multi-language stage 2)", () => 
     expect(stale).not.toContain(en.parameters.stale);
     const listed = effective("run-1", locale);
     const english = englishOfAreas(locale);
-    // the line "interventions" is the charts' (Task 9)
-    const ours = listed.replace(/<div class="contents"><dt class="text-ink-faint">interventions<\/dt>[\s\S]*?<\/div>/, "");
+    const ours = listed;
     expect(englishShown(ours, english), ours).toEqual([]);
     expect(ours).toContain(`>${t.parameters.runPopulation}</dt>`);
     for (const name of ["run-1", "run-2", "run-3", "run-library-1"].filter((key) => key in all)) {
-      const ownHtml = effective(name, locale).replace(/<div class="contents"><dt class="text-ink-faint">interventions<\/dt>[\s\S]*?<\/div>/, "");
+      const ownHtml = effective(name, locale);
       expect(sameAsEnglish(locale, effective(name, "en"), ownHtml, SAMPLES), `${name}\n\n${ownHtml}`).toEqual([]);
     }
   });

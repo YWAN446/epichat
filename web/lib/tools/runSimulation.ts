@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { PreviousRun } from "@/lib/db/runs";
 import { runViews } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { SimResult, SimSuccess } from "@/lib/sim/client";
 import { MAX_PEOPLE, simDays, type SimParams } from "@/lib/sim/params";
 import { changedPaths } from "@/lib/sim/paths";
@@ -257,7 +258,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // no band over a single take-off; a compartmental run fitted to counts has the band of its fit (2026-12-09)
   const band_shown = Object.keys(result.replicates?.bands ?? {}).length > 0 || Boolean(result.stats.posterior);
   // manual testing, 2026-12-09: what the Dashboard draws for this run, so the assistant points to a view the run has
-  const chart_views = runViews(result.series, result.stats, CHART_VIEWS);
+  const chart_views = runViews(en, result.series, result.stats, CHART_VIEWS);
   const sources = dataSources.map((f) => ({ field: f.field, value: f.value, citation: f.citation }));
   // The per-replicate stats travel; the bands went into the series the chart draws (round-1 spec 5). An ODE run has none.
   const replicates = result.replicates ? { n: result.replicates.n, seeds: result.replicates.seeds, representative: result.replicates.representative, stats: result.replicates.stats } : undefined;

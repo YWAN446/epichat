@@ -21,7 +21,7 @@ import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { SECTION_HEADINGS, type ReportPayload, type SectionId } from "@/lib/report/document";
 import type { CardPayload } from "@/lib/tools/types";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutElements, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText, withoutRunTiles } from "../helpers/i18n";
 
 const OTHERS = ["es", "fr", "zh"] as const;
 const NOTHING = () => {};
@@ -93,7 +93,7 @@ function dashboard(locale: Locale): [string, ReactNode][] {
   ];
 }
 
-const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data };
+const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts };
 /** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
 const SAME_WORDS: Partial<Record<Locale, string[]>> = {
   // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which
@@ -120,8 +120,8 @@ const SAMPLES: Record<string, string> = {
 const OWN_SAMPLES: Partial<Record<Locale, Record<string, string>>> = {
   fr: { "▶️ Simulation": "French names the simulation tool as English does, after its icon", "⚠ ▶️ Simulation": "the same, failed" },
 };
-/** The body of the section that later tasks translate: Runs (Tasks 9 and 10). */
-const withoutLaterSections = (html: string) => withoutElements(html, (tag) => /\sid="panel-runs"/.test(tag));
+/** What Task 10 translates in the section Runs: a run's tiles and the notes under them, and the chart of a fit. */
+const withoutLaterSections = withoutRunTiles;
 /** As the page writes a text: what React escapes, escaped. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 const plain = (html: string) => html.replaceAll("<!-- -->", "");

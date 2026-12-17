@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
-import { DIAGRAM_VIEW, VIEW_LABELS } from "@/lib/client/chart";
-import { COMPARE_LABELS } from "@/lib/client/compare";
+import { en } from "@/lib/i18n/catalogue/en";
 import { TOOLS } from "@/lib/tools";
 import promptFile from "@/data/system_prompt.json";
 
@@ -65,7 +64,7 @@ describe("system prompt", () => {
   it("knows the views the Dashboard draws and points to the ones a run has (manual testing, 2026-12-09)", () => {
     const ui = SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("## The interface"), SYSTEM_PROMPT.indexOf("## Report"));
     // by the names the Dashboard's buttons carry: a renamed view fails here until the instructions follow
-    for (const view of [...Object.values(VIEW_LABELS).filter((label) => label !== "Currently infected"), DIAGRAM_VIEW, ...Object.values(COMPARE_LABELS)]) expect(ui).toContain(view);
+    for (const view of [...Object.values(en.charts.views).filter((label) => label !== "Currently infected"), en.charts.modelDiagram, ...Object.values(en.charts.compareViews)]) expect(ui).toContain(view);
     for (const phrase of ["run_simulation's chart_views", "never point to a view the run does not have", "which charts or visualizations EpiChat has", "do not quote a value read from a view"]) expect(ui).toContain(phrase);
     // what a view does not do (review): no log scale for Rt or the stacked compartments, at most 20 replicate curves, the compare views that need a condition
     for (const phrase of ["not Rt, not the stacked compartments", "up to 20 of the replicates", "only when the runs allow them", "same model, population and length, both finished"]) expect(ui).toContain(phrase);

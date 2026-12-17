@@ -3,7 +3,7 @@
 import type { Term } from "./index";
 
 export const fr: Term[] = [
-  { en: "run", text: "simulation", avoid: ["exécution"], note: "One execution of the simulation, numbered: \"Simulation 3\" (common.run); the Runs section is \"Simulations\", the verb \"simuler\". An epidemiologist calls it a simulation, as the English itself often does. Where the English \"runs\" counts a run's replicates, write \"répétitions\", never \"simulations\": the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write \"simulations\"." },
+  { en: "run", text: "simulation", avoid: ["exécution"], note: "One execution of the simulation, numbered: \"Simulation 3\" (common.run); the Runs section is \"Simulations\", the verb \"simuler\". An epidemiologist calls it a simulation, as the English itself often does. Where the English \"runs\" counts a run's replicates, write \"répétitions\", never \"simulations\": the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (charts.replicates, charts.band), \"the one run shown\" and \"the median of the runs\" (charts.byAge.note.ofShownReplicate), each replicate's line \"Run k\" and \"The run shown\" (charts.replicate, charts.replicateShown). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write \"simulations\"." },
   { en: "scenario", text: "scénario", note: "What is modelled: a disease in a place, with its settings." },
   { en: "simulation", text: "simulation", note: "The simulation in general, and also one run of it (\"Simulation 3\"): the same word, as in the English. A repetition inside a run is a replicate (répétition)." },
   { en: "outbreak", text: "flambée", note: "As the WHO's French writes it (\"flambée de rougeole\"). \"Épidémie\" is the epidemic." },
@@ -29,7 +29,7 @@ export const fr: Term[] = [
   { en: "waning", text: "perte d'immunité", note: "Immunity running out, so that a person can be infected again (the arrow back in SIRS and SIS models)." },
   { en: "asymptomatic", text: "asymptomatique" },
   { en: "presymptomatic", text: "présymptomatique", note: "Before the symptoms show: \"transmission présymptomatique\"." },
-  { en: "case", text: "cas", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
+  { en: "case", text: "cas", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (charts.reference.rt)." },
   { en: "count", text: "décompte", avoid: ["comptage"], note: "The reported numbers of cases or deaths per period that a calibration uses: \"décomptes de cas\"." },
   { en: "reporting rate", text: "taux de déclaration", avoid: ["cas rapportés", "taux de rapport", "taux de notification"], note: "The share of infections that are reported, a proportion. In French surveillance a case is \"déclaré\"." },
   { en: "reporting delay", text: "délai de déclaration", note: "The days between a case and its report." },
@@ -38,7 +38,7 @@ export const fr: Term[] = [
   { en: "interval", text: "intervalle", avoid: ["intervalle de confiance"], note: "The 95% interval of a fitted value: \"intervalle à 95 %\". The English does not say \"confidence interval\"." },
   { en: "median", text: "médiane" },
   { en: "range", text: "fourchette", note: "From the lowest to the highest value, or the 95% range of a fitted curve. Not \"intervalle\", which is the interval." },
-  { en: "replicate", text: "répétition", avoid: ["réplicat", "réplique"], note: "One repetition, with its own chance, inside a run of simulated people. Where the English says \"runs\" for a run's replicates (components/Chart.tsx:116, 122; lib/client/byAge.ts:9; lib/client/chart.ts:139–140, \"Run k\" and \"The run shown\"), write \"répétitions\", never \"simulations\"." },
+  { en: "replicate", text: "répétition", avoid: ["réplicat", "réplique"], note: "One repetition, with its own chance, inside a run of simulated people. Where the English says \"runs\" for a run's replicates (charts.replicates and charts.band; charts.byAge.note.ofShownReplicate; charts.replicate, \"Run k\", and charts.replicateShown, \"The run shown\"), write \"répétitions\", never \"simulations\"." },
   { en: "agent", text: "agent", note: "One simulated person, never the infectious agent: \"agents (personnes simulées)\" where it is not plain." },
   { en: "agent-based model", text: "modèle à base d'agents", avoid: ["multi-agents"], note: "As Inserm's modelling projects write it." },
   { en: "compartmental model", text: "modèle compartimental", note: "A model of the population's averages moving between compartments (S, E, I, R)." },

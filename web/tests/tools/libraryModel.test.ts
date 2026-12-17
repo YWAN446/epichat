@@ -107,7 +107,7 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     const series = { day: [0, 1], n_infectious: [1, 2], n_hospital: [0, 1], n_icu: [0, 0.5] };
     expect(viewsFor(series, CHART_VIEWS)).toContain("hospital");
     expect(viewsFor({ day: [0, 1], n_infectious: [1, 2] }, CHART_VIEWS)).not.toContain("hospital");
-    expect(seriesFor("hospital", series).map((l) => l.label)).toEqual(["In hospital", "In intensive care"]);
+    expect(seriesFor(en, "hospital", series).map((l) => l.label)).toEqual(["In hospital", "In intensive care"]);
   });
   it("refuses what it would not use, and the paths that would go around the library field (review)", async () => {
     const deps = makeDeps();

@@ -47,6 +47,10 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "data.inLayer", // "reducción de contactos (escuela)": an intervention and its setting in brackets, no word of its own
     "data.references.withRange", // "10 días (7–21 días)": an estimate and its range in brackets, no word of its own
     "data.references.withMetric", // "CFR 10 %": what a study measured, as it names it, and its estimate, no word of its own
+    "charts.views.hospital", // "Hospital" is also the Spanish word, a view's short name
+    "charts.readout", // "Infectados actualmente: 1.2k": a line's name and its value after a colon, no word of its own
+    "charts.compare.figure", // "Infectados actualmente: Simulación 1, Simulación 2": a view and its lines after a colon, no word of its own
+    "charts.diagram.transition", // "pérdida de inmunidad (Recuperados → Susceptibles): 200 days": an arrow, its states in brackets and its rate after a colon, no word of its own
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
@@ -72,11 +76,17 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "data.inLayer", // "réduction des contacts (école)": an intervention and its setting in brackets, no word of its own
     "data.references.withRange", // "10 jours (7–21 jours)": an estimate and its range in brackets, no word of its own
     "data.references.withMetric", // "CFR 10 %": what a study measured, as it names it, and its estimate, no word of its own
+    "charts.views.incidence", // "Incidence" is also the French word, the one the glossary gives
+    "charts.byAge.columns.infections", // "Infections" is also the French word, the one fr.ts uses throughout
+    "charts.diagram.flows.infection", // "infection" is also the French word, the name of the arrow out of the susceptible
+    "charts.card.interventions", // "interventions" is also the French word, the one the glossary gives
   ],
   zh: [
     "quantities.units.percentage", // "15%": Chinese writes the percent sign after the number with no space, as English does
     "parameters.values.perGroup", // "儿童 ×1.5": an age group and its value side by side, no word of its own
     "data.references.withMetric", // "CFR 10%": what a study measured, as it names it, and its estimate, no word of its own
+    "charts.byAge.share", // "97.4%": Chinese writes the percent sign after the number with no space, as English does
+    "charts.card.withCoverage", // "疫苗接种 80%": a measure and its coverage side by side, no word of its own
   ],
 };
 
@@ -118,6 +128,21 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "interventions.spans.day": { 1: "a day of the run on a chart's shaded stretch, bare as English writes it today: day 12345" },
   "parameters.calibration.countsFrom": { 3: "the day of the run the counts start on, bare as English writes it today: from day 12345" },
   "data.calibration.fromDay": { 0: "the day of the run the counts start on, bare as English writes it today: from day 12345" },
+  "charts.day": { 0: "the day of the run under the pointer, bare as English writes it today: Day 12345" },
+  "charts.ageGroup": { 0: "an age group named by its place among the groups, bare as English writes it today: Age group 12345" },
+  "charts.ageGroups": {
+    0: "an age group named by its place among the groups, bare as English writes it today: Age groups 12345 to 6",
+    1: "an age group named by its place among the groups, bare as English writes it today: Age groups 1 to 12345",
+  },
+  "charts.replicate": { 0: "a replicate named by its place among the run's, bare as a run is: Run 12345 in the replicates view" },
+  "charts.rt.run": { 0: "a run is named by its number: Run 12345, as the Runs section writes it" },
+  "charts.rt.runBecause": { 0: "a run is named by its number: Run 12345, as the Runs section writes it" },
+  "charts.compare.against": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
+  "charts.compare.measureOfRun": { 0: "a run is named by its number: Run 12345" },
+  "charts.compare.averted": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
+  "charts.compare.avertedShare": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
+  "charts.compare.more": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
+  "charts.compare.moreShare": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
 };
 
 /**
@@ -156,6 +181,17 @@ export const NARROW_COUNTS: ByPlace<string> = {
     2: "an age at which work starts, in the teens or twenties: never a million",
     3: "an age at which work ends, near retirement: never a million",
   },
+  "charts.replicates.each": { 0: "the replicates drawn faint, two or more (the view is offered for a run of several): never one, never a million" },
+  "charts.replicates.eachOf": {
+    0: "the replicates drawn faint, two or more (the view is offered for a run of several): never one, never a million",
+    1: "a run's replicates in all, more than those drawn: never one, never a million",
+  },
+  "charts.replicates.eachWithDiedOut": { 0: "the replicates drawn faint, two or more (the view is offered for a run of several): never one, never a million" },
+  "charts.replicates.eachOfWithDiedOut": {
+    0: "the replicates drawn faint, two or more (the view is offered for a run of several): never one, never a million",
+    1: "a run's replicates in all, more than those drawn: never one, never a million",
+  },
+  "charts.card.withCoverage": { 1: "a coverage in percent, 0 to 100, before the percent sign: no noun agrees with it" },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -248,6 +284,15 @@ export function withoutElements(html: string, drop: (startTag: string) => boolea
     out = out.slice(0, start.index) + out.slice(end);
     from = start.index;
   }
+}
+
+/**
+ * A run's parts that Task 10 translates, left out until then: the tiles of its numbers and the notes under them
+ * (components/RunSummary.tsx StatTiles), and the chart of a fit (components/FitChart.tsx), on its card in the conversation
+ * and in the Runs section.
+ */
+export function withoutRunTiles(html: string): string {
+  return withoutElements(html, (tag) => tag.startsWith('<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4"') || tag.startsWith('<p class="mt-1.5 ') || tag.startsWith('<figure class="mt-3 space-y-2"'));
 }
 
 /** The markup without what says it is in another language: text that stays English (lang="en") and a person's or the assistant's words (lang=""). */

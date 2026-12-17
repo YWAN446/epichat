@@ -1,6 +1,6 @@
 import { createElement as h, createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutElements, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutElements, withoutKeptText, withoutRunTiles } from "../helpers/i18n";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
@@ -106,7 +106,7 @@ function frame(locale: Locale): [string, ReactNode][] {
   ];
 }
 
-const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common, dashboard: en.dashboard, activity: en.activity, parameters: en.parameters, quantities: en.quantities, data: en.data };
+const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common, dashboard: en.dashboard, activity: en.activity, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
   "student@emory.edu": "the person's address, under the avatar",
@@ -120,11 +120,11 @@ const SAMPLES: Record<string, string> = {
 /** As the page writes a text: what React escapes, escaped. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 /**
- * What the Dashboard beside the chat holds that later tasks translate, left out here: the body of its section Runs (Tasks 9
- * and 10), and the Profile tab (Task 11). Its frame (the tabs, the line at its top, the sections' titles) and the sections
- * Scenario, Data, Parameters, Report and Activity are checked.
+ * What the Dashboard beside the chat holds that later tasks translate, left out here: a run's tiles and the notes under
+ * them, and the chart of a fit (Task 10, withoutRunTiles), and the Profile tab (Task 11). Its frame (the tabs, the line at
+ * its top, the sections' titles) and the sections Scenario, Data, Parameters, Runs, Report and Activity are checked.
  */
-const withoutLaterParts = (html: string) => withoutElements(html, (tag) => /\sid="panel-(runs|profile)"/.test(tag));
+const withoutLaterParts = (html: string) => withoutRunTiles(withoutElements(html, (tag) => /\sid="panel-profile"/.test(tag)));
 
 describe("the frame of the workspace in another language", () => {
   it.each(OTHERS)("in %s, no part of the frame shows an English sentence of its areas, or the fixed words of one", (locale) => {

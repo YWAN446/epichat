@@ -254,9 +254,10 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (aged) {
     const ages = aged.stats.by_age!;
     const label = labels[runs.indexOf(aged)];
-    blocks.push({ kind: "table", caption: `${label} by age group. ${byAgeNote(ages, Boolean(aged.stats.repeat_infections), Boolean(aged.stats.replicate_summary))}`, ...byAgeRows(ages, Boolean(aged.stats.repeat_infections)) });
+    const table = byAgeRows(en, ages, Boolean(aged.stats.repeat_infections));
+    blocks.push({ kind: "table", caption: `${label} by age group. ${byAgeNote(en, ages, Boolean(aged.stats.repeat_infections), Boolean(aged.stats.replicate_summary))}`, columns: table.columns.map((column) => column.label), rows: table.rows });
     // (at most eight lines: a model with more groups has neighbours added together, as the Dashboard's chart does)
-    const byGroup = hasCurve(aged) ? ageLines(aged.series!, ages.groups).flatMap((line) => (line.values.length === aged.series!.day.length ? [figureLine(line.label, aged.series!.day, line.values)] : [])) : [];
+    const byGroup = hasCurve(aged) ? ageLines(en, aged.series!, ages.groups).flatMap((line) => (line.values.length === aged.series!.day.length ? [figureLine(line.label, aged.series!.day, line.values)] : [])) : [];
     if (byGroup.length > 1) blocks.push({ kind: "figure", id: "by-age", caption: `${label}: new infections a day in each age group.`, xLabel: "Day", yLabel: "New infections per day", lines: byGroup });
   }
   runs.forEach((run, i) => {
@@ -349,13 +350,13 @@ function structure(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const run = runs.findLast((r) => r.stats.diagram);
   if (!run) return [];
   const diagram = run.stats.diagram!;
-  const rows = diagram.flows.map((flow) => { const words = flowWords(flow); return [words.name, words.from, words.to, flow.detail]; });
-  const layout = layoutDiagram(diagram);
+  const rows = diagram.flows.map((flow) => { const words = flowWords(en, flow); return [words.name, words.from, words.to, flow.detail]; });
+  const layout = layoutDiagram(en, diagram);
   const drawn: ReportBlock = {
     kind: "diagram", id: "model-diagram", width: layout.width, height: layout.height,
     caption: `Model diagram (${labels[runs.indexOf(run)]}): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn${diagram.flows.some(isBackgroundDeath) ? "; nor are births and deaths from other causes, which every state has" : ""}.`,
     nodes: layout.nodes.map((node) => ({ label: node.label, x: node.x, y: node.y, w: NODE.w, h: NODE.h })),
-    arrows: layout.flows.map((flow) => ({ from: flow.from_xy, to: flow.to_xy, ...(flow.via_xy ? { via: flow.via_xy } : {}), label: flow.name.replace(/_/g, " "), at: [flow.lx, flow.ly] as [number, number], anchor: labelAnchor(flow, layout.width), ...(flow.transmission ? { dashed: true as const } : {}) })),
+    arrows: layout.flows.map((flow) => ({ from: flow.from_xy, to: flow.to_xy, ...(flow.via_xy ? { via: flow.via_xy } : {}), label: flow.label, at: [flow.lx, flow.ly] as [number, number], anchor: labelAnchor(flow, layout.width), ...(flow.transmission ? { dashed: true as const } : {}) })),
   };
   // a model too large for the renderer's limits keeps its table and loses the drawing, not the whole Word or PDF export
   const fits = layout.nodes.length > 0 && layout.nodes.length <= DIAGRAM_LIMITS.nodes && layout.flows.length <= DIAGRAM_LIMITS.arrows && layout.width <= DIAGRAM_LIMITS.size && layout.height <= DIAGRAM_LIMITS.size;

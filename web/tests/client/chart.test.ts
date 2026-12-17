@@ -1,18 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { bandFor, bandPath, compact, linePath, nearestIndex, niceTicks, seriesFor, thinPoints } from "@/lib/client/chart";
+import { ageLines, bandFor, bandPath, compact, linePath, nearestIndex, niceTicks, runViews, seriesFor, thinPoints } from "@/lib/client/chart";
+import { CHART_VIEWS } from "@/lib/enums";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { en } from "@/lib/i18n/catalogue/en";
+import { LOCALES } from "@/lib/i18n/locales";
+import { englishOf, showsText } from "../helpers/i18n";
 
 describe("chart math", () => {
   it("maps each view to the lines the series has", () => {
     const series = { day: [0, 1, 2], n_susceptible: [9, 8, 7], n_infectious: [1, 2, 3], n_infected: [1, 2, 3], n_recovered: [0, 0, 0], new_infections: [1, 1, 1], cum_infections: [1, 2, 3], cum_deaths: [0, 0, 1] };
-    expect(seriesFor("infected", series).map((l) => l.key)).toEqual(["n_infected"]);
-    expect(seriesFor("compartments", series).map((l) => l.key)).toEqual(["n_susceptible", "n_infectious", "n_recovered"]);
-    expect(seriesFor("compartments", { ...series, n_exposed: [0, 1, 0] }).map((l) => l.key)).toEqual(["n_susceptible", "n_exposed", "n_infectious", "n_recovered"]);
-    expect(seriesFor("infected", { day: [0], n_infectious: [1] })).toEqual([{ key: "n_infected", label: "Currently infected", color: "var(--color-accent)", values: [1] }]); // stored runs keep the old key
-    expect(seriesFor("incidence", series)[0]).toMatchObject({ key: "new_infections", label: "New infections per day", values: [1, 1, 1] });
-    expect(seriesFor("cumulative", series)[0].key).toBe("cum_infections");
-    expect(seriesFor("deaths", series)[0]).toMatchObject({ key: "cum_deaths", label: "Cumulative disease deaths" });
-    expect(seriesFor("deaths", { day: [0] })).toEqual([]);
+    expect(seriesFor(en, "infected", series).map((l) => l.key)).toEqual(["n_infected"]);
+    expect(seriesFor(en, "compartments", series).map((l) => l.key)).toEqual(["n_susceptible", "n_infectious", "n_recovered"]);
+    expect(seriesFor(en, "compartments", { ...series, n_exposed: [0, 1, 0] }).map((l) => l.key)).toEqual(["n_susceptible", "n_exposed", "n_infectious", "n_recovered"]);
+    expect(seriesFor(en, "infected", { day: [0], n_infectious: [1] })).toEqual([{ key: "n_infected", label: "Currently infected", color: "var(--color-accent)", values: [1] }]); // stored runs keep the old key
+    expect(seriesFor(en, "incidence", series)[0]).toMatchObject({ key: "new_infections", label: "New infections per day", values: [1, 1, 1] });
+    expect(seriesFor(en, "cumulative", series)[0].key).toBe("cum_infections");
+    expect(seriesFor(en, "deaths", series)[0]).toMatchObject({ key: "cum_deaths", label: "Cumulative disease deaths" });
+    expect(seriesFor(en, "deaths", { day: [0] })).toEqual([]);
   });
 
   it("thins long series evenly and always keeps the last point", () => {
@@ -64,7 +69,7 @@ describe("the replicate band (round-1 spec 5)", () => {
 describe("a run stored before the infected curve counted the exposed (review, 2026-12-07)", () => {
   it("draws its line and its band, which are stored under the infectious", () => {
     const stored = { day: [0, 1], n_infected: [5, 6], n_infectious: [5, 6], n_infectious_p10: [4, 5], n_infectious_p90: [7, 9] };
-    expect(seriesFor("infected", stored).map((l) => l.values)).toEqual([[5, 6]]);
+    expect(seriesFor(en, "infected", stored).map((l) => l.values)).toEqual([[5, 6]]);
     expect(bandFor("infected", stored)).toEqual({ lower: [4, 5], upper: [7, 9], kind: "replicates" });
     const now = { ...stored, n_infected: [8, 9], n_infected_p10: [6, 7], n_infected_p90: [9, 12] };
     expect(bandFor("infected", now)).toEqual({ lower: [6, 7], upper: [9, 12], kind: "replicates" });
@@ -82,5 +87,52 @@ describe("the band of a compartmental run fitted to counts (2026-12-09)", () => 
   });
   it("a replicate band comes first: a run has one kind or the other", () => {
     expect(bandFor("infected", { ...fitted, n_infected_p10: [1, 1], n_infected_p90: [8, 8] })!.kind).toBe("replicates");
+  });
+});
+
+describe("each view's lines in every language (multi-language stage 2)", () => {
+  const DAYS = [0, 1, 2];
+  const ones = DAYS.map(() => 1);
+  /** Every series a run can carry: each view has its lines, the by-age and replicates views their own. */
+  const FULL = Object.fromEntries([
+    ["day", DAYS],
+    ...["n_infected", "n_susceptible", "n_exposed", "n_infectious", "n_recovered", "new_infections", "cum_infections", "cum_deaths", "n_hospital", "n_icu", "rt"].map((key) => [key, ones]),
+    ...[0, 1, 2].flatMap((k) => [[`new_infections_age${k}`, ones], [`n_infected_rep${k}`, ones]]),
+  ]) as Record<string, number[]>;
+  const GROUPS = ["0-17", "18-64", "65+"];
+  const shape = (lines: { key: string; color: string; values: number[] }[]) => lines.map(({ key, color, values }) => ({ key, color, values }));
+
+  it.each(LOCALES)("in %s, names each line from the catalogue by the series it draws, with the same lines and colours as English", (locale) => {
+    const t = catalogueFor(locale);
+    for (const view of CHART_VIEWS) {
+      expect(shape(seriesFor(t, view, FULL, GROUPS)), view).toEqual(shape(seriesFor(en, view, FULL, GROUPS)));
+      if (view === "age" || view === "replicates") continue;
+      for (const line of seriesFor(t, view, FULL)) expect(line.label, `${view} ${line.key}`).toBe(t.charts.lines[line.key as keyof typeof t.charts.lines]);
+    }
+    // by age: a group by its ages, or by its place when the run did not name the groups
+    expect(seriesFor(t, "age", FULL, GROUPS).map((line) => line.label)).toEqual(GROUPS.map((group) => t.charts.age(group)));
+    expect(seriesFor(t, "age", FULL).map((line) => line.label)).toEqual([1, 2, 3].map((k) => t.charts.ageGroup(k)));
+    // neighbours added together: their ages joined, or their places
+    const nine = Object.fromEntries([["day", DAYS], ...Array.from({ length: 9 }, (_, k) => [`new_infections_age${k}`, ones])]) as Record<string, number[]>;
+    expect(ageLines(t, nine, undefined, 5).map((line) => line.label)).toEqual([t.charts.ageGroups(1, 2), t.charts.ageGroups(3, 4), t.charts.ageGroups(5, 6), t.charts.ageGroups(7, 8), t.charts.ageGroup(9)]);
+    expect(ageLines(t, nine, ["0-4", "5-9", "10-14", "15-19", "20-39", "40-59", "60-69", "70-79", "80+"], 5).map((line) => line.label)).toEqual(["0-9", "10-19", "20-59", "60-79", "80+"].map((ages) => t.charts.age(ages)));
+    // each replicate by its place, then the run shown: the glossary's word for a replicate, never the run's
+    expect(seriesFor(t, "replicates", FULL).map((line) => line.label)).toEqual([t.charts.replicate(1), t.charts.replicate(2), t.charts.replicate(3), t.charts.replicateShown]);
+  });
+
+  it.each(["es", "fr", "zh"] as const)("in %s, writes no English words of the area in a line's name or a view's", (locale) => {
+    const t = catalogueFor(locale);
+    const english = englishOf(locale, { charts: en.charts });
+    const labels = [
+      ...CHART_VIEWS.flatMap((view) => [...seriesFor(t, view, FULL, GROUPS), ...seriesFor(t, view, FULL)].map((line) => line.label)),
+      ...runViews(t, FULL, { diagram: {} } as never, CHART_VIEWS),
+    ];
+    expect(labels.flatMap((label) => english.filter((words) => showsText(label, words)).map((words) => `${label}: ${words}`))).toEqual([]);
+  });
+
+  it.each(LOCALES)("in %s, names a run's views as its buttons do; the assistant's list stays English", (locale) => {
+    const t = catalogueFor(locale);
+    expect(runViews(t, FULL, { diagram: {} } as never, CHART_VIEWS)).toEqual([...CHART_VIEWS.map((view) => t.charts.views[view]), t.charts.modelDiagram]);
+    expect(runViews(en, FULL, {}, CHART_VIEWS)).toEqual(["Currently infected", "Compartments", "Incidence", "Cumulative", "Disease deaths", "Hospital", "Rt", "By age", "Replicates"]);
   });
 });

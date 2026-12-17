@@ -3,7 +3,7 @@
 import type { Term } from "./index";
 
 export const es: Term[] = [
-  { en: "run", text: "simulación", avoid: ["corrida", "ejecución", "ejecuciones"], note: "One execution of the simulation, numbered: \"Simulación 3\" (common.run); the Runs section is \"Simulaciones\", the verb \"simular\". An epidemiologist calls it a simulation, as the English itself often does. Where the English \"runs\" counts a run's replicates, write \"réplicas\", never \"simulaciones\": the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write \"simulaciones\"." },
+  { en: "run", text: "simulación", avoid: ["corrida", "ejecución", "ejecuciones"], note: "One execution of the simulation, numbered: \"Simulación 3\" (common.run); the Runs section is \"Simulaciones\", the verb \"simular\". An epidemiologist calls it a simulation, as the English itself often does. Where the English \"runs\" counts a run's replicates, write \"réplicas\", never \"simulaciones\": the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (charts.replicates, charts.band), \"the one run shown\" and \"the median of the runs\" (charts.byAge.note.ofShownReplicate), each replicate's line \"Run k\" and \"The run shown\" (charts.replicate, charts.replicateShown). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write \"simulaciones\"." },
   { en: "scenario", text: "escenario", note: "What is modelled: a disease in a place, with its settings." },
   { en: "simulation", text: "simulación", note: "The simulation in general, and also one run of it (\"Simulación 3\"): the same word, as in the English. A repetition inside a run is a replicate (réplica)." },
   { en: "outbreak", text: "brote", note: "PAHO: \"brotes de sarampión\"." },
@@ -29,7 +29,7 @@ export const es: Term[] = [
   { en: "waning", text: "pérdida de inmunidad", note: "Immunity running out, so that a person can be infected again (the arrow back in SIRS and SIS models)." },
   { en: "asymptomatic", text: "asintomático" },
   { en: "presymptomatic", text: "presintomático", note: "Before the symptoms show: \"transmisión presintomática\"." },
-  { en: "case", text: "caso", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
+  { en: "case", text: "caso", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (charts.reference.rt)." },
   { en: "count", text: "recuento", avoid: ["conteo"], note: "The reported numbers of cases or deaths per period that a calibration uses: \"recuentos de casos\"." },
   { en: "reporting rate", text: "proporción de notificación", avoid: ["report", "tasa de notificación"], note: "The share of infections that are reported, a proportion. PAHO \"notifica\" a case (\"casos notificados\"); its \"tasa de notificación\" is cases per 100,000, another thing." },
   { en: "reporting delay", text: "retraso de notificación", note: "The days between a case and its report." },
@@ -38,7 +38,7 @@ export const es: Term[] = [
   { en: "interval", text: "intervalo", avoid: ["intervalo de confianza"], note: "The 95% interval of a fitted value: \"intervalo del 95 %\". The English does not say \"confidence interval\"." },
   { en: "median", text: "mediana" },
   { en: "range", text: "rango", note: "From the lowest to the highest value, or the 95% range of a fitted curve. Not \"intervalo\", which is the interval." },
-  { en: "replicate", text: "réplica", avoid: ["repetición", "repeticiones"], note: "One repetition, with its own chance, inside a run of simulated people. Where the English says \"runs\" for a run's replicates (components/Chart.tsx:116, 122; lib/client/byAge.ts:9; lib/client/chart.ts:139–140, \"Run k\" and \"The run shown\"), write \"réplicas\", never \"simulaciones\"." },
+  { en: "replicate", text: "réplica", avoid: ["repetición", "repeticiones"], note: "One repetition, with its own chance, inside a run of simulated people. Where the English says \"runs\" for a run's replicates (charts.replicates and charts.band; charts.byAge.note.ofShownReplicate; charts.replicate, \"Run k\", and charts.replicateShown, \"The run shown\"), write \"réplicas\", never \"simulaciones\"." },
   { en: "agent", text: "agente", note: "One simulated person, never the infectious agent: \"agentes (personas simuladas)\" where it is not plain." },
   { en: "agent-based model", text: "modelo basado en agentes" },
   { en: "compartmental model", text: "modelo compartimental", note: "A model of the population's averages moving between compartments (S, E, I, R)." },

@@ -1,12 +1,14 @@
 /** Where the states and arrows of a model's diagram go (visualization round 2, 2026-12-08). Pure. */
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { entryOf } from "@/lib/records";
 import type { ModelDiagram } from "@/lib/sim/client";
 
 /** Plain words for the states EpiChat's models and the COVID-19 library have; any other state shows its own name. */
-const STATE_NAMES: Record<string, string> = {
-  S: "Susceptible", E: "Exposed", I: "Infectious", A: "Asymptomatic", R: "Recovered",
-  INS: "Infectious, no symptoms", ISy: "Symptomatic", ISev: "Severe (in hospital)", ICr: "Critical (intensive care)",
-};
-export const stateName = (id: string): string => STATE_NAMES[id] ?? id;
+export const stateName = (t: Catalogue, id: string): string => entryOf<string>(t.charts.diagram.states, id) ?? id;
+/** An arrow's name by Starsim's name for it; one the catalogue does not name is shown as Starsim names it, its underscores as spaces. */
+const flowName = (t: Catalogue, name: string): string => entryOf<string>(t.charts.diagram.flows, name) ?? name.replace(/_/g, " ");
+/** About half a label's width at the arrows' size: a letter is some 6 units wide, a Chinese character some 10. */
+const halfWidth = (label: string): number => [...label].reduce((sum, char) => sum + (/[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(char) ? 5 : 3), 0);
 
 export const NODE = { w: 138, h: 28, dy: 62, dx: 148 };
 /** The room beside the states: wide on a side that arrows bend out to, narrow otherwise. */
@@ -14,7 +16,7 @@ const MARGIN = { top: 10, side: 86, bare: 8 };
 
 export type PlacedNode = { id: string; label: string; x: number; y: number };
 /** An arrow as an SVG path, where its label goes, and what it is. */
-export type PlacedFlow = { d: string; /** The same line as points: straight from `from` to `to`, or bent through `via`. */ from_xy: [number, number]; to_xy: [number, number]; via_xy?: [number, number]; lx: number; ly: number; name: string; from: string; to: string | null; transmission: boolean; kind: "next" | "skip" | "back" | "death" };
+export type PlacedFlow = { d: string; /** The same line as points: straight from `from` to `to`, or bent through `via`. */ from_xy: [number, number]; to_xy: [number, number]; via_xy?: [number, number]; lx: number; ly: number; /** Starsim's name for the arrow ("death" for any arrow out of the model), and its words on the drawing. */ name: string; label: string; from: string; to: string | null; transmission: boolean; kind: "next" | "skip" | "back" | "death" };
 export type DiagramLayout = { width: number; height: number; nodes: PlacedNode[]; flows: PlacedFlow[] };
 
 /**
@@ -25,7 +27,7 @@ export type DiagramLayout = { width: number; height: number; nodes: PlacedNode[]
 /** Deaths from other causes (births and deaths on): Starsim gives every state one, and they are listed, not drawn. */
 export const isBackgroundDeath = (flow: { to: string | null; name: string }): boolean => flow.to === null && flow.name === "deaths";
 
-export function layoutDiagram(full: ModelDiagram): DiagramLayout {
+export function layoutDiagram(t: Catalogue, full: ModelDiagram): DiagramLayout {
   const diagram = { states: full.states, flows: full.flows.filter((flow) => !isBackgroundDeath(flow)) };
   const start = diagram.flows.find((f) => f.transmission)?.from ?? diagram.states[0];
   // an arrow back to a state already on the way here (waning) is a way back, not a step on; every other arrow goes down
@@ -73,13 +75,14 @@ export function layoutDiagram(full: ModelDiagram): DiagramLayout {
   const inner = NODE.w + (widest - 1) * NODE.dx;
   const width = left + inner + right;
   const centre = left + inner / 2;
-  const nodes: PlacedNode[] = rows.flatMap((row, r) => (row ?? []).map((id, k) => ({ id, label: stateName(id), x: centre + (k - (row.length - 1) / 2) * NODE.dx, y: MARGIN.top + NODE.h / 2 + r * NODE.dy })));
+  const nodes: PlacedNode[] = rows.flatMap((row, r) => (row ?? []).map((id, k) => ({ id, label: stateName(t, id), x: centre + (k - (row.length - 1) / 2) * NODE.dx, y: MARGIN.top + NODE.h / 2 + r * NODE.dy })));
   const at = new Map(nodes.map((node) => [node.id, node]));
   const flows: PlacedFlow[] = diagram.flows.flatMap((flow): PlacedFlow[] => {
     const a = at.get(flow.from);
     if (!a) return [];
     // an arrow out of the model is a death, whatever Starsim calls the transition (the COVID-19 library's is "outcome")
-    const base = { name: flow.to === null ? "death" : flow.name, from: flow.from, to: flow.to, transmission: flow.transmission };
+    const name = flow.to === null ? "death" : flow.name;
+    const base = { name, label: flowName(t, name), from: flow.from, to: flow.to, transmission: flow.transmission };
     if (flow.to === null) {
       const side = deathSide(flow.from);
       const x0 = a.x + side * (NODE.w / 2);
@@ -104,7 +107,7 @@ export function layoutDiagram(full: ModelDiagram): DiagramLayout {
   // a long bend's label is centred on its curve, which can run to the drawing's edge: keep the whole label inside (review, 2026-12-08)
   for (const flow of flows) {
     if (flow.kind !== "skip" && flow.kind !== "back") continue;
-    const half = Math.min(width / 2, flow.name.length * 3 + 4);
+    const half = Math.min(width / 2, halfWidth(flow.label) + 4);
     flow.lx = Math.min(width - half, Math.max(half, flow.lx));
   }
   return { width, height: MARGIN.top * 2 + NODE.h + (rows.length - 1) * NODE.dy, nodes, flows };
@@ -114,6 +117,6 @@ export function layoutDiagram(full: ModelDiagram): DiagramLayout {
 export const labelAnchor = (flow: PlacedFlow, width: number): "start" | "middle" | "end" => (flow.kind === "death" ? (flow.lx > width / 2 ? "start" : "end") : "middle");
 
 /** "infection (Susceptible → Exposed)": an arrow in words, for the list of rates under the diagram and the report's table. */
-export function flowWords(flow: { from: string; to: string | null; name: string }): { name: string; from: string; to: string } {
-  return { name: flow.name.replace(/_/g, " "), from: stateName(flow.from), to: flow.to === null ? "Death" : stateName(flow.to) };
+export function flowWords(t: Catalogue, flow: { from: string; to: string | null; name: string }): { name: string; from: string; to: string } {
+  return { name: flowName(t, flow.name), from: stateName(t, flow.from), to: flow.to === null ? t.charts.diagram.death : stateName(t, flow.to) };
 }

@@ -156,9 +156,10 @@ describe("the reply in the middle column", () => {
 
   it("draws the run's tiles and curve, fetching a replayed series through the loader", () => {
     const summary = read("components/RunSummary.tsx");
-    for (const piece of ["headline(payload.stats", "replicateNote(", "loadSeries(", "initialSeriesState(", "Series unavailable.", 'view="infected"']) expect(summary).toContain(piece);
+    for (const piece of ["headline(payload.stats", "replicateNote(", "loadSeries(", "initialSeriesState(", "texts.charts.unavailable", 'view="infected"']) expect(summary).toContain(piece);
     const chart = read("components/Chart.tsx");
-    for (const piece of ["<svg", "viewBox", "seriesFor(", "thinPoints(", "niceTicks(", "linePath(", "nearestIndex(", "onPointerMove", "Series unavailable."]) expect(chart).toContain(piece);
+    for (const piece of ["<svg", "viewBox", "seriesFor(", "thinPoints(", "niceTicks(", "linePath(", "nearestIndex(", "onPointerMove", "c.unavailable"]) expect(chart).toContain(piece);
+    expect(en.charts.unavailable).toBe("Series unavailable.");
     expect(existsSync("components/Chart.tsx")).toBe(true);
   });
 });
@@ -177,7 +178,8 @@ describe("the details panel", () => {
     expect(en.data.empty).toBe("Once the assistant looks up real data, each figure and its source is listed here.");
     expect(read("components/panel/ParametersSection.tsx")).toContain("texts.parameters.empty");
     expect(en.parameters.empty).toBe("The exact values a run will use appear here once a scenario is set up.");
-    expect(read("components/panel/RunsSection.tsx")).toContain("Each simulation you run appears here with its key numbers and chart.");
+    expect(read("components/panel/RunsSection.tsx")).toContain("{texts.charts.runs.empty}");
+    expect(en.charts.runs.empty).toBe("Each simulation you run appears here with its key numbers and chart.");
     expect(read("components/panel/ActivitySection.tsx")).toContain("{texts.dashboard.activityEmpty}");
     expect(en.dashboard.activityEmpty).toBe("Each step the assistant takes is listed here as it works.");
     const section = read("components/panel/Section.tsx");
@@ -311,7 +313,7 @@ describe("readable values", () => {
   });
 
   it("calls deaths what they are: deaths the disease caused", () => {
-    expect(read("lib/client/chart.ts")).toContain('deaths: "Disease deaths"');
+    expect(en.charts.views.deaths).toBe("Disease deaths");
     expect(read("components/RunSummary.tsx")).not.toContain('["Deaths",');
   });
 });
