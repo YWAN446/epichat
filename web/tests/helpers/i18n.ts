@@ -4,6 +4,7 @@ import { EnTexts } from "@/components/i18n/EnTexts";
 import { EsTexts } from "@/components/i18n/EsTexts";
 import { FrTexts } from "@/components/i18n/FrTexts";
 import { ZhTexts } from "@/components/i18n/ZhTexts";
+import { SHARED } from "@/lib/i18n/catalogue";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { MARK_OPEN } from "@/lib/i18n/marks";
@@ -21,8 +22,12 @@ export function renderIn(locale: Locale, node: ReactNode): string {
  * its reason. A translation that equals its English anywhere else fails the catalogue test.
  */
 export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
+  es: [
+    "sidebar.account.tutorial", // "Tutorial" is also the Spanish word, the one the Real Academia gives for a guide to a program
+  ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
+    "chat.composer.label", // "Message" is also the French word for what the box holds
   ],
 };
 
@@ -43,6 +48,13 @@ type ByPlace<V> = { [K in CountEntry]?: { [I in NumberPlace<EntryAt<Catalogue, K
  */
 export const BARE_NUMBERS: ByPlace<string> = {
   "common.run": { 0: "a run is named by its number: Run 12345, as the Runs section and the report write it" },
+  "chat.composer.tooLong": { 0: "the longest message, bare as English writes it today: Keep it under 6000 characters" },
+  "chat.attach.raggedLine": { 0: "a line of a file is named by its number, as an editor shows it: Line 2 of raw.csv" },
+  "chat.attach.tooManyRows": { 1: "the rows of a file over the limit, bare as English writes them today: daily.csv has 1095 rows" },
+  "chat.attach.countsTooLong": {
+    0: "the length of the message, bare as English writes it today: 6004 characters long",
+    1: "the longest message, bare as English writes it today: a message holds 6000",
+  },
 };
 
 /**
@@ -77,4 +89,58 @@ export function showsText(html: string, words: string): boolean {
   const text = html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
   const escaped = words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u").test(text);
+}
+
+/**
+ * The English a reader of `locale` would notice in these areas of the catalogue (an object of areas, such as
+ * { chat: en.chat }): each sentence, and each function's fixed words, less the shared names, words of three letters or
+ * fewer, and the entries the language may keep as in English. A page in `locale` shows none of them.
+ */
+export function englishOf(locale: Locale, areas: object): string[] {
+  return leaves(areas)
+    .filter(([key]) => !SAME_AS_ENGLISH[locale]?.includes(key))
+    .flatMap(([, value]) => fixedParts(value))
+    .filter((words) => !SHARED.includes(words) && words.length > 3);
+}
+
+/** The words of `english` that the page shows (showsText). */
+export function englishShown(html: string, english: readonly string[]): string[] {
+  return english.filter((words) => showsText(html, words));
+}
+
+const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+
+/** The markup without each element whose start tag `drop` picks, contents and all (an element of the same name inside it included). */
+export function withoutElements(html: string, drop: (startTag: string) => boolean): string {
+  const starts = /<([a-zA-Z][\w-]*)\b[^>]*>/g;
+  let out = html;
+  let from = 0;
+  for (;;) {
+    starts.lastIndex = from;
+    const start = starts.exec(out);
+    if (!start) return out;
+    if (!drop(start[0])) {
+      from = start.index + start[0].length;
+      continue;
+    }
+    const name = start[1].toLowerCase();
+    let end = start.index + start[0].length;
+    if (!VOID_ELEMENTS.has(name) && !start[0].endsWith("/>")) {
+      const tags = new RegExp(`<(/?)${name}\\b[^>]*>`, "gi");
+      tags.lastIndex = end;
+      for (let depth = 1; depth > 0; ) {
+        const tag = tags.exec(out);
+        if (!tag) throw new Error(`${start[0]} is not closed`);
+        if (!tag[0].endsWith("/>")) depth += tag[1] ? -1 : 1;
+        end = tag.index + tag[0].length;
+      }
+    }
+    out = out.slice(0, start.index) + out.slice(end);
+    from = start.index;
+  }
+}
+
+/** The markup without what says it is in another language: text that stays English (lang="en") and a person's or the assistant's words (lang=""). */
+export function withoutKeptText(html: string): string {
+  return withoutElements(html, (tag) => /\slang="(en)?"/.test(tag));
 }

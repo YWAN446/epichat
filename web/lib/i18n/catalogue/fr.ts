@@ -2,7 +2,10 @@
 import { plural } from "../plural";
 import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { chat } from "./fr/chat";
 import { common } from "./fr/common";
+import { share } from "./fr/share";
+import { sidebar } from "./fr/sidebar";
 
 export const fr: Catalogue = {
   locale: "fr",
@@ -13,10 +16,13 @@ export const fr: Catalogue = {
   header: {
     conversations: "Conversations",
     chat: "Conversation",
-    researcherView: "Vue des chercheurs",
     share: "Partager",
     dashboard: "Tableau de bord",
+    dashboardShort: "Tableau",
   },
+  chat,
+  sidebar,
+  share,
   signIn: {
     tagline: "Posez une question d'épidémiologie en langage courant et obtenez une simulation Starsim validée, fondée sur des données réelles. Un prototype de recherche d'Emory University.",
     googleDidNotFinish: "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre adresse e-mail.",

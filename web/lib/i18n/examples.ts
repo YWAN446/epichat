@@ -1,4 +1,5 @@
 import { en, type Catalogue } from "./catalogue/en";
+import { longDate } from "./dates";
 
 // Server side only: the readers' page (app/admin/texts) fills each text that takes values with these. A mapped type, so a
 // new function text without examples fails tsc. A sentence that places a link or a word in bold takes the words that
@@ -16,6 +17,8 @@ export type Examples = ExamplesOf<Catalogue>;
 
 // A count in each plural class of the four languages: one (1, and 0 in French), many (a million in Spanish and French), other.
 const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21], [1_000_000]];
+/** One example for each count of COUNTS, for an entry that takes more than the count. */
+const eachCount = <T extends unknown[]>(make: (n: number) => T): [T, ...T[]] => [make(COUNTS[0][0]), ...COUNTS.slice(1).map(([n]) => make(n))];
 
 // Each example is built from the language's own catalogue, as the pages build it (app/sign-in/page.tsx,
 // components/SignInForm.tsx, components/ForbiddenNotice.tsx): a sentence passed in is that language's sentence, a link or
@@ -28,6 +31,34 @@ export function examplesFor(t: Catalogue): Examples {
   return {
     common: {
       run: [[1], [3]],
+    },
+    chat: {
+      welcome: { questions: [[email]] },
+      recap: { more: COUNTS },
+      composer: { tooLong: [[6000], ...COUNTS] },
+      reply: { backInTheBox: [[t.chat.reply.stoppedNothing]] },
+      attach: {
+        addedFromFile: eachCount((n): [number, string] => [n, "liberia.csv"]),
+        readFromPicture: eachCount((n): [number, string] => [n, "table.png"]),
+        readFromUnnamedPicture: COUNTS,
+        fileUnopened: [["liberia.csv"]],
+        pictureTooLarge: [["table.png"]],
+        fileUnreadable: [["liberia.csv"]],
+        raggedLine: [[2, "raw.csv"]],
+        tooManyColumns: eachCount((n): [string, number] => ["wide.csv", n]),
+        tooLargeForTable: eachCount((n): [string, number] => ["big.csv", n]),
+        notATable: [["empty.csv"]],
+        noNumbers: [["words.csv"]],
+        tooManyRows: [["daily.csv", 1095, 400], ...eachCount((n): [string, number, number] => ["daily.csv", 1095, n]), ["daily.csv", 1, 400]],
+        countsTooLong: [[6004, 6000], [1, 0], [2, 1], [1_000_000, 6000]],
+      },
+    },
+    sidebar: {
+      deleteLabel: [["Measles in Nairobi"]],
+      confirmDeleteLabel: [["Measles in Nairobi"]],
+    },
+    share: {
+      snapshot: eachCount((n): [string, number] => [longDate(t.locale, new Date(Date.UTC(2026, 9, 9))), n]),
     },
     signIn: {
       about: [

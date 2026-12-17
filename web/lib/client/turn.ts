@@ -17,11 +17,10 @@ export type TurnProgress = {
   result: TurnOutcome | null;
 };
 
-export const INTERRUPTED = "The reply was interrupted. Please try again.";
-/** Under the message box when the request to stop did not get through. */
-export const STOP_FAILED = "The reply could not be stopped. It will go on to its end.";
-/** When a reply that was asked to stop has not ended its stream after STOP_WAIT_MS: the page lets go of it. */
-export const STOP_SLOW = "The reply was asked to stop but has not answered. Reload the page to see what was kept of it.";
+/** A reply's failure above the message box: a route's or the stream's message as it came, in English, or EpiChat's own (chat.reply), in the page's language. */
+export type Problem = { text: string; english: boolean };
+
+/** How long a reply that was asked to stop may take to end its stream before the page lets go of it (chat.reply.stopSlow). */
 export const STOP_WAIT_MS = 45_000;
 
 export function startTurn(): TurnProgress {

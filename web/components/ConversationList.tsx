@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useWritten } from "@/components/i18n/useEnglish";
 import { groupsFor } from "@/lib/client/conversations";
 import type { ConversationSummary } from "@/lib/db/conversations";
 
@@ -45,44 +47,77 @@ export function ConversationList({ items, currentId, busy, onNew, onPick, onRemo
   }
 
   return (
+    <ConversationListView
+      items={items}
+      currentId={currentId}
+      busy={busy}
+      now={now}
+      confirming={confirming}
+      failed={failed}
+      onNew={onNew}
+      onPick={onPick}
+      onDelete={(id) => {
+        if (confirming !== id) return setConfirming(id);
+        setConfirming(null);
+        void remove(id);
+      }}
+      onBlur={() => setConfirming(null)}
+    />
+  );
+}
+
+type ViewProps = Pick<Props, "items" | "currentId" | "busy" | "onNew" | "onPick"> & {
+  /** The browser's clock, or null before it is known. */
+  now: Date | null;
+  /** The conversation whose delete was pressed once. */
+  confirming: string | null;
+  /** The last deletion failed. */
+  failed: boolean;
+  onDelete: (id: string) => void;
+  onBlur: () => void;
+};
+
+/** What the list shows in a given state. */
+export function ConversationListView({ items, currentId, busy, now, confirming, failed, onNew, onPick, onDelete, onBlur }: ViewProps) {
+  const texts = useTexts();
+  const t = texts.sidebar;
+  // a title is the person's own words, in whatever language they wrote
+  const written = useWritten();
+  return (
     <div className="flex flex-col px-3 py-4">
       {busy ? (
         <span className={`${NEW} opacity-50`} aria-disabled="true">
-          New conversation
+          {t.newConversation}
         </span>
       ) : (
         <Link href="/chat" onClick={onNew} className={NEW}>
-          New conversation
+          {t.newConversation}
         </Link>
       )}
       {items.length === 0 ? (
-        <p className="px-1 text-sm text-ink-soft">A conversation appears here after your first message.</p>
+        <p className="px-1 text-sm text-ink-soft">{t.empty}</p>
       ) : (
-        groupsFor(items, now).map((group) => (
+        groupsFor(texts, items, now).map((group) => (
           <section key={group.label ?? "all"} className="mb-3">
             {group.label && <h2 className="px-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">{group.label}</h2>}
             <ul>
               {group.items.map((item) => (
                 <li key={item.id} className="flex items-center gap-1 px-1">
                   <Link href={`/chat/${item.id}`} onClick={onPick} aria-current={item.id === currentId ? "page" : undefined} className={ROW}>
-                    <span className="truncate">{item.title}</span>
+                    <span {...written} className="truncate">{item.title}</span>
                   </Link>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (confirming !== item.id) return setConfirming(item.id);
-                      setConfirming(null);
-                      void remove(item.id);
-                    }}
-                    onBlur={() => setConfirming(null)}
-                    aria-label={`${confirming === item.id ? "Confirm deleting" : "Delete"} the conversation "${item.title}"`}
+                    onClick={() => onDelete(item.id)}
+                    onBlur={onBlur}
+                    aria-label={confirming === item.id ? t.confirmDeleteLabel(item.title) : t.deleteLabel(item.title)}
                     className={
                       confirming === item.id
                         ? "rounded-full bg-warn-wash px-2 py-1 text-xs font-medium whitespace-nowrap text-warn-ink"
                         : "rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap text-ink-faint hover:bg-warn-wash hover:text-warn-ink"
                     }
                   >
-                    {confirming === item.id ? "Delete?" : "Delete"}
+                    {confirming === item.id ? t.confirmDelete : t.delete}
                   </button>
                 </li>
               ))}
@@ -92,7 +127,7 @@ export function ConversationList({ items, currentId, busy, onNew, onPick, onRemo
       )}
       {failed && (
         <p role="alert" className="px-1 text-sm text-warn-ink">
-          That conversation could not be deleted. Please try again.
+          {t.deleteFailed}
         </p>
       )}
     </div>

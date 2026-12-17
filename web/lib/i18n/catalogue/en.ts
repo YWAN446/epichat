@@ -12,7 +12,10 @@
 import type { Locale } from "../locales";
 import { plural } from "../plural";
 import { commaInt } from "../../sim/pyformat";
+import { chat } from "./en/chat";
 import { common } from "./en/common";
+import { share } from "./en/share";
+import { sidebar } from "./en/sidebar";
 
 export const en = {
   locale: "en" as Locale,
@@ -24,10 +27,14 @@ export const en = {
     conversations: "Conversations",
     /** The name of the top bar's group of buttons, for a screen reader. */
     chat: "Chat",
-    researcherView: "Researcher view",
     share: "Share",
     dashboard: "Dashboard",
+    /** On the Dashboard button below 640 px, where the bar is narrow; the button keeps `dashboard` as its name. */
+    dashboardShort: "Dashboard",
   },
+  chat,
+  sidebar,
+  share,
   signIn: {
     tagline: "Ask an epidemiological question in plain language and get a validated Starsim simulation, grounded in real data. A research prototype from Emory University.",
     googleDidNotFinish: "Google sign-in did not finish. Try again, or use your email address.",

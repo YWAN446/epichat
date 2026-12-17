@@ -4,7 +4,7 @@
 import type { Term } from "./index";
 
 export const zh: Term[] = [
-  { en: "run", text: "运行", note: "One execution of the simulation, numbered: \"第 3 次运行\" (common.run); 模拟 is the simulation in general. Where the English \"runs\" counts a run's replicates, write 次重复, never 运行: the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write 次模拟 (200 次模拟)." },
+  { en: "run", text: "运行", note: "One execution of the simulation, numbered: \"第 3 次运行\" (common.run); 模拟 is the simulation in general. Where the English \"runs\" counts a run's replicates, write 次重复, never 运行: the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write 次模拟 (200 次模拟)." },
   { en: "scenario", text: "情景", avoid: ["场景"], note: "What is modelled: a disease in a place, with its settings (as in 情景分析)." },
   { en: "simulation", text: "模拟", avoid: ["仿真"], note: "The simulation in general, and a fit's draws (数千次模拟); one numbered execution of it is a run (运行)." },
   { en: "outbreak", text: "暴发", avoid: ["爆发"], note: "疫情暴发, written 暴发 as China CDC writes it." },
@@ -30,7 +30,7 @@ export const zh: Term[] = [
   { en: "waning", text: "免疫衰减", note: "Immunity running out, so that a person can be infected again (the arrow back in SIRS and SIS models)." },
   { en: "asymptomatic", text: "无症状" },
   { en: "presymptomatic", text: "症状前", note: "Before the symptoms show: 症状前传播." },
-  { en: "case", text: "病例", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:237, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
+  { en: "case", text: "病例", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
   { en: "count", text: "计数", note: "The reported numbers of cases or deaths per period that a calibration uses (病例数、死亡数)." },
   { en: "reporting rate", text: "报告率", note: "The share of infections that are reported, a proportion." },
   { en: "reporting delay", text: "报告延迟", note: "The days between a case and its report." },
@@ -84,4 +84,7 @@ export const zh: Term[] = [
   { en: "Run", text: "运行", note: "The fourth stage." },
   { en: "Interpret", text: "解读", note: "The fifth stage." },
   { en: "Report", text: "报告", note: "The sixth stage." },
+  { en: "attach", text: "附加", note: "Counts added to the message from a file or a picture of a table: the paperclip button (\"附加计数\"), and \"重新附加\" when a table is refused (chat.attach)." },
+  { en: "snapshot", text: "快照", note: "The frozen copy of a conversation a share link shows: \"快照时间\", \"更新快照\" (share)." },
+  { en: "Tutorial", text: "教程", note: "The guided practice run: the account menu's item and the welcome's \"开始教程\"." },
 ];

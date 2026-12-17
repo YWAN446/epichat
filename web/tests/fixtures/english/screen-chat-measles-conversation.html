@@ -3,15 +3,22 @@
 <div class="flex h-dvh flex-col overflow-clip">
 <header class="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
 <div class="flex items-center gap-2 px-3 py-2">
-<button type="button" data-tutorial="menu-button" aria-expanded="false" aria-label="Conversations" class="relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">☰
+<button type="button" data-tutorial="menu-button" aria-expanded="false" aria-label="Conversations" class="relative shrink-0 rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink">☰
 </button>
 <div class="flex items-center gap-2">
 <img alt="" loading="eager" width="32" height="32" decoding="async" data-nimg="1" class="rounded-lg" style="color:transparent" src="/logo.png"/>
-<h1 class="leading-none font-semibold tracking-tight text-[1.3rem] max-[349px]:sr-only">EpiChat
+<h1 class="leading-none font-semibold tracking-tight text-[1.3rem] max-[399px]:sr-only">EpiChat
 </h1>
 </div>
 <nav aria-label="Chat" class="ml-auto flex items-center gap-1">
-<select aria-label="Language" class="max-w-32 rounded-full bg-transparent px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50">
+<span class="relative flex shrink-0 items-center rounded-full whitespace-nowrap text-ink-soft max-sm:px-2.5 max-sm:py-2 max-sm:hover:bg-paper-2 max-sm:hover:text-ink max-sm:has-focus-visible:outline-2 max-sm:has-focus-visible:outline-offset-2 max-sm:has-focus-visible:outline-accent max-sm:has-disabled:opacity-50">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4 sm:hidden">
+<circle cx="12" cy="12" r="9">
+</circle>
+<path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18">
+</path>
+</svg>
+<select aria-label="Language" class="max-w-32 rounded-full bg-transparent px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50 max-sm:absolute max-sm:inset-0 max-sm:size-full max-sm:cursor-pointer max-sm:opacity-0 max-sm:disabled:opacity-0">
 <option value="en" lang="en" selected="">English
 </option>
 <option value="es" lang="es">Español
@@ -21,10 +28,13 @@
 <option value="zh" lang="zh-Hans">简体中文
 </option>
 </select>
-<button type="button" class="rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink">Share
+</span>
+<button type="button" class="shrink-0 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink">Share
 </button>
-<button type="button" data-tutorial="dashboard-button" aria-expanded="false" aria-label="Dashboard" class="relative rounded-full px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-2 hover:text-ink">
-<span>Dashboard
+<button type="button" data-tutorial="dashboard-button" aria-expanded="false" aria-label="Dashboard" class="relative shrink-0 rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink">
+<span class="sm:hidden">Dashboard
+</span>
+<span class="max-sm:hidden">Dashboard
 </span>
 </button>
 </nav>

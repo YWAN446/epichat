@@ -1,23 +1,5 @@
-/** The stage strip's words and the draft messages offered when the model made no suggestion (workspace spec, section 6). */
+/** The draft messages offered when the model made no suggestion (workspace spec, section 6); they stay English for now. The stage strip's words are the catalogue's (chat.stages). */
 import type { Stage } from "@/lib/enums";
-
-export const STAGE_LABELS: Record<Stage, string> = {
-  understand: "Understand",
-  configure: "Configure",
-  ground: "Ground in data",
-  run: "Run",
-  interpret: "Interpret",
-  report: "Report",
-};
-
-export const STAGE_HINTS: Record<Stage, string> = {
-  understand: "Describe the outbreak you want to model: a disease, a place, and what you want to find out.",
-  configure: "Check the configuration. When it looks right, ground it in real data.",
-  ground: "Real data is applied. Run the simulation when you are ready.",
-  run: "The simulation is running. This usually takes one to two minutes.",
-  interpret: "Explore the results, change something and run again, or ask for a report.",
-  report: "The report is ready. Download it from the Dashboard's Report section, or ask for changes.",
-};
 
 export const DRAFTS: Record<Stage, string[]> = {
   understand: ["Model a measles outbreak in Kenya", "Simulate influenza in Brazil with 60% vaccine coverage", "What is the R0 of dengue?"],

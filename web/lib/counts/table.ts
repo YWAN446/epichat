@@ -7,7 +7,10 @@
  *
  * The rule of the parser (review, 2026-12-14): a number must never move to another column or another row without anyone
  * noticing. So a table whose rows do not line up is refused, with the row named, and nothing is guessed.
+ *
+ * Why a table is refused is said in the page's language (the catalogue's chat.attach); the lines added to a message stay English.
  */
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 
 export type Column = { name: string; values: string[] };
 /**
@@ -150,13 +153,11 @@ export function parseTable(raw: string): Table | null {
 }
 
 /** Why a file gave no table, for the person. */
-export function tableProblem(parsed: Exclude<ParsedTable, { ok: true }>, name: string): string {
-  if (parsed.reason === "ragged") {
-    return `Line ${parsed.line} of ${name} does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma).`;
-  }
-  if (parsed.reason === "too_wide") return `${name} has more than ${MAX_COLUMNS} columns. Keep the date and the counts, and attach it again.`;
-  if (parsed.reason === "too_long") return `${name} is too large to be a table of counts. A fit takes at most ${MAX_ROWS} counts.`;
-  return `${name} could not be read as a table. Use a CSV file with one row for each day or week.`;
+export function tableProblem(t: Catalogue, parsed: Exclude<ParsedTable, { ok: true }>, name: string): string {
+  if (parsed.reason === "ragged") return t.chat.attach.raggedLine(parsed.line, name);
+  if (parsed.reason === "too_wide") return t.chat.attach.tooManyColumns(name, MAX_COLUMNS);
+  if (parsed.reason === "too_long") return t.chat.attach.tooLargeForTable(name, MAX_ROWS);
+  return t.chat.attach.notATable(name);
 }
 
 type Kind = "numbers" | "mostly" | "labels";
@@ -190,7 +191,7 @@ export type CountsSource = "file" | "picture";
  * ("<5") as it stands: the assistant asks. A picture's names and labels are cut shorter than a file's: they are the one
  * place where words from a picture reach a message.
  */
-export function countsBlock(table: Table, from: { name: string; source: CountsSource }): CountsBlock {
+export function countsBlock(t: Catalogue, table: Table, from: { name: string; source: CountsSource }): CountsBlock {
   const picture = from.source === "picture";
   const name = clean(from.name, 80).replace(/"/g, "'") || (picture ? "picture" : "file");
   const short = (text: string, limit: number) => (picture ? clean(text, limit) : text);
@@ -198,10 +199,8 @@ export function countsBlock(table: Table, from: { name: string; source: CountsSo
     const numbers = numbersOf(column.values, table.decimalComma);
     return { column, numbers, kind: kindOf(numbers, column.values) };
   });
-  if (!read.some(({ kind }) => kind !== "labels")) return { ok: false, message: `No column of numbers was found in ${name}.` };
-  if (table.rows > MAX_ROWS) {
-    return { ok: false, message: `${name} has ${table.rows} rows. A fit takes at most ${MAX_ROWS} counts: shorten the table, or add the days up into weeks, and attach it again.` };
-  }
+  if (!read.some(({ kind }) => kind !== "labels")) return { ok: false, message: t.chat.attach.noNumbers(name) };
+  if (table.rows > MAX_ROWS) return { ok: false, message: t.chat.attach.tooManyRows(name, table.rows, MAX_ROWS) };
   let gaps = false;
   let odd = false;
   const lines = read.map(({ column, numbers, kind }) => {
@@ -230,10 +229,8 @@ export function countsBlock(table: Table, from: { name: string; source: CountsSo
 }
 
 /** The message box with the counts added under what is typed, or why they do not fit. */
-export function withCounts(typed: string, block: string, maxChars: number): { ok: true; text: string } | { ok: false; message: string } {
+export function withCounts(t: Catalogue, typed: string, block: string, maxChars: number): { ok: true; text: string } | { ok: false; message: string } {
   const text = typed.trim() === "" ? block : `${typed.trimEnd()}\n\n${block}`;
-  if (text.length > maxChars) {
-    return { ok: false, message: `These counts make the message ${text.length} characters long, and a message holds ${maxChars}. Shorten the table or what is typed, and attach it again.` };
-  }
+  if (text.length > maxChars) return { ok: false, message: t.chat.attach.countsTooLong(text.length, maxChars) };
   return { ok: true, text };
 }

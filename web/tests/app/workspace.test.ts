@@ -17,7 +17,8 @@ describe("the Dashboard's name (round-1 UI cleanup)", () => {
     expect(tabs).toContain('aria-label="Dashboard"');
     expect(tabs).not.toContain(">Details</Tab>");
     expect(read("components/SharedConversation.tsx")).toContain('<aside aria-label="Dashboard"');
-    expect(read("components/Welcome.tsx")).toContain("Edit it in the Dashboard&apos;s Profile tab.");
+    expect(read("components/Welcome.tsx")).toContain("{t.profileHint}");
+    expect(en.chat.welcome.profileHint).toBe("Your profile shapes the answers. Edit it in the Dashboard's Profile tab.");
     expect(read("components/ProfileSetup.tsx")).toContain("the Dashboard&apos;s Profile tab");
   });
 });
@@ -79,7 +80,7 @@ describe("the columns by screen width (round-1 UI cleanup)", () => {
 
 describe("the suggested replies (round-1 UI cleanup)", () => {
   it("wrap instead of scrolling sideways", () => {
-    const html = renderToStaticMarkup(createElement(Suggestions, { items: ["Run it with a school closure from day 30 and compare the peaks"], disabled: false, onPick: () => {} }));
+    const html = renderToStaticMarkup(createElement(Suggestions, { items: ["Run it with a school closure from day 30 and compare the peaks"], source: "model", disabled: false, onPick: () => {} }));
     for (const gone of ["overflow-x-auto", "whitespace-nowrap", "shrink-0"]) expect(html).not.toContain(gone);
     expect(html).toContain("flex-wrap");
     expect(html).toContain("text-left");
@@ -107,7 +108,8 @@ describe("the reply in the middle column", () => {
     expect(read("components/Turn.tsx")).not.toContain("FeedbackControl");
     const welcome = read("components/Welcome.tsx");
     for (const gone of ["useTypewriter", "animate-pulse", "WELCOME_PHRASES", "prefers-reduced-motion"]) expect(welcome).not.toContain(gone);
-    expect(welcome).toContain("{WELCOME_HEADING}");
+    expect(welcome).toContain("{t.heading}");
+    expect(en.chat.welcome.heading).toBe("Which infectious disease scenario would you like to explore today?");
   });
 
   it("renders the user's bubble, one activity line, the blocks, and the thumbs", () => {
@@ -210,17 +212,19 @@ describe("the details panel", () => {
 describe("the bottom stack, the sidebar, and the header", () => {
   it("shows the decisions so far, collapsed to the first one", () => {
     const bar = read("components/RecapBar.tsx");
-    for (const piece of ["Decisions so far", "aria-expanded", "items.length - 1", "more"]) expect(bar).toContain(piece);
+    for (const piece of ["{t.label}", "aria-expanded", "t.more(items.length - 1)"]) expect(bar).toContain(piece);
+    expect([en.chat.recap.label, en.chat.recap.more(2)]).toEqual(["Decisions so far", "+2 more"]);
   });
 
   it("marks the current stage and explains it", () => {
     const strip = read("components/StageStrip.tsx");
-    for (const piece of ["STAGE_LABELS", "STAGE_HINTS", "STAGE_INDEX", "aria-current={", '"step"']) expect(strip).toContain(piece);
+    for (const piece of ["{t.stages[candidate]}", "{t.stageHints[stage]}", "STAGE_INDEX", "aria-current={", '"step"']) expect(strip).toContain(piece);
   });
 
   it("lists conversations by day with New at the top and a two-press delete", () => {
     const list = read("components/ConversationList.tsx");
-    for (const piece of ["groupsFor(", "New conversation", "A conversation appears here after your first message.", "Delete?", "onRemoved(", "aria-current"]) expect(list).toContain(piece);
+    for (const piece of ["groupsFor(", "{t.newConversation}", "{t.empty}", "t.confirmDelete", "onRemoved(", "aria-current"]) expect(list).toContain(piece);
+    expect([en.sidebar.newConversation, en.sidebar.empty, en.sidebar.confirmDelete]).toEqual(["New conversation", "A conversation appears here after your first message.", "Delete?"]);
   });
 
   it("gives the header the two toggles at every width; New's reset lives in the sidebar", () => {
@@ -235,7 +239,7 @@ describe("the bottom stack, the sidebar, and the header", () => {
 describe("the shell", () => {
   it("lays out three regions, overlays on narrow screens, and closes them on Escape", () => {
     const shell = read("components/WorkspaceShell.tsx");
-    for (const piece of ['aria-label="Conversations"', 'aria-label="Dashboard"', "<main", "xl:relative", "lg:relative", "xl:hidden", "lg:hidden", '"Escape"', "overflow-y-auto", "h-dvh"]) expect(shell).toContain(piece);
+    for (const piece of ["aria-label={t.header.conversations}", "aria-label={t.header.dashboard}", "<main", "xl:relative", "lg:relative", "xl:hidden", "lg:hidden", '"Escape"', "overflow-y-auto", "h-dvh"]) expect(shell).toContain(piece);
   });
 
   it("composes the chat from the shell, the panel, the strip, the recap, and the chips, and reports the panel events", () => {
@@ -262,8 +266,8 @@ describe("review fixes", () => {
     const list = read("components/ConversationList.tsx");
     expect(list).toContain("useClientNow()");
     expect(list).toContain("useSyncExternalStore(");
-    expect(list).toContain("groupsFor(items, now)");
-    expect(list).not.toContain("groupByDay(items, new Date())");
+    expect(list).toContain("groupsFor(texts, items, now)");
+    expect(list).not.toContain("groupByDay(");
   });
 
   it("draws the panel chart at the panel's width and lets vertical swipes scroll", () => {
@@ -328,7 +332,8 @@ describe("references behind a parameter", () => {
 describe("the welcome", () => {
   it("centers the heading, the composer, the four introduction questions, and the examples while the conversation is empty", () => {
     const welcome = read("components/Welcome.tsx");
-    for (const piece of ["WELCOME_HEADING", "INTRO_QUESTIONS", "DRAFTS.understand", "Or try an example", "justify-center"]) {
+    expect(en.chat.welcome.tryAnExample).toBe("Or try an example");
+    for (const piece of ["{t.heading}", "INTRO_QUESTIONS", "DRAFTS.understand", "{t.tryAnExample}", "justify-center"]) {
       expect(welcome).toContain(piece);
     }
     expect(welcome).toContain('"intro"');
@@ -340,7 +345,9 @@ describe("the welcome", () => {
 
   it("shares one composer between the welcome and the footer", () => {
     const composer = read("components/Composer.tsx");
-    for (const piece of ["<textarea", 'aria-label="Message"', "Message EpiChat", "Working…", "maxLength", "onKeyDown", "Send"]) expect(composer).toContain(piece);
+    for (const piece of ["<textarea", "aria-label={t.label}", "t.placeholder", "t.working", "maxLength", "onKeyDown", "{t.send}"]) expect(composer).toContain(piece);
+    const t = en.chat.composer;
+    expect([t.label, t.placeholder, t.working, t.send]).toEqual(["Message", "Message EpiChat", "Working…", "Send"]);
   });
 
   it("records a pressed chip on the first turn too, once the conversation exists", () => {

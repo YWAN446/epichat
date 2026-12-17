@@ -3,7 +3,7 @@
 import type { Term } from "./index";
 
 export const es: Term[] = [
-  { en: "run", text: "simulación", avoid: ["corrida", "ejecución", "ejecuciones"], note: "One execution of the simulation, numbered: \"Simulación 3\" (common.run); the Runs section is \"Simulaciones\", the verb \"simular\". An epidemiologist calls it a simulation, as the English itself often does. Where the English \"runs\" counts a run's replicates, write \"réplicas\", never \"simulaciones\": the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write \"simulaciones\"." },
+  { en: "run", text: "simulación", avoid: ["corrida", "ejecución", "ejecuciones"], note: "One execution of the simulation, numbered: \"Simulación 3\" (common.run); the Runs section is \"Simulaciones\", the verb \"simular\". An epidemiologist calls it a simulation, as the English itself often does. Where the English \"runs\" counts a run's replicates, write \"réplicas\", never \"simulaciones\": the chart's legends \"Each of N runs\" and \"10 to 90% of N runs\" (components/Chart.tsx:116, 122), \"the one run shown\" and \"the median of the runs\" (lib/client/byAge.ts:9), each replicate's line \"Run k\" and \"The run shown\" (lib/client/chart.ts:139–140). Where it counts a fit's draws (\"95% of 200 runs\", lib/sim/headline.ts:64, 67; \"(200 runs)\" and \"in 60 runs\", lib/report/compose.ts:93, 316; \"thousands of runs\", lib/sim/calibration.ts:230, 248, 250), write \"simulaciones\"." },
   { en: "scenario", text: "escenario", note: "What is modelled: a disease in a place, with its settings." },
   { en: "simulation", text: "simulación", note: "The simulation in general, and also one run of it (\"Simulación 3\"): the same word, as in the English. A repetition inside a run is a replicate (réplica)." },
   { en: "outbreak", text: "brote", note: "PAHO: \"brotes de sarampión\"." },
@@ -29,7 +29,7 @@ export const es: Term[] = [
   { en: "waning", text: "pérdida de inmunidad", note: "Immunity running out, so that a person can be infected again (the arrow back in SIRS and SIS models)." },
   { en: "asymptomatic", text: "asintomático" },
   { en: "presymptomatic", text: "presintomático", note: "Before the symptoms show: \"transmisión presintomática\"." },
-  { en: "case", text: "caso", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:237, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
+  { en: "case", text: "caso", note: "An infection that is reported, and also an infected person: \"of cases\" in the treatment and isolation lines (lib/client/format.ts:236, 258), \"each case infects one other\" at Rt = 1 (components/Chart.tsx:48)." },
   { en: "count", text: "recuento", avoid: ["conteo"], note: "The reported numbers of cases or deaths per period that a calibration uses: \"recuentos de casos\"." },
   { en: "reporting rate", text: "proporción de notificación", avoid: ["report", "tasa de notificación"], note: "The share of infections that are reported, a proportion. PAHO \"notifica\" a case (\"casos notificados\"); its \"tasa de notificación\" is cases per 100,000, another thing." },
   { en: "reporting delay", text: "retraso de notificación", note: "The days between a case and its report." },
@@ -83,4 +83,7 @@ export const es: Term[] = [
   { en: "Run", text: "Simular", note: "The fourth stage: the verb of \"simulación\"." },
   { en: "Interpret", text: "Interpretar", note: "The fifth stage." },
   { en: "Report", text: "Redactar informe", note: "The sixth stage: the report is written; the Dashboard's section is \"Informe\"." },
+  { en: "attach", text: "adjuntar", note: "Counts added to the message from a file or a picture of a table: the paperclip button, and \"vuelve a adjuntarla\" when a table is refused (chat.attach)." },
+  { en: "snapshot", text: "instantánea", note: "The frozen copy of a conversation a share link shows: \"Instantánea del 9 de octubre de 2026\", \"Actualizar la instantánea\" (share)." },
+  { en: "Tutorial", text: "Tutorial", note: "The guided practice run: the account menu's item and the welcome's \"Hacer el tutorial\"." },
 ];

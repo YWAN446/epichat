@@ -165,7 +165,7 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
           : { step: state.step, text: part.text, onSkip: skipStep, onEnd: end };
 
   const stage = lastStage(settled);
-  const chips = appearing || state.turnsShown === 0 ? [] : chipsFor(stage, lastSuggestions(settled)).items;
+  const chips = appearing || state.turnsShown === 0 ? { items: [], source: "draft" as const } : chipsFor(stage, lastSuggestions(settled));
   const tryNext = { key: tryNextKey(settled, appearing), onPick: (label: string) => label === recording.press.option && did({ type: "option" }) };
   const composer = <Composer value="" onChange={NOTHING} onSubmit={(event) => event.preventDefault()} onKeyDown={NOTHING} disabled maxLength={1} inputRef={inputBox} placeholder="Typing is off in the practice run." large={state.turnsShown === 0} />;
 
@@ -249,7 +249,7 @@ export function TutorialWorkspace({ recording, profile, diseases, replay, entry,
             <div className="mx-auto max-w-[46rem] px-4 pt-2.5">
               <RecapBar items={lastRecap(settled)} />
               <StageStrip stage={stage} />
-              <Suggestions items={chips} disabled={false} target={part.target === "reply" ? pressText : undefined} onPick={(reply) => reply === pressText && did({ type: "reply" })} />
+              <Suggestions items={chips.items} source={chips.source} disabled={false} target={part.target === "reply" ? pressText : undefined} onPick={(reply) => reply === pressText && did({ type: "reply" })} />
             </div>
             {composer}
           </footer>

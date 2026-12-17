@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
@@ -74,7 +75,8 @@ describe("the Profile tab", () => {
     expect(details).toContain("preferredFormat");
     expect(details).not.toContain(">Details</h2>");
     expect(read("components/panel/ReportSection.tsx")).toContain("orderFormats(");
-    expect(read("components/Welcome.tsx")).toContain("Profile tab");
+    expect(read("components/Welcome.tsx")).toContain("{t.profileHint}");
+    expect(en.chat.welcome.profileHint).toContain("Profile tab");
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx"]) {
       const source = read(page);
       expect(source).toContain("initialProfile=");

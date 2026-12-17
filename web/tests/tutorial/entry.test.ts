@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { Welcome } from "@/components/Welcome";
+import { en } from "@/lib/i18n/catalogue/en";
 import { tutorialEntry } from "@/lib/tutorial/entry";
 import { tutorialStartedBefore } from "@/lib/tutorial/seen";
 import { callOn, fakeAdmin } from "../helpers/fakeAdmin";
@@ -58,8 +59,9 @@ describe("the ways into the tutorial", () => {
     for (const piece of ['router.push("/tutorial?entry=offer")', 'kind: "tutorial_offer_declined"', "offer={"]) expect(chat).toContain(piece);
     const menu = read("components/AccountMenu.tsx");
     expect(menu).toContain('href="/tutorial?entry=menu"');
-    expect(menu).toMatch(/>Tutorial<\/Link>/);
-    expect(menu.indexOf(">Tutorial<")).toBeLessThan(menu.indexOf(">Contact support<"));
-    expect(menu.indexOf(">Profile<")).toBeLessThan(menu.indexOf(">Tutorial<"));
+    expect(en.sidebar.account.tutorial).toBe("Tutorial");
+    expect(menu).toMatch(/>\{t\.tutorial\}<\/Link>/);
+    expect(menu.indexOf(">{t.tutorial}<")).toBeLessThan(menu.indexOf(">{t.contactSupport}<"));
+    expect(menu.indexOf(">{t.profile}<")).toBeLessThan(menu.indexOf(">{t.tutorial}<"));
   });
 });

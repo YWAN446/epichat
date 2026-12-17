@@ -33,9 +33,12 @@ describe("the public share page", () => {
 describe("the Share dialog", () => {
   it("creates, updates, copies, and stops sharing from a native dialog, with the spec's sentence", () => {
     const dialog = read("components/ShareDialog.tsx");
-    for (const piece of ["<dialog", "showModal()", "Create link", "Update snapshot", "Stop sharing", "Copy", "Copied", "navigator.clipboard", "describeShare(", "requestShare(", "revokeShare(", "Anyone with the link can read this conversation as it is now. Your email is not shown."]) {
+    for (const piece of ["<dialog", "showModal()", "{t.create}", "{t.update}", "{t.stop}", "t.copy", "t.copied", "navigator.clipboard", "describeShare(", "requestShare(", "revokeShare(", "{t.explanation}"]) {
       expect(dialog).toContain(piece);
     }
+    const t = en.share;
+    expect([t.create, t.update, t.stop, t.copy, t.copied]).toEqual(["Create link", "Update snapshot", "Stop sharing", "Copy", "Copied"]);
+    expect(t.explanation).toBe("Anyone with the link can read this conversation as it is now. Your email is not shown.");
     const header = read("components/ChatHeader.tsx");
     expect(header).toContain("onShare");
     expect(en.header.share).toBe("Share");

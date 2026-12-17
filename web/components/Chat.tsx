@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { STOPPED_NOTHING, type ChatStreamEvent } from "@/lib/chat/events";
+import type { ChatStreamEvent } from "@/lib/chat/events";
 import type { Locale } from "@/lib/i18n/locales";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
@@ -14,7 +14,7 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { INTERRUPTED, STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type Problem, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -22,6 +22,8 @@ import type { ExportFormat, PanelSection } from "@/lib/enums";
 import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 import { AccountMenu } from "./AccountMenu";
+import { useTexts } from "./i18n/TextsContext";
+import { useEnglish } from "./i18n/useEnglish";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { ConversationList } from "./ConversationList";
@@ -57,36 +59,45 @@ type Props = {
   diseases: DiseaseOption[];
   /** The one-time offer of the first-use tutorial on the start page, for a participant who has conversations but has never seen it. */
   tutorialOffer: boolean;
-  /** A researcher's account: the header links to the researcher view. */
+  /** A researcher's account: the account menu links to the researcher view. */
   researcher?: boolean;
   /** The languages this account is offered. */
   languages: Locale[];
 };
 
-/** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
-const READING_PICTURE = "Reading the picture. This can take half a minute.";
+/** Under the message box: a Stop that did not get through, a reply stopped before it did anything, or what attached counts added. */
+type BoxNote = { kind: "stop_failed" | "stopped" | "attached"; text: string };
 
+/** EpiChat's own sentence, in the page's language. */
+const own = (text: string): Problem => ({ text, english: false });
+/** A route's or the stream's message, shown as it came: English. */
+const asItCame = (text: string): Problem => ({ text, english: true });
+
+/** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
 export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
+  const texts = useTexts();
+  const t = texts.chat;
+  const english = useEnglish();
   const sessionId = useSessionId();
   const [conversationId, setConversationId] = useState<string | null>(initial?.id ?? null);
   const [conversations, setConversations] = useState(initialConversations);
   const [turns, setTurns] = useState<DisplayTurn[]>(initial?.turns ?? []);
   const [live, setLive] = useState<{ userText: string; progress: TurnProgress } | null>(null);
   const [input, setInput] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
   /** Stop was pressed: the server has been asked to stop the reply, which then ends as any reply does, with what was kept. */
   const [stopping, setStopping] = useState(false);
   const stopAsked = useRef(false);
   /** The id of the reply in progress, once the stream has named it: what a request to stop names. */
   const liveTurn = useRef<string | null>(null);
-  /** Runs out when a reply that was asked to stop does not end: the page then lets go of it (STOP_SLOW). */
+  /** Runs out when a reply that was asked to stop does not end: the page then lets go of it (chat.reply.stopSlow). */
   const stopWait = useRef<{ timer: ReturnType<typeof setTimeout> | null; ranOut: boolean }>({ timer: null, ranOut: false });
   /** Counts attached from a file or a picture: whether a picture is being read, and what the last one added. */
   const [attaching, setAttaching] = useState(false);
   const [readingPicture, setReadingPicture] = useState(false);
-  const [attachNote, setAttachNote] = useState<string | null>(null);
+  const [attachNote, setAttachNote] = useState<BoxNote | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [share, setShare] = useState<ShareState | null>(initialShare);
@@ -213,7 +224,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     // not while a picture is being read: its counts would land in the box after the message had gone
     if (!userText || live || attaching) return;
     if (userText.length > maxMessageChars) {
-      setError(`That message is too long. Keep it under ${maxMessageChars} characters.`);
+      setError(own(t.composer.tooLong(maxMessageChars)));
       return;
     }
     const suggested = source !== undefined;
@@ -229,8 +240,8 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       setAttachNote(null);
     }
     setLive({ userText, progress });
-    const fail = (message: string) => {
-      setError(message);
+    const fail = (problem: Problem) => {
+      setError(problem);
       if (!suggested) setInput(text);
     };
     const request = new AbortController();
@@ -266,7 +277,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           router.replace("/profile");
           return;
         }
-        fail(problem?.message ?? INTERRUPTED);
+        fail(problem?.message ? asItCame(problem.message) : own(t.reply.interrupted));
         return;
       }
       for await (const event of readEvents<ChatStreamEvent>(response.body)) {
@@ -279,7 +290,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         }
       }
       if (request.signal.aborted) {
-        if (stopWait.current.ranOut) fail(STOP_SLOW);
+        if (stopWait.current.ranOut) fail(own(t.reply.stopSlow));
         return;
       }
       if (progress.result?.ok) {
@@ -289,19 +300,19 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
       } else if (progress.result?.code === "stopped_nothing") {
         // stopped before anything was done: not a failure; a typed message goes back into the box
         if (!suggested) setInput(text);
-        setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`);
+        setAttachNote({ kind: "stopped", text: suggested ? t.reply.stoppedNothing : t.reply.backInTheBox(t.reply.stoppedNothing) });
       } else {
-        fail(progress.result?.message ?? INTERRUPTED);
+        fail(progress.result?.message ? asItCame(progress.result.message) : own(t.reply.interrupted));
       }
     } catch {
-      if (!request.signal.aborted) fail(INTERRUPTED);
-      else if (stopWait.current.ranOut) fail(STOP_SLOW);
+      if (!request.signal.aborted) fail(own(t.reply.interrupted));
+      else if (stopWait.current.ranOut) fail(own(t.reply.stopSlow));
     } finally {
       if (inFlight.current === request) inFlight.current = null;
       if (stopWait.current.timer) clearTimeout(stopWait.current.timer);
       stopWait.current = { timer: null, ranOut: false };
       // a note about a Stop that did not get through belongs to this reply only
-      setAttachNote((note) => (note === STOP_FAILED ? null : note));
+      setAttachNote((note) => (note?.kind === "stop_failed" ? null : note));
       liveTurn.current = null;
       stopAsked.current = false;
       setStopping(false);
@@ -327,7 +338,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     }
     stopAsked.current = false;
     setStopping(false);
-    setAttachNote(STOP_FAILED);
+    setAttachNote({ kind: "stop_failed", text: t.reply.stopFailed });
   }
 
   /** Stop the reply in progress (the Stop button). Before the stream has named the reply, the request waits for the name. */
@@ -335,7 +346,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     if (!live || stopAsked.current) return;
     stopAsked.current = true;
     setStopping(true);
-    setAttachNote((note) => (note === STOP_FAILED ? null : note));
+    setAttachNote((note) => (note?.kind === "stop_failed" ? null : note));
     if (liveTurn.current) void askToStop(liveTurn.current);
   }
 
@@ -391,25 +402,25 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     setReadingPicture(kindOf(file) === "picture");
     let attached: Awaited<ReturnType<typeof attachCounts>>;
     try {
-      attached = await attachCounts(file);
+      attached = await attachCounts(texts, file);
     } catch {
-      attached = { ok: false, message: `${file.name || "The file"} could not be read. Try again, or type or paste the counts.` };
+      attached = { ok: false, message: file.name ? t.attach.fileUnreadable(file.name) : t.attach.unnamedFileUnreadable, english: false };
     } finally {
       setAttaching(false);
       setReadingPicture(false);
     }
     if (!attached.ok) {
-      setError(attached.message);
+      setError({ text: attached.message, english: attached.english });
       return;
     }
     // what is in the box now: the person may have typed while a picture was read
-    const next = withCounts(inputBox.current?.value ?? "", attached.text, maxMessageChars);
+    const next = withCounts(texts, inputBox.current?.value ?? "", attached.text, maxMessageChars);
     if (!next.ok) {
-      setError(next.message);
+      setError(own(next.message));
       return;
     }
     setInput(next.text);
-    setAttachNote(attachedNote(attached, file.name));
+    setAttachNote({ kind: "attached", text: attachedNote(texts, attached, file.name) });
     inputBox.current?.focus();
   }
 
@@ -439,7 +450,6 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           menuOpen={leftColumn ? layout.left.open : drawer}
           dashboardOpen={panelVisible}
           unseen={unseen}
-          researcher={researcher}
           languages={languages}
         />
       }
@@ -448,7 +458,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           <div className="min-h-0 flex-1 overflow-y-auto">
             <ConversationList items={conversations} currentId={conversationId} busy={live !== null} onNew={startNew} onPick={() => setDrawer(false)} onRemoved={onRemoved} />
           </div>
-          <AccountMenu email={email} contactEmail={contactEmail} websiteUrl={websiteUrl} onProfile={openProfile} />
+          <AccountMenu email={email} contactEmail={contactEmail} websiteUrl={websiteUrl} onProfile={openProfile} researcher={researcher} />
         </div>
       }
       panel={
@@ -491,7 +501,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
                 : undefined
             }
           >
-            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} onStop={live ? stop : undefined} stopping={stopping} />
+            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? t.attach.readingPicture : (attachNote?.text ?? null)} onStop={live ? stop : undefined} stopping={stopping} />
           </Welcome>
         </div>
       ) : (
@@ -507,15 +517,15 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         <footer className="sticky bottom-0 border-t border-line bg-paper/95 backdrop-blur-sm">
           <div className="mx-auto max-w-[46rem] px-4 pt-2.5">
             {error && (
-              <p role="alert" className="mb-2.5 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
-                {error}
+              <p role="alert" {...(error.english ? english : {})} className="mb-2.5 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
+                {error.text}
               </p>
             )}
             <RecapBar items={recap} onExpand={onRecapExpand} />
             <StageStrip stage={stage} />
-            <Suggestions items={chips.items} disabled={live !== null} onPick={(reply) => void send(reply, chips.source)} />
+            <Suggestions items={chips.items} source={chips.source} disabled={live !== null} onPick={(reply) => void send(reply, chips.source)} />
           </div>
-          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? READING_PICTURE : attachNote} onStop={live ? stop : undefined} stopping={stopping} />
+          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={live !== null} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? t.attach.readingPicture : (attachNote?.text ?? null)} onStop={live ? stop : undefined} stopping={stopping} />
         </footer>
       )}
       {conversationId && <ShareDialog open={shareOpen} conversationId={conversationId} share={share} onChange={setShare} onClose={() => setShareOpen(false)} />}

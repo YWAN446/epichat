@@ -8,32 +8,36 @@ describe("the header", () => {
   it("keeps the conversations toggle, the brand, Share, and a Dashboard toggle; New, the email, and Sign out have left it", () => {
     const header = read("components/ChatHeader.tsx");
     expect([en.header.conversations, en.header.dashboard, en.header.share]).toEqual(["Conversations", "Dashboard", "Share"]);
-    for (const piece of ["aria-label={t.conversations}", "aria-label={t.dashboard}", "<span>{t.dashboard}</span>", ">{t.share}<", "aria-expanded", "unseen"]) expect(header).toContain(piece);
+    for (const piece of ["aria-label={t.conversations}", "aria-label={t.dashboard}", '<span className="max-sm:hidden">{t.dashboard}</span>', ">{t.share}<", "aria-expanded", "unseen"]) expect(header).toContain(piece);
     for (const piece of [">New<", "onNew", "Sign out", "signOut", "{email}", 'aria-label="Details"']) expect(header).not.toContain(piece);
     expect(header).not.toContain("xl:hidden");
   });
 
-  it("links a researcher's account to the researcher view, and nobody else's (owner's test 2026-12-04)", () => {
-    const header = read("components/ChatHeader.tsx");
-    expect(header).toContain('{researcher && <Link href="/admin"');
-    expect(en.header.researcherView).toBe("Researcher view");
-    expect(header).toContain(">{t.researcherView}<");
+  it("links a researcher's account to the researcher view, and nobody else's (owner's test 2026-12-04), from the account menu at every width", () => {
+    // the top bar has no room for it on a phone (2026-12-16): the account menu has it, for a researcher only (rendered in tests/i18n/frame.test.ts)
+    expect(read("components/ChatHeader.tsx")).not.toContain("/admin");
+    const menu = read("components/AccountMenu.tsx");
+    expect(menu).toContain('{researcher && <Link role="menuitem" href="/admin" onClick={onFollow} className={ITEM}>{t.researcherView}</Link>}');
+    expect(en.sidebar.account.researcherView).toBe("Researcher view");
+    expect(read("components/Chat.tsx")).toContain("onProfile={openProfile} researcher={researcher} />");
     for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx"]) expect(read(page)).toContain("researcher={isResearcher(participant.settings, participant.user.email)}");
     expect(read("app/admin/page.tsx")).toContain("if (!isResearcher(participant.settings, participant.user.email)) notFound();");
   });
 
   it("names the right column Dashboard everywhere the shell labels it", () => {
     const shell = read("components/WorkspaceShell.tsx");
-    expect(shell).toContain('aria-label="Dashboard"');
+    expect(shell).toContain("<aside aria-label={t.header.dashboard}");
     expect(shell).not.toContain('aria-label="Details"');
-    expect(shell).toContain("Resize the dashboard column");
+    expect(shell).toContain("label={t.chat.shell.resizeDashboard}");
+    expect([en.header.dashboard, en.chat.shell.resizeDashboard]).toEqual(["Dashboard", "Resize the dashboard column"]);
   });
 });
 
 describe("the account menu", () => {
   it("sits at the bottom of the left column as the email behind an avatar, opening a real menu", () => {
     const menu = read("components/AccountMenu.tsx");
-    for (const piece of ['aria-haspopup="menu"', "aria-expanded", 'role="menu" aria-label="Account"', 'role="menuitem"', "initialOf(", "{email}", '"Escape"', '"ArrowDown"', '"ArrowUp"', '"Home"', '"End"']) {
+    expect(en.sidebar.account.label).toBe("Account");
+    for (const piece of ['aria-haspopup="menu"', "aria-expanded", 'role="menu" aria-label={t.label}', 'role="menuitem"', "initialOf(", "{email}", '"Escape"', '"ArrowDown"', '"ArrowUp"', '"Home"', '"End"']) {
       expect(menu).toContain(piece);
     }
   });
@@ -50,7 +54,9 @@ describe("the account menu", () => {
 
   it("offers Profile, Password, Contact support, Usability study, Homepage, and Sign out, each going where it says", () => {
     const menu = read("components/AccountMenu.tsx");
-    for (const piece of [">Profile<", ">Password<", 'href="/sign-in?mode=reset"', ">Contact support<", ">Usability study<", ">Homepage<", ">Sign out<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
+    const t = en.sidebar.account;
+    expect([t.profile, t.password, t.contactSupport, t.usabilityStudy, t.homepage, en.common.signOut]).toEqual(["Profile", "Password", "Contact support", "Usability study", "Homepage", "Sign out"]);
+    for (const piece of [">{t.profile}<", ">{t.password}<", 'href="/sign-in?mode=reset"', ">{t.contactSupport}<", ">{t.usabilityStudy}<", ">{t.homepage}<", ">{texts.common.signOut}<", "onProfile", "mailto:${contactEmail}", 'href="/consent"', "href={websiteUrl}", 'target="_blank"', 'rel="noreferrer"', "auth.signOut()", 'router.replace("/sign-in")']) {
       expect(menu).toContain(piece);
     }
     // No address configured, no dead mailto.

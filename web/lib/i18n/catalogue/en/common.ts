@@ -6,4 +6,6 @@ export const common = {
   days: "Days",
   /** While a run's curve is fetched. */
   loadingCurve: "Loading the curve…",
+  signOut: "Sign out",
+  close: "Close",
 };

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChatStreamEvent } from "@/lib/chat/events";
-import { INTERRUPTED, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
+import { en } from "@/lib/i18n/catalogue/en";
+import { applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
 
 function play(events: ChatStreamEvent[]): TurnProgress {
   return events.reduce((progress, event) => applyEvent(progress, event), startTurn());
@@ -12,7 +13,7 @@ const CONFIG = { kind: "config" as const, applied: {}, approx_r0: 12, config: { 
 describe("applyEvent", () => {
   it("starts with a status and no result", () => {
     expect(startTurn()).toEqual({ blocks: [], status: "Thinking…", stage: null, suggestions: [], recap: [], result: null });
-    expect(INTERRUPTED).toBe("The reply was interrupted. Please try again.");
+    expect(en.chat.reply.interrupted).toBe("The reply was interrupted. Please try again.");
   });
 
   it("extends the open text block and starts a new one after any other block", () => {
