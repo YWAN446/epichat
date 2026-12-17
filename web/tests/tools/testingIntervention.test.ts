@@ -3,6 +3,7 @@ import { InterventionSchema, validateParams } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { interventionLines } from "@/lib/client/format";
 import { makeDeps } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
 
@@ -18,10 +19,10 @@ describe("testing with treatment of the positives", () => {
     const deps = makeDeps({});
     const out = JSON.parse((await run(deps, { interventions: [{ type: "testing", coverage: 0.2, every_days: 3, sensitivity: 0.9, specificity: 0.98, efficacy: 0.8, start_day: 10, end_day: 100 }] })).content);
     expect(out.config.interventions).toEqual(["testing"]);
-    expect(interventionLines(deps.scenario.params!)).toEqual(["Testing: 20% of people every 3 days, positives treated (efficacy 80%), sensitivity 90%, specificity 98%, days 10–100"]);
+    expect(interventionLines(en, deps.scenario.params!)).toEqual(["Testing: 20% of people every 3 days, positives treated (efficacy 80%), sensitivity 90%, specificity 98%, days 10–100"]);
     expect(out.solver.required).toBe(false);
     await run(deps, { interventions: [{ type: "testing", coverage: 0.1 }] });
-    expect(interventionLines(deps.scenario.params!)).toEqual(["Testing: 10% of people every 7 days, positives treated"]);
+    expect(interventionLines(en, deps.scenario.params!)).toEqual(["Testing: 10% of people every 7 days, positives treated"]);
     await run(deps, { remove_interventions: ["testing"] });
     expect(deps.scenario.params!.interventions).toEqual([]);
   });

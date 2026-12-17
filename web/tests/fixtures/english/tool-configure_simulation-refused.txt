@@ -1,0 +1,5 @@
+CONFIG ERROR: 2 validation errors for SimParams
+SimParams
+  Value error, run.calibration.deaths needs a disease that kills: set disease.p_death (the share of infections that die) on a model with recovery
+SimParams
+  Value error, run.calibration is fitted with a compartmental model, which cannot delay a treatment: set the treatment's delay_days to 0

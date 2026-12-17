@@ -12,12 +12,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refres
 import { PATCH } from "@/app/api/profile/route";
 import { POST } from "@/app/api/profile/setup/route";
 import { AffiliationTable, HOME_COUNTRY, LANGUAGE } from "@/components/admin/AffiliationTable";
-import { draftOf, patchOf } from "@/components/panel/ProfilePanel";
+import { ProfilePanel, draftOf, patchOf } from "@/components/panel/ProfilePanel";
 import { ProfileSetup } from "@/components/ProfileSetup";
 import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
 import { summarizeAffiliations, summarizeHomeCountries, summarizeLanguages, type AffiliationRow } from "@/lib/admin/affiliations";
-import { COUNTRY_OPTIONS, WHERE_NOTE, countryIso3For } from "@/lib/client/profile";
+import { COUNTRY_OPTIONS, countryIso3For } from "@/lib/client/profile";
 import { loadSettings } from "@/lib/config";
+import { en } from "@/lib/i18n/catalogue/en";
 import { LANGUAGES, LANGUAGE_MAX, languageCodeFor, languageCodeOrText, languageLabel, languageOption } from "@/lib/languages";
 import { requireParticipant } from "@/lib/participant.server";
 import { aboutBlock } from "@/lib/profile/about";
@@ -144,7 +145,7 @@ describe("the two questions", () => {
   });
 
   it("are in the questionnaire, marked optional, with what the answers are for", () => {
-    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" }, prefillRole: null, diseases: [], completed: false }));
+    const html = renderToStaticMarkup(createElement(ProfileSetup, { initial: { ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" }, prefillRole: null, diseases: [], completed: false, accountId: "u-1" }));
     expect(html).toMatch(/<label for="home-country"[^>]*>Country you are based in <span[^>]*>\(optional\)<\/span>/);
     expect(html).toMatch(/<label for="language"[^>]*>Preferred language <span[^>]*>\(optional\)<\/span>/);
     expect(html).toMatch(/<input id="home-country"[^>]*value="Kenya"/);
@@ -158,9 +159,9 @@ describe("the two questions", () => {
     expect(homeList).toContain('<option value="Kenya"');
     expect(homeList).not.toContain('value="World"');
     expect(homeList.match(/<option /g)).toHaveLength(237);
-    expect(html).toContain(WHERE_NOTE.replace(/'/g, "&#x27;"));
+    expect(html).toContain(en.profile.whereNote.replace(/'/g, "&#x27;"));
     // no longer says the pages stay in English (the interface has other languages since stage 1)
-    expect(WHERE_NOTE).toBe("These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant.");
+    expect(en.profile.whereNote).toBe("These two answers tell us who uses EpiChat and which languages to support first. They are not given to the assistant.");
     // the country of interest is still its own question
     expect(html).toMatch(/<label for="country"[^>]*>Country of interest/);
     const form = read("components/ProfileSetup.tsx");
@@ -172,9 +173,13 @@ describe("the two questions", () => {
   it("can be changed in the Profile tab, and show in the practice run's profile", () => {
     const panel = read("components/panel/ProfilePanel.tsx");
     for (const piece of [
-      "Country you are based in", "Preferred language", 'set("homeCountry", e.target.value)', 'set("language", e.target.value)', "maxLength={LANGUAGE_MAX}", "{WHERE_NOTE}",
-      "const homeIso3 = homeCountryIso3For(draft.homeCountry);", 'list="panel-home-country-options"', "Pick the country you are based in from the list.",
+      'set("homeCountry", e.target.value)', 'set("language", e.target.value)', "maxLength={LANGUAGE_MAX}", "{t.whereNote}",
+      "const homeIso3 = homeCountryIso3For(draft.homeCountry);", 'list="panel-home-country-options"', "setProblem(ownProblem(t.problems.homeCountry));",
     ]) expect(panel).toContain(piece);
+    const tab = renderToStaticMarkup(createElement(ProfilePanel, { profile: { ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" }, diseases: [], memoryWrites: 0, onProfileChange: () => {}, onSectionOpen: () => {} }));
+    expect(tab).toContain('<span class="text-xs font-medium text-ink-soft">Country you are based in</span>');
+    expect(tab).toContain('<span class="text-xs font-medium text-ink-soft">Preferred language</span>');
+    expect(en.profile.problems.homeCountry).toBe("Pick the country you are based in from the list.");
     expect(panel).not.toContain('autoComplete="country-name"');
     const summary = (profile: ProfileFields) => renderToStaticMarkup(createElement(ProfileSummary, { profile, diseases: [] }));
     const filled = summary({ ...EMPTY_PROFILE, homeCountry: "KEN", preferredLanguage: "sw" });
@@ -240,7 +245,8 @@ describe("where the answers go", () => {
     expect(refused.status).toBe(400);
     expect(await refused.json()).toEqual({ code: "bad_request", field: "homeCountry" });
     // the questionnaire shows the message under the box the route names
-    expect(read("components/ProfileSetup.tsx")).toContain('homeCountry: "Pick a country from the list."');
+    expect(read("components/ProfileSetup.tsx")).toContain("homeCountry: t.problems.country");
+    expect(en.profile.problems.country).toBe("Pick a country from the list.");
   });
 
   it("are changed or cleared from the Profile tab; a language outside the list is kept as typed", async () => {

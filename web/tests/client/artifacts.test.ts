@@ -97,7 +97,10 @@ describe("deriveArtifacts", () => {
       ["t3", "tool", "run_simulation", true, 108000], ["t4", "tool", "configure_simulation", true, null], ["t4", "tool", "run_simulation", true, 108000],
     ]);
     expect(a.activity[2].detail).toBe("measles Kenya 2026");
-    expect(a.activity[3].label).toBe("🔧 UN WPP demographics");
+    // a step carries no words of a language: the page names it from its tool, and the detail is the payload's own fields
+    for (const step of a.activity) expect(step).not.toHaveProperty("label");
+    expect(a.activity[3].detail).toBe("source: un_wpp; iso3: KEN; applied: birth_rate: 28.1; citations: UN WPP 2024");
+    expect(a.activity[4].detail).toBe("message: WHO timed out");
     expect(deriveArtifacts(turns.slice(0, 3)).data).toEqual([DATA]);
   });
 });

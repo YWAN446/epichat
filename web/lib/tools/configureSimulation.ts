@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { PreviousRun } from "@/lib/db/runs";
 import { lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
 import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
@@ -121,7 +122,7 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
   if (!validated.ok) return null;
   return {
     params: validated.params,
-    note: `This change to the interventions ended the fit (${fitText(fit.target, fit.value)}) and kept the fitted value of ${fit.lever} (${fmtValue(found.value)}), so the next run shows the change against the fitted baseline. Pass fit again in the same call to fit with the change in place.`,
+    note: `This change to the interventions ended the fit (${fitText(en, fit.target, fit.value)}) and kept the fitted value of ${fit.lever} (${fmtValue(found.value)}), so the next run shows the change against the fitted baseline. Pass fit again in the same call to fit with the change in place.`,
   };
 }
 
@@ -174,7 +175,7 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   if (!validated.ok) return null;
   return {
     params: validated.params,
-    note: `This change to the interventions ended the calibration and kept what it found (${fittedR0Text(found)}), so the next run shows the change against the calibrated baseline. Pass calibration again in the same call to fit with the change in place (right when the measure was in place while the cases were counted).`,
+    note: `This change to the interventions ended the calibration and kept what it found (${fittedR0Text(en, found)}), so the next run shows the change against the calibrated baseline. Pass calibration again in the same call to fit with the change in place (right when the measure was in place while the cases were counted).`,
   };
 }
 

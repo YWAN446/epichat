@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { SAME_AS_ENGLISH, fixedParts, leaves, renderIn, showsText } from "../helpers/i18n";
+import { englishOf, leaves, renderIn, showsText } from "../helpers/i18n";
 
 const page = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "fr" | "zh", env: {} as Record<string, string> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace() {}, refresh() {} }) }));
@@ -24,11 +25,7 @@ type Locale = "en" | "es" | "fr" | "zh";
 
 const OTHERS = ["es", "fr", "zh"] as const;
 /** Every English sentence of the two areas, and the fixed words of each English function, a reader would notice; less the entries the language may keep as in English. */
-const englishFor = (locale: Locale) =>
-  leaves({ signIn: en.signIn, header: en.header })
-    .filter(([key]) => !SAME_AS_ENGLISH[locale]?.includes(key))
-    .flatMap(([, value]) => fixedParts(value))
-    .filter((words) => !SHARED.includes(words) && words.length > 3);
+const englishFor = (locale: Locale) => englishOf(locale, { signIn: en.signIn, header: en.header });
 
 const form = (props: { domains?: string[]; google?: boolean; mode?: "signin" | "signup" | "reset"; sent?: "code" | "confirm" | "reset"; error?: string; humanCheckKey?: string | null } = {}) =>
   createElement(SignInForm, {
@@ -38,8 +35,8 @@ const form = (props: { domains?: string[]; google?: boolean; mode?: "signin" | "
     initial: { mode: props.mode, sent: props.sent, email: "student@emory.edu", error: props.error },
   });
 
-const header = (props: { researcher?: boolean; canShare?: boolean; unseen?: boolean } = {}) =>
-  createElement(ChatHeader, { busy: false, onShare: () => {}, canShare: props.canShare ?? true, onMenu: () => {}, onDashboard: () => {}, menuOpen: false, dashboardOpen: false, unseen: props.unseen ?? true, researcher: props.researcher ?? true, languages: ["en", "es", "fr", "zh"] });
+const header = (props: { canShare?: boolean; unseen?: boolean } = {}) =>
+  createElement(ChatHeader, { busy: false, onShare: () => {}, canShare: props.canShare ?? true, onMenu: () => {}, onDashboard: () => {}, menuOpen: false, dashboardOpen: false, unseen: props.unseen ?? true, languages: ["en", "es", "fr", "zh"] });
 
 async function signInPage(locale: Locale, env: Record<string, string>, params: Record<string, string>): Promise<string> {
   page.locale = locale;
@@ -57,7 +54,7 @@ async function everything(locale: Locale): Promise<string[]> {
   }
   for (const open of [false, true]) for (const contactEmail of ["", "team@example.org"]) shown.push(renderIn(locale, createElement(ForbiddenNotice, { contactEmail, open })));
   shown.push(renderIn(locale, createElement(HumanCheck, { siteKey: "site-key", onProof: () => {} })));
-  shown.push(renderIn(locale, header()), renderIn(locale, header({ researcher: false, canShare: false, unseen: false })));
+  shown.push(renderIn(locale, header()), renderIn(locale, header({ canShare: false, unseen: false })));
   const settings: Record<string, string>[] = [
     { ALLOWED_EMAIL_DOMAINS: "emory.edu", CONTACT_EMAIL: "team@example.org", OFFERED_LANGUAGES: "en,es,fr,zh" },
     { ALLOWED_EMAIL_DOMAINS: "*", CONTACT_EMAIL: "" },
@@ -118,7 +115,8 @@ describe("the sign-in page and the top bar in English", () => {
     expect([s.passwordRules.length(8), s.passwordRules.letter, s.passwordRules.digit, s.passwordRules.special, s.passwordRules.met, s.passwordRules.notMet]).toEqual(["At least 8 characters", "A letter (a to z)", "A number", "A special character, such as ! @ # -", "(met)", "(not met yet)"]);
     expect(s.humanCheckAsking).toBe("Please confirm in the box below that you are a person.");
     expect(s.ifMistakenWriteToTeam(s.ineligibleAccount)).toBe("This account cannot use EpiChat, so you were signed out. EpiChat is open to addresses at the participating institutions only. If you think this is a mistake, write to the EpiChat team.");
-    expect([en.header.conversations, en.header.chat, en.header.researcherView, en.header.share, en.header.dashboard]).toEqual(["Conversations", "Chat", "Researcher view", "Share", "Dashboard"]);
+    expect([en.header.conversations, en.header.chat, en.header.share, en.header.dashboard, en.header.dashboardShort]).toEqual(["Conversations", "Chat", "Share", "Dashboard", "Dashboard"]);
+    expect(en.sidebar.account.researcherView).toBe("Researcher view");
     expect(en.legal.englishOnly).toBe("This part is in English.");
   });
 
@@ -138,6 +136,21 @@ describe("where the menu sits on the sign-in page", () => {
     expect(one).not.toContain("<select");
     const four = await signInPage("es", { OFFERED_LANGUAGES: "en,es,fr,zh" }, {});
     expect(four).toMatch(/<main class="relative [^"]*"><div class="absolute top-4 right-4"><select/);
+  });
+});
+
+describe("the human check in the page's language", () => {
+  // Cloudflare's codes (developers.cloudflare.com/turnstile/reference/supported-languages/): two letters, or the
+  // language and country in lower case; Simplified Chinese is zh-cn. Without one the widget follows the browser.
+  it("draws Turnstile's widget in the language of the page, not the browser's", async () => {
+    const { widgetOptions, proofSource } = await import("@/lib/signIn/humanCheck");
+    const handlers = { source: proofSource(() => {}), note() {} };
+    const languages = Object.fromEntries((["en", "es", "fr", "zh"] as const).map((locale) => [locale, widgetOptions("site-key", handlers, locale).language]));
+    expect(languages).toEqual({ en: "en", es: "es", fr: "fr", zh: "zh-cn" });
+    const widget = readFileSync("components/signIn/HumanCheck.tsx", "utf8");
+    expect(widget).toContain("const locale = useLocale();");
+    expect(widget).toContain("}, locale),");
+    expect(widget).toContain("[siteKey, onProof, locale]");
   });
 });
 

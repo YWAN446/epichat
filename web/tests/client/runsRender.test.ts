@@ -2,10 +2,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { RUN_NUMBERS_SKIP, RunsSection } from "@/components/panel/RunsSection";
+import { RunsSection } from "@/components/panel/RunsSection";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { en } from "@/lib/i18n/catalogue/en";
+import type { Locale } from "@/lib/i18n/locales";
+import { renderIn } from "../helpers/i18n";
 import { params } from "../tools/helpers";
+
+const RUN_NUMBERS_SKIP = en.charts.runs.numbersSkip;
 
 const STATS = { peak_infections: 900, peak_day: 40, total_infected: 4000, total_deaths: 12, n_agents: 10000, sim_days: 365 };
 const run = (effective_params: unknown): Block => ({
@@ -14,8 +20,10 @@ const run = (effective_params: unknown): Block => ({
 } as unknown as Block);
 const render = (blocks: Block[]) => renderToStaticMarkup(createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks }]).runs, onChartView: () => {} }));
 
+const numberedRun = (n: number): Block => ({ ...run(params({ schema_version: 2 })), payload: { ...(run(params({ schema_version: 2 })) as Extract<Block, { kind: "tool_result" }>).payload, run_number: n } } as Block);
+
 describe("the runs panel's numbers (manual testing, 2026-12-15)", () => {
-  const numbered = (n: number): Block => ({ ...run(params({ schema_version: 2 })), payload: { ...(run(params({ schema_version: 2 })) as Extract<Block, { kind: "tool_result" }>).payload, run_number: n } } as Block);
+  const numbered = numberedRun;
 
   it("names each run by its number in the conversation and says why one is missing", () => {
     const html = render([numbered(1), numbered(3)]);
@@ -58,5 +66,44 @@ describe("the runs panel as it renders (review of phase C)", () => {
     expect(html).toContain("stored in a form that can no longer be listed");
     expect(deriveArtifacts([{ id: "t1", blocks: [run(legacy)] }]).runs[0].effective).toBeNull();
     expect(deriveArtifacts([{ id: "t1", blocks: [run(params({}))] }]).runs[0].effective).not.toBeNull();
+  });
+});
+
+const OTHERS = ["es", "fr", "zh"] as const;
+describe("the charts, the comparison and the Runs section in every language (multi-language stage 2)", () => {
+  it.each(["en", ...OTHERS] as Locale[])("in %s, names a run, its views, its options, its measures and the time it took", (locale) => {
+    const t = catalogueFor(locale);
+    const coverage = params({ schema_version: 2, interventions: [{ type: "vaccine", coverage: 0.8, start_day: 30 }, { type: "seasonality", scale: 0.3 }] });
+    const cold = { ...run(coverage), payload: { ...(run(coverage) as Extract<Block, { kind: "tool_result" }>).payload, cold_start: true, run_number: 4 } } as Block;
+    const html = renderIn(locale, createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks: [cold] }]).runs, onChartView: () => {} }));
+    expect(html).toContain(`<span>${t.common.run(4)}</span>`);
+    expect(html).toContain(`>${t.charts.card.coldStart(t.activity.seconds(1))}</span>`);
+    expect(html).toContain(`aria-label="${t.charts.viewsLabel}"`);
+    for (const view of ["infected", "compartments", "incidence", "cumulative", "deaths"] as const) expect(html).toContain(`>${t.charts.views[view]}</button>`);
+    expect(html).toContain(`${t.charts.logScale}</label>`);
+    expect(html).toContain(`>${t.charts.card.interventions}</dt><dd>${t.quantities.names([t.charts.card.withCoverage(t.parameters.interventionTypes.vaccine, 80), t.parameters.interventionTypes.seasonality])}</dd>`);
+    const stacked = renderIn(locale, createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks: [cold] }]).runs, onChartView: () => {}, view: "compartments" }));
+    expect(stacked).toContain(`${t.charts.stacked}</label>`);
+    expect(renderIn(locale, createElement(RunsSection, { runs: [], onChartView: () => {} }))).toBe(`<p class="text-ink-faint">${t.charts.runs.empty}</p>`);
+    expect(renderIn(locale, createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks: [numberedRun(1), numberedRun(3)] }]).runs, onChartView: () => {} })).replaceAll("&#x27;", "'")).toContain(`<p class="text-xs text-ink-faint">${t.charts.runs.numbersSkip}</p>`);
+  });
+
+  it.each(["en", ...OTHERS] as Locale[])("in %s, heads a run's repairs and data sources in the page's language and keeps their English, marked so", (locale) => {
+    const t = catalogueFor(locale);
+    const kept = locale === "en" ? "" : ' lang="en"';
+    const p = params({ schema_version: 2 });
+    const block = { ...run(p), payload: { ...(run(p) as Extract<Block, { kind: "tool_result" }>).payload, warnings: ["The network is small."], repairs: [{ attempt: 1, error: "Too high.", changes: [{ field: "disease.beta", from: 60, to: 43.97 }] }], data_sources: [{ field: "birth_rate", value: 22.5, citation: "UN WPP 2024" }] } } as Block;
+    const html = renderIn(locale, createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks: [block] }]).runs, onChartView: () => {} }));
+    expect(html).toContain(`>${t.charts.card.repairs(1)}</summary><ol class="mt-1 list-decimal pl-4 text-xs text-ink-soft"${kept}>`);
+    expect(html).toContain(`>${t.charts.card.dataSources(1)}</summary><ul class="mt-1 text-xs text-ink-soft"${kept}>`);
+    expect(html).toContain(`<p class="text-xs text-warn-ink"${kept}>The network is small.</p>`);
+  });
+
+  it.each(["en", ...OTHERS] as Locale[])("in %s, says why the run has no reproduction number, in the page's language", (locale) => {
+    const t = catalogueFor(locale);
+    const p = params({ schema_version: 2 });
+    const block = { ...run(p), payload: { ...(run(p) as Extract<Block, { kind: "tool_result" }>).payload, stats: { ...STATS, rt_missing: "measures" } } } as Block;
+    const html = renderIn(locale, createElement(RunsSection, { runs: deriveArtifacts([{ id: "t1", blocks: [block] }]).runs, onChartView: () => {} })).replaceAll("&#x27;", "'");
+    expect(html).toContain(`<p class="text-xs text-ink-faint">${t.charts.rt.thisRunBecause(t.charts.rt.missing.measures)}</p>`);
   });
 });

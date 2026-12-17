@@ -1,0 +1,116 @@
+
+<section aria-label="Compare runs" class="rounded-lg border border-line p-3">
+<h3 class="text-xs font-semibold tracking-wide text-ink-faint uppercase">Compare runs
+</h3>
+<div role="group" aria-label="Runs to compare" class="mt-2 flex flex-wrap gap-1">
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 1
+</button>
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 2
+</button>
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Run 3
+</button>
+</div>
+<div role="group" aria-label="What to compare" class="mt-2 flex flex-wrap gap-1">
+<button type="button" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">New infections per day
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative infections
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Infections averted
+</button>
+<button type="button" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Reproduction number (Rt)
+</button>
+<label class="ml-auto flex items-center gap-1 text-xs text-ink-soft">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<figure class="mt-2">
+<svg viewBox="0 0 320 220" class="w-full" role="img" aria-label="Currently infected: Run 1, Run 2, Run 3">
+<g transform="translate(52 12)">
+<rect data-span="Run 2: vaccination, days 30 to 60" x="42.1978021978022" width="42.1978021978022" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<rect data-span="Run 2: treatment, days 0 to 182 (to the end)" x="0" width="256" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<rect data-span="Run 2: testing, days 20 to 120" x="28.13186813186813" width="140.65934065934067" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<rect data-span="Run 2: isolation, days 20 to 182 (to the end)" x="28.13186813186813" width="227.86813186813185" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<rect data-span="Run 2: contact reduction (school), days 40 to 82" x="56.26373626373626" width="59.07692307692308" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<rect data-span="Run 2: transmission reduction, days 50 to 182 (to the end)" x="70.32967032967034" width="185.67032967032966" y="0" height="180" fill="var(--color-ink)" fill-opacity="0.07">
+</rect>
+<g>
+<line x1="0" x2="256" y1="180" y2="180" stroke="var(--color-line)">
+</line>
+<text x="-8" y="184" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="135" y2="135" stroke="var(--color-line)">
+</line>
+<text x="-8" y="139" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">100k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="90" y2="90" stroke="var(--color-line)">
+</line>
+<text x="-8" y="94" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">200k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="45" y2="45" stroke="var(--color-line)">
+</line>
+<text x="-8" y="49" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">300k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">400k
+</text>
+</g>
+<text x="0" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.32967032967034" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">50
+</text>
+<text x="140.65934065934067" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="210.98901098901098" y="198" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">150
+</text>
+<path data-run="1" d="M0 179.9 L1.4 179.8 L2.8 179.8 L4.2 179.8 L5.6 179.7 L7 179.6 L8.4 179.5 L9.8 179.4 L11.3 179.3 L12.7 179.2 L14.1 179 L15.5 178.8 L16.9 178.5 L18.3 178.2 L19.7 177.8 L21.1 177.4 L22.5 176.9 L23.9 176.4 L25.3 175.7 L26.7 174.9 L28.1 174.1 L29.5 173.1 L30.9 172 L32.4 170.7 L33.8 169.3 L35.2 167.7 L36.6 165.9 L38 163.9 L39.4 161.7 L40.8 159.3 L42.2 156.7 L43.6 153.9 L45 150.8 L46.4 147.5 L47.8 143.9 L49.2 140.2 L50.6 136.2 L52 132 L53.5 127.5 L54.9 122.9 L56.3 118.2 L57.7 113.3 L59.1 108.3 L60.5 103.2 L61.9 98.1 L63.3 93 L64.7 87.9 L66.1 83 L67.5 78.1 L68.9 73.4 L70.3 69 L71.7 64.8 L73.1 60.9 L74.5 57.3 L76 54.2 L77.4 51.4 L78.8 49.2 L80.2 47.4 L81.6 46.1 L83 45.3 L84.4 45 L85.8 45.3 L87.2 46.1 L88.6 47.4 L90 49.2 L91.4 51.4 L92.8 54.2 L94.2 57.3 L95.6 60.9 L97.1 64.8 L98.5 69 L99.9 73.4 L101.3 78.1 L102.7 83 L104.1 87.9 L105.5 93 L106.9 98.1 L108.3 103.2 L109.7 108.3 L111.1 113.3 L112.5 118.2 L113.9 122.9 L115.3 127.5 L116.7 132 L118.2 136.2 L119.6 140.2 L121 143.9 L122.4 147.5 L123.8 150.8 L125.2 153.9 L126.6 156.7 L128 159.3 L129.4 161.7 L130.8 163.9 L132.2 165.9 L133.6 167.7 L135 169.3 L136.4 170.7 L137.8 172 L139.3 173.1 L140.7 174.1 L142.1 174.9 L143.5 175.7 L144.9 176.4 L146.3 176.9 L147.7 177.4 L149.1 177.8 L150.5 178.2 L151.9 178.5 L153.3 178.8 L154.7 179 L156.1 179.2 L157.5 179.3 L158.9 179.4 L160.4 179.5 L161.8 179.6 L163.2 179.7 L164.6 179.8 L166 179.8 L167.4 179.8 L168.8 179.9 L170.2 179.9 L171.6 179.9 L173 179.9 L174.4 180 L175.8 180 L177.2 180 L178.6 180 L180 180 L181.5 180 L182.9 180 L184.3 180 L185.7 180 L187.1 180 L188.5 180 L189.9 180 L191.3 180 L192.7 180 L194.1 180 L195.5 180 L196.9 180 L198.3 180 L199.7 180 L201.1 180 L202.5 180 L204 180 L205.4 180 L206.8 180 L208.2 180 L209.6 180 L211 180 L212.4 180 L213.8 180 L215.2 180 L216.6 180 L218 180 L219.4 180 L220.8 180 L222.2 180 L223.6 180 L225.1 180 L226.5 180 L227.9 180 L229.3 180 L230.7 180 L232.1 180 L233.5 180 L234.9 180 L236.3 180 L237.7 180 L239.1 180 L240.5 180 L241.9 180 L243.3 180 L244.7 180 L246.2 180 L247.6 180 L249 180 L250.4 180 L251.8 180 L253.2 180 L254.6 180 L256 180" fill="none" stroke="#8c3b2a" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<path data-run="2" d="M0 180 L1.4 179.9 L2.8 179.9 L4.2 179.9 L5.6 179.9 L7 179.9 L8.4 179.8 L9.8 179.8 L11.3 179.8 L12.7 179.7 L14.1 179.7 L15.5 179.6 L16.9 179.5 L18.3 179.4 L19.7 179.3 L21.1 179.2 L22.5 179.1 L23.9 178.9 L25.3 178.8 L26.7 178.6 L28.1 178.4 L29.5 178.1 L30.9 177.8 L32.4 177.5 L33.8 177.2 L35.2 176.8 L36.6 176.4 L38 176 L39.4 175.5 L40.8 175 L42.2 174.5 L43.6 173.9 L45 173.3 L46.4 172.6 L47.8 172 L49.2 171.3 L50.6 170.5 L52 169.8 L53.5 169 L54.9 168.2 L56.3 167.4 L57.7 166.7 L59.1 165.9 L60.5 165.1 L61.9 164.4 L63.3 163.7 L64.7 163 L66.1 162.3 L67.5 161.7 L68.9 161.2 L70.3 160.7 L71.7 160.3 L73.1 159.9 L74.5 159.7 L76 159.5 L77.4 159.3 L78.8 159.3 L80.2 159.3 L81.6 159.5 L83 159.7 L84.4 159.9 L85.8 160.3 L87.2 160.7 L88.6 161.2 L90 161.7 L91.4 162.3 L92.8 163 L94.2 163.7 L95.6 164.4 L97.1 165.1 L98.5 165.9 L99.9 166.7 L101.3 167.4 L102.7 168.2 L104.1 169 L105.5 169.8 L106.9 170.5 L108.3 171.3 L109.7 172 L111.1 172.6 L112.5 173.3 L113.9 173.9 L115.3 174.5 L116.7 175 L118.2 175.5 L119.6 176 L121 176.4 L122.4 176.8 L123.8 177.2 L125.2 177.5 L126.6 177.8 L128 178.1 L129.4 178.4 L130.8 178.6 L132.2 178.8 L133.6 178.9 L135 179.1 L136.4 179.2 L137.8 179.3 L139.3 179.4 L140.7 179.5 L142.1 179.6 L143.5 179.7 L144.9 179.7 L146.3 179.8 L147.7 179.8 L149.1 179.8 L150.5 179.9 L151.9 179.9 L153.3 179.9 L154.7 179.9 L156.1 179.9 L157.5 180 L158.9 180 L160.4 180 L161.8 180 L163.2 180 L164.6 180 L166 180 L167.4 180 L168.8 180 L170.2 180 L171.6 180 L173 180 L174.4 180 L175.8 180 L177.2 180 L178.6 180 L180 180 L181.5 180 L182.9 180 L184.3 180 L185.7 180 L187.1 180 L188.5 180 L189.9 180 L191.3 180 L192.7 180 L194.1 180 L195.5 180 L196.9 180 L198.3 180 L199.7 180 L201.1 180 L202.5 180 L204 180 L205.4 180 L206.8 180 L208.2 180 L209.6 180 L211 180 L212.4 180 L213.8 180 L215.2 180 L216.6 180 L218 180 L219.4 180 L220.8 180 L222.2 180 L223.6 180 L225.1 180 L226.5 180 L227.9 180 L229.3 180 L230.7 180 L232.1 180 L233.5 180 L234.9 180 L236.3 180 L237.7 180 L239.1 180 L240.5 180 L241.9 180 L243.3 180 L244.7 180 L246.2 180 L247.6 180 L249 180 L250.4 180 L251.8 180 L253.2 180 L254.6 180 L256 180" fill="none" stroke="#2b5f8a" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<path data-run="3" d="M0 179.2 L1.4 179.1 L2.8 178.9 L4.2 178.6 L5.6 178.4 L7 178 L8.4 177.6 L9.8 177.2 L11.3 176.6 L12.7 176 L14.1 175.3 L15.5 174.4 L16.9 173.5 L18.3 172.4 L19.7 171.2 L21.1 169.8 L22.5 168.2 L23.9 166.4 L25.3 164.5 L26.7 162.3 L28.1 159.9 L29.5 157.3 L30.9 154.4 L32.4 151.3 L33.8 147.9 L35.2 144.2 L36.6 140.3 L38 136.2 L39.4 131.8 L40.8 127.2 L42.2 122.3 L43.6 117.2 L45 112 L46.4 106.6 L47.8 101.1 L49.2 95.6 L50.6 89.9 L52 84.3 L53.5 78.7 L54.9 73.2 L56.3 67.9 L57.7 62.8 L59.1 57.8 L60.5 53.2 L61.9 48.9 L63.3 45.1 L64.7 41.6 L66.1 38.6 L67.5 36.1 L68.9 34.1 L70.3 32.7 L71.7 31.8 L73.1 31.5 L74.5 31.8 L76 32.7 L77.4 34.1 L78.8 36.1 L80.2 38.6 L81.6 41.6 L83 45.1 L84.4 48.9 L85.8 53.2 L87.2 57.8 L88.6 62.8 L90 67.9 L91.4 73.2 L92.8 78.7 L94.2 84.3 L95.6 89.9 L97.1 95.6 L98.5 101.1 L99.9 106.6 L101.3 112 L102.7 117.2 L104.1 122.3 L105.5 127.2 L106.9 131.8 L108.3 136.2 L109.7 140.3 L111.1 144.2 L112.5 147.9 L113.9 151.3 L115.3 154.4 L116.7 157.3 L118.2 159.9 L119.6 162.3 L121 164.5 L122.4 166.4 L123.8 168.2 L125.2 169.8 L126.6 171.2 L128 172.4 L129.4 173.5 L130.8 174.4 L132.2 175.3 L133.6 176 L135 176.6 L136.4 177.2 L137.8 177.6 L139.3 178 L140.7 178.4 L142.1 178.6 L143.5 178.9 L144.9 179.1 L146.3 179.2 L147.7 179.4 L149.1 179.5 L150.5 179.6 L151.9 179.7 L153.3 179.7 L154.7 179.8 L156.1 179.8 L157.5 179.9 L158.9 179.9 L160.4 179.9 L161.8 179.9 L163.2 180 L164.6 180 L166 180 L167.4 180 L168.8 180 L170.2 180 L171.6 180 L173 180 L174.4 180 L175.8 180 L177.2 180 L178.6 180 L180 180 L181.5 180 L182.9 180 L184.3 180 L185.7 180 L187.1 180 L188.5 180 L189.9 180 L191.3 180 L192.7 180 L194.1 180 L195.5 180 L196.9 180 L198.3 180 L199.7 180 L201.1 180 L202.5 180 L204 180 L205.4 180 L206.8 180 L208.2 180 L209.6 180 L211 180 L212.4 180 L213.8 180 L215.2 180 L216.6 180 L218 180 L219.4 180 L220.8 180 L222.2 180 L223.6 180 L225.1 180 L226.5 180 L227.9 180 L229.3 180 L230.7 180 L232.1 180 L233.5 180 L234.9 180 L236.3 180 L237.7 180 L239.1 180 L240.5 180 L241.9 180 L243.3 180 L244.7 180 L246.2 180 L247.6 180 L249 180 L250.4 180 L251.8 180 L253.2 180 L254.6 180 L256 180" fill="none" stroke="#3b7d4f" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:#8c3b2a">
+</span>Run 1
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:#2b5f8a">
+</span>Run 2
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:#3b7d4f">
+</span>Run 3
+</span>
+<span>Shaded: Run 2: vaccination, days 30 to 60; Run 2: treatment, days 0 to 182 (to the end); Run 2: testing, days 20 to 120; Run 2: isolation, days 20 to 182 (to the end); Run 2: contact reduction (school), days 40 to 82; Run 2: transmission reduction, days 50 to 182 (to the end)
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+<ul class="mt-2 text-xs text-ink-soft">
+<li>Run 2 against Run 1: 779,990 infections averted (60.0% fewer)
+</li>
+<li>Run 3 against Run 1: 150,015 more infections (11.5% more)
+</li>
+<li>Runs as agents vary by chance: these numbers are of the one run drawn for each, so they can differ from the table in a report.
+</li>
+</ul>
+</section>

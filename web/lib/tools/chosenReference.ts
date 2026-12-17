@@ -4,6 +4,7 @@
  * unit becomes the simulation's, in one table that the tool and the source tags share.
  */
 import { referenceValue, type Reference } from "@/lib/client/references";
+import { en } from "@/lib/i18n/catalogue/en";
 import { PARAMETERS, detectDisease, lookup, type ParameterName } from "@/lib/disease/db";
 import { estimateAt, references } from "@/lib/disease/refs";
 
@@ -80,10 +81,10 @@ export function chosenReference(use: unknown, disease: string | null, model: str
   if (!estimate || typeof index !== "number") return `use_reference: ${parameter} has ${count} ${count === 1 ? "estimate" : "estimates"}; index must be 1 to ${count}`;
   const unit = referenceUnit(disease, parameter);
   if (typeof estimate.value !== "number" || estimate.special_value) {
-    return `use_reference: reference ${index} for ${parameter} has no single value (it gives ${referenceValue(estimate, unit) || "no number"}); set the value yourself`;
+    return `use_reference: reference ${index} for ${parameter} has no single value (it gives ${referenceValue(en, estimate, unit) || "no number"}); set the value yourself`;
   }
   if (typeof shown === "number" && Math.abs(shown - estimate.value) > 0.01 * Math.max(Math.abs(shown), Math.abs(estimate.value), 1e-9)) {
-    return `use_reference: reference ${index} for ${parameter} is ${referenceValue(estimate, unit)} in the database, which does not match the ${shown} of the message; the list may have changed: open it again and choose from it`;
+    return `use_reference: reference ${index} for ${parameter} is ${referenceValue(en, estimate, unit)} in the database, which does not match the ${shown} of the message; the list may have changed: open it again and choose from it`;
   }
   const target = REFERENCE_TARGETS[parameter];
   if (target.models && !target.models.includes(model)) return `use_reference: the ${model} model ${target.lacking}`;

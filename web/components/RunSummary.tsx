@@ -1,12 +1,14 @@
 "use client";
 
 import { FitChart } from "@/components/FitChart";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { placed } from "@/components/i18n/placed";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { useEffect, useState } from "react";
 import { runViews, type Series } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
-import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
-import { UNFINISHED_NOTE, bandRuns, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
+import { bandRuns, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
 import type { RunPayload } from "@/lib/tools/types";
 import { Chart } from "./Chart";
 import { interventionSpans } from "@/lib/client/spans";
@@ -31,10 +33,11 @@ export function useRunSeries(payload: RunPayload): Series | null | "loading" {
 
 /** Peak day, peak infections, attack rate, deaths: of the run, or the means over its replicates with the lowest and highest. */
 export function StatTiles({ payload }: { payload: RunPayload }) {
+  const texts = useTexts();
   const unfinished = isUnfinished(payload.diagnostics);
   // a run with replicates shows their means and ranges; one stored before the summary was is summarised from its payload
-  const scale = runScale(payload.stats.solver, payload.pop_scale);
-  const { replicates, note, cells } = headline(payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population }, payload.pop_scale, unfinished);
+  const scale = runScale(texts, payload.stats.solver, payload.pop_scale);
+  const { replicates, note, cells } = headline(texts, payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population }, payload.pop_scale, unfinished);
   return (
     <div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -46,47 +49,49 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
           </div>
         ))}
       </dl>
-      {replicates !== null ? <p className="mt-1.5 text-xs text-ink-faint">{note ?? replicateNote(replicates)}</p> : note ? <p className="mt-1.5 text-xs text-ink-faint">{note}</p> : null}
+      {replicates !== null ? <p className="mt-1.5 text-xs text-ink-faint">{note ?? replicateNote(texts, replicates)}</p> : note ? <p className="mt-1.5 text-xs text-ink-faint">{note}</p> : null}
       {scale && <p className="mt-1.5 text-xs text-ink-faint">{scale}</p>}
-      {unfinished && <p className="mt-1.5 text-xs text-warn">{UNFINISHED_NOTE}</p>}
+      {unfinished && <p className="mt-1.5 text-xs text-warn">{texts.results.unfinished}</p>}
     </div>
   );
 }
 
 /** Inline under the run's tool call: the tiles and the infected curve. The panel carries the rest, and a line here names it. With options (the latest run only; follow-up spec 7.4) the interventions to try are buttons that send the reply. */
 export function RunSummary({ payload, options, onPick, optionTarget }: { payload: RunPayload; options?: string[]; onPick?: (label: string) => void; /** The tutorial: the option it asks the participant to press. */ optionTarget?: string }) {
+  const texts = useTexts();
+  const english = useEnglish();
   const series = useRunSeries(payload);
   // manual testing, 2026-12-09: the card draws one view (and the fit); it names the others, so they are found
   // (the same card is on a shared conversation's page, which has a Runs section and no Dashboard by name)
-  const more = series && series !== "loading" ? runViews(series, payload.stats, CHART_VIEWS).slice(1) : [];
+  const more = series && series !== "loading" ? runViews(texts, series, payload.stats, CHART_VIEWS).slice(1) : [];
   return (
-    <section aria-label="Simulation results" className="my-3 rounded-xl border border-line bg-surface p-3">
+    <section aria-label={texts.results.label} className="my-3 rounded-xl border border-line bg-surface p-3">
       <StatTiles payload={payload} />
       <div className="mt-3">
         {series === "loading" ? (
-          <p className="text-sm text-ink-faint">Loading the curve…</p>
+          <p className="text-sm text-ink-faint">{texts.common.loadingCurve}</p>
         ) : series ? (
-          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(coerceParams(payload.effective_params), series.day?.at(-1) ?? 0)} />
+          <Chart series={series} view="infected" height={200} replicates={bandRuns(payload.replicates)} spans={interventionSpans(texts, coerceParams(payload.effective_params), series.day?.at(-1) ?? 0)} />
         ) : (
-          <p className="text-sm text-ink-faint">Series unavailable.</p>
+          <p className="text-sm text-ink-faint">{texts.charts.unavailable}</p>
         )}
       </div>
       {payload.stats.calibration && <FitChart calibration={payload.stats.calibration} />}
       {more.length > 0 && (
-        <p className="mt-2 text-xs text-ink-faint">
-          More views of this run in the Runs section: <span className="text-ink-soft">{more.join(", ")}</span>.
-        </p>
+        <p className="mt-2 text-xs text-ink-faint">{placed(texts.charts.moreViews, <span className="text-ink-soft">{texts.quantities.names(more)}</span>)}</p>
       )}
-      {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
+      {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">{texts.parameters.ranAs(texts.parameters.solvers[payload.stats.solver])}</p>}
       <RunCode runId={payload.run_id} />
       {options && options.length > 0 && onPick && (
-        <div aria-label="Try next" className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-ink-faint">Try next</span>
+        <div aria-label={texts.results.tryNext} className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-ink-faint">{texts.results.tryNext}</span>
+          {/* the options stay English until stage 3 rebuilds them; the tutorial finds its option by the English */}
           {options.map((label) => (
             <button
               key={label}
               type="button"
               data-tutorial={label === optionTarget ? "option" : undefined}
+              {...english}
               onClick={() => onPick(label)}
               className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash"
             >

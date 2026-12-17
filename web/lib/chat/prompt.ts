@@ -7,7 +7,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import refs from "@/data/disease_refs.json";
 import promptFile from "@/data/system_prompt.json";
+import { DRAFTS } from "@/lib/client/drafts";
+import { INTRO_QUESTIONS } from "@/lib/client/welcome";
 import { knownDiseases } from "@/lib/disease/db";
+import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
 import { ENGLISH_NAMES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 
 const PYTHON_SYSTEM = (promptFile as { system: string }).system;
@@ -187,18 +190,76 @@ Run it
 
 export const SYSTEM_PROMPT = PYTHON_SYSTEM + ADDITIONS;
 
+const EN = catalogueFor("en");
+
+/** A part of the screen the instructions name: what it is, its English name, and the name the person sees. */
+type Part = { part: string; english: string; shown: string };
+
+const one = (part: string, english: string, shown: string): Part => ({ part, english, shown });
+
+function partsOf<K extends string>(part: string, english: Record<K, string>, shown: Record<K, string>): Part[] {
+  return (Object.keys(english) as K[]).map((key) => one(part, english[key], shown[key]));
+}
+
+const named = ({ english, shown }: Part) => `"${english}" is "${shown}"`;
+const listed = (parts: Part[]) => parts.map(named).join(", ");
+
+/**
+ * The names of the parts of the screen that the instructions and the tool results name in English, read from the catalogue
+ * so that a renamed label changes the block by itself; and, where one name stands for two parts in a language, which is which.
+ */
+function screenNames(t: Catalogue): string[] {
+  const dashboard = one("the top bar's button", EN.header.dashboard, t.header.dashboard);
+  const short = t.header.dashboardShort === t.header.dashboard ? [] : [one("the top bar's button on a phone", EN.header.dashboard, t.header.dashboardShort)];
+  const tabs = partsOf("the Dashboard's tab", EN.dashboard.tabs, t.dashboard.tabs);
+  const sections = partsOf("the Dashboard's section", EN.dashboard.sections, t.dashboard.sections);
+  const stages = partsOf("the stage", EN.chat.stages, t.chat.stages);
+  const views = partsOf("a run's view", EN.charts.views, t.charts.views);
+  const diagram = one("a run's heading", EN.charts.modelDiagram, t.charts.modelDiagram);
+  const compare = partsOf("the comparison's view", EN.charts.compareViews, t.charts.compareViews);
+  const code = one("the button", EN.dashboard.downloads.starsimCode, t.dashboard.downloads.starsimCode);
+  const share = one("the button", EN.header.share, t.header.share);
+  const use = one("the button", EN.data.references.use, t.data.references.use);
+  const study = one("the account menu's item", EN.sidebar.account.usabilityStudy, t.sidebar.account.usabilityStudy);
+
+  const all = [dashboard, ...short, ...tabs, ...sections, ...stages, ...views, diagram, ...compare, code, share, use, study];
+  const shared = [...new Set(all.map((part) => part.shown))].flatMap((shown) => {
+    const same = all.filter((part) => part.shown === shown).map((part) => `${part.part} "${part.english}"`);
+    return same.length < 2 ? [] : [`"${shown}" is ${same.slice(0, -1).join(", ")} and ${same[same.length - 1]}`];
+  });
+  return [
+    `- The Dashboard: ${named(dashboard)}${short.map((part) => `, "${part.shown}" on a phone`).join("")}. Its tabs: ${listed(tabs)}. Its sections: ${listed(sections)}.`,
+    `- The stages: ${listed(stages)}.`,
+    `- A run's views: ${listed(views)}; and the heading on its card ${named(diagram)}.`,
+    `- The views of the comparison of runs: ${listed(compare)}.`,
+    `- The buttons: ${named(code)}; ${named(share)}; ${named(use)}; the account menu's ${named(study)}.`,
+    ...(shared.length > 0 ? [`- One name for two parts: ${shared.join("; ")}. Say which one you mean.`] : []),
+    // stage 3 translates these; the welcome's drafts and the "Try next" options are full English messages until then
+    "- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.",
+  ];
+}
+
+/** The messages the welcome's buttons and the stage drafts above the box (chipsFor) send, English until stage 3: read from their lists so the block cannot drift from them. */
+const APP_MESSAGES = [...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()].map((text) => `"${text}"`).join(", ");
+
 /** What the assistant is told about the person's interface language; English says nothing, so its request is as it was. No trailing newline, like the blocks above. */
 export function languageBlock(locale: Locale): string | null {
   if (locale === "en") return null;
+  const t = catalogueFor(locale);
   const language = ENGLISH_NAMES[locale];
-  const native = LOCALE_NAMES[locale];
-  return `# Interface language
-The person's EpiChat pages are shown in ${language} (${native}).
-- Answer in the language the person writes in, as always. Your suggested replies and your recap are in that same language. When a message does not show a language (a pressed button, a pasted table, numbers alone), answer in ${language}.
-- Write a report in ${language}, every section of it, whatever language the conversation is in.
-- Write numbers the same way in every language: 12,345.6, with a comma between thousands and a point for decimals.
-- Name a run as the pages do: "Run 3".
-- Keep the fenced blocks' tags and every tool argument exactly as these instructions give them; they are not translated.`;
+  return [
+    "# Interface language",
+    `The person's EpiChat pages are shown in ${language} (${LOCALE_NAMES[locale]}).`,
+    "These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.",
+    ...screenNames(t),
+    `- The app's buttons send these messages in English: ${APP_MESSAGES}. A message that is one of them word for word (in a first message, the text after the date and the About block) is the app's, and so are a lever's label from under a run and the messages of "${EN.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`,
+    `- Answer in the language the person writes in, as always; your suggested replies and your recap are in that same language. A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${language} when it opens the conversation.`,
+    // until stage 4 the report's headings, tables and its check of run numbers (writeReport's namedRuns) are English
+    `- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`,
+    "- Write numbers the same way in every language: 12,345.6, with a comma between thousands and a point for decimals.",
+    `- In a reply, name a run as the pages do: "${t.common.run(3)}". In a report, in any language, a run is "${EN.common.run(3)}".`,
+    "- Keep the fenced blocks' tags and every tool argument exactly as these instructions give them; they are not translated.",
+  ].join("\n");
 }
 
 /** The long instructions stay one cached block for every language; the language block follows it, uncached. */

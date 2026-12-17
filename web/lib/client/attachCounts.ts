@@ -3,11 +3,12 @@
  * browser, and never leaves it except as the text of the message the person sends. A picture is made smaller, sent to
  * /api/counts/read for the model to transcribe, and comes back as a table; it is not stored.
  */
-import { MAX_TABLE_CHARS, countsBlock, readTable, tableProblem, type Table } from "@/lib/counts/table";
+import { MAX_TABLE_CHARS, countsBlock, countsProblem, readTable, tableProblem, type Table } from "@/lib/counts/table";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
 
 /** What the file picker offers. */
 export const ACCEPT = ".csv,.tsv,.tab,.txt,text/csv,text/plain,text/tab-separated-values,image/png,image/jpeg,image/webp,image/gif";
-export const ATTACH_LABEL = "Attach counts: a CSV or text file, or a picture of a table";
 
 const TABLE_EXTENSIONS = /\.(csv|tsv|tab|txt)$/i;
 const TABLE_TYPES = ["text/csv", "text/plain", "text/tab-separated-values"];
@@ -26,13 +27,12 @@ export function kindOf(file: { name: string; type: string }): AttachKind | null 
   return null;
 }
 
-export type PictureRead = { ok: true; table: Table } | { ok: false; message: string };
-export type Attached = { ok: true; kind: AttachKind; text: string; rows: number } | { ok: false; message: string };
+/** Why nothing was added: EpiChat's own sentence in the page's language, or the reading route's as it came, in English. */
+export type AttachFailure = { ok: false; problem: Problem };
+export type PictureRead = { ok: true; table: Table } | AttachFailure;
+export type Attached = { ok: true; kind: AttachKind; text: string; rows: number } | AttachFailure;
 
-const UNSUPPORTED = "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first.";
-const PICTURE_FAILED = "The picture could not be read just now. Try again in a moment, or type or paste the counts.";
-const TOO_NARROW = "The picture is too long and narrow to read at once. Cut it into parts of about 50 rows and attach them one at a time.";
-const SIGNED_OUT = "Your sign-in has ended. Reload the page and sign in again.";
+const own = (text: string): AttachFailure => ({ ok: false, problem: ownProblem(text) });
 
 /** The size a picture is sent at, or null when it would be too small to read once its long side fits. */
 export function sentSize(width: number, height: number): { width: number; height: number } | null {
@@ -63,53 +63,53 @@ async function shrink(file: File): Promise<{ mediaType: string; data: string } |
 }
 
 /** The browser's way: shrink the picture and ask the app's route to read it. */
-export async function readPicture(file: File): Promise<PictureRead> {
+export async function readPicture(t: Catalogue, file: File): Promise<PictureRead> {
   let body: { mediaType: string; data: string } | null;
   try {
     body = await shrink(file);
   } catch {
-    return { ok: false, message: "The picture could not be opened. Try a PNG or JPEG file." };
+    return own(t.chat.attach.pictureUnopened);
   }
-  if (!body) return { ok: false, message: TOO_NARROW };
+  if (!body) return own(t.chat.attach.pictureTooNarrow);
   try {
     const response = await fetch("/api/counts/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const answer = (await response.json().catch(() => null)) as { table?: Table; message?: string } | null;
     if (response.ok && answer?.table) return { ok: true, table: answer.table };
-    if (response.status === 401) return { ok: false, message: SIGNED_OUT };
-    return { ok: false, message: answer?.message ?? PICTURE_FAILED };
+    if (response.status === 401) return own(t.chat.attach.signedOut);
+    return answer?.message ? { ok: false, problem: problemAsItCame(answer.message) } : own(t.chat.attach.pictureFailed);
   } catch {
-    return { ok: false, message: PICTURE_FAILED };
+    return own(t.chat.attach.pictureFailed);
   }
 }
 
 /** The lines a file or a picture adds to the message, or why it adds none. */
-export async function attachCounts(file: File, deps: { readPicture: (file: File) => Promise<PictureRead> } = { readPicture }): Promise<Attached> {
+export async function attachCounts(t: Catalogue, file: File, deps: { readPicture: (t: Catalogue, file: File) => Promise<PictureRead> } = { readPicture }): Promise<Attached> {
   const kind = kindOf(file);
-  if (kind === null) return { ok: false, message: UNSUPPORTED };
+  if (kind === null) return own(t.chat.attach.unsupported);
   if (kind === "table") {
-    if (file.size > MAX_TABLE_CHARS) return { ok: false, message: tableProblem({ ok: false, reason: "too_long" }, file.name) };
+    if (file.size > MAX_TABLE_CHARS) return own(tableProblem(t, { ok: false, reason: "too_long" }, file.name));
     let text: string;
     try {
       text = await file.text();
     } catch {
-      return { ok: false, message: `${file.name} could not be opened. Choose the file again.` };
+      return own(t.chat.attach.fileUnopened(file.name));
     }
     const parsed = readTable(text);
-    if (!parsed.ok) return { ok: false, message: tableProblem(parsed, file.name) };
-    const block = countsBlock(parsed.table, { name: file.name, source: "file" });
-    return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : block;
+    if (!parsed.ok) return own(tableProblem(t, parsed, file.name));
+    const from = { name: file.name, source: "file" as const };
+    const block = countsBlock(parsed.table, from);
+    return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(countsProblem(t, block, from));
   }
-  if (file.size > MAX_PICTURE_BYTES) return { ok: false, message: `${file.name} is too large. Use a picture under 12 MB.` };
-  const read = await deps.readPicture(file);
+  if (file.size > MAX_PICTURE_BYTES) return own(t.chat.attach.pictureTooLarge(file.name));
+  const read = await deps.readPicture(t, file);
   if (!read.ok) return read;
-  const block = countsBlock(read.table, { name: file.name || "picture", source: "picture" });
-  return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : block;
+  const from = { name: file.name, source: "picture" as const };
+  const block = countsBlock(read.table, from);
+  return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(countsProblem(t, block, from));
 }
 
 /** What the message box says under itself once counts are in it. */
-export function attachedNote(attached: { kind: AttachKind; rows: number }, name: string): string {
-  const rows = `${attached.rows} ${attached.rows === 1 ? "row" : "rows"}`;
-  return attached.kind === "picture"
-    ? `Read ${rows} from ${name || "the picture"}. A reading can be wrong: check every number against the picture before you send.`
-    : `Added ${rows} from ${name}. Say what they are (cases or deaths, where, by day or by week) and send.`;
+export function attachedNote(t: Catalogue, attached: { kind: AttachKind; rows: number }, name: string): string {
+  if (attached.kind === "table") return t.chat.attach.addedFromFile(attached.rows, name);
+  return name ? t.chat.attach.readFromPicture(attached.rows, name) : t.chat.attach.readFromUnnamedPicture(attached.rows);
 }

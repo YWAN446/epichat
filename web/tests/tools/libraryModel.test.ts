@@ -4,6 +4,7 @@ import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { seriesFor, viewsFor } from "@/lib/client/chart";
 import { configurationRows, scenarioRows } from "@/lib/client/format";
 import { parameterGroups, parameterTable } from "@/lib/client/parameters";
+import { en } from "@/lib/i18n/catalogue/en";
 import { scenarioTitle } from "@/lib/report/compose";
 import { CHART_VIEWS } from "@/lib/enums";
 import { headline } from "@/lib/sim/headline";
@@ -94,19 +95,19 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
   it("shows its own values in the Parameters section and its hospital numbers after a run", () => {
     const ok = validateParams(COVID);
     if (!ok.ok) throw new Error(ok.error);
-    const rows = parameterGroups(ok.params).find((g) => g.id === "disease")!.rows;
+    const rows = parameterGroups(en, ok.params).find((g) => g.id === "disease")!.rows;
     const labels = rows.map((r) => r.label);
     expect(rows.find((r) => r.label === "Model")?.value).toBe("COVID-19 (Starsim library)");
     expect(labels).toContain("Fraction of symptomatic cases that become severe");
     expect(labels).not.toContain("Infectious period");
     expect(labels).not.toContain("Transmission rate (β)");
     const stats = { peak_infections: 900, peak_day: 60, total_infected: 8000, total_deaths: 30, n_agents: 10000, sim_days: 366, peak_hospital: 80, peak_hospital_day: 70, peak_icu: 25, peak_icu_day: 76 };
-    expect(headline(stats, 80).cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate", "Disease deaths", "Peak in hospital", "Peak in intensive care"]);
-    expect(headline({ ...stats, peak_hospital: undefined }, 80).cells).toHaveLength(4);
+    expect(headline(en, stats, 80).cells.map((c) => c.label)).toEqual(["Peak day", "Peak infected", "Attack rate", "Disease deaths", "Peak in hospital", "Peak in intensive care"]);
+    expect(headline(en, { ...stats, peak_hospital: undefined }, 80).cells).toHaveLength(4);
     const series = { day: [0, 1], n_infectious: [1, 2], n_hospital: [0, 1], n_icu: [0, 0.5] };
     expect(viewsFor(series, CHART_VIEWS)).toContain("hospital");
     expect(viewsFor({ day: [0, 1], n_infectious: [1, 2] }, CHART_VIEWS)).not.toContain("hospital");
-    expect(seriesFor("hospital", series).map((l) => l.label)).toEqual(["In hospital", "In intensive care"]);
+    expect(seriesFor(en, "hospital", series).map((l) => l.label)).toEqual(["In hospital", "In intensive care"]);
   });
   it("refuses what it would not use, and the paths that would go around the library field (review)", async () => {
     const deps = makeDeps();
@@ -163,10 +164,10 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     const deps = makeDeps();
     const out = JSON.parse((await run(deps, { disease: "covid19", library: "covid", r0: 2.8 })).content);
     expect(out.config.library).toBe("covid");
-    expect(scenarioRows(out.config, "COVID-19").find((row) => row.id === "model")?.value).toBe("COVID-19 (Starsim library)");
-    expect(configurationRows(out.config, 2.8, "COVID-19").map((row) => row.label)).not.toContain("Infectious period");
+    expect(scenarioRows(en, out.config, "COVID-19").find((row) => row.id === "model")?.value).toBe("COVID-19 (Starsim library)");
+    expect(configurationRows(en, out.config, 2.8, "COVID-19").map((row) => row.label)).not.toContain("Infectious period");
     expect(scenarioTitle(deps.scenario, "COVID-19")).toContain("Starsim library model");
-    const table = parameterTable([deps.scenario.params!]);
+    const table = parameterTable(en, [deps.scenario.params!]);
     expect(table.map((row) => row.label)).toContain("Fraction of critical cases who die");
     expect(table.map((row) => row.label)).not.toContain("Infectious period");
     const described = JSON.parse((await describeParameters({}, deps)).content);
@@ -178,7 +179,7 @@ describe("Starsim's library model for COVID-19 (the trial of 2026-12-05)", () =>
     expect(imports.content).not.toContain("ERROR");
     expect(deps.scenario.params?.disease.imports_per_day).toBe(2);
     // and the Parameters section shows them for a library disease too (review, 2026-12-15)
-    expect(parameterTable([deps.scenario.params!]).find((row) => row.label === "Imported cases")?.values).toEqual(["2 a day, from outside"]);
+    expect(parameterTable(en, [deps.scenario.params!]).find((row) => row.label === "Imported cases")?.values).toEqual(["2 a day, from outside"]);
     expect(paths).not.toContain("disease.beta");
     expect(paths).not.toContain("disease.dur_inf.mean_days");
   });

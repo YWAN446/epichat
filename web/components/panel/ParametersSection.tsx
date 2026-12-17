@@ -1,6 +1,8 @@
 import { Fragment } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { ShowAll } from "@/components/panel/ShowAll";
-import { SOURCE_TAG_LABELS, parameterGroups, type ParameterGrid, type ParameterRow } from "@/lib/client/parameters";
+import { parameterGroups, type ParameterGrid, type ParameterRow } from "@/lib/client/parameters";
 import type { SimParams } from "@/lib/sim/params";
 
 type Props = {
@@ -23,26 +25,23 @@ function Grid({ grid }: { grid: ParameterGrid }) {
       <thead>
         <tr>
           {grid.columns.map((column) => (
-            <th key={column} scope="col" className="pr-3 text-left font-normal text-ink-faint">
-              {column}
+            <th key={column.id} scope="col" className="pr-3 text-left font-normal text-ink-faint">
+              {column.label}
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {grid.rows.map((cells) => (
-          <tr key={cells[0]}>
-            {cells.map((cell, index) =>
-              index === 0 ? (
-                <th key={index} scope="row" className="pr-3 text-left font-normal text-ink-faint">
-                  {cell}
-                </th>
-              ) : (
-                <td key={index} className="pr-3 font-mono">
-                  {cell}
-                </td>
-              ),
-            )}
+        {grid.rows.map(([head, ...cells]) => (
+          <tr key={head.id}>
+            <th scope="row" className="pr-3 text-left font-normal text-ink-faint">
+              {head.label}
+            </th>
+            {cells.map((cell, index) => (
+              <td key={index} className="pr-3 font-mono">
+                {cell}
+              </td>
+            ))}
           </tr>
         ))}
       </tbody>
@@ -51,6 +50,8 @@ function Grid({ grid }: { grid: ParameterGrid }) {
 }
 
 function Rows({ rows }: { rows: ParameterRow[] }) {
+  const texts = useTexts();
+  const english = useEnglish();
   return (
     <dl className={LIST}>
       {rows.map((row) => (
@@ -61,11 +62,16 @@ function Rows({ rows }: { rows: ParameterRow[] }) {
               {row.value}
               {row.sources.map((tag) => (
                 <span key={tag} className={TAG}>
-                  <span className="sr-only">source: </span>
-                  {SOURCE_TAG_LABELS[tag]}
+                  <span className="sr-only">{texts.parameters.sourceOfTag}</span>
+                  {texts.parameters.sourceTags[tag]}
                 </span>
               ))}
-              {row.note && <span className="block text-xs font-normal text-ink-faint">{row.note}</span>}
+              {/* the chosen reference's title, as the database stores it: English, as it was published */}
+              {row.note && (
+                <span {...english} className="block text-xs font-normal text-ink-faint">
+                  {row.note}
+                </span>
+              )}
             </dd>
           </div>
           {row.grid && (
@@ -86,19 +92,12 @@ function Rows({ rows }: { rows: ParameterRow[] }) {
  * "Show fewer" once the rest are shown. A value's tags say where it came from.
  */
 export function ParametersSection({ params, sources, references, configured }: Props) {
-  if (!params) {
-    return (
-      <p className="text-ink-faint">
-        {configured ? "This scenario's parameters were not recorded; they appear after the next change or run." : "The exact values a run will use appear here once a scenario is set up."}
-      </p>
-    );
-  }
-  const groups = parameterGroups(params, sources, references);
+  const texts = useTexts();
+  if (!params) return <p className="text-ink-faint">{configured ? texts.parameters.notRecorded : texts.parameters.empty}</p>;
+  const groups = parameterGroups(texts, params, sources, references);
   return (
     <div className="space-y-3">
-      <p className="text-xs text-ink-faint">
-        The values the next run uses; after a run, the values it used.{sources ? " The tag after a value says where it came from." : ""}
-      </p>
+      <p className="text-xs text-ink-faint">{sources ? texts.parameters.introWithTags : texts.parameters.intro}</p>
       {groups.map((group) => {
         const shown = group.rows.filter((row) => row.shown);
         const hidden = group.rows.filter((row) => !row.shown);
@@ -107,7 +106,7 @@ export function ParametersSection({ params, sources, references, configured }: P
             <h4 className={HEADING}>{group.title}</h4>
             {group.lines ? (
               group.lines.length === 0 ? (
-                <p className="text-ink-faint">No interventions.</p>
+                <p className="text-ink-faint">{texts.parameters.noInterventions}</p>
               ) : (
                 <ul className="list-disc pl-4">
                   {group.lines.map((line) => (
@@ -119,7 +118,7 @@ export function ParametersSection({ params, sources, references, configured }: P
               <>
                 <Rows rows={shown} />
                 {hidden.length > 0 && (
-                  <ShowAll label={`Show all (${group.rows.length})`} about={`${group.title.toLowerCase()} parameters`}>
+                  <ShowAll label={texts.parameters.showAll(group.rows.length)} about={group.about}>
                     <Rows rows={hidden} />
                   </ShowAll>
                 )}

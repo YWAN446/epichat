@@ -1,16 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import type { RunArtifact } from "@/lib/client/artifacts";
 import { compact, linePath, niceTicks, thinPoints, yScale, type Series } from "@/lib/client/chart";
-import { COMPARE_LABELS, MAX_COMPARED, avertedTotals, baselineOf, compareDays, compareLines, compareSpans, compareViews, rtNotes, type CompareView, type ComparedRun } from "@/lib/client/compare";
+import { MAX_COMPARED, avertedTotals, type Averted, baselineOf, compareDays, compareLines, compareSpans, compareViews, rtNotes, type CompareView, type ComparedRun } from "@/lib/client/compare";
 import { loadSeries } from "@/lib/client/series";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import { isUnfinished } from "@/lib/sim/headline";
-import { commaInt } from "@/lib/sim/pyformat";
 
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 const WIDTH = 320;
 const HEIGHT = 220;
+
+/** A run against the baseline at the end: the infections averted or the infections more, with the share of the baseline's when it had any. */
+function averted(c: Catalogue["charts"]["compare"], row: Averted): string {
+  const infections = Math.round(Math.abs(row.averted));
+  const share = row.share === null ? null : Math.abs(row.share * 100).toFixed(1);
+  if (row.averted >= 0) return share === null ? c.averted(row.index, row.baseline, infections) : c.avertedShare(row.index, row.baseline, infections, share);
+  return share === null ? c.more(row.index, row.baseline, infections) : c.moreShare(row.index, row.baseline, infections, share);
+}
 
 /** Every run's series: its payload's own, or fetched once for a replayed run (null: not available). */
 function useSeriesOf(runs: RunArtifact[]): Map<number, Series | null> {
@@ -35,6 +44,8 @@ function useSeriesOf(runs: RunArtifact[]): Map<number, Series | null> {
 
 /** The runs on one chart (the latest ones to start with), their measures shaded, and each against the baseline. */
 export function CompareRuns({ runs, initialView = "infected" }: { runs: RunArtifact[]; /** The view it opens on. */ initialView?: CompareView }) {
+  const texts = useTexts();
+  const c = texts.charts.compare;
   const [picked, setPicked] = useState<number[] | null>(null);
   const [view, setView] = useState<CompareView>(initialView);
   const [log, setLog] = useState(false);
@@ -51,15 +62,15 @@ export function CompareRuns({ runs, initialView = "infected" }: { runs: RunArtif
   });
   const views = compareViews(compared);
   const shown = views.includes(view) ? view : "infected";
-  const lines = compareLines(shown, compared);
-  const spans = compareSpans(compared);
+  const lines = compareLines(texts, shown, compared);
+  const spans = compareSpans(texts, compared);
   const baseline = baselineOf(compared);
   const totals = avertedTotals(compared);
   const byChance = runs.some((run) => totals.some((row) => row.index === run.index || row.baseline === run.index) && (typeof run.payload.replicates === "object" ? run.payload.replicates.n : (run.payload.replicates ?? 1)) > 1);
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const xMax = Math.max(1, compareDays(compared, shown)); // the longest run drawn: a line that stops early is seen to stop
-  const notes = shown === "rt" ? rtNotes(compared) : [];
+  const notes = shown === "rt" ? rtNotes(texts, compared) : [];
   const all = lines.flatMap((line) => line.values);
   const floor = Math.min(0, ...all);                      // the averted view can go below zero
   const scale = yScale(Math.max(1e-9, ...all) - floor, log && shown !== "rt" && shown !== "averted");
@@ -67,33 +78,33 @@ export function CompareRuns({ runs, initialView = "infected" }: { runs: RunArtif
   const y = (value: number) => plotH - (scale.at(value - floor) / scale.top) * plotH;
   const toggle = (index: number) => setPicked(chosen.includes(index) ? chosen.filter((i) => i !== index) : [...chosen, index].slice(-MAX_COMPARED));
   return (
-    <section aria-label="Compare runs" className="rounded-lg border border-line p-3">
-      <h3 className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Compare runs</h3>
-      <div role="group" aria-label="Runs to compare" className="mt-2 flex flex-wrap gap-1">
+    <section aria-label={c.title} className="rounded-lg border border-line p-3">
+      <h3 className="text-xs font-semibold tracking-wide text-ink-faint uppercase">{c.title}</h3>
+      <div role="group" aria-label={c.runsLabel} className="mt-2 flex flex-wrap gap-1">
         {runs.map((run) => (
           <button key={run.index} type="button" aria-pressed={chosen.includes(run.index)} onClick={() => toggle(run.index)} className="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">
-            Run {run.index}
+            {texts.common.run(run.index)}
           </button>
         ))}
       </div>
-      <div role="group" aria-label="What to compare" className="mt-2 flex flex-wrap gap-1">
+      <div role="group" aria-label={c.viewsLabel} className="mt-2 flex flex-wrap gap-1">
         {views.map((candidate) => (
           <button key={candidate} type="button" aria-pressed={shown === candidate} onClick={() => setView(candidate)} className="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">
-            {COMPARE_LABELS[candidate]}
+            {texts.charts.compareViews[candidate]}
           </button>
         ))}
         {shown !== "rt" && shown !== "averted" && (
           <label className="ml-auto flex items-center gap-1 text-xs text-ink-soft">
             <input type="checkbox" checked={log} onChange={(event) => setLog(event.target.checked)} />
-            Log scale
+            {texts.charts.logScale}
           </label>
         )}
       </div>
       {lines.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-faint">{compared.length === 0 ? "Pick runs to compare." : shown === "rt" ? "None of these runs has a reproduction number." : "These runs have nothing to draw in this view."}</p>
+        <p className="mt-2 text-sm text-ink-faint">{compared.length === 0 ? c.pick : shown === "rt" ? c.noRt : c.nothing}</p>
       ) : (
         <figure className="mt-2">
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={`${COMPARE_LABELS[shown]}: ${lines.map((line) => line.label).join(", ")}`}>
+          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={c.figure(texts.charts.compareViews[shown], texts.quantities.names(lines.map((line) => line.label)))}>
             <g transform={`translate(${PAD.left} ${PAD.top})`}>
               {spans.map((span, i) => (
                 <rect key={`${span.label}${i}`} data-span={span.label} x={x(Math.min(span.start, xMax))} width={Math.max(1.5, x(Math.min(span.end, xMax)) - x(Math.min(span.start, xMax)))} y={0} height={plotH} fill="var(--color-ink)" fillOpacity={0.07} />
@@ -125,28 +136,25 @@ export function CompareRuns({ runs, initialView = "infected" }: { runs: RunArtif
                 {line.label}
               </span>
             ))}
-            {shown === "rt" && <span>Dashed: Rt = 1</span>}
-            {spans.length > 0 && <span>{`Shaded: ${spans.map((span) => span.label).join("; ")}`}</span>}
-            <span>Days</span>
+            {shown === "rt" && <span>{c.rtLevel}</span>}
+            {spans.length > 0 && <span>{texts.charts.shaded(spans.map((span) => span.label))}</span>}
+            <span>{texts.common.days}</span>
           </figcaption>
         </figure>
       )}
       {notes.length > 0 && (
         <ul className="mt-2 text-xs text-ink-soft">
           {notes.map((note) => (
-            <li key={note}>{note}</li>
+            <li key={note.index}>{note.text}</li>
           ))}
         </ul>
       )}
       {totals.length > 0 && baseline && (
         <ul className="mt-2 text-xs text-ink-soft">
           {totals.map((row) => (
-            <li key={row.index}>
-              Run {row.index} against Run {row.baseline}: {row.averted >= 0 ? `${commaInt(Math.round(row.averted))} infections averted` : `${commaInt(Math.round(-row.averted))} more infections`}
-              {row.share !== null && ` (${Math.abs(row.share * 100).toFixed(1)}% ${row.averted >= 0 ? "fewer" : "more"})`}
-            </li>
+            <li key={row.index}>{averted(c, row)}</li>
           ))}
-          {byChance && <li>Runs as agents vary by chance: these numbers are of the one run drawn for each, so they can differ from the table in a report.</li>}
+          {byChance && <li>{c.byChance}</li>}
         </ul>
       )}
     </section>

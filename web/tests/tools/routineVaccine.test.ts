@@ -3,6 +3,7 @@ import { InterventionSchema, validateParams } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { interventionLines } from "@/lib/client/format";
 import { makeDeps } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
 const entry = (raw: Record<string, unknown>) => InterventionSchema.parse(raw);
@@ -42,7 +43,7 @@ describe("routine vaccination at an age", () => {
     const p = validateParams({ schema_version: 2, demographics: { use_demographics: true }, interventions: [
       { type: "vaccine", coverage: 0.8, start_day: 1, at_age_months: 9 }, { type: "vaccine", coverage: 0.9, start_day: 0, end_day: 300, at_age_months: 12, efficacy: 0.95 },
       { type: "vaccine", coverage: 0.7, start_day: 1, at_age_months: 0 }] });
-    expect(p.ok && interventionLines(p.params)).toEqual([
+    expect(p.ok && interventionLines(en, p.params)).toEqual([
       "Routine vaccination: 80% of each birth cohort at 9 months from day 1",
       "Routine vaccination: 90% of each birth cohort at 1 year, days 0–300, efficacy 95%",
       "Routine vaccination: 70% of each birth cohort at birth from day 1",

@@ -1,12 +1,20 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
-import { FIT_BAND_LABEL, bandFor, bandPath, compact, isReplicateLine, linePath, nearestIndex, niceTicks, seriesFor, stackLines, thinPoints, yScale, type ChartView, type Series, type Span } from "@/lib/client/chart";
+import { useTexts } from "@/components/i18n/TextsContext";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { bandFor, bandPath, compact, isReplicateLine, linePath, nearestIndex, niceTicks, seriesFor, stackLines, thinPoints, yScale, type ChartView, type Series, type Span } from "@/lib/client/chart";
 
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 const MAX_POINTS = 400;
 /** A reference line this many times above the curves is named in the legend, not drawn: drawing it would flatten them. */
 const REFERENCE_REACH = 5;
+
+/** The legend of the replicates drawn faint: how many, of how many in all (when not all are drawn), and whether those that died out are among them. */
+function replicateLegend(words: Catalogue["charts"]["replicates"], drawn: number, total: number | undefined, diedOut: boolean): string {
+  if (total === undefined) return diedOut ? words.eachWithDiedOut(drawn) : words.each(drawn);
+  return diedOut ? words.eachOfWithDiedOut(drawn, total) : words.eachOf(drawn, total);
+}
 
 type Props = {
   series: Series;
@@ -31,21 +39,28 @@ type Props = {
 };
 
 /** An epidemic curve as inline SVG: axes, one path per line, a legend, and a readout of the day under the pointer. */
-export function Chart({ series, view, height = 240, width = 640, replicates, log = false, stacked = false, spans = [], reference, ageGroups, replicateTotal }: Props) {
+export function Chart(props: Props) {
   const [hover, setHover] = useState<number | null>(null);
-  const drawn = seriesFor(view, series, ageGroups);
+  return <ChartFigure {...props} hover={hover} onHover={setHover} />;
+}
+
+/** The chart with the day under the pointer given (null: none), so that a static render can show the readout. */
+export function ChartFigure({ series, view, height = 240, width = 640, replicates, log = false, stacked = false, spans = [], reference, ageGroups, replicateTotal, hover, onHover }: Props & { hover: number | null; onHover: (index: number | null) => void }) {
+  const texts = useTexts();
+  const c = texts.charts;
+  const drawn = seriesFor(texts, view, series, ageGroups);
   // the replicates view: every replicate's own curve drawn faint, under the run shown; the legend and the readout are of that run
   const faint = view === "replicates" ? drawn.filter(isReplicateLine) : [];
   const lines = view === "replicates" ? drawn.filter((line) => !isReplicateLine(line)) : drawn;
   const days = Array.isArray(series.day) ? series.day : [];
-  if (lines.length === 0 || days.length === 0) return <p className="text-sm text-ink-faint">Series unavailable.</p>;
+  if (lines.length === 0 || days.length === 0) return <p className="text-sm text-ink-faint">{c.unavailable}</p>;
 
   const plotW = width - PAD.left - PAD.right;
   const plotH = height - PAD.top - PAD.bottom;
   const xMax = days[days.length - 1] || 1;
   const pile = stacked && lines.length > 1 ? stackLines(lines) : null;
   const band = pile ? null : bandFor(view, series);
-  const level = view === "rt" ? { value: 1, label: "Rt = 1: each case infects one other" } : reference;
+  const level = view === "rt" ? { value: 1, label: c.reference.rt } : reference;
   const curveMax = Math.max(...(pile ? pile.at(-1)!.upper : [...lines, ...faint].flatMap((line) => line.values)), ...(band ? band.upper : []));
   const levelDrawn = level !== undefined && level.value <= REFERENCE_REACH * Math.max(curveMax, 1e-9);
   const scale = yScale(Math.max(curveMax, levelDrawn ? level.value : 0), log && !pile && view !== "rt");
@@ -61,7 +76,7 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
     const box = event.currentTarget.getBoundingClientRect();
     const px = ((event.clientX - box.left) / box.width) * width - PAD.left;
     const day = Math.round(Math.max(0, Math.min(1, px / plotW)) * xMax);
-    setHover(nearestIndex(days, day));
+    onHover(nearestIndex(days, day));
   }
 
   return (
@@ -70,9 +85,9 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
         viewBox={`0 0 ${width} ${height}`}
         className="w-full touch-pan-y"
         role="img"
-        aria-label={lines.map((line) => line.label).join(", ")}
+        aria-label={texts.quantities.names(lines.map((line) => line.label))}
         onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => onHover(null)}
       >
         <g transform={`translate(${PAD.left} ${PAD.top})`}>
           {spans.map((span, i) => (
@@ -106,36 +121,34 @@ export function Chart({ series, view, height = 240, width = 640, replicates, log
         {lines.map((line) => (
           <span key={line.key}>
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: line.color }} />
-            {line.label}
-            {hover !== null && `: ${view === "rt" ? (line.values[hover] ?? 0).toFixed(2) : compact(line.values[hover] ?? 0)}`}
+            {hover === null ? line.label : c.readout(line.label, view === "rt" ? (line.values[hover] ?? 0).toFixed(2) : compact(line.values[hover] ?? 0))}
           </span>
         ))}
         {faint.length > 0 && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block w-3 border-t border-ink-soft align-middle opacity-60" />
-            {`Each of ${faint.length}${replicateTotal && replicateTotal > faint.length ? ` of the ${replicateTotal}` : ""} runs${replicateTotal && replicates && replicateTotal > replicates ? ", with those that died out early" : ""}`}
+            {replicateLegend(c.replicates, faint.length, replicateTotal && replicateTotal > faint.length ? replicateTotal : undefined, Boolean(replicateTotal && replicates && replicateTotal > replicates))}
           </span>
         )}
         {band && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-3 align-middle opacity-30" style={{ background: lines[0].color }} />
-            {band.kind === "fit" ? FIT_BAND_LABEL : `10 to 90% of ${replicates ?? "the"} runs`}
+            {band.kind === "fit" ? c.band.fit : replicates === undefined ? c.band.allReplicates : c.band.replicates(replicates)}
           </span>
         )}
         {level && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block w-3 border-t border-dashed border-ink-soft align-middle" />
-            {level.label}
-            {!levelDrawn && " (above the chart)"}
+            {levelDrawn ? level.label : c.reference.aboveTheChart(level.label)}
           </span>
         )}
         {spans.length > 0 && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-3 bg-ink align-middle opacity-10" />
-            {`Shaded: ${spans.map((span) => span.label).join("; ")}`}
+            {c.shaded(spans.map((span) => span.label))}
           </span>
         )}
-        <span>{hover === null ? "Days" : `Day ${days[hover]}`}</span>
+        <span>{hover === null ? texts.common.days : c.day(days[hover])}</span>
       </figcaption>
     </figure>
   );

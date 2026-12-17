@@ -1,14 +1,17 @@
 import type { Block, ChatStreamEvent, DiscardCode } from "@/lib/chat/events";
 import type { Stage } from "@/lib/enums";
-import { THINKING, statusLabel } from "./toolLine";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { isNamedTool } from "./toolLine";
 
 export type TurnOutcome = { ok: true; turnId: string; conversationId: string; notice: string | null } | { ok: false; message: string; code?: DiscardCode };
+
+/** What the reply is doing while the page waits: thinking, or running a tool, by the tool's name. The page words it (statusText). */
+export type TurnStatus = "thinking" | { tool: string };
 
 export type TurnProgress = {
   /** The reply so far, in the shape turn_events stores. */
   blocks: Block[];
-  /** What to show while waiting, such as "Running the simulation…". */
-  status: string | null;
+  status: TurnStatus | null;
   stage: Stage | null;
   suggestions: string[];
   /** The decisions so far, from the reply's recap block. */
@@ -17,18 +20,20 @@ export type TurnProgress = {
   result: TurnOutcome | null;
 };
 
-export const INTERRUPTED = "The reply was interrupted. Please try again.";
-/** Under the message box when the request to stop did not get through. */
-export const STOP_FAILED = "The reply could not be stopped. It will go on to its end.";
-/** When a reply that was asked to stop has not ended its stream after STOP_WAIT_MS: the page lets go of it. */
-export const STOP_SLOW = "The reply was asked to stop but has not answered. Reload the page to see what was kept of it.";
+/** How long a reply that was asked to stop may take to end its stream before the page lets go of it (chat.reply.stopSlow). */
 export const STOP_WAIT_MS = 45_000;
 
-export function startTurn(): TurnProgress {
-  return { blocks: [], status: THINKING, stage: null, suggestions: [], recap: [], result: null };
+/** The status line's words, such as "Running the simulation…"; a tool EpiChat has no name for, by its own. */
+export function statusText(t: Catalogue, status: TurnStatus): string {
+  if (status === "thinking") return t.activity.status.thinking;
+  return isNamedTool(status.tool) ? t.activity.status.tools[status.tool] : t.activity.status.unknownTool(status.tool);
 }
 
-function withBlock(progress: TurnProgress, block: Block, status: string | null): TurnProgress {
+export function startTurn(): TurnProgress {
+  return { blocks: [], status: "thinking", stage: null, suggestions: [], recap: [], result: null };
+}
+
+function withBlock(progress: TurnProgress, block: Block, status: TurnStatus | null): TurnProgress {
   return { ...progress, blocks: [...progress.blocks, block], status };
 }
 
@@ -46,13 +51,13 @@ export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): Turn
       return { ...progress, blocks, status: null };
     }
     case "tool_use":
-      return withBlock(progress, { kind: "tool_use", id: event.id, name: event.name, input: event.input }, statusLabel(event.name));
+      return withBlock(progress, { kind: "tool_use", id: event.id, name: event.name, input: event.input }, { tool: event.name });
     case "tool_result":
-      return withBlock(progress, { kind: "tool_result", id: event.id, name: event.name, ok: event.ok, payload: event.payload }, THINKING);
+      return withBlock(progress, { kind: "tool_result", id: event.id, name: event.name, ok: event.ok, payload: event.payload }, "thinking");
     case "web_search":
-      return withBlock(progress, { kind: "web_search", query: event.query }, statusLabel("web_search"));
+      return withBlock(progress, { kind: "web_search", query: event.query }, { tool: "web_search" });
     case "web_fetch":
-      return withBlock(progress, { kind: "web_fetch", url: event.url, title: event.title }, statusLabel("web_fetch"));
+      return withBlock(progress, { kind: "web_fetch", url: event.url, title: event.title }, { tool: "web_fetch" });
     case "notice":
       return withBlock(progress, { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}) }, progress.status);
     case "stage":

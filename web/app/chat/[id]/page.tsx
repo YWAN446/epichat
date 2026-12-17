@@ -46,6 +46,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     <SessionProvider>
       <Chat
         email={participant.user.email}
+        accountId={participant.user.id}
         conversations={conversations}
         initial={{ id, title: conversation.title, turns }}
         maxMessageChars={participant.settings.maxMessageChars}

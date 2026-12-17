@@ -1,18 +1,49 @@
 // Register: 您 where a pronoun is needed; Simplified characters, mainland terms; full-width punctuation, no space between
 // Chinese words, a space between Chinese and a Latin word or a number.
+import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { activity } from "./zh/activity";
+import { charts } from "./zh/charts";
+import { results } from "./zh/results";
+import { profile } from "./zh/profile";
+import { firstSteps } from "./zh/firstSteps";
+import { chat } from "./zh/chat";
+import { data } from "./zh/data";
+import { common } from "./zh/common";
+import { dashboard } from "./zh/dashboard";
+import { interventions } from "./zh/interventions";
+import { parameters } from "./zh/parameters";
+import { quantities } from "./zh/quantities";
+import { share } from "./zh/share";
+import { sidebar } from "./zh/sidebar";
 
 export const zh: Catalogue = {
+  locale: "zh",
+  common,
   languageMenu: {
     label: "语言",
+    unsavedProfile: "更改语言会刷新页面，您在个人资料中未保存的更改将会丢失。仍要更改吗？",
   },
   header: {
     conversations: "对话列表",
     chat: "对话",
-    researcherView: "研究人员视图",
     share: "分享",
     dashboard: "仪表板",
+    dashboardShort: "仪表板",
   },
+  chat,
+  sidebar,
+  share,
+  dashboard,
+  activity,
+  quantities,
+  interventions,
+  parameters,
+  data,
+  charts,
+  results,
+  profile,
+  firstSteps,
   signIn: {
     tagline: "用日常语言提出流行病学问题，获得经过验证、基于真实数据的 Starsim 模拟。这是 Emory University 的研究原型。",
     googleDidNotFinish: "Google 登录未完成。请重试，或使用您的邮箱地址。",
@@ -52,7 +83,7 @@ export const zh: Catalogue = {
     savePasswordAndSignIn: "保存密码并登录",
     continueWithoutPassword: "暂不设置新密码，直接继续",
     resendCode: "重新发送验证码",
-    resendCodeIn: (seconds: number) => `重新发送验证码（${seconds} 秒后）`,
+    resendCodeIn: (seconds: number) => `重新发送验证码（${commaInt(seconds)} 秒后）`,
     differentAddress: "使用其他邮箱地址",
     creating: "正在注册……",
     createAccount: "注册",
@@ -74,7 +105,7 @@ export const zh: Catalogue = {
     },
     passwordRules: {
       label: "密码要求",
-      length: (min: number) => `至少 ${min} 个字符`,
+      length: (min: number) => `至少 ${commaInt(min)} 个字符`,
       letter: "一个字母（a 到 z）",
       digit: "一个数字",
       special: "一个特殊字符，例如 ! @ # -",

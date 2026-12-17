@@ -1,0 +1,145 @@
+# COVID-19 in Lombardy: three runs
+
+*EpiChat report · version 1 · 9 October 2026*
+
+## Summary
+
+COVID-19 in Lombardy, run with Starsim's library model and then with the standard model fitted to ten weeks of reported cases and deaths.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infected | Attack rate (infections per person where people can be infected again) | Disease deaths | Peak in hospital | Peak in intensive care |
+| --- | --- | --- | --- | --- | --- | --- |
+| Run 1 | Day 66 (61 to 70) | 236,500 (220,000 to 253,000) | 25.8% (24.0% to 27.6%) | 9,783 (9,100 to 10,465) | 14,000 (day 76) | 2,100 (day 79) |
+| Run 2 | Day 74 (64 to 82) | 230,000 (207,000 to 264,500) | 25.0% (22.5% to 28.7%) | 9,600 (8,640 to 11,040) | — | — |
+| Run 3 | Day 79 so far | 207,000 so far | 0.33 so far | 8,740 so far | — | — |
+
+*Run 3 ended before the epidemic did: the numbers marked "so far" are not final.*
+
+*Run 1, Run 2 and Run 3: each number is the median over the run's replicates that took off, with the lowest and highest in brackets. The figure draws the middle replicate.*
+
+*Run 1: 1 of 3 replicates died out early and are left out of its numbers and its curve.*
+
+*Run 3: 2 of 3 replicates died out early and are left out of its numbers and its curve.*
+
+*Figure: People infected over time, every run. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then.. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: Run 3: the reported cases and the fitted model. R₀ 2.4 (95% interval 2.2 to 2.6) fitted to 10 weeks of reported cases, with reporting rate 22% and 0.04% infected on day 0 fitted too.. The chart is in the HTML and PDF versions of this report.*
+
+*The fitted curve is far from the counts (on average 60% of the mean count away), so this R₀ is not a good description of them.*
+
+*The first week of the cases was left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.*
+
+*A reported case was taken to come 5 days after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.*
+
+*The reporting rate was fitted with the R₀ (95% interval 18% to 27%). The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.*
+
+*The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one.*
+
+*The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about 6.2 days. Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.*
+
+*The interval is a normal approximation around the best fit, widened as Student's t does for 7 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period or the other settings.*
+
+**Run 3 by age group. Of the one run shown, not the median of the runs. The people are those in each group at the start of the run; the infections do not count the people seeded.**
+
+| Age | People | Infections | Infections per person | Disease deaths |
+| --- | --- | --- | --- | --- |
+| 0-4 | 500,000 | 200,000 | 0.40 | 0 |
+| 5-17 | 1,400,000 | 700,000 | 0.50 | 10 |
+| 18-64 | 6,100,000 | 1,600,000 | 0.26 | 1,900 |
+| 65+ | 2,000,000 | 400,000 | 0.20 | 5,690 |
+
+## What the results mean
+
+- Run 1 shows the library model's hospital and intensive care peaks.
+- Run 3 ended before its epidemic did.
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | COVID-19 |
+| Model | Run 1: COVID-19 (Starsim library); Run 2: SEIAR; Run 3: SEIAR |
+| Country | Italy |
+| Population | 10,000,000, Lombardy (ISTAT, 2024) |
+| Agents | 20,000 |
+| Duration | Run 1: 0.5 years; Run 2: 0.5 years; Run 3: 0.25 years |
+| R₀ | 2.5 (approx.) |
+| Calibrated to | R₀ 2.4 (95% interval 2.2 to 2.6) fitted to 10 weeks of reported cases, with reporting rate 22% and 0.04% infected on day 0 fitted too (Run 3) |
+| Infectious period | Run 1: —; Run 2: 7 days; Run 3: 7 days |
+| Exposed period | Run 1: —; Run 2: 5 days; Run 3: 5 days |
+| Interventions | none |
+| Ran as | agents (simulated people) |
+
+No real data was fetched; every value is one the user set, a literature value or an assumption.
+
+## Decisions made
+
+The conversation recorded no decisions.
+
+## Limitations and assumptions
+
+The counts start some weeks into the outbreak, and the reporting rate of one wave is weakly determined.
+
+Ages, contact patterns and vaccination coverage are Italy's national figures.
+
+## Suggested next steps
+
+Extend Run 3 to see the end of the epidemic.
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| Model | COVID-19 (Starsim library) | SEIAR | SEIAR |
+| Transmission rate (β) | — | 40.74 per year | 40.74 per year |
+| Infectious period | — | 7 days, gamma (sd 1.4) | 7 days, gamma (sd 1.4) |
+| Exposed period | — | 5 days, gamma (sd 1) | 5 days, gamma (sd 1) |
+| Death probability | — | 1% | 1% |
+| Asymptomatic share | — | 40% | 40% |
+| Initial infections | 0.05% | 0.05% | 0.05% |
+| Susceptibility, relative to adults | 0-4: 0.5, 5-14: 1, 15-34: 1, 35-59: 1, 60-79: 1.5, 80+: 2.9 | — | — |
+| Infectiousness of people without symptoms, relative to the transmission rate | 1 | — | — |
+| Infectiousness of people with symptoms, relative to the transmission rate | 0.2 | — | — |
+| Mean time from infection to being infectious | 3.3 days | — | — |
+| Mean time without symptoms | 1.9 days | — | — |
+| Mean time with symptoms | 0-4: 7, 5-14: 7, 15-34: 7.1, 35-59: 6.9, 60-79: 6.8, 80+: 6.8 (days) | — | — |
+| Mean time with severe disease | 0-4: 5, 5-14: 5, 15-34: 5.9, 35-59: 7.6, 60-79: 8.5, 80+: 11 (days) | — | — |
+| Mean time with critical disease | 0-4: 7, 5-14: 7, 15-34: 6.9, 35-59: 17.4, 60-79: 17.1, 80+: 11.6 (days) | — | — |
+| Fraction of people without symptoms who go on to have symptoms | 0-4: 0.75, 5-14: 0.75, 15-34: 0.8, 35-59: 0.8, 60-79: 0.8, 80+: 0.8 | — | — |
+| Fraction of symptomatic cases that become severe | 0-4: 0.0075, 5-14: 0.0075, 15-34: 0.019, 35-59: 0.0615, 60-79: 0.165, 80+: 0.225 | — | — |
+| Fraction of severe cases that become critical | 0-4: 0.075, 5-14: 0.075, 15-34: 0.075, 35-59: 0.15, 60-79: 0.3, 80+: 0.4 | — | — |
+| Fraction of critical cases who die | 0-4: 0.05, 5-14: 0.05, 15-34: 0.14, 35-59: 0.14, 60-79: 0.4, 80+: 0.6 | — | — |
+| Contact network | random | random | random |
+| Contacts per day | 4 | 4 | 4 |
+| Births and deaths | not modelled | not modelled | not modelled |
+| Country | Italy | Italy | Italy |
+| Agents | 20,000 | 20,000 | 20,000 |
+| Duration | 0.5 years | 0.5 years | 0.25 years |
+| Replicates | 3 | 3 | 3 |
+| Run as | agents (simulated people) | agents (simulated people) | agents (simulated people) |
+| Calibrated to | not calibrated | 10 weeks of reported cases and deaths (7,290 cases and 215 deaths in all), 30% of infections reported, cases 5 days after infection, 90% of deaths reported; also fitted: the day the counts start on, the delay of the reported deaths | 10 weeks of reported cases and deaths from day 0 (7,290 cases and 215 deaths in all), cases 5 days after infection, 90% of deaths reported; also fitted: the reporting rate, the seed |
+
+**Literature parameters**
+
+| Parameter | Typical | Range | Status | Consensus source |
+| --- | --- | --- | --- | --- |
+| R₀ | 9.5 | 5.5–24 | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC8992231/\#sec3 |
+| Incubation period | 5.8 days | 5–6.7 days | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC7430485/ |
+| Infectious period | 8 days | 6–10 days | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC7409948/ |
+| Case fatality | 0.9% | 0.7–1.16% | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC8451339/ |
+| Contacts per day | — | — | estimates only | — |
+| Immunity duration | 10 months | 8–14 months | ok | https://pubmed.ncbi.nlm.nih.gov/34043841/ |
+| Asymptomatic share | 35% | 20–44% | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC8403749/ |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 4.0.0 |
+| Report format | 1 |

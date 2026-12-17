@@ -1,0 +1,110 @@
+[
+  {
+    "kind": "Literature references chosen in the conversation",
+    "what": "Infectious period (literature)",
+    "value": "8 days",
+    "source": "Clinical Overview of Measles (2026). https://www.cdc.gov/measles/hcp/clinical-overview/index.html"
+  },
+  {
+    "kind": "Web sources confirmed in the conversation",
+    "what": "Immune from past infection (web source)",
+    "value": "12%",
+    "source": "A serosurvey of measles in Nairobi (2022) (2022). https://example.org/survey"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Country population",
+    "value": "56,400,000",
+    "source": "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Birth rate",
+    "value": "27.4 per 1,000 per year",
+    "source": "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Death rate",
+    "value": "5.3 per 1,000 per year",
+    "source": "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Age distribution pct",
+    "value": "0-17: 43.9, 18-64: 53.1, 65+: 3",
+    "source": "UN World Population Prospects 2024, population by single year of age, medium variant (bundled table)"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Household size",
+    "value": "3.75 people",
+    "source": "UN DESA Population Division, Household Size and Composition 2026 (bundled table)"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Contact matrix",
+    "value": "Prem 2021, Kenya",
+    "source": "Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim's data (bundled table)"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Treatment capacity",
+    "value": "1.4 per 1,000 people",
+    "source": "WB WDI, KEN, 2021"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "UHC service coverage index",
+    "value": "53 of 100",
+    "source": "WB WDI, KEN, 2021"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Measles, first dose (MCV1) coverage",
+    "value": "89%",
+    "source": "WHO/UNICEF estimates, KEN, 2024"
+  },
+  {
+    "kind": "Data (public sources and EpiChat's bundled tables)",
+    "what": "Measles, second dose (MCV2) coverage",
+    "value": "64%",
+    "source": "WHO/UNICEF estimates, KEN, 2024"
+  },
+  {
+    "kind": "EpiChat's disease database, for Measles",
+    "what": "R0, which the transmission rate is set from",
+    "value": "15",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/28757186/"
+  },
+  {
+    "kind": "EpiChat's disease database, for Measles",
+    "what": "Case fatality ratio",
+    "value": "1.5%",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6418190/#ceab10"
+  },
+  {
+    "kind": "EpiChat's disease database, for Measles",
+    "what": "R0, which the transmission rate is set from",
+    "value": "15",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/28757186/"
+  },
+  {
+    "kind": "EpiChat's disease database, for Measles",
+    "what": "Latent period (mean)",
+    "value": "12 days",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5930806/"
+  },
+  {
+    "kind": "EpiChat's disease database, for Measles",
+    "what": "Infectious period (mean)",
+    "value": "8 days",
+    "source": "https://www.cdc.gov/measles/hcp/clinical-overview/index.html"
+  },
+  {
+    "kind": "EpiChat's disease database, for Measles",
+    "what": "Case fatality ratio",
+    "value": "1.5%",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6418190/#ceab10"
+  }
+]

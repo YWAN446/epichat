@@ -9,6 +9,8 @@
  * widget and no proof, and the form works as it did before.
  */
 
+import type { Locale } from "../i18n/locales";
+
 /** Turnstile's script, loaded from Cloudflare as it asks (never copied or proxied), for widgets the page draws itself. */
 export const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -159,6 +161,13 @@ export function proofSource(renew: () => void, timers: Timers = CLOCK): ProofSou
   };
 }
 
+/**
+ * The widget's language, by the page's (Turnstile's `language`), in Cloudflare's codes
+ * (developers.cloudflare.com/turnstile/reference/supported-languages/). Without it the widget follows the browser's
+ * language, which may not be the page's.
+ */
+const TURNSTILE_LANGUAGES: Record<Locale, string> = { en: "en", es: "es", fr: "fr", zh: "zh-cn" };
+
 /** What the page does when the widget reports something. */
 export type WidgetHandlers = { source: ProofSource; /** Show or hide the note that the widget wants the person to do something. */ note(asking: boolean): void };
 
@@ -166,13 +175,14 @@ export type WidgetHandlers = { source: ProofSource; /** Show or hide the note th
  * The options the widget is drawn with (Turnstile's `render`). It shows itself only when it wants the person to do
  * something, takes the width it is given, and adds no field to the form: the page hands the proof to Supabase itself.
  */
-export function widgetOptions(siteKey: string, { source, note }: WidgetHandlers): Record<string, unknown> {
+export function widgetOptions(siteKey: string, { source, note }: WidgetHandlers, locale: Locale): Record<string, unknown> {
   return {
     sitekey: siteKey,
     action: "sign-in",
     appearance: "interaction-only",
     size: "flexible",
     "response-field": false,
+    language: TURNSTILE_LANGUAGES[locale],
     callback: (token: string) => {
       note(false);
       source.solved(token);

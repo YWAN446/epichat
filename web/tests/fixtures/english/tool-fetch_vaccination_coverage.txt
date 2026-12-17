@@ -1,0 +1,1 @@
+{"applied":{"mcv1_coverage":89,"mcv2_coverage":64,"applied_to_ages_under":40,"applied_vaccine_coverage":0.89},"citations":["WHO/UNICEF estimates, KEN, 2024","WHO/UNICEF estimates, KEN, 2024"]}

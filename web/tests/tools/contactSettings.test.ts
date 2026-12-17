@@ -3,6 +3,7 @@ import { CONTACT_PAIRS, validateParams } from "@/lib/sim/params";
 import { layerProblem } from "@/lib/tools/contactSettings";
 import { contactsSourceLabel } from "@/lib/client/format";
 import { countryDemographics } from "@/lib/data/countryDemographics";
+import { en } from "@/lib/i18n/catalogue/en";
 
 /** Network audit, 2026-12-07: the age-structured network has Prem's four settings while its matrix is a country's own, so a school
  *  closure runs there in either mode; ten more places have a matrix (Prem 2017, from Starsim's data). */
@@ -39,7 +40,7 @@ describe("contacts by setting on the age-structured network", () => {
     expect(countryDemographics("KEN")?.contacts_study).toBe("prem_2021");
     expect(countryDemographics("JPN")).toMatchObject({ contacts_study: "prem_2017", contacts: expect.any(Array) });
     expect(countryDemographics("SOM")).toMatchObject({ contacts_study: null, contacts: null });
-    expect(contactsSourceLabel("prem_2017:JPN")).toBe("Prem 2017, Japan");
-    expect(contactsSourceLabel("prem_2021:KEN")).toBe("Prem 2021, Kenya");
+    expect(contactsSourceLabel(en, "prem_2017:JPN")).toBe("Prem 2017, Japan");
+    expect(contactsSourceLabel(en, "prem_2021:KEN")).toBe("Prem 2021, Kenya");
   });
 });

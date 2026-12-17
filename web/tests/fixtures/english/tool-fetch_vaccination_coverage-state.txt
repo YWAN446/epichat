@@ -1,0 +1,1 @@
+{"applied":{"mcv1_coverage":92.8,"applied_to_ages_under":40,"applied_vaccine_coverage":0.9279999999999999},"citations":["Source: CDC, National Immunization Survey-Child (ChildVaxView), Georgia, children born 2021 to 2022. https://data.cdc.gov/d/fhky-rtsk"]}

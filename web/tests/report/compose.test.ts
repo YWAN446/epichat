@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SOLVER_LABELS } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import { composeReport, durationText, runLabels } from "@/lib/report/compose";
 import { params } from "../tools/helpers";
 import { FIXTURE } from "./fixture";
@@ -265,6 +265,18 @@ describe("the appendix lists the Parameters section's rows (follow-up spec 8.5)"
     for (const absent of ["Household size", "Contact duration", "Contact matrix"]) expect(row(absent)).toBeUndefined();   // the old list printed these on every run
     expect(table.rows.every((r) => r.length === 3 && r.every((cell) => typeof cell === "string"))).toBe(true);
   });
+
+  it("is written in English, the same rows the English Parameters section shows (multi-language stage 2)", () => {
+    const base = FIXTURE.runs[0];
+    const calibrated = { ...base, effectiveParams: params({ schema_version: 2, network: { network_type: "hybrid", school_contacts: 30 }, run: { solver: "abm", calibration: { cases: [3, 9, 20, 41, 60], reporting_rate: 0.3, start_day: 14, fit_seed: true } } }) };
+    const table = composeReport({ ...FIXTURE, runs: [base, calibrated] }, NOW).sections.find((s) => s.id === "appendix")!.blocks[0];
+    if (table.kind !== "table") throw new Error("table");
+    const row = (label: string) => table.rows.find((r) => r[0] === label);
+    expect(row("Calibrated to")).toEqual(["Calibrated to", "not calibrated", "5 weeks of reported cases from day 14 (133 in all), 30% of infections reported; also fitted: the seed"]);
+    expect(row("Layers")?.[2]).toBe("household ×3; school 30 a day ×0.6; workplace 16 a day ×0.6; community 20 a day ×0.3");
+    expect(row("Run as")?.[2]).toBe("agents (simulated people), which this scenario needs");
+    expect(table.rows.map((r) => r[0]).every((label) => Object.values(en.parameters.rows).includes(label as never) || label === "Interventions")).toBe(true);
+  });
 });
 
 describe("the appendix across networks, with interventions (review of phase C)", () => {
@@ -393,10 +405,10 @@ describe("report fixes from the 2026-11-21 live test", () => {
     const items = kv(composeReport({ ...FIXTURE, scenario, runs: [big, small] }, NOW));
     expect(items).toContainEqual(["Agents", "Run 1: 500,000; Run 3: 100,000"]);
     expect(items).toContainEqual(["Disease", "Measles"]);
-    expect(items).toContainEqual(["Ran as", SOLVER_LABELS.abm]);
+    expect(items).toContainEqual(["Ran as", "agents (simulated people)"]);
     const same = kv(composeReport({ ...FIXTURE, scenario, runs: [a, c] }, NOW));
     expect(same).toContainEqual(["Agents", "10,000"]);
     const mixedMode = kv(composeReport({ ...FIXTURE, runs: [big, { ...small, stats: { ...small.stats, solver: "ode" as const } }] }, NOW));
-    expect(mixedMode).toContainEqual(["Ran as", `Run 1: ${SOLVER_LABELS.abm}; Run 3: ${SOLVER_LABELS.ode}`]);
+    expect(mixedMode).toContainEqual(["Ran as", "Run 1: agents (simulated people); Run 3: a compartmental model"]);
   });
 });

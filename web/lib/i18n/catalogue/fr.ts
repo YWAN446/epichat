@@ -1,17 +1,49 @@
 // Register: "vous". A non-breaking space ( ) goes before : ; ? ! and inside « », and between a number and its unit.
+import { plural } from "../plural";
+import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { activity } from "./fr/activity";
+import { charts } from "./fr/charts";
+import { results } from "./fr/results";
+import { profile } from "./fr/profile";
+import { firstSteps } from "./fr/firstSteps";
+import { chat } from "./fr/chat";
+import { data } from "./fr/data";
+import { common } from "./fr/common";
+import { dashboard } from "./fr/dashboard";
+import { interventions } from "./fr/interventions";
+import { parameters } from "./fr/parameters";
+import { quantities } from "./fr/quantities";
+import { share } from "./fr/share";
+import { sidebar } from "./fr/sidebar";
 
 export const fr: Catalogue = {
+  locale: "fr",
+  common,
   languageMenu: {
     label: "Langue",
+    unsavedProfile: "Changer de langue recharge la page. Les modifications non enregistrées de votre profil seront perdues. Voulez-vous quand même changer de langue ?",
   },
   header: {
     conversations: "Conversations",
     chat: "Conversation",
-    researcherView: "Vue des chercheurs",
     share: "Partager",
     dashboard: "Tableau de bord",
+    dashboardShort: "Tableau",
   },
+  chat,
+  sidebar,
+  share,
+  dashboard,
+  activity,
+  quantities,
+  interventions,
+  parameters,
+  data,
+  charts,
+  results,
+  profile,
+  firstSteps,
   signIn: {
     tagline: "Posez une question d'épidémiologie en langage courant et obtenez une simulation Starsim validée, fondée sur des données réelles. Un prototype de recherche d'Emory University.",
     googleDidNotFinish: "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre adresse e-mail.",
@@ -51,7 +83,7 @@ export const fr: Catalogue = {
     savePasswordAndSignIn: "Enregistrer le mot de passe et se connecter",
     continueWithoutPassword: "Continuer sans nouveau mot de passe",
     resendCode: "Envoyer un nouveau code",
-    resendCodeIn: (seconds: number) => `Envoyer un nouveau code (dans ${seconds} s)`,
+    resendCodeIn: (seconds: number) => `Envoyer un nouveau code (dans ${commaInt(seconds)} s)`,
     differentAddress: "Utiliser une autre adresse",
     creating: "Création…",
     createAccount: "Créer le compte",
@@ -73,7 +105,7 @@ export const fr: Catalogue = {
     },
     passwordRules: {
       label: "Règles du mot de passe",
-      length: (min: number) => `Au moins ${min} ${min < 2 ? "caractère" : "caractères"}`,
+      length: (min: number) => `Au moins ${commaInt(min)} ${plural("fr", min, { one: "caractère", many: "de caractères", other: "caractères" })}`,
       letter: "Une lettre (de a à z)",
       digit: "Un chiffre",
       special: "Un caractère spécial, par exemple ! @ # -",

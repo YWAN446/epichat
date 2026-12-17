@@ -1,0 +1,677 @@
+
+<div class="text-sm">
+<p class="border-b border-line px-4 py-2.5 text-xs text-ink-faint">What this conversation has set up and produced: the scenario, its data, every run, and the report.
+</p>
+<section data-tutorial="panel-scenario-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-scenario" aria-expanded="true" aria-controls="panel-scenario" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Scenario
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-scenario" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Disease
+</dt>
+<dd class="font-medium">Measles
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd class="font-medium">SEIR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd class="font-medium">United States of America
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Population
+</dt>
+<dd class="font-medium">11,029,227, Georgia, United States of America (US Census Bureau 2023 estimates; from Starsim&#x27;s place data)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd class="font-medium">1 year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Interventions
+</dt>
+<dd class="font-medium">none
+</dd>
+</div>
+</dl>
+<ul class="rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3 py-2 text-warn-ink">
+<li>R₀ ≈ 2.5 is outside the literature range for measles (12–18). Source: https://pubmed.ncbi.nlm.nih.gov/28757186/
+</li>
+<li>Infectious period 10 days is outside the literature range for measles (8–8 days). Source: https://www.cdc.gov/measles/hcp/clinical-overview/index.html
+</li>
+</ul>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-data-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-data" aria-expanded="true" aria-controls="panel-data" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Data
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">2
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-data" class="px-4 pb-4 text-sm">
+<div class="space-y-4">
+<p class="rounded-r-lg border-l-[3px] border-accent bg-accent-wash px-3 py-2 text-ink-soft">The ages are the area&#x27;s own; contact patterns and vaccination coverage are United States of America&#x27;s national figures.
+</p>
+<ul class="space-y-3">
+<li>
+<p class="font-medium">Built-in fallback 
+<span class="font-normal text-ink-faint">· United States of America
+</span>
+</p>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Birth rate
+</dt>
+<dd class="font-mono">11 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death rate
+</dt>
+<dd class="font-mono">9.2 per 1,000 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd class="font-mono">0–17: 23%, 18–64: 62%, 65+: 15%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd class="font-mono">us_census_state
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Household size
+</dt>
+<dd class="font-mono">2.49 people
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd class="font-mono">Prem 2021, United States of America
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd class="font-mono">age-structured
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate recalibrated to hold R₀
+</dt>
+<dd class="font-mono">2.5
+</dd>
+</div>
+</dl>
+<p class="mt-1 text-xs text-warn-ink">R₀ ≈ 2.5 is outside the literature range for measles (12–18). Source: https://pubmed.ncbi.nlm.nih.gov/28757186/ Infectious period 10 days is outside the literature range for measles (8–8 days). Source: https://www.cdc.gov/measles/hcp/clinical-overview/index.html
+</p>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>Starsim&#x27;s bundled demographics
+</li>
+<li>Starsim&#x27;s bundled demographics
+</li>
+<li>UN DESA Population Division, Household Size and Composition 2026 (bundled table)
+</li>
+<li>Prem et al., synthetic contact matrices by setting, 2021 (177 countries) and 2017 (10 more), from Starsim&#x27;s data (bundled table)
+</li>
+<li>US Census Bureau, Population Estimates Program (Vintage 2023), by state (bundled table from Starsim&#x27;s place data)
+</li>
+</ul>
+</li>
+<li>
+<p class="font-medium">CDC National Immunization Survey 
+<span class="font-normal text-ink-faint">· United States of America
+</span>
+</p>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Measles, first dose (MCV1) coverage
+</dt>
+<dd class="font-mono">92.8%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Coverage applied to people under
+</dt>
+<dd class="font-mono">40 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Vaccine coverage applied
+</dt>
+<dd class="font-mono">92.8%
+</dd>
+</div>
+</dl>
+<ul class="mt-1 text-xs text-ink-soft">
+<li>Source: CDC, National Immunization Survey-Child (ChildVaxView), Georgia, children born 2021 to 2022. https://data.cdc.gov/d/fhky-rtsk
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-parameters-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-parameters" aria-expanded="true" aria-controls="panel-parameters" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Parameters
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-parameters" class="px-4 pb-4 text-sm">
+<div class="space-y-3">
+<p class="text-xs text-ink-faint">The values the next run uses; after a run, the values it used. The tag after a value says where it came from.
+</p>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Disease
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">R₀ (approx.)
+</dt>
+<dd class="font-medium">2.5
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd class="font-medium">SEIR
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate (β)
+</dt>
+<dd class="font-medium">6.176 per year
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectious period
+</dt>
+<dd class="font-medium">10 days, gamma (sd 3)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>assumption
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Exposed period
+</dt>
+<dd class="font-medium">12 days, gamma (sd 3.5)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>database
+</span>
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>assumption
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death probability
+</dt>
+<dd class="font-medium">0%
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd class="font-medium">0.05%
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initially immune
+</dt>
+<dd class="font-medium">92.8% of people under 40
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Fatality by age
+</dt>
+<dd class="font-medium">same for every age
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Presymptomatic transmission
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Variation in susceptibility
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Susceptibility by age
+</dt>
+<dd class="font-medium">children ×1, adults ×1, elderly ×1
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Imported cases
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Immune from past infection
+</dt>
+<dd class="font-medium">0%
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (14)
+<span class="sr-only"> disease parameters
+</span>
+</button>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Contact network
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd class="font-medium">age-structured
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact matrix
+</dt>
+<dd class="font-medium">Prem 2021, United States of America
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="col-span-2 overflow-x-auto pb-1">
+<table class="text-xs">
+<thead>
+<tr>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">a person among / contacts a day with
+</th>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">children
+</th>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">adults
+</th>
+<th scope="col" class="pr-3 text-left font-normal text-ink-faint">elderly
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" class="pr-3 text-left font-normal text-ink-faint">children
+</th>
+<td class="pr-3 font-mono">9.097
+</td>
+<td class="pr-3 font-mono">7.414
+</td>
+<td class="pr-3 font-mono">0.7606
+</td>
+</tr>
+<tr>
+<th scope="row" class="pr-3 text-left font-normal text-ink-faint">adults
+</th>
+<td class="pr-3 font-mono">2.756
+</td>
+<td class="pr-3 font-mono">10.46
+</td>
+<td class="pr-3 font-mono">0.9177
+</td>
+</tr>
+<tr>
+<th scope="row" class="pr-3 text-left font-normal text-ink-faint">elderly
+</th>
+<td class="pr-3 font-mono">1.337
+</td>
+<td class="pr-3 font-mono">5.387
+</td>
+<td class="pr-3 font-mono">1.794
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Network transmission multiplier
+</dt>
+<dd class="font-medium">×1
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (3)
+<span class="sr-only"> contact network parameters
+</span>
+</button>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Demographics
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd class="font-medium">11 and 9.2 per 1,000 per year
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age structure
+</dt>
+<dd class="font-medium">0–17: 23%, 18–64: 62%, 65+: 15%
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd class="font-medium">United States of America
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>set in chat
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Age source
+</dt>
+<dd class="font-medium">the three shares
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>fetched
+</span>
+</dd>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Fill demographics from the country
+</dt>
+<dd class="font-medium">yes
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Demographics year
+</dt>
+<dd class="font-medium">2022
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Demographics source
+</dt>
+<dd class="font-medium">none
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (7)
+<span class="sr-only"> demographics parameters
+</span>
+</button>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Interventions
+</h4>
+<p class="text-ink-faint">No interventions.
+</p>
+</section>
+<section>
+<h4 class="mb-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">Run
+</h4>
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd class="font-medium">10,000
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd class="font-medium">1 year
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+</dl>
+<div id="_R_id_" hidden="" tabindex="-1" class="mt-1 outline-none">
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+<div class="contents">
+<dt class="text-ink-faint">Replicates
+</dt>
+<dd class="font-medium">1
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd class="font-medium">not chosen yet
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Random seed
+</dt>
+<dd class="font-medium">1 (not set)
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Fitted to
+</dt>
+<dd class="font-medium">not fitted
+<span class="ml-1.5 rounded bg-paper-2 px-1.5 py-px text-[0.6875rem] font-normal text-ink-soft">
+<span class="sr-only">source: 
+</span>default
+</span>
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Calibrated to
+</dt>
+<dd class="font-medium">not calibrated
+</dd>
+</div>
+</dl>
+</div>
+<button type="button" aria-expanded="false" aria-controls="_R_id_" class="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">Show all (7)
+<span class="sr-only"> run parameters
+</span>
+</button>
+</section>
+</div>
+</div>
+</section>
+<section data-tutorial="panel-runs-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-runs" aria-expanded="true" aria-controls="panel-runs" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Runs
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-runs" class="px-4 pb-4 text-sm">
+<p class="text-ink-faint">Each simulation you run appears here with its key numbers and chart.
+</p>
+</div>
+</section>
+<section data-tutorial="panel-report-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-report" aria-expanded="true" aria-controls="panel-report" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Report
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-report" class="px-4 pb-4 text-sm">
+<p class="text-ink-faint">Ask the assistant for a report and it appears here, with downloads.
+</p>
+</div>
+</section>
+<section data-tutorial="panel-activity-section" class="border-b border-line">
+<h3>
+<button type="button" data-tutorial="panel-activity" aria-expanded="true" aria-controls="panel-activity" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-paper-2">
+<span class="flex-1">Activity
+</span>
+<span class="rounded-full bg-paper-2 px-2 text-xs font-medium text-ink-soft">3
+</span>
+<span aria-hidden="true" class="text-ink-faint">▾
+</span>
+</button>
+</h3>
+<div id="panel-activity" class="px-4 pb-4 text-sm">
+<ol class="space-y-1.5">
+<li class="">
+<span class="font-medium">⚙️ Configured simulation
+</span>
+<p class="text-xs break-words text-ink-soft">applied: area: name Georgia, population 11029227, source US Census Bureau 2023 estimates; from Starsim&#x27;s place data, disease: measles, model: seir; approx_r0…
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔧 UN WPP demographics
+</span>
+<p class="text-xs break-words text-ink-soft">source: sim_fallback; iso3: USA; applied: birth_rate: 11, death_rate: 9.2, age_structure_pct: 0-17 23, 18-64 61.6, 65+ 15.4; citations: Starsim&#x27;s bundled dem…
+</p>
+</li>
+<li class="">
+<span class="font-medium">🔧 Vaccination coverage
+</span>
+<p class="text-xs break-words text-ink-soft">source: cdc_nis; iso3: USA; applied: mcv1_coverage: 92.8, applied_to_ages_under: 40, applied_vaccine_coverage: 0.9279999999999999; citations: Source: CDC, Na…
+</p>
+</li>
+</ol>
+</div>
+</section>
+</div>

@@ -1,4 +1,5 @@
 import { en, type Catalogue } from "./catalogue/en";
+import { longDate } from "./dates";
 
 // Server side only: the readers' page (app/admin/texts) fills each text that takes values with these. A mapped type, so a
 // new function text without examples fails tsc. A sentence that places a link or a word in bold takes the words that
@@ -14,15 +15,438 @@ type ExamplesOf<T> = {
 };
 export type Examples = ExamplesOf<Catalogue>;
 
-const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21]];
+// A count in each plural class of the four languages: one (1, and 0 in French), many (a million in Spanish and French), other.
+const COUNTS: [[number], ...[number][]] = [[0], [1], [2], [5], [21], [1_000_000]];
+/** One example for each count of COUNTS, for an entry that takes more than the count. */
+const eachCount = <T extends unknown[]>(make: (n: number) => T): [T, ...T[]] => [make(COUNTS[0][0]), ...COUNTS.slice(1).map(([n]) => make(n))];
+// A value in a unit: the counts, and a fraction (French counts 1.5 as one).
+const VALUES: [[number], ...[number][]] = [...COUNTS, [1.5]];
+// A range, lowest to highest: each end in each plural class, and never one number twice.
+const RANGES: [[number, number], ...[number, number][]] = [[7, 21], [0, 1], [1, 2], [1.5, 2], [2, 1_000_000], [1_000_000, 2_000_000]];
 
 // Each example is built from the language's own catalogue, as the pages build it (app/sign-in/page.tsx,
 // components/SignInForm.tsx, components/ForbiddenNotice.tsx): a sentence passed in is that language's sentence, a link or
-// a bold piece is its words in square brackets. Values that are not texts are samples.
+// a bold piece is its words in square brackets. Values that are not texts are samples. The catalogue test calls each
+// function with these: each text given must be written once, each number once, as commaInt or fmtValue writes it, and
+// a count's examples must reach each plural class (COUNTS does).
 export function examplesFor(t: Catalogue): Examples {
   const s = t.signIn;
   const email = "[name@example.org]";
+  const q = t.quantities;
+  const i = t.interventions;
   return {
+    common: {
+      run: [[1], [3]],
+    },
+    chat: {
+      welcome: { questions: [[email]] },
+      recap: { more: COUNTS },
+      composer: { tooLong: [[6000], ...COUNTS] },
+      reply: { backInTheBox: [[t.chat.reply.stoppedNothing]] },
+      attach: {
+        addedFromFile: eachCount((n): [number, string] => [n, "liberia.csv"]),
+        readFromPicture: eachCount((n): [number, string] => [n, "table.png"]),
+        readFromUnnamedPicture: COUNTS,
+        fileUnopened: [["liberia.csv"]],
+        pictureTooLarge: [["table.png"]],
+        fileUnreadable: [["liberia.csv"]],
+        raggedLine: [[2, "raw.csv"]],
+        tooManyColumns: eachCount((n): [string, number] => ["wide.csv", n]),
+        tooLargeForTable: eachCount((n): [string, number] => ["big.csv", n]),
+        notATable: [["empty.csv"]],
+        noNumbers: [["words.csv"]],
+        tooManyRows: [["daily.csv", 1095, 400], ...eachCount((n): [string, number, number] => ["daily.csv", 1095, n]), ["daily.csv", 1, 400]],
+        unnamedPictureTooManyRows: [[1095, 400], ...eachCount((n): [number, number] => [1095, n]), [1, 400]],
+        countsTooLong: [[6004, 6000], [1, 0], [2, 1], [1_000_000, 6000]],
+      },
+    },
+    sidebar: {
+      deleteLabel: [["Measles in Nairobi"]],
+      confirmDeleteLabel: [["Measles in Nairobi"]],
+    },
+    dashboard: {
+      report: {
+        facts: [...eachCount((n): [number, number, number] => [3, n, 1500]), [3, 8, 1], [3, 8, 2], [3, 8, 1_000_000]],
+        ready: [
+          [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 1],
+          [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 2],
+        ],
+      },
+    },
+    activity: {
+      status: { unknownTool: [["something_new"]] },
+      summary: {
+        failed: [[t.activity.tools.run_simulation], ["something_new"]],
+        lookedUp: [["Measles"]],
+        fetched: COUNTS,
+        searched: [[2], [5], [21], [1_000_000]],
+        read: COUNTS,
+        ranIn: [[t.activity.seconds(42)], [t.activity.minutes(1.8)]],
+        wroteVersion: [[1], [2]],
+        rememberedThis: [["Prefers tables"]],
+        listed: COUNTS,
+      },
+      seconds: [[1], [2], [42], [59]],
+      minutes: [[1], [1.8], [2], [12.5]],
+    },
+    share: {
+      snapshot: eachCount((n): [string, number] => [longDate(t.locale, new Date(Date.UTC(2026, 9, 9))), n]),
+      page: { takenOn: [[longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))]] },
+    },
+    quantities: {
+      units: { days: VALUES, months: VALUES, years: VALUES, percentage: VALUES, people: VALUES, "contacts/day": VALUES, "per year": VALUES, "per 1,000 per year": VALUES },
+      ranges: { days: RANGES, months: RANGES, years: RANGES, percentage: RANGES, people: RANGES, "contacts/day": RANGES, "per year": RANGES, "per 1,000 per year": RANGES },
+      distributed: [
+        [q.units.days(8), q.distributions.gamma, 2.4],
+        [q.units.days(1), q.distributions.lognormal, 0.5],
+      ],
+      names: [[[t.charts.lines.n_susceptible, t.charts.lines.n_infectious, t.charts.lines.n_recovered]], [[t.charts.views.incidence, t.charts.views.cumulative, t.charts.modelDiagram]]],
+      phrases: [[[q.ageBand("0–17", 40), q.ageBand("18–64", 52), q.ageBand("65+", 8)]], [[i.treatment.all, i.treatment.noCapacityLimit, i.fromInfectious]]],
+      seedOnDay: [
+        [q.units.people(20), 5],
+        [q.units.percentage(0.1), 30],
+      ],
+      imports: { perDay: COUNTS, oneEvery: [[1.5], [2], [5], [21], [1_000_000]] },
+      population: {
+        inBrackets: eachCount((n): [number, string, string] => [n, "Example County, Kenya", "you set it"]),
+        sourced: eachCount((n): [number, string, string] => [n, "Kenya", "World Population Prospects (UN WPP)"]),
+      },
+      national: { agesAndCoverage: [["Kenya"]], ages: [["Kenya"]], coverage: [["Kenya"]], none: [["Kenya"]] },
+      fit: { attack_rate: [[q.units.percentage(30)]], peak_day: [["60"]], peak_infections: [[q.units.people(500)]] },
+      ageBand: [
+        ["0–17", 40],
+        ["65+", 8],
+      ],
+    },
+    interventions: {
+      window: {
+        from: [[30], [1]],
+        on: [[5], [0]],
+        days: [[10, 40], [1, 3]],
+        fromTo: [[30, 72], [0, 90]],
+      },
+      withWindow: [
+        [i.vaccination.campaign(i.vaccination.coverage(q.units.percentage(70))), i.window.from(30)],
+        [i.behaviour(q.units.percentage(40), q.units.percentage(0.5), 14), i.window.on(5)],
+      ],
+      vaccination: {
+        plain: [[i.vaccination.coverage(q.units.percentage(70))], [i.vaccination.coverageNotSet]],
+        campaign: [[i.vaccination.coverage(q.units.percentage(70))], [i.vaccination.coverageNotSet]],
+        routine: [
+          [i.vaccination.cohort(q.units.percentage(90)), i.vaccination.atMonths(9)],
+          [i.vaccination.coverageNotSet, i.vaccination.atBirth],
+        ],
+        coverage: [[q.units.percentage(70)]],
+        cohort: [[q.units.percentage(90)]],
+        atMonths: COUNTS,
+        atYears: COUNTS,
+        efficacy: [[q.units.percentage(80)]],
+        agesBetween: RANGES,
+        agesOver: COUNTS,
+        agesUnder: COUNTS,
+        protection: [[q.units.days(180)]],
+      },
+      treatment: {
+        share: [[q.units.percentage(50)]],
+        capacity: COUNTS,
+        efficacy: [[q.units.percentage(70)]],
+        whileWaiting: [[0.3], [0.25]],
+      },
+      afterInfectious: [[q.units.days(2)], [q.units.days(1)]],
+      testing: {
+        everyDay: [[q.units.percentage(20)]],
+        every: [[q.units.percentage(20), q.units.days(3)]],
+        positivesTreatedWithEfficacy: [[q.units.percentage(80)]],
+        sensitivity: [[q.units.percentage(90)]],
+        specificity: [[q.units.percentage(98)]],
+      },
+      isolation: {
+        share: [[q.units.percentage(40)]],
+        cuts: [[q.units.percentage(80)]],
+      },
+      otherContacts: [["Market"]],
+      contactReduction: [
+        [i.contacts.school, q.units.percentage(100), i.window.fromTo(30, 72)],
+        [i.otherContacts("Market"), q.units.percentage(50), i.window.from(10)],
+      ],
+      transmissionReduction: [[q.units.percentage(30), i.window.fromTo(0, 90)]],
+      behaviour: eachCount((n): [string, string, number] => [q.units.percentage(40), q.units.percentage(0.5), n]),
+      seasonality: [
+        [0.3, 0],
+        [0.25, 0.5],
+      ],
+      spans: {
+        otherLayer: [["market"]],
+        days: [
+          [i.spans.names.isolation, 50, 182],
+          [i.spans.layers.school, 1, 3],
+        ],
+        day: [[i.spans.names.treatment, 5]],
+        toTheEnd: [[i.spans.days(i.spans.names.transmission_reduction, 100, 182)]],
+      },
+    },
+    parameters: (() => {
+      const p = t.parameters;
+      const v = p.values;
+      const c = p.calibration;
+      const groups = [p.ageGroups.children, p.ageGroups.adults, p.ageGroups.elderly];
+      return {
+        showAll: COUNTS,
+        libraryByAge: eachCount((n): [string, number] => ["60-79", n]),
+        inUnit: [[q.phrases([p.libraryByAge("0-4", 7), p.libraryByAge("5-14", 7.1)]), p.libraryUnits.days]],
+        values: {
+          perGroup: [
+            [p.ageGroups.children, "×1.5"],
+            [p.ageGroups.elderly, q.units.percentage(10)],
+          ],
+          ofSymptomatic: [[q.units.percentage(50)]],
+          ofInfectious: [[q.units.percentage(30)]],
+          cv: VALUES,
+          ofPeopleUnder: eachCount((n): [string, number] => [q.units.percentage(40), n]),
+          ofPeopleFrom: eachCount((n): [string, number] => [q.units.percentage(20), n]),
+          withVaccination: [[q.units.percentage(20), q.units.percentage(52)]],
+          withVaccinationAbout: [[v.ofPeopleFrom(q.units.percentage(20), 30), q.units.percentage(52)]],
+          matrix: [[q.contactSources.illustrative, [v.perGroup(groups[0], "7 / 2.5 / 0.5"), v.perGroup(groups[1], "2.5 / 9 / 1.5"), v.perGroup(groups[2], "0.5 / 1.5 / 3.5")], groups.join(" / ")]],
+          layersContacts: [[0, 1, 2], [1, 2, 0], [2, 0, 1], [5, 21, 1_000_000], [21, 1_000_000, 5], [1_000_000, 5, 21]],
+          layerLine: {
+            household: [["×3"]],
+            school: eachCount((n): [number, string] => [n, "×0.6"]),
+            work: eachCount((n): [number, string] => [n, "×0.6"]),
+            community: eachCount((n): [number, string] => [n, "×0.3"]),
+          },
+          parts: [[[v.layerLine.household("×3"), v.layerLine.school(30, "×0.6"), v.layerLine.work(16, "×0.6"), v.layerLine.community(20, "×0.3")]]],
+          schoolAndWorkAges: [[6, 22, 18, 65], [5, 17, 16, 60]],
+          birthsAndDeaths: eachCount((n): [number, string] => [n, q.units["per 1,000 per year"](7.9)]),
+          replicatesUnused: COUNTS,
+          needed: [[p.solvers.abm]],
+          fittedBy: [
+            [q.fit.attack_rate(q.units.percentage(30)), p.levers.beta],
+            [q.fit.peak_infections(q.units.people(500)), p.levers.network_beta],
+          ],
+        },
+        calibration: {
+          counts: [
+            [4, p.periods.weeks, c.series.cases, c.total.cases(4512)],
+            [12, p.periods.days, c.series.deaths, c.total.deaths(107)],
+            [52, p.periods.ofDaysPlural(3), c.series.both, c.total.both(4512, 107)],
+          ],
+          countsFrom: [
+            [20, p.periods.weeks, c.series.cases, 0, c.total.cases(4512)],
+            [52, p.periods.ofDaysPlural(3), c.series.both, 14, c.total.both(4512, 107)],
+          ],
+          total: {
+            cases: COUNTS,
+            deaths: COUNTS,
+            both: [...eachCount((n): [number, number] => [n, 107]), ...eachCount((n): [number, number] => [4512, n])],
+          },
+          infectionsReported: [[q.units.percentage(30)]],
+          caseDelay: VALUES,
+          deathsReported: [[q.units.percentage(80)]],
+          deathDelay: VALUES,
+          alsoFitted: [
+            [c.countsFrom(20, p.periods.weeks, c.series.cases, 0, c.total.cases(4512)), [c.fitted.seed]],
+            [q.phrases([c.counts(12, p.periods.weeks, c.series.deaths, c.total.deaths(107)), c.deathDelay(12)]), [c.fitted.reporting_rate, c.fitted.death_delay]],
+          ],
+        },
+        periods: { ofDays: COUNTS, ofDaysPlural: COUNTS },
+        populationAndScale: [...eachCount((n): [number, number] => [n, 200]), ...eachCount((n): [number, number] => [2_000_000, n])],
+        ranAs: [[p.solvers.ode], [p.solvers.abm]],
+      };
+    })(),
+    data: (() => {
+      const d = t.data;
+      // a calibration's counts: 4 to 400 of them (CALIBRATION_POINTS)
+      const counts: [[number], ...[number][]] = [[4], [12], [52], [400]];
+      return {
+        values: {
+          treatment_capacity: VALUES,
+          applied_treatment_capacity: VALUES,
+          uhc_coverage: VALUES,
+          applied_to_ages_under: VALUES,
+          tb_incidence: VALUES,
+          malaria_incidence: VALUES,
+          diabetes_prevalence: VALUES,
+        },
+        vaccineCoverage: [[d.vaccines.mcv1], [d.vaccines.bcg], [d.vaccines.yfv]],
+        fittedTo: [
+          [d.levers.beta, q.fitTargets.attack_rate],
+          [d.levers.network_beta, q.fitTargets.peak_day],
+          [d.levers.behavior_response, q.fitTargets.peak_infections],
+        ],
+        fromLiterature: [[q.parameterLabels.infectious_days], [q.parameterLabels.r0]],
+        fromWeb: [[q.parameterLabels.past_infection], [q.parameterLabels.incubation_days]],
+        inLayer: [[d.interventions.contact_reduction, d.layers.school], [d.interventions.contact_reduction, d.layers.work]],
+        fit: { peopleAndAgents: [...eachCount((n): [number, number] => [n, 500]), ...eachCount((n): [number, number] => [5000, n])] },
+        calibration: {
+          counts,
+          countsOfCases: counts,
+          countsOfDeaths: counts,
+          caseDelay: VALUES,
+          caseDelaySpread: [...eachCount((n): [number, number] => [n, 2.4]), [1.5, 2.4], ...eachCount((n): [number, number] => [6, n])],
+          deathDelaySpread: [...eachCount((n): [number, number] => [n, 4]), [1.5, 4], ...eachCount((n): [number, number] => [12, n])],
+          every: [[2], [3], [14], [31]],
+          fromDay: [[0], [14]],
+        },
+        literature: { heading: [["Measles"], ["COVID-19"]] },
+        references: {
+          count: COUNTS,
+          consensusFrom: [["[pubmed.ncbi.nlm.nih.gov]"]],
+          withRange: [
+            [q.units.days(10), q.ranges.days(7, 21)],
+            [q.units.percentage(10), q.ranges.percentage(8, 11)],
+          ],
+          withMetric: [
+            ["CFR", q.units.percentage(10)],
+            ["IFR", q.ranges.percentage(0.1, 0.3)],
+          ],
+        },
+      };
+    })(),
+    charts: (() => {
+      const c = t.charts;
+      const d = c.diagram;
+      const closed = i.spans.days(i.spans.names.contact_reduction, 40, 82);
+      const isolation = i.spans.toTheEnd(i.spans.day(i.spans.names.isolation, 60));
+      // the replicates drawn faint, two or more (NARROW_COUNTS); a total above them
+      const drawn: [[number], ...[number][]] = [[2], [3], [10], [21]];
+      const ofTotal: [[number, number], ...[number, number][]] = [[3, 30], [2, 10], [5, 21]];
+      return {
+        day: [[12], [0]],
+        readout: [
+          [c.lines.n_infected, "1.2k"],
+          [c.lines.rt, "1.25"],
+        ],
+        age: [["0-17"], ["65+"]],
+        ageGroup: [[1], [3]],
+        ageGroups: [[1, 2], [3, 4]],
+        replicate: [[1], [3]],
+        replicates: { each: drawn, eachOf: ofTotal, eachWithDiedOut: drawn, eachOfWithDiedOut: ofTotal },
+        band: { replicates: COUNTS },
+        reference: { beds: COUNTS, aboveTheChart: [[c.reference.beds(2800)]] },
+        shaded: [[[closed]], [[closed, isolation]]],
+        moreViews: [[`[${q.names([c.views.compartments, c.views.incidence, c.modelDiagram])}]`]],
+        rt: {
+          run: [[2], [12]],
+          runBecause: [
+            [2, c.rt.missing.agents],
+            [3, c.rt.missing.measures],
+            [4, c.rt.missing.long],
+          ],
+          thisRunBecause: [[c.rt.missing.agents], [c.rt.missing.measures], [c.rt.missing.long]],
+        },
+        compare: {
+          figure: [
+            [c.compareViews.infected, q.names([t.common.run(1), t.common.run(2)])],
+            [c.compareViews.averted, q.names([c.compare.against(2, 1), c.compare.against(3, 1)])],
+          ],
+          against: [[2, 1], [5, 3]],
+          measureOfRun: [
+            [2, closed],
+            [3, isolation],
+          ],
+          averted: eachCount((n) => [7, 4, n]),
+          avertedShare: eachCount((n) => [7, 4, n, "30.0"]),
+          more: eachCount((n) => [7, 4, n]),
+          moreShare: eachCount((n) => [7, 4, n, "20.0"]),
+        },
+        byAge: {
+          share: [["97.4"], ["103.0"]],
+          note: { overHundred: [[c.byAge.note.people]], ofShownReplicate: [[c.byAge.note.people], [c.byAge.note.overHundred(c.byAge.note.people)]] },
+        },
+        diagram: {
+          statesLabel: [[q.names([d.states.S, d.states.E, d.states.I, d.states.R])]],
+          transition: [
+            [d.flows.waning, d.states.R, d.states.S, "[200 days]"],
+            [d.flows.infection, d.states.S, d.states.E, "[91 per year × I]"],
+          ],
+        },
+        card: {
+          coldStart: [[t.activity.seconds(4)], [t.activity.minutes(1.8)]],
+          withCoverage: [
+            [t.parameters.interventionTypes.vaccine, 80],
+            [t.parameters.interventionTypes.treatment, 50],
+          ],
+          repairs: COUNTS,
+          dataSources: COUNTS,
+        },
+      };
+    })(),
+    results: (() => {
+      const r = t.results;
+      const p = r.posterior;
+      const f = r.fit;
+      const share = t.charts.byAge.share;
+      // people per agent: more than one (runScale is empty at one or less), which may round to one
+      const perAgent: [[number], ...[number][]] = [[1], [1.5], [2], [5900], [1_000_000]];
+      // a run's replicates, two to a hundred (n_replicates: a summary needs two)
+      const replicates: [[number], ...[number][]] = [[2], [3], [10], [100]];
+      // a fit's band: 95% of 50 to 200 simulations (epichat/sim/replicates.py POSTERIOR_LEVEL and POSTERIOR_LEAST, calibrate.py POSTERIOR_RUNS)
+      const plain: [[number, number, string], ...[number, number, string][]] = [
+        [95, 200, p.of.r0],
+        [95, 50, p.of.r0AndSeed],
+      ];
+      const held: [[number, number, string, string], ...[number, number, string, string][]] = [
+        [95, 200, p.of.r0, p.held.start_day],
+        [95, 50, p.of.r0AndSeed, p.held.death_delay],
+        [95, 200, p.of.r0AndSeed, p.held.both],
+      ];
+      const r0 = f.r0Interval(1.81, 1.78, 1.84);
+      const percentage = t.quantities.units.percentage;
+      const series = t.parameters.calibration.series;
+      const periods = t.parameters.periods;
+      return {
+        range: [["68", "73"], ["31,267", "35,245"], [share("71.4"), share("74.4")]],
+        steps: perAgent,
+        onDay: [[45], [0]],
+        scale: perAgent,
+        replicates: {
+          mean: replicates,
+          median: replicates,
+          allDiedOut: replicates,
+          oneTookOff: [[1, 2], [2, 3], [99, 100]],
+          someDiedOut: [[1, 3, 2], [2, 5, 3], [40, 100, 60]],
+        },
+        posterior: {
+          note: { plain, approximate: plain, held, approximateHeld: held },
+          brackets: { plain, approximate: plain, held, approximateHeld: held },
+        },
+        fit: {
+          perPeriod: [[f.series.cases, periods.week], [f.series.deaths, periods.day], [f.series.cases, periods.ofDays(3)]],
+          figure: [[f.series.cases, periods.week], [f.series.deaths, periods.ofDays(3)]],
+          sentence: [[f.text(r0, 12, periods.weeks, series.cases)], [f.textAlso(f.r0(2.4), 52, periods.days, series.both, [f.also.seed(percentage(0.052)), f.also.start(14)])]],
+          r0: [[1.81], [0.92], [12]],
+          r0Interval: [[1.81, 1.78, 1.84], [0.92, 0.85, 1.1]],
+          text: [
+            [r0, 12, periods.weeks, series.cases],
+            [f.r0(2.4), 4, periods.days, series.deaths],
+            [r0, 52, periods.ofDaysPlural(3), series.both],
+          ],
+          textAlso: [
+            [r0, 12, periods.weeks, series.cases, [f.also.reportingRate(percentage(30))]],
+            [r0, 52, periods.weeks, series.cases, [f.also.reportingRate(percentage(30)), f.also.seed(percentage(0.052)), f.also.start(14)]],
+            [f.r0(2.4), 20, periods.weeks, series.both, [f.also.start(14), f.also.deathDelay(13.6)]],
+          ],
+          also: {
+            reportingRate: [[percentage(30)], [percentage(4.5)]],
+            seed: [[percentage(0.052)], [percentage(1)]],
+            start: [[14], [0]],
+            deathDelay: VALUES,
+          },
+        },
+      };
+    })(),
+    profile: {
+      memory: {
+        // the memories in the list, one to 30 (MEMORY_CAP): the question shows only when there is one
+        forgetAll: [[1], [2], [5], [21], [30]],
+        addedByAssistant: [[longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))]],
+        addedByYou: [[longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))]],
+      },
+    },
+    firstSteps: {
+      signedInNotYou: [[email, `[${t.common.signOut}]`]],
+      signedInAs: [[email]],
+    },
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

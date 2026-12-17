@@ -1,0 +1,424 @@
+
+<div class="space-y-2">
+<p class="text-xs text-ink-faint">Runs are numbered in the order they were made. A number missing here belongs to a reply that was not kept.
+</p>
+<ul class="space-y-2">
+<li class="rounded-lg border border-line">
+<button type="button" aria-expanded="true" class="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
+<span>Run 2
+</span>
+<span class="text-xs text-ink-faint">4 s
+</span>
+</button>
+<div class="space-y-3 px-3 pb-3">
+<div>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak day
+</dt>
+<dd class="font-mono text-base font-semibold">Day 74
+</dd>
+<dd class="font-mono text-xs text-ink-faint">64 to 82
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Peak infected
+</dt>
+<dd class="font-mono text-base font-semibold">230,000
+</dd>
+<dd class="font-mono text-xs text-ink-faint">207,000 to 264,500
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Attack rate
+</dt>
+<dd class="font-mono text-base font-semibold">25.0%
+</dd>
+<dd class="font-mono text-xs text-ink-faint">22.5% to 28.7%
+</dd>
+</div>
+<div class="rounded-lg bg-paper-2 px-3 py-2">
+<dt class="text-xs text-ink-faint">Disease deaths
+</dt>
+<dd class="font-mono text-base font-semibold">9,600
+</dd>
+<dd class="font-mono text-xs text-ink-faint">8,640 to 11,040
+</dd>
+</div>
+</dl>
+<p class="mt-1.5 text-xs text-ink-faint">Median of 3 replicates, with the lowest and highest. The chart draws the middle replicate.
+</p>
+<p class="mt-1.5 text-xs text-ink-faint">1 agent = 500 people, so counts move in steps of 500.
+</p>
+</div>
+<div role="group" aria-label="Chart view" class="flex flex-wrap gap-1">
+<button type="button" data-tutorial="view-infected" aria-pressed="true" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Currently infected
+</button>
+<button type="button" data-tutorial="view-compartments" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Compartments
+</button>
+<button type="button" data-tutorial="view-incidence" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Incidence
+</button>
+<button type="button" data-tutorial="view-cumulative" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Cumulative
+</button>
+<button type="button" data-tutorial="view-deaths" aria-pressed="false" class="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash">Disease deaths
+</button>
+</div>
+<div class="flex flex-wrap gap-x-4 text-xs text-ink-soft">
+<label class="flex items-center gap-1">
+<input type="checkbox"/>Log scale
+</label>
+</div>
+<div data-tutorial="chart">
+<figure>
+<svg viewBox="0 0 320 240" class="w-full touch-pan-y" role="img" aria-label="Currently infected">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="256" y1="200" y2="200" stroke="var(--color-line)">
+</line>
+<text x="-8" y="204" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="133.33333333333334" y2="133.33333333333334" stroke="var(--color-line)">
+</line>
+<text x="-8" y="137.33333333333334" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">100k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="66.66666666666669" y2="66.66666666666669" stroke="var(--color-line)">
+</line>
+<text x="-8" y="70.66666666666669" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">200k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">300k
+</text>
+</g>
+<text x="0" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="70.32967032967034" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">50
+</text>
+<text x="140.65934065934067" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">100
+</text>
+<text x="210.98901098901098" y="218" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">150
+</text>
+<path d="M0 200 L1.4 200 L2.8 200 L4.2 200 L5.6 200 L7 200 L8.4 200 L9.8 200 L11.3 200 L12.7 200 L14.1 199.9 L15.5 199.9 L16.9 199.9 L18.3 199.9 L19.7 199.9 L21.1 199.8 L22.5 199.8 L23.9 199.7 L25.3 199.7 L26.7 199.6 L28.1 199.5 L29.5 199.4 L30.9 199.2 L32.4 199 L33.8 198.8 L35.2 198.6 L36.6 198.3 L38 197.9 L39.4 197.5 L40.8 197.1 L42.2 196.5 L43.6 195.9 L45 195.1 L46.4 194.2 L47.8 193.3 L49.2 192.1 L50.6 190.9 L52 189.4 L53.5 187.8 L54.9 186 L56.3 184 L57.7 181.7 L59.1 179.2 L60.5 176.5 L61.9 173.6 L63.3 170.3 L64.7 166.8 L66.1 163.1 L67.5 159.1 L68.9 154.8 L70.3 150.2 L71.7 145.4 L73.1 140.4 L74.5 135.2 L76 129.8 L77.4 124.2 L78.8 118.6 L80.2 112.8 L81.6 107 L83 101.2 L84.4 95.4 L85.8 89.8 L87.2 84.3 L88.6 78.9 L90 73.9 L91.4 69.1 L92.8 64.7 L94.2 60.7 L95.6 57.1 L97.1 54 L98.5 51.4 L99.9 49.3 L101.3 47.9 L102.7 47 L104.1 46.7 L105.5 47 L106.9 47.9 L108.3 49.3 L109.7 51.4 L111.1 54 L112.5 57.1 L113.9 60.7 L115.3 64.7 L116.7 69.1 L118.2 73.9 L119.6 78.9 L121 84.3 L122.4 89.8 L123.8 95.4 L125.2 101.2 L126.6 107 L128 112.8 L129.4 118.6 L130.8 124.2 L132.2 129.8 L133.6 135.2 L135 140.4 L136.4 145.4 L137.8 150.2 L139.3 154.8 L140.7 159.1 L142.1 163.1 L143.5 166.8 L144.9 170.3 L146.3 173.6 L147.7 176.5 L149.1 179.2 L150.5 181.7 L151.9 184 L153.3 186 L154.7 187.8 L156.1 189.4 L157.5 190.9 L158.9 192.1 L160.4 193.3 L161.8 194.2 L163.2 195.1 L164.6 195.9 L166 196.5 L167.4 197.1 L168.8 197.5 L170.2 197.9 L171.6 198.3 L173 198.6 L174.4 198.8 L175.8 199 L177.2 199.2 L178.6 199.4 L180 199.5 L181.5 199.6 L182.9 199.7 L184.3 199.7 L185.7 199.8 L187.1 199.8 L188.5 199.9 L189.9 199.9 L191.3 199.9 L192.7 199.9 L194.1 199.9 L195.5 200 L196.9 200 L198.3 200 L199.7 200 L201.1 200 L202.5 200 L204 200 L205.4 200 L206.8 200 L208.2 200 L209.6 200 L211 200 L212.4 200 L213.8 200 L215.2 200 L216.6 200 L218 200 L219.4 200 L220.8 200 L222.2 200 L223.6 200 L225.1 200 L226.5 200 L227.9 200 L229.3 200 L230.7 200 L232.1 200 L233.5 200 L234.9 200 L236.3 200 L237.7 200 L239.1 200 L240.5 200 L241.9 200 L243.3 200 L244.7 200 L246.2 200 L247.6 200 L249 200 L250.4 200 L251.8 200 L253.2 200 L254.6 200 L256 200" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+</g>
+</svg>
+<figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full align-middle" style="background:var(--color-accent)">
+</span>Currently infected
+</span>
+<span>Days
+</span>
+</figcaption>
+</figure>
+</div>
+<figure class="mt-3 space-y-2">
+<div data-fit="cases">
+<svg viewBox="0 0 320 200" class="w-full" role="img" aria-label="Reported cases per week and the fitted model">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="256" y1="160" y2="160" stroke="var(--color-line)">
+</line>
+<text x="-8" y="164" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="106.66666666666667" y2="106.66666666666667" stroke="var(--color-line)">
+</line>
+<text x="-8" y="110.66666666666667" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">1k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="53.33333333333334" y2="53.33333333333334" stroke="var(--color-line)">
+</line>
+<text x="-8" y="57.33333333333334" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">2k
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">3k
+</text>
+</g>
+<text x="0" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="60.95238095238095" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">20
+</text>
+<text x="121.9047619047619" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">40
+</text>
+<text x="182.85714285714286" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">60
+</text>
+<text x="243.8095238095238" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">80
+</text>
+<path data-band="fit" d="M53.3 157.2 L74.7 153.8 L96 145.4 L117.3 126.7 L138.7 97.6 L160 62.9 L181.3 45.6 L202.7 69.9 L224 104.5 L245.3 130.9 L245.3 142.1 L224 125.9 L202.7 104.5 L181.3 89.6 L160 100.3 L138.7 121.6 L117.3 139.5 L96 151 L74.7 156.2 L53.3 158.3 Z" fill="var(--color-accent)" fill-opacity="0.15" stroke="none">
+</path>
+<path d="M53.3 157.8 L74.7 155 L96 148.4 L117.3 133.4 L138.7 110.1 L160 82.3 L181.3 68.5 L202.7 87.9 L224 115.6 L245.3 136.7" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<circle cx="53.333333333333336" cy="157.86666666666667" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="74.66666666666667" cy="155.2" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="96" cy="148.8" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="117.33333333333333" cy="134.4" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="138.66666666666666" cy="112" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="160" cy="85.33333333333333" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="181.33333333333334" cy="72" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="202.66666666666666" cy="90.66666666666666" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="224" cy="117.33333333333334" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="245.33333333333334" cy="137.6" r="2.6" fill="var(--color-ink)">
+</circle>
+</g>
+</svg>
+<span class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full bg-ink align-middle">
+</span>Reported cases per week
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full bg-accent align-middle">
+</span>Fitted model
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-3 bg-accent align-middle opacity-30">
+</span>95% range of the fitted curve (single counts scatter more widely)
+</span>
+<span>Days
+</span>
+</span>
+</div>
+<div data-fit="deaths">
+<svg viewBox="0 0 320 200" class="w-full" role="img" aria-label="Reported deaths per week and the fitted model">
+<g transform="translate(52 12)">
+<g>
+<line x1="0" x2="256" y1="160" y2="160" stroke="var(--color-line)">
+</line>
+<text x="-8" y="164" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="120" y2="120" stroke="var(--color-line)">
+</line>
+<text x="-8" y="124" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">20
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="80" y2="80" stroke="var(--color-line)">
+</line>
+<text x="-8" y="84" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">40
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="40" y2="40" stroke="var(--color-line)">
+</line>
+<text x="-8" y="44" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">60
+</text>
+</g>
+<g>
+<line x1="0" x2="256" y1="0" y2="0" stroke="var(--color-line)">
+</line>
+<text x="-8" y="4" text-anchor="end" font-size="11" fill="var(--color-ink-faint)">80
+</text>
+</g>
+<text x="0" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">0
+</text>
+<text x="60.95238095238095" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">20
+</text>
+<text x="121.9047619047619" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">40
+</text>
+<text x="182.85714285714286" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">60
+</text>
+<text x="243.8095238095238" y="178" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">80
+</text>
+<path data-band="fit" d="M53.3 160 L74.7 156 L96 154 L117.3 142 L138.7 118 L160 70 L181.3 16 L202.7 4 L224 40 L245.3 94 L245.3 130 L224 104 L202.7 88 L181.3 92 L160 118 L138.7 140 L117.3 152 L96 158 L74.7 158 L53.3 160 Z" fill="var(--color-accent)" fill-opacity="0.15" stroke="none">
+</path>
+<path d="M53.3 160 L74.7 158 L96 156 L117.3 146 L138.7 130 L160 94 L181.3 54 L202.7 46 L224 72 L245.3 112" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<circle cx="53.333333333333336" cy="160" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="74.66666666666667" cy="158" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="96" cy="156" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="117.33333333333333" cy="148" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="138.66666666666666" cy="132" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="160" cy="100" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="181.33333333333334" cy="64" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="202.66666666666666" cy="56" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="224" cy="80" r="2.6" fill="var(--color-ink)">
+</circle>
+<circle cx="245.33333333333334" cy="116" r="2.6" fill="var(--color-ink)">
+</circle>
+</g>
+</svg>
+<span class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full bg-ink align-middle">
+</span>Reported deaths per week
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-2 rounded-full bg-accent align-middle">
+</span>Fitted model
+</span>
+<span>
+<span aria-hidden="true" class="mr-1 inline-block h-2 w-3 bg-accent align-middle opacity-30">
+</span>95% range of the fitted curve (single counts scatter more widely)
+</span>
+<span>Days
+</span>
+</span>
+</div>
+<figcaption class="text-xs text-ink-soft">
+<span class="block text-ink">R₀ 2.6 (95% interval 2.4 to 2.8) fitted to 10 weeks of reported cases and deaths, with counts starting on day 14 and a death reported on average 9.5 days after the infectious period fitted too.
+</span>
+<span class="mt-1 block">A reported case was taken to come on average 5 days (sd 2) after the infection, as set; the run&#x27;s own curves count an infection on the day it happens, so they are that much earlier than the reported cases.
+</span>
+<span class="mt-1 block">The deaths are fitted with the share of infections that die taken as set, and 90% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: on average 9.5 days (sd 4.8), a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval; the R₀&#x27;s interval is made at that delay. The run&#x27;s own curve of deaths has no such delay, so it is that much earlier than the reported one.
+</span>
+<span class="mt-1 block">The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario&#x27;s own network at the fitted R₀, so its curve can differ somewhat from the fitted one.
+</span>
+<span class="mt-1 block">The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about 6.2 days. Where the disease&#x27;s serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.
+</span>
+<span class="mt-1 block">The interval is a normal approximation around the best fit, widened as Student&#x27;s t does for 16 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.
+</span>
+</figcaption>
+</figure>
+<details>
+<summary class="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters
+</summary>
+<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
+<div class="contents">
+<dt class="text-ink-faint">Model
+</dt>
+<dd>SEIAR
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Transmission rate (β)
+</dt>
+<dd>40.74 per year
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Infectious period
+</dt>
+<dd>7 days, gamma (sd 1.4)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Exposed period
+</dt>
+<dd>5 days, gamma (sd 1)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Death probability
+</dt>
+<dd>1%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Asymptomatic share
+</dt>
+<dd>40%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Initial infections
+</dt>
+<dd>0.05%
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contact network
+</dt>
+<dd>random
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Contacts per day
+</dt>
+<dd>4
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Births and deaths
+</dt>
+<dd>not modelled
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Country
+</dt>
+<dd>Italy
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Agents
+</dt>
+<dd>20,000
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Duration
+</dt>
+<dd>0.5 years
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Replicates
+</dt>
+<dd>3
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Run as
+</dt>
+<dd>agents (simulated people)
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">Calibrated to
+</dt>
+<dd>10 weeks of reported cases and deaths (7,290 cases and 215 deaths in all), 30% of infections reported, cases 5 days after infection, 90% of deaths reported; also fitted: the day the counts start on, the delay of the reported deaths
+</dd>
+</div>
+<div class="contents">
+<dt class="text-ink-faint">population
+</dt>
+<dd>10,000,000 (scale 500)
+</dd>
+</div>
+</dl>
+</details>
+<div class="mt-2">
+<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+<button type="button" class="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50">Download Starsim code
+</button>
+<span class="text-xs text-ink-faint">A Python script that runs this simulation again in Starsim.
+</span>
+</div>
+</div>
+<p class="text-xs text-warn-ink">R₀ ≈ 2.5 is outside the literature range for covid19 (5.5–24). Source: https://pmc.ncbi.nlm.nih.gov/articles/PMC8992231/#sec3 The start day is fitted, so the run starts with its seed (5,000 people) and the fit places the counts on a later day. That seed makes about 5,000 infections in its first week even before the outbreak grows, and the first count is 40, about 133 infections at the reporting rate given, so the model starts above the counts: the fit may then hold the start at day 0, or give too low an R0. Set the seed to the outbreak&#x27;s first cases with seed_count (1 unless the user knows them). The counts rise to a peak and come down again, and up to the peak they add up to 15,900 infections at the reporting rate given: 0.16% of the 10,000,000 people, who all start susceptible. Nothing in this scenario changes while the counts run, so the model&#x27;s outbreak turns down only when susceptible people run short, and one that turns with 0.16% of them infected has an R at the start of about 1.00, which takes 3,700 days or more to double. The counts went from 210 to 1,650 a week in 28 days, so the fit can follow the rise or the fall but not both, and it will be poor. What can be missing: people immune at the start (past_infection, vaccine_coverage), a lower reporting rate than the one given (calibration.reporting_rate), or the measure that turned the outbreak down (an intervention with its start day). For the R0 of the rise alone, pass only the counts up to the peak.
+</p>
+</div>
+</li>
+</ul>
+</div>

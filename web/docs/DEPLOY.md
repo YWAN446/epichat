@@ -355,15 +355,35 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   periods.
 - **Offering a language:** `OFFERED_LANGUAGES` lists the interface languages
   anyone may choose, separated by commas (`en`, `es`, `fr`, `zh`); it is
-  `en` when unset. A language is offered only when the texts of every page
-  have been moved and translated (stage 2 of
-  `docs/superpowers/specs/2026-12-16-multi-language-design.md`) and a
-  fluent reader of that language has approved them. Until then only the
-  sign-in page and the top bar are translated: a language set early gives
-  visitors those two in that language and every other page in English.
-  When both are done, add it in Vercel (Production only) and redeploy.
-  Before that, researcher accounts (`RESEARCHER_EMAILS`) can choose every
-  language, so a translation can be checked on the live site first.
+  `en` when unset. Researcher accounts (`RESEARCHER_EMAILS`) can choose every
+  language whatever it says, so a translation can be checked on the live
+  site first. Since stage 2 of
+  `docs/superpowers/specs/2026-12-16-multi-language-design.md` the pages are
+  in each language, apart from the Researcher view and the agreement of the
+  first steps. Before adding a language to `OFFERED_LANGUAGES`:
+  1. Its fluent reader has read and approved the readers' page of that
+     language (in the Researcher view, `/admin/texts?lang=es` and so on),
+     and their corrections are in the catalogue.
+  2. Stages 3 to 5 of the design are done, or the owner has decided not to
+     wait for them. Until stage 3 the app's own sentences (the notes and
+     warnings with a run, the suggestion buttons, the messages of a
+     failure) and the names of diseases and countries are in English; until
+     stage 4 the report's headings and tables are, and the assistant writes
+     a report in English unless the person asks for another language; until
+     stage 5 the tutorial is.
+  3. The language was tried on production with a researcher account: the
+     menu, the Dashboard's tabs and sections, a conversation with a run, its
+     charts and a report, and a change of language in the middle of it.
+     A change of language loses nothing being written; try each of these:
+     text in the message box (it is back in the box after the reload); a
+     second tab left in the old language (it follows when it comes back,
+     with its own text); in that tab, the paperclip's file window open (it
+     does not reload under the window); the questionnaire at `/profile` half
+     filled (the answers come back); and unsaved edits in the Dashboard's
+     Profile tab (the menu asks first, and Cancel keeps them).
+
+  Then add it in Vercel (Production only) and redeploy, and open a page in
+  that language with an account that is not a researcher's.
 - **Adding a researcher or a test address:** edit `RESEARCHER_EMAILS` or
   `UNLIMITED_EMAILS` in Vercel and redeploy.
 - **Removing a person's data on request** (SQL editor; replace the id):

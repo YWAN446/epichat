@@ -3,6 +3,7 @@
  * and highest, not the one replicate the chart draws. The summary is stored inside the run's stats, so the Dashboard, the
  * assistant, the comparison and the report all read the same numbers.
  */
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Posterior, ReplicateSummary, SimStats, Spread } from "./client";
 import { commaInt } from "./pyformat";
 
@@ -52,44 +53,43 @@ export type HeadlineId = "peak_day" | "peak_infected" | "attack_rate" | "infecti
 export type HeadlineCell = { id: HeadlineId; label: string; value: string; range: string | null };
 export type Headline = { replicates: number | null; /** What the numbers of a run with replicates are, or what the ranges of a fitted compartmental run are. */ note?: string; cells: HeadlineCell[] };
 
-/** What was fitted, in words: "R0", "R0 and the initial infections". */
-const fittedWords = (of: string[]): string => (of.includes("seed") ? "R0 and the initial infections" : "R0");
-/** The fitted values every run of the band has as found: "the fitted start day", "the fitted delay of the reported deaths". */
-const heldWords = (held: string[] | undefined): string => {
-  const names = [held?.includes("start_day") ? "start day" : null, held?.includes("death_delay") ? "delay of the reported deaths" : null].filter((n): n is string => n !== null);
-  return names.length > 0 ? `the fitted ${names.join(" and ")} too` : "";
-};
+type PosteriorWords = Catalogue["results"]["posterior"]["note"];
+/** The sentence of a fit's band, by what it varied, whether its sampler settled and what it kept as found. */
+function posteriorWith(t: Catalogue, words: PosteriorWords, p: Posterior): string {
+  const of = p.of.includes("seed") ? t.results.posterior.of.r0AndSeed : t.results.posterior.of.r0;
+  const start = p.held?.includes("start_day") ?? false;
+  const delay = p.held?.includes("death_delay") ?? false;
+  const held = start && delay ? t.results.posterior.held.both : start ? t.results.posterior.held.start_day : delay ? t.results.posterior.held.death_delay : null;
+  if (held === null) return p.approximate ? words.approximate(p.level, p.n, of) : words.plain(p.level, p.n, of);
+  return p.approximate ? words.approximateHeld(p.level, p.n, of, held) : words.held(p.level, p.n, of, held);
+}
 /** Under the tiles of a compartmental run fitted to counts: what its ranges and its band are, and what they leave out. */
-export const posteriorNote = (p: Posterior): string =>
-  `The ranges and the chart's band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}. Every other value is held fixed${heldWords(p.held) ? `, ${heldWords(p.held)}` : ""}, so the real uncertainty is wider.`;
+export const posteriorNote = (t: Catalogue, p: Posterior): string => posteriorWith(t, t.results.posterior.note, p);
 /** The same for a report's note, which names the run: "the brackets and the shaded band hold 95% of 200 runs at values of R0 the fit to the counts allows…". */
-export const posteriorBrackets = (p: Posterior): string =>
-  `the brackets and the shaded band hold ${p.level}% of ${p.n} runs at values of ${fittedWords(p.of)} the fit to the counts allows${p.approximate ? " (approximate: the fit's sampler had not settled)" : ""}, every other value held fixed${heldWords(p.held) ? ` (${heldWords(p.held)})` : ""}, so the real uncertainty is wider`;
+export const posteriorBrackets = (t: Catalogue, p: Posterior): string => posteriorWith(t, t.results.posterior.brackets, p);
 
-const range = (s: Spread, text: (x: number) => string): string | null => (s.min === s.max ? null : `${text(s.min)} to ${text(s.max)}`);
+const range = (t: Catalogue, s: Spread, text: (x: number) => string): string | null => (s.min === s.max ? null : t.results.range(text(s.min), text(s.max)));
 
 /**
  * Peak day, the most people infected at once, attack rate (infections per person where people can be infected again) and deaths as text. `fallback` is the per-replicate stats and population of a run stored
  * before the summary was (its payload keeps them).
  */
-export function headline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }, peoplePerAgent?: number, unfinished: Unfinished = false): Headline {
-  const whole = coarse(baseHeadline(stats, attackRatePct, fallback), stats, peoplePerAgent);
+export function headline(t: Catalogue, stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }, peoplePerAgent?: number, unfinished: Unfinished = false): Headline {
+  const whole = coarse(t, baseHeadline(t, stats, attackRatePct, fallback), stats, peoplePerAgent);
   // the run ended before the epidemic did (the "unfinished" check): the totals and the peak are of the run so far
   // (the peak only while infections were still rising at the end: after it, the peak shown is the peak)
   const marked = unfinished === "rising" ? SO_FAR : SO_FAR.filter((id) => id !== "peak_day" && id !== "peak_infected");
-  const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (marked.includes(cell.id) ? { ...cell, label: `${cell.label} so far` } : cell)) } : whole;
+  const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (marked.includes(cell.id) ? { ...cell, label: t.results.tiles[cell.id].soFar } : cell)) } : whole;
   if (stats.peak_hospital === undefined) return base;
   // a library disease with a severity chain: the peaks in hospital and in intensive care (with replicates, the shown run's)
   const severity: HeadlineCell[] = [
-    { id: "peak_hospital", label: "Peak in hospital", value: commaInt(stats.peak_hospital), range: stats.peak_hospital_day !== undefined ? `day ${stats.peak_hospital_day}` : null },
-    { id: "peak_icu", label: "Peak in intensive care", value: commaInt(stats.peak_icu ?? 0), range: stats.peak_icu_day !== undefined ? `day ${stats.peak_icu_day}` : null },
+    { id: "peak_hospital", label: t.results.tiles.peak_hospital.label, value: commaInt(stats.peak_hospital), range: stats.peak_hospital_day !== undefined ? t.results.onDay(stats.peak_hospital_day) : null },
+    { id: "peak_icu", label: t.results.tiles.peak_icu.label, value: commaInt(stats.peak_icu ?? 0), range: stats.peak_icu_day !== undefined ? t.results.onDay(stats.peak_icu_day) : null },
   ];
   return { ...base, cells: [...base.cells, ...severity] };
 }
 
 const SO_FAR: HeadlineId[] = ["peak_day", "peak_infected", "attack_rate", "infections_per_person", "deaths"];
-/** "The run ended before the epidemic did": the tiles' note for a run the unfinished check fired on. */
-export const UNFINISHED_NOTE = "The run ended before the epidemic did: these are the numbers so far, not the final ones.";
 /** Whether the unfinished check fired, and how: infections still rising at the end (the peak is not in yet), or a tail after the peak. */
 export type Unfinished = false | "rising" | "tail";
 export function isUnfinished(diagnostics: { id: string; evidence?: Record<string, unknown> }[] | undefined): Unfinished {
@@ -97,68 +97,68 @@ export function isUnfinished(diagnostics: { id: string; evidence?: Record<string
   return d ? (d.evidence?.still_rising ? "rising" : "tail") : false;
 }
 
-/** The tile for total infections over the starting population where that is not a share of people (stats.repeat_infections). */
-export const INFECTIONS_LABEL = "Infections per person";
 /** Counts under this many agents are marked as coarse on a run as agents. */
 export const COARSE_AGENTS = 20;
 
-/** People per agent as text: whole above 10, one decimal below. */
-export const perAgentText = (peoplePerAgent: number): string => (peoplePerAgent >= 10 ? commaInt(Math.round(peoplePerAgent)) : String(Number(peoplePerAgent.toFixed(1))));
+/** People per agent as it is shown: whole above 10, one decimal below. */
+const perAgent = (peoplePerAgent: number): number => (peoplePerAgent >= 10 ? Math.round(peoplePerAgent) : Number(peoplePerAgent.toFixed(1)));
 
-/** " 1 agent = 5,900 people, so counts move in steps of 5,900." for a run as agents that stands for more people than it has agents. */
-export function runScale(solver: string | undefined, peoplePerAgent: number): string {
+/** "1 agent = 5,900 people, so counts move in steps of 5,900." for a run as agents that stands for more people than it has agents. */
+export function runScale(t: Catalogue, solver: string | undefined, peoplePerAgent: number): string {
   if (solver === "ode" || !(peoplePerAgent > 1)) return "";
-  const each = perAgentText(peoplePerAgent);
-  return `1 agent = ${each} people, so counts move in steps of ${each}.`;
+  return t.results.scale(perAgent(peoplePerAgent));
 }
 
 /** A run as agents counts in steps of the people each agent stands for: a count of under 20 agents says so (run audit, 2026-12-07). */
-function coarse(base: Headline, stats: SimStats, peoplePerAgent?: number): Headline {
+function coarse(t: Catalogue, base: Headline, stats: SimStats, peoplePerAgent?: number): Headline {
   if (!peoplePerAgent || peoplePerAgent <= 1 || stats.solver === "ode" || base.replicates !== null) return base;
   const counts: Partial<Record<HeadlineId, number | undefined>> = { peak_infected: stats.peak_infections, deaths: stats.total_deaths, peak_hospital: stats.peak_hospital, peak_icu: stats.peak_icu };
   return {
     ...base,
     cells: base.cells.map((cell) => {
       const count = counts[cell.id];
-      return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: [cell.range, `in steps of ${perAgentText(peoplePerAgent)}`].filter(Boolean).join(", ") } : cell;
+      return count !== undefined && count / peoplePerAgent < COARSE_AGENTS ? { ...cell, range: t.quantities.phrases([cell.range, t.results.steps(perAgent(peoplePerAgent))].filter((part): part is string => Boolean(part))) } : cell;
     }),
   };
 }
 
-function baseHeadline(stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }): Headline {
+function baseHeadline(t: Catalogue, stats: SimStats, attackRatePct: number, fallback?: { stats?: SimStats[]; population: number }): Headline {
   const s = stats.replicate_summary ?? (fallback ? summarizeReplicates(fallback.stats, fallback.population) : null);
   // people infected more than once, or born into the run: infections over the starting population, as a number per person
   const perPerson = (x: number) => (x / 100).toFixed(2);
+  const percent = (x: number) => t.charts.byAge.share(x.toFixed(1));
+  const tiles = t.results.tiles;
   if (!s) {
     // a compartmental run fitted to counts: the range of each number over the fit's posterior (2026-12-09)
     const p = stats.posterior;
-    const between = (pair: [number, number] | undefined, text: (x: number) => string): string | null => (pair && text(pair[0]) !== text(pair[1]) ? `${text(pair[0])} to ${text(pair[1])}` : null);
+    const between = (pair: [number, number] | undefined, text: (x: number) => string): string | null => (pair && text(pair[0]) !== text(pair[1]) ? t.results.range(text(pair[0]), text(pair[1])) : null);
     // the attack rate of each end, over the people of the run when they are given (exact), else on the run's own ratio (which
     // carries the rounding of the attack rate: a tenth of a point at most where the attack rate is not tiny)
     const people = fallback?.population ?? 0;
     const share = (total: number) => (people > 0 ? (total / people) * 100 : stats.total_infected > 0 ? (attackRatePct * total) / stats.total_infected : 0);
     return {
       replicates: null,
-      ...(p ? { note: posteriorNote(p) } : {}),
+      ...(p ? { note: posteriorNote(t, p) } : {}),
       cells: [
-        { id: "peak_day", label: "Peak day", value: `Day ${stats.peak_day}`, range: between(p?.peak_day, String) },
-        { id: "peak_infected", label: "Peak infected", value: commaInt(stats.peak_infections), range: between(p?.peak_infections, commaInt) },
+        { id: "peak_day", label: tiles.peak_day.label, value: t.charts.day(stats.peak_day), range: between(p?.peak_day, String) },
+        { id: "peak_infected", label: tiles.peak_infected.label, value: commaInt(stats.peak_infections), range: between(p?.peak_infections, commaInt) },
         stats.repeat_infections
-          ? { id: "infections_per_person", label: INFECTIONS_LABEL, value: perPerson(attackRatePct), range: between(p?.total_infected, (x) => perPerson(share(x))) }
-          : { id: "attack_rate", label: "Attack rate", value: `${attackRatePct.toFixed(1)}%`, range: between(p?.total_infected, (x) => `${share(x).toFixed(1)}%`) },
-        { id: "deaths", label: "Disease deaths", value: commaInt(stats.total_deaths ?? 0), range: between(p?.total_deaths, commaInt) },
+          ? { id: "infections_per_person", label: tiles.infections_per_person.label, value: perPerson(attackRatePct), range: between(p?.total_infected, (x) => perPerson(share(x))) }
+          : { id: "attack_rate", label: tiles.attack_rate.label, value: percent(attackRatePct), range: between(p?.total_infected, (x) => percent(share(x))) },
+        { id: "deaths", label: tiles.deaths.label, value: commaInt(stats.total_deaths ?? 0), range: between(p?.total_deaths, commaInt) },
       ],
     };
   }
-  const pct = stats.repeat_infections ? perPerson : (x: number) => `${x.toFixed(1)}%`;
+  const pct = stats.repeat_infections ? perPerson : percent;
+  const shareId = stats.repeat_infections ? "infections_per_person" : "attack_rate";
   return {
     replicates: s.n,
-    note: replicateNote(s),
+    note: replicateNote(t, s),
     cells: [
-      { id: "peak_day", label: "Peak day", value: `Day ${middle(s.peak_day)}`, range: range(s.peak_day, String) },
-      { id: "peak_infected", label: "Peak infected", value: commaInt(middle(s.peak_infections)), range: range(s.peak_infections, commaInt) },
-      { id: stats.repeat_infections ? "infections_per_person" : "attack_rate", label: stats.repeat_infections ? INFECTIONS_LABEL : "Attack rate", value: pct(middle(s.attack_rate_pct)), range: range(s.attack_rate_pct, pct) },
-      { id: "deaths", label: "Disease deaths", value: commaInt(middle(s.total_deaths)), range: range(s.total_deaths, commaInt) },
+      { id: "peak_day", label: tiles.peak_day.label, value: t.charts.day(middle(s.peak_day)), range: range(t, s.peak_day, String) },
+      { id: "peak_infected", label: tiles.peak_infected.label, value: commaInt(middle(s.peak_infections)), range: range(t, s.peak_infections, commaInt) },
+      { id: shareId, label: tiles[shareId].label, value: pct(middle(s.attack_rate_pct)), range: range(t, s.attack_rate_pct, pct) },
+      { id: "deaths", label: tiles.deaths.label, value: commaInt(middle(s.total_deaths)), range: range(t, s.total_deaths, commaInt) },
     ],
   };
 }
@@ -171,12 +171,13 @@ export function bandRuns(replicates: { n: number; stats?: SimStats[] } | undefin
 }
 
 /** What a run with replicates shows: the median of those that took off and how many died out; the mean for a summary stored before 2026-12-07. */
-export function replicateNote(s: ReplicateSummary | number): string {
-  if (typeof s === "number") return `Mean of ${s} replicates, with the lowest and highest. The chart draws the middle replicate.`;
-  if (s.peak_day.median === undefined) return replicateNote(s.n);
+export function replicateNote(t: Catalogue, s: ReplicateSummary | number): string {
+  const words = t.results.replicates;
+  if (typeof s === "number") return words.mean(s);
+  if (s.peak_day.median === undefined) return replicateNote(t, s.n);
   const died = s.died_out ?? 0;
-  if (died === 0) return `Median of ${s.n} replicates, with the lowest and highest. The chart draws the middle replicate.`;
-  if (died === s.n) return `All ${s.n} replicates died out early: the numbers are their median, with the lowest and highest.`;
-  if (s.n - died === 1) return `${died} of ${s.n} replicates died out early. The numbers and the chart are of the one that took off.`;
-  return `${died} of ${s.n} replicates died out early. The numbers are the median of the ${s.n - died} that took off, with the lowest and highest, and the chart draws the middle one of them.`;
+  if (died === 0) return words.median(s.n);
+  if (died === s.n) return words.allDiedOut(s.n);
+  if (s.n - died === 1) return words.oneTookOff(died, s.n);
+  return words.someDiedOut(died, s.n, s.n - died);
 }

@@ -375,8 +375,8 @@ describe("the form", () => {
     expect(TURNSTILE_SCRIPT).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
     const widget = read("components/signIn/HumanCheck.tsx");
     for (const piece of ["widgetOptions(siteKey, {", "turnstile?.reset(widget)", "turnstile?.remove(drawn)", ".catch(() => source.gone())", 'if (typeof drawn === "string") widget = drawn;', "else source.gone();", "container.scrollIntoView("]) expect(widget).toContain(piece);
-    const options = widgetOptions("site-key", { source: proofSource(() => {}, clock().timers), note() {} });
-    expect(options).toMatchObject({ sitekey: "site-key", action: "sign-in", appearance: "interaction-only", size: "flexible", "response-field": false });
+    const options = widgetOptions("site-key", { source: proofSource(() => {}, clock().timers), note() {} }, "en");
+    expect(options).toMatchObject({ sitekey: "site-key", action: "sign-in", appearance: "interaction-only", size: "flexible", "response-field": false, language: "en" });
     // Turnstile's own names for what it reports: a misspelt one would never be called
     expect(Object.keys(options).filter((key) => typeof options[key] === "function").sort()).toEqual(["after-interactive-callback", "before-interactive-callback", "callback", "error-callback", "expired-callback", "unsupported-callback"]);
   });
@@ -385,7 +385,7 @@ describe("the form", () => {
     const time = clock();
     const source = proofSource(() => {}, time.timers);
     const notes: boolean[] = [];
-    const options = widgetOptions("site-key", { source, note: (on) => notes.push(on) }) as Record<string, (arg?: unknown) => unknown>;
+    const options = widgetOptions("site-key", { source, note: (on) => notes.push(on) }, "en") as Record<string, (arg?: unknown) => unknown>;
     options.callback("first");
     expect(await source.take()).toBe("first");
     options.callback("old");
@@ -410,7 +410,7 @@ describe("the form", () => {
     expect(options["error-callback"]("110200")).toBe(true);
     expect(await last).toBeNull();
     const unsupported = proofSource(() => {}, time.timers);
-    (widgetOptions("k", { source: unsupported, note() {} }) as Record<string, () => void>)["unsupported-callback"]();
+    (widgetOptions("k", { source: unsupported, note() {} }, "en") as Record<string, () => void>)["unsupported-callback"]();
     expect(await settled(unsupported.take())).toEqual({ done: true, value: null });
   });
 });

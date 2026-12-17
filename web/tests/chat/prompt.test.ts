@@ -1,8 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
-import { DIAGRAM_VIEW, VIEW_LABELS } from "@/lib/client/chart";
-import { COMPARE_LABELS } from "@/lib/client/compare";
+import { DRAFTS } from "@/lib/client/drafts";
+import { INTRO_QUESTIONS } from "@/lib/client/welcome";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { en } from "@/lib/i18n/catalogue/en";
+import { fr } from "@/lib/i18n/catalogue/fr";
+import { zh } from "@/lib/i18n/catalogue/zh";
+import { ENGLISH_NAMES, LOCALES } from "@/lib/i18n/locales";
 import { TOOLS } from "@/lib/tools";
 import promptFile from "@/data/system_prompt.json";
 
@@ -65,7 +71,7 @@ describe("system prompt", () => {
   it("knows the views the Dashboard draws and points to the ones a run has (manual testing, 2026-12-09)", () => {
     const ui = SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("## The interface"), SYSTEM_PROMPT.indexOf("## Report"));
     // by the names the Dashboard's buttons carry: a renamed view fails here until the instructions follow
-    for (const view of [...Object.values(VIEW_LABELS).filter((label) => label !== "Currently infected"), DIAGRAM_VIEW, ...Object.values(COMPARE_LABELS)]) expect(ui).toContain(view);
+    for (const view of [...Object.values(en.charts.views).filter((label) => label !== "Currently infected"), en.charts.modelDiagram, ...Object.values(en.charts.compareViews)]) expect(ui).toContain(view);
     for (const phrase of ["run_simulation's chart_views", "never point to a view the run does not have", "which charts or visualizations EpiChat has", "do not quote a value read from a view"]) expect(ui).toContain(phrase);
     // what a view does not do (review): no log scale for Rt or the stacked compartments, at most 20 replicate curves, the compare views that need a condition
     for (const phrase of ["not Rt, not the stacked compartments", "up to 20 of the replicates", "only when the runs allow them", "same model, population and length, both finished"]) expect(ui).toContain(phrase);
@@ -257,11 +263,16 @@ describe("disease scope (2026-12-04)", () => {
   });
 });
 
+const OTHERS = LOCALES.filter((locale) => locale !== "en");
+
 describe("the interface language block", () => {
   it("leaves the instructions untouched in English", () => {
     expect(systemBlocks("en")).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);
     expect(systemBlocks()).toEqual(systemBlocks("en"));
     expect(languageBlock("en")).toBeNull();
+    // the recording of what English said before the other languages (tests/i18n/englishUnchanged.test.ts): the prompt cache depends on every byte
+    const recording = readFileSync(new URL("../fixtures/english/system.txt", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    expect(systemBlocks("en").map((block) => block.text).join("\n\n")).toBe(recording);
   });
 
   it("adds the language after the cached instructions, never inside them", () => {
@@ -272,7 +283,100 @@ describe("the interface language block", () => {
     expect(languageBlock("es")).toContain("shown in Spanish (Español)");
     expect(languageBlock("zh")).toContain("shown in Simplified Chinese (简体中文)");
     expect(languageBlock("fr")).toContain("12,345.6");
-    expect(languageBlock("fr")).toContain('Name a run as the pages do: "Run 3".');
-    expect(languageBlock("fr")).not.toMatch(/[{}\r]/);
+    for (const locale of OTHERS) expect(languageBlock(locale)).not.toMatch(/[{}\r]|undefined/);
+  });
+
+  it.each(OTHERS)("names the parts of the screen as the person sees them, from the catalogue (%s)", (locale) => {
+    const t = catalogueFor(locale);
+    const block = languageBlock(locale)!;
+    const is = (english: string, shown: string) => `"${english}" is "${shown}"`;
+    const pairs = <K extends string>(english: Record<K, string>, shown: Record<K, string>) => (Object.keys(english) as K[]).map((key) => is(english[key], shown[key]));
+    expect(block).toContain("These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.");
+    for (const name of [
+      is(en.header.dashboard, t.header.dashboard),
+      ...pairs(en.dashboard.tabs, t.dashboard.tabs),
+      ...pairs(en.dashboard.sections, t.dashboard.sections),
+      ...pairs(en.chat.stages, t.chat.stages),
+      ...pairs(en.charts.views, t.charts.views),
+      is(en.charts.modelDiagram, t.charts.modelDiagram),
+      is(en.dashboard.downloads.starsimCode, t.dashboard.downloads.starsimCode),
+      is(en.data.references.use, t.data.references.use),
+      // named in the instructions besides the brief's list: the comparison's buttons, the share button, the account menu's study item
+      ...pairs(en.charts.compareViews, t.charts.compareViews),
+      is(en.header.share, t.header.share),
+      is(en.sidebar.account.usabilityStudy, t.sidebar.account.usabilityStudy),
+    ]) expect(block).toContain(name);
+  });
+
+  it.each(OTHERS)("answers a message the app wrote in English in the conversation's language, and recognises it in its English form (%s)", (locale) => {
+    const block = languageBlock(locale)!;
+    // review: a Spanish person who starts from an example draft sends a full English sentence
+    expect(block).toContain(`A message that is one of them word for word (in a first message, the text after the date and the About block) is the app's, and so are a lever's label from under a run and the messages of "${en.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`);
+    expect(block).toContain(`A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${ENGLISH_NAMES[locale]} when it opens the conversation.`);
+  });
+
+  it.each(OTHERS)("quotes, word for word, every message the welcome and the stage drafts send, and only those (%s)", (locale) => {
+    const opening = "- The app's buttons send these messages in English: ";
+    const line = languageBlock(locale)!.split("\n").find((text) => text.startsWith(opening)) ?? "";
+    const quoted = [...line.slice(opening.length, line.indexOf(". A message that is one of them")).matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    // the welcome's questions and examples, and the drafts chipsFor shows above the box when the assistant suggested nothing
+    expect(quoted).toEqual([...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()]);
+    for (const text of [...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()]) expect(line).toContain(`"${text}"`);
+  });
+
+  it.each(OTHERS)("quotes what is still English as it reads on the screen, and relays it in the language of the reply (%s)", (locale) => {
+    const block = languageBlock(locale)!;
+    expect(block).toContain("- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.");
+    expect(block).not.toContain("Name or quote those in English");
+    // review: the English instructions forbid pointing to the options under a run; the line must not invite it
+    expect(block).not.toContain("To point to one");
+  });
+
+  it.each(OTHERS)("names the Dashboard button's short form where a phone shows it (%s)", (locale) => {
+    const t = catalogueFor(locale);
+    const block = languageBlock(locale)!;
+    const dashboard = `"${en.header.dashboard}" is "${t.header.dashboard}"`;
+    if (t.header.dashboardShort === t.header.dashboard) expect(block).not.toContain("on a phone");
+    else expect(block).toContain(`${dashboard}, "${t.header.dashboardShort}" on a phone.`);
+  });
+
+  it.each(OTHERS)("writes a report in English for now, and names a run by the language's word in a reply only (%s)", (locale) => {
+    const block = languageBlock(locale)!;
+    expect(block).not.toContain(`Write a report in ${ENGLISH_NAMES[locale]}, every section of it`);
+    // review: it takes the place of the Report rules' own line, and is said once, not after every run
+    expect(block).toContain(`- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`);
+    expect(SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("\n## Report\n"), SYSTEM_PROMPT.indexOf("\n## Repairs\n"))).toContain("Write in the user's language.");
+    // the report's check of run numbers reads "Run 3" until stage 4
+    expect(block).toContain(`- In a reply, name a run as the pages do: "${catalogueFor(locale).common.run(3)}". In a report, in any language, a run is "Run 3".`);
+  });
+
+  it("says which part is meant where two parts of the screen have the same name in a language", () => {
+    const named = <K extends string>(part: string, english: Record<K, string>, shown: Record<K, string>) => (Object.keys(english) as K[]).map((key) => ({ part: `${part} "${english[key]}"`, shown: shown[key] }));
+    let found = 0;
+    for (const locale of OTHERS) {
+      const t = catalogueFor(locale);
+      const parts = [
+        ...named("the Dashboard's section", en.dashboard.sections, t.dashboard.sections),
+        ...named("the stage", en.chat.stages, t.chat.stages),
+        ...named("a run's view", en.charts.views, t.charts.views),
+        ...named("the comparison's view", en.charts.compareViews, t.charts.compareViews),
+      ];
+      const line = languageBlock(locale)!.split("\n").find((text) => text.startsWith("- One name for two parts: ")) ?? "";
+      for (const { part, shown } of parts) {
+        if (parts.filter((other) => other.shown === shown).length < 2) continue;
+        found++;
+        expect(line, `${locale}: "${shown}"`).toContain(`"${shown}" is `);
+        expect(line).toContain(part);
+      }
+      expect(line === "" || line.endsWith(" Say which one you mean.")).toBe(true);
+    }
+    // today: "Currently infected" in every language, and Chinese "报告" for the Report stage and section
+    expect(found).toBeGreaterThan(0);
+    expect(languageBlock("zh")).toContain(`"${zh.dashboard.sections.report}" is the Dashboard's section "Report" and the stage "Report"`);
+  });
+
+  it("names the French Dashboard button's short form, which differs from its name", () => {
+    expect(fr.header.dashboardShort).not.toBe(fr.header.dashboard);
+    expect(languageBlock("fr")).toContain(`"${fr.header.dashboardShort}" on a phone`);
   });
 });

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_COLUMNS, MAX_ROWS, MAX_TABLE_CHARS, countsBlock, hasCounts, isNumeric, numberOf, numbersOf, parseTable, readTable, tableProblem, withCounts } from "@/lib/counts/table";
+import { MAX_COLUMNS, MAX_ROWS, MAX_TABLE_CHARS, countsBlock, countsProblem, hasCounts, isNumeric, numberOf, numbersOf, parseTable, readTable, tableProblem, withCounts } from "@/lib/counts/table";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { en } from "@/lib/i18n/catalogue/en";
 import { CALIBRATION_POINTS } from "@/lib/sim/params";
 
 const CSV = "week,cases,deaths\n2014-06-08,12,3\n2014-06-15,15,4\n2014-06-22,21,\n";
 const lines = (raw: string, name = "a.csv") => {
-  const block = countsBlock(parseTable(raw)!, { name, source: "file" });
-  return block.ok ? block.text.split("\n").slice(1) : block.message;
+  const from = { name, source: "file" as const };
+  const block = countsBlock(parseTable(raw)!, from);
+  return block.ok ? block.text.split("\n").slice(1) : countsProblem(en, block, from);
 };
 
 describe("a table of counts read from text (the owner, 2026-12-14)", () => {
@@ -42,9 +45,9 @@ describe("a table of counts read from text (the owner, 2026-12-14)", () => {
     expect(readTable(" \n \n")).toEqual({ ok: false, reason: "empty" });
     expect(readTable(Array.from({ length: MAX_COLUMNS + 1 }, (_, i) => i).join(","))).toEqual({ ok: false, reason: "too_wide" });
     expect(readTable("1\n".repeat(MAX_TABLE_CHARS))).toEqual({ ok: false, reason: "too_long" });
-    expect(tableProblem({ ok: false, reason: "ragged", line: 3 }, "a.csv")).toContain("Line 3 of a.csv does not line up with the other rows");
-    expect(tableProblem({ ok: false, reason: "too_wide" }, "a.csv")).toContain("more than 12 columns");
-    expect(tableProblem({ ok: false, reason: "empty" }, "a.csv")).toBe("a.csv could not be read as a table. Use a CSV file with one row for each day or week.");
+    expect(tableProblem(en, { ok: false, reason: "ragged", line: 3 }, "a.csv")).toContain("Line 3 of a.csv does not line up with the other rows");
+    expect(tableProblem(en, { ok: false, reason: "too_wide" }, "a.csv")).toContain("more than 12 columns");
+    expect(tableProblem(en, { ok: false, reason: "empty" }, "a.csv")).toBe("a.csv could not be read as a table. Use a CSV file with one row for each day or week.");
   });
 
   it("takes control characters out of a cell and shortens a long one", () => {
@@ -169,10 +172,29 @@ describe("the lines a table adds to a message", () => {
     expect(countsBlock(parseTable(`cases\n${"3\n".repeat(MAX_ROWS)}`)!, { name: "daily.csv", source: "file" }).ok).toBe(true);
   });
 
+  it("refuses with a reason and no language: the person's page says why, in its own language", () => {
+    const words = parseTable("a,b\nx,y\nz,w\n")!;
+    const long = parseTable(`cases\n${"3\n".repeat(MAX_ROWS + 1)}`)!;
+    expect(countsBlock(words, { name: "words.csv", source: "file" })).toEqual({ ok: false, reason: "no_numbers" });
+    expect(countsBlock(long, { name: "", source: "picture" })).toEqual({ ok: false, reason: "too_many_rows", rows: MAX_ROWS + 1 });
+    // a picture without a name has its own sentences, never "picture" inside another language's
+    const fr = catalogueFor("fr");
+    expect(countsProblem(fr, { ok: false, reason: "no_numbers" }, { name: "", source: "picture" })).toBe("Aucune colonne de nombres n'a été trouvée dans l'image.");
+    expect(countsProblem(fr, { ok: false, reason: "too_many_rows", rows: 401 }, { name: "", source: "picture" })).toMatch(/^L'image a 401 lignes\. /);
+    expect(countsProblem(fr, { ok: false, reason: "no_numbers" }, { name: "notes.csv", source: "file" })).toBe("Aucune colonne de nombres n'a été trouvée dans notes.csv.");
+    // English as it always was, the long name cut as the lines cut it
+    expect(countsProblem(en, { ok: false, reason: "no_numbers" }, { name: "", source: "picture" })).toBe("No column of numbers was found in picture.");
+    expect(countsProblem(en, { ok: false, reason: "too_many_rows", rows: 401 }, { name: "", source: "picture" })).toMatch(/^picture has 401 rows\. A fit takes at most 400 counts: /);
+    expect(countsProblem(en, { ok: false, reason: "no_numbers" }, { name: `${"n".repeat(100)}.csv`, source: "file" })).toBe(`No column of numbers was found in ${"n".repeat(79)}….`);
+  });
+
   it("goes under what is typed, or alone in an empty box, and says when the message would be too long", () => {
-    expect(withCounts("", "Counts…", 100)).toEqual({ ok: true, text: "Counts…" });
-    expect(withCounts("Ebola in Liberia, fit to these  \n", "Counts…", 100)).toEqual({ ok: true, text: "Ebola in Liberia, fit to these\n\nCounts…" });
-    const over = withCounts("x".repeat(95), "Counts…", 100);
+    expect(withCounts(en, "", "Counts…", 100)).toEqual({ ok: true, text: "Counts…" });
+    expect(withCounts(en, "Ebola in Liberia, fit to these  \n", "Counts…", 100)).toEqual({ ok: true, text: "Ebola in Liberia, fit to these\n\nCounts…" });
+    const over = withCounts(en, "x".repeat(95), "Counts…", 100);
     expect(over).toEqual({ ok: false, message: "These counts make the message 104 characters long, and a message holds 100. Shorten the table or what is typed, and attach it again." });
+    // the page's language says why; the length and the limit are written as English writes them today
+    expect(withCounts(catalogueFor("es"), "x".repeat(5995), "Counts…", 6000)).toEqual({ ok: false, message: "Con estos recuentos, el mensaje tendría 6004 caracteres, y un mensaje admite 6000. Acorta la tabla o lo que escribiste, y vuelve a adjuntarla." });
+    expect(tableProblem(catalogueFor("zh"), { ok: false, reason: "too_wide" }, "a.csv")).toBe("a.csv 超过 12 列。请只保留日期和计数，然后重新附加。");
   });
 });

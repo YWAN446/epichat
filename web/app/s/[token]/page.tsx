@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { SharedConversation } from "@/components/SharedConversation";
+import { loadSettings } from "@/lib/config";
 import { supabaseShareStore } from "@/lib/db/shares";
+import { offeredLocales } from "@/lib/i18n/locales";
 import { isToken } from "@/lib/share/token";
 import { supabaseStepEventSink } from "@/lib/stepEvents";
 import { adminClient } from "@/lib/supabase/admin";
@@ -23,5 +25,6 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   } catch (error) {
     console.error("share view failed", error instanceof Error ? error.message : String(error));
   }
-  return <SharedConversation snapshot={row.snapshot} token={token} takenAt={row.taken_at} />;
+  // The reader has no account here: the languages offered to the public only, as on the sign-in page.
+  return <SharedConversation snapshot={row.snapshot} token={token} takenAt={row.taken_at} languages={offeredLocales(loadSettings().offeredLanguages, false)} />;
 }

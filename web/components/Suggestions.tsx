@@ -1,15 +1,31 @@
 "use client";
 
-type Props = { items: string[]; disabled: boolean; onPick: (reply: string) => void; /** The tutorial: the reply it asks the participant to press. */ target?: string };
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import type { ChipSource } from "@/lib/client/drafts";
 
-/** The assistant's suggested replies, as buttons above the message box. */
-export function Suggestions({ items, disabled, onPick, target }: Props) {
+type Props = {
+  items: string[];
+  /** model: the assistant's own words, in whatever language it wrote them; otherwise EpiChat's drafts, English for now. */
+  source: ChipSource;
+  disabled: boolean;
+  onPick: (reply: string) => void;
+  /** The tutorial: the reply it asks the participant to press. */
+  target?: string;
+};
+
+/** The assistant's suggested replies, or the stage's drafts, as buttons above the message box. */
+export function Suggestions({ items, source, disabled, onPick, target }: Props) {
+  const t = useTexts().chat;
+  const english = useEnglish();
+  const written = useWritten();
   if (items.length === 0) return null;
   return (
-    <div aria-label="Suggested replies" className="mb-2.5 flex flex-wrap gap-2 px-1 pb-0.5">
+    <div aria-label={t.suggestedReplies} className="mb-2.5 flex flex-wrap gap-2 px-1 pb-0.5">
       {items.map((reply) => (
         <button
           key={reply}
+          {...(source === "model" ? written : english)}
           type="button"
           data-tutorial={reply === target ? "reply" : undefined}
           disabled={disabled}

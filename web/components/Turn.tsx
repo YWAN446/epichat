@@ -1,17 +1,18 @@
 "use client";
 
+import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
 import type { Block } from "@/lib/chat/events";
 import { ActivityLine } from "./ActivityLine";
 import type { TryNext } from "@/lib/client/tryNext";
 import type { ExportFormat } from "@/lib/enums";
 import { TurnBlocks } from "./TurnBlocks";
 
-/** A turn as the page shows it: the participant's text and the assistant's blocks. */
+/** A turn as the page shows it: the participant's text and the assistant's blocks; `notice` is the stored one, in English. */
 export type DisplayTurn = { id: string; userText: string; blocks: Block[]; notice: string | null };
 
 type Props = {
   turn: DisplayTurn;
-  /** The live status text, or null once the reply is complete. */
+  /** The live status's words (statusText), or null once the reply is complete. */
   status: string | null;
   onActivityExpand?: () => void;
   onExport?: (format: ExportFormat) => void;
@@ -25,14 +26,16 @@ type Props = {
 };
 
 export function Turn({ turn, status, onActivityExpand, onExport, tryNext, optionTarget, practice, answerTarget }: Props) {
+  const english = useEnglish();
+  const written = useWritten();
   return (
     <article className="py-4">
-      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">{turn.userText}</p>
+      <p {...written} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">{turn.userText}</p>
       <div className={practice && status === null ? "mt-4 tutorial-appear" : "mt-4"} data-tutorial={answerTarget ? "answer" : undefined}>
         <ActivityLine blocks={turn.blocks} status={status} onExpand={onActivityExpand} />
         <TurnBlocks blocks={turn.blocks} onExport={onExport} turnId={turn.id} tryNext={tryNext} optionTarget={optionTarget} practice={practice} />
         {turn.notice && (
-          <p role="status" className="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">
+          <p role="status" {...english} className="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">
             {turn.notice}
           </p>
         )}

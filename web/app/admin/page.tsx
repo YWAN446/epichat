@@ -71,7 +71,7 @@ export default async function AdminPage({ searchParams }: Props) {
   const cost = costRows && summarizeCost(costRows[0], costRows[1], { monthStart, budgetUsd: participant.settings.monthlyBudgetUsd, model: participant.settings.model, researcherIds: researchers });
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-10">
+    <main lang="en" className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-10">
       <Brand />
       <h2 className="mt-8 text-2xl font-semibold">Researcher view</h2>
       <p className="mt-2 text-ink-soft">

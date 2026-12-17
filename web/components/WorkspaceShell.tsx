@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { BOUNDS, dragWidth, nudgeWidth, type Layout, type Side } from "@/lib/client/layout";
 
 type Props = {
@@ -92,6 +93,7 @@ function Handle({ side, width, label, onDrag, onDrop }: HandleProps) {
  * closed by Escape or a press outside.
  */
 export function WorkspaceShell({ header, sidebar, panel, children, drawerOpen, sheetOpen, onClose, columnRef, layout, onResize }: Props) {
+  const t = useTexts();
   const overlay = drawerOpen || sheetOpen;
   // A drag in progress lives here, not in the store: the shell re-renders, but the columns' elements are the same, so the conversation does not.
   const [dragging, setDragging] = useState<{ side: Side; width: number } | null>(null);
@@ -118,18 +120,18 @@ export function WorkspaceShell({ header, sidebar, panel, children, drawerOpen, s
     <div className="flex h-dvh flex-col overflow-clip">
       {header}
       <div className="relative flex min-h-0 flex-1">
-        <aside aria-label="Conversations" data-tutorial="column-list" style={leftStyle} className={`${drawerOpen ? "flex" : "hidden"} ${layout.left.open ? "xl:flex" : "xl:hidden"} ${DRAWER}`}>
+        <aside aria-label={t.header.conversations} data-tutorial="column-list" style={leftStyle} className={`${drawerOpen ? "flex" : "hidden"} ${layout.left.open ? "xl:flex" : "xl:hidden"} ${DRAWER}`}>
           {sidebar}
         </aside>
-        {layout.left.open && <Handle side="left" width={widthOf("left")} label="Resize the conversations column" onDrag={onDrag} onDrop={onDrop} />}
+        {layout.left.open && <Handle side="left" width={widthOf("left")} label={t.chat.shell.resizeConversations} onDrag={onDrag} onDrop={onDrop} />}
         <main ref={columnRef} data-tutorial="column-conversation" className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
           {children}
         </main>
-        {layout.right.open && <Handle side="right" width={widthOf("right")} label="Resize the dashboard column" onDrag={onDrag} onDrop={onDrop} />}
-        <aside aria-label="Dashboard" data-tutorial="column-dashboard" style={rightStyle} className={`${sheetOpen ? "flex" : "hidden"} ${layout.right.open ? "lg:flex" : "lg:hidden"} ${SHEET}`}>
+        {layout.right.open && <Handle side="right" width={widthOf("right")} label={t.chat.shell.resizeDashboard} onDrag={onDrag} onDrop={onDrop} />}
+        <aside aria-label={t.header.dashboard} data-tutorial="column-dashboard" style={rightStyle} className={`${sheetOpen ? "flex" : "hidden"} ${layout.right.open ? "lg:flex" : "lg:hidden"} ${SHEET}`}>
           {panel}
         </aside>
-        {overlay && <button type="button" aria-label="Close" onClick={onClose} className={`absolute inset-0 z-10 bg-ink/20 ${drawerOpen ? "xl:hidden" : "lg:hidden"}`} />}
+        {overlay && <button type="button" aria-label={t.common.close} onClick={onClose} className={`absolute inset-0 z-10 bg-ink/20 ${drawerOpen ? "xl:hidden" : "lg:hidden"}`} />}
       </div>
     </div>
   );

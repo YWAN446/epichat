@@ -2,11 +2,13 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useWritten } from "@/components/i18n/useEnglish";
 
-/** The assistant's prose. Links open in a new tab; code keeps its block or inline form. */
+/** The assistant's prose, in whatever language it wrote. Links open in a new tab; code keeps its block or inline form. */
 export function Markdown({ text }: { text: string }) {
+  const written = useWritten();
   return (
-    <div className="prose-epichat break-words">
+    <div {...written} className="prose-epichat break-words">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

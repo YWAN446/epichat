@@ -1,13 +1,18 @@
 "use client";
 
 import { FitChart } from "@/components/FitChart";
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
 import { bandRuns } from "@/lib/sim/headline";
 import { defaultRows } from "@/lib/client/parameters";
 import { runNumbersSkip, type RunArtifact } from "@/lib/client/artifacts";
-import { VIEW_LABELS, viewsFor, type ChartView } from "@/lib/client/chart";
+import { viewsFor, type ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { entryOf } from "@/lib/records";
+import type { SimParams } from "@/lib/sim/params";
 import { fmtValue } from "@/lib/sim/pyformat";
 import { ByAgeTable } from "../ByAgeTable";
 import { Chart } from "../Chart";
@@ -20,19 +25,30 @@ import { RunCode } from "../RunCode";
 
 
 /** All hospital beds of the place (World Bank, per 1,000 people) for the run's population: a level to read the people in hospital against. */
-export function bedsReference(payload: RunArtifact["payload"]): { value: number; label: string } | undefined {
+export function bedsReference(t: Catalogue, payload: RunArtifact["payload"]): { value: number; label: string } | undefined {
   // the description is English text from lib/data/wbData360.ts and stays English in this version: this match is on it
   // the field also carries physicians or nurses per 1,000 when a country has no beds figure (lib/data/wbData360.ts): beds only
   const beds = payload.data_sources.find((source) => source.field === "treatment_capacity" && String(source.description ?? "").startsWith("hospital beds"));
   const per1000 = Number(beds?.value);
   if (!beds || !(per1000 > 0) || !(payload.population > 0)) return undefined;
   const value = Math.round((per1000 * payload.population) / 1000);
-  return { value, label: `All hospital beds (${fmtValue(value)}, for every cause)` };
+  return { value, label: t.charts.reference.beds(value) };
+}
+
+/** A run's measures in its list of parameters: each by its kind (the Scenario section's names), with its coverage when it has one. */
+function interventionsLine(t: Catalogue, interventions: SimParams["interventions"]): string {
+  return t.quantities.names(interventions.map((i) => {
+    const name = entryOf<string>(t.parameters.interventionTypes, i.type) ?? i.type;
+    return i.coverage !== null && i.coverage !== undefined ? t.charts.card.withCoverage(name, Math.round(i.coverage * 100)) : name;
+  }));
 }
 
 type Props = { runs: RunArtifact[]; onChartView: (view: ChartView, turnId: string) => void; /** The tutorial: the view every run shows; a press is reported and the tutorial decides. */ view?: ChartView };
 
 function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run: RunArtifact; open: boolean; onChartView: Props["onChartView"]; view?: ChartView }) {
+  const texts = useTexts();
+  const english = useEnglish();
+  const c = texts.charts;
   const [open, setOpen] = useState(initiallyOpen);
   const [own, setView] = useState<ChartView>("infected");
   const [log, setLog] = useState(false);
@@ -43,16 +59,13 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
   return (
     <li className="rounded-lg border border-line">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-3 py-2 text-left font-medium hover:bg-paper-2">
-        <span>Run {run.index}</span>
-        <span className="text-xs text-ink-faint">
-          {formatDuration(p.duration_ms)}
-          {p.cold_start ? ", cold start" : ""}
-        </span>
+        <span>{texts.common.run(run.index)}</span>
+        <span className="text-xs text-ink-faint">{p.cold_start ? c.card.coldStart(formatDuration(texts, p.duration_ms)) : formatDuration(texts, p.duration_ms)}</span>
       </button>
       {open && (
         <div className="space-y-3 px-3 pb-3">
           <StatTiles payload={p} />
-          <div role="group" aria-label="Chart view" className="flex flex-wrap gap-1">
+          <div role="group" aria-label={c.viewsLabel} className="flex flex-wrap gap-1">
             {viewsFor(series === "loading" ? null : series, CHART_VIEWS).map((candidate) => (
               <button
                 key={candidate}
@@ -65,7 +78,7 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
                 }}
                 className="rounded-full border border-line px-2.5 py-0.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-wash"
               >
-                {VIEW_LABELS[candidate]}
+                {c.views[candidate]}
               </button>
             ))}
           </div>
@@ -73,69 +86,67 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             {view === "compartments" && (
               <label className="flex items-center gap-1">
                 <input type="checkbox" checked={stacked} onChange={(event) => setStacked(event.target.checked)} />
-                Stacked
+                {c.stacked}
               </label>
             )}
             {view !== "rt" && !(view === "compartments" && stacked) && (
               <label className="flex items-center gap-1">
                 <input type="checkbox" checked={log} onChange={(event) => setLog(event.target.checked)} />
-                Log scale
+                {c.logScale}
               </label>
             )}
           </div>
           <div data-tutorial="chart">
             {series === "loading" ? (
-              <p className="text-ink-faint">Loading the curve…</p>
+              <p className="text-ink-faint">{texts.common.loadingCurve}</p>
             ) : series ? (
-              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} ageGroups={p.stats.by_age?.groups} replicateTotal={p.replicates?.n} spans={interventionSpans(run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(p) : undefined} />
+              <Chart series={series} view={view} width={320} replicates={bandRuns(p.replicates)} log={log} stacked={view === "compartments" && stacked} ageGroups={p.stats.by_age?.groups} replicateTotal={p.replicates?.n} spans={interventionSpans(texts, run.effective, series.day?.at(-1) ?? 0)} reference={view === "hospital" ? bedsReference(texts, p) : undefined} />
             ) : (
-              <p className="text-ink-faint">Series unavailable.</p>
+              <p className="text-ink-faint">{c.unavailable}</p>
             )}
           </div>
-          {rtNote(p.stats.rt_missing) && <p className="text-xs text-ink-faint">{rtNote(p.stats.rt_missing)}</p>}
+          {rtNote(texts, p.stats.rt_missing) && <p className="text-xs text-ink-faint">{rtNote(texts, p.stats.rt_missing)}</p>}
           {view === "age" && p.stats.by_age && <ByAgeTable ages={p.stats.by_age} repeats={Boolean(p.stats.repeat_infections)} shownRun={(p.replicates?.n ?? 1) > 1} />}
           {p.stats.calibration && <FitChart calibration={p.stats.calibration} width={320} />}
           {p.stats.diagram && (
             <details>
-              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Model diagram</summary>
+              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">{c.modelDiagram}</summary>
               <div className="mt-2">
                 <ModelDiagram diagram={p.stats.diagram} />
               </div>
             </details>
           )}
           <details>
-            <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters</summary>
+            <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">{texts.parameters.effective}</summary>
             <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
               {run.effective === null ? (
                 // review of phase C: a run stored before today's bounds (a ten-year infectious period was legal once) still opens
-                <div className="col-span-2 font-sans text-ink-faint">{"This run's parameters were stored in a form that can no longer be listed."}</div>
+                <div className="col-span-2 font-sans text-ink-faint">{texts.parameters.stale}</div>
               ) : (
-                defaultRows(run.effective).map(([key, value]) => (
-                  <div key={key} className="contents">
-                    <dt className="text-ink-faint">{key}</dt>
-                    <dd>{value}</dd>
+                defaultRows(texts, run.effective).map((row) => (
+                  <div key={row.id} className="contents">
+                    <dt className="text-ink-faint">{row.label}</dt>
+                    <dd>{row.value}</dd>
                   </div>
                 ))
               )}
               {run.effective !== null && run.effective.interventions.length > 0 && (
                 <div className="contents">
-                  <dt className="text-ink-faint">interventions</dt>
-                  <dd>{run.effective.interventions.map((i) => `${i.type}${i.coverage !== null && i.coverage !== undefined ? ` ${Math.round(i.coverage * 100)}%` : ""}`).join(", ")}</dd>
+                  <dt className="text-ink-faint">{c.card.interventions}</dt>
+                  <dd>{interventionsLine(texts, run.effective.interventions)}</dd>
                 </div>
               )}
               <div className="contents">
-                <dt className="text-ink-faint">population</dt>
-                <dd>
-                  {fmtValue(p.population)} (scale {fmtValue(p.pop_scale)})
-                </dd>
+                <dt className="text-ink-faint">{texts.parameters.runPopulation}</dt>
+                <dd>{texts.parameters.populationAndScale(p.population, p.pop_scale)}</dd>
               </div>
             </dl>
           </details>
           <RunCode runId={p.run_id} />
           {p.repairs.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-warn-ink uppercase">Repairs ({p.repairs.length})</summary>
-              <ol className="mt-1 list-decimal pl-4 text-xs text-ink-soft">
+              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-warn-ink uppercase">{c.card.repairs(p.repairs.length)}</summary>
+              <ol className="mt-1 list-decimal pl-4 text-xs text-ink-soft" {...english}>
                 {p.repairs.map((repair) => (
                   <li key={repair.attempt}>
                     {repair.error}
@@ -147,8 +158,8 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
           )}
           {p.data_sources.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Data sources ({p.data_sources.length})</summary>
-              <ul className="mt-1 text-xs text-ink-soft">
+              <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">{c.card.dataSources(p.data_sources.length)}</summary>
+              <ul className="mt-1 text-xs text-ink-soft" {...english}>
                 {p.data_sources.map((source) => (
                   <li key={source.field}>
                     <span className="font-mono">{source.field}</span> = {fmtValue(source.value)} — {source.citation}
@@ -157,23 +168,26 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
               </ul>
             </details>
           )}
-          {p.warnings.length > 0 && <p className="text-xs text-warn-ink">{p.warnings.join(" ")}</p>}
+          {p.warnings.length > 0 && (
+            <p className="text-xs text-warn-ink" {...english}>
+              {p.warnings.join(" ")}
+            </p>
+          )}
         </div>
       )}
     </li>
   );
 }
 
-export const RUN_NUMBERS_SKIP = "Runs are numbered in the order they were made. A number missing here belongs to a reply that was not kept.";
-
 /** Every run of the conversation, newest first and open. */
 export function RunsSection({ runs, onChartView, view }: Props) {
-  if (runs.length === 0) return <p className="text-ink-faint">Each simulation you run appears here with its key numbers and chart.</p>;
+  const texts = useTexts();
+  if (runs.length === 0) return <p className="text-ink-faint">{texts.charts.runs.empty}</p>;
   const newest = runs[runs.length - 1];
   return (
     <div className="space-y-2">
       <CompareRuns runs={runs} />
-      {runNumbersSkip(runs) && <p className="text-xs text-ink-faint">{RUN_NUMBERS_SKIP}</p>}
+      {runNumbersSkip(runs) && <p className="text-xs text-ink-faint">{texts.charts.runs.numbersSkip}</p>}
       <ul className="space-y-2">
         {[...runs].reverse().map((run) => (
           <RunEntry key={run.turnId + run.index} run={run} open={run === newest} onChartView={onChartView} view={view} />

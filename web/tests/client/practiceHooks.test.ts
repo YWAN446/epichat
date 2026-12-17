@@ -44,7 +44,7 @@ describe("the practice hooks in the workspace components (tutorial spec)", () =>
   it("marks the tutorial's targets", () => {
     for (const id of ["panel-scenario", "panel-data", "panel-parameters", "panel-runs", "panel-report"]) expect(panel()).toContain(`data-tutorial="${id}"`);
     expect(panel()).toContain('data-tutorial="view-incidence"');
-    const suggestions = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(Suggestions, { items: ["Run it", "Change something"], disabled: false, onPick: () => {}, ...props }));
+    const suggestions = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(Suggestions, { items: ["Run it", "Change something"], source: "model", disabled: false, onPick: () => {}, ...props }));
     expect(suggestions({ target: "Run it" }).match(/data-tutorial="reply"/g)).toHaveLength(1);
     expect(suggestions({})).not.toContain("data-tutorial");
     const welcome = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(Welcome, { disabled: false, contactEmail: "", error: null, onPick: () => {}, ...props } as unknown as Parameters<typeof Welcome>[0], "COMPOSER"));

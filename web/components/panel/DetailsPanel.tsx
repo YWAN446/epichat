@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import type { Artifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { canUseReferences } from "@/lib/client/references";
@@ -40,6 +41,7 @@ type Props = {
 
 /** The Details tab: the present scenario, the literature and the data applied, the current parameters, every run, the report, and every step. The newest run opens its section. */
 export function DetailsPanel({ artifacts, onSectionOpen, onChartView, onReferencesOpen, onUseReference, busy, onExport, preferredFormat, practice }: Props) {
+  const t = useTexts().dashboard;
   const [ownOpen, setOpen] = useState<Record<DetailsSection, boolean>>({ scenario: true, data: false, parameters: false, runs: true, report: false, activity: false });
   const open = practice ? practice.open : ownOpen;
   const runCount = useRef(artifacts.runs.length);
@@ -73,11 +75,11 @@ export function DetailsPanel({ artifacts, onSectionOpen, onChartView, onReferenc
 
   return (
     <div className="text-sm">
-      <p className="border-b border-line px-4 py-2.5 text-xs text-ink-faint">What this conversation has set up and produced: the scenario, its data, every run, and the report.</p>
-      <Section id="panel-scenario" title="Scenario" open={open.scenario} onToggle={toggle("scenario")}>
+      <p className="border-b border-line px-4 py-2.5 text-xs text-ink-faint">{t.intro}</p>
+      <Section id="panel-scenario" title={t.sections.scenario} open={open.scenario} onToggle={toggle("scenario")}>
         <ScenarioSection config={artifacts.config} disease={artifacts.disease} population={artifacts.population} />
       </Section>
-      <Section id="panel-data" title="Data" count={artifacts.data.length} open={open.data} onToggle={toggle("data")}>
+      <Section id="panel-data" title={t.sections.data} count={artifacts.data.length} open={open.data} onToggle={toggle("data")}>
         <DataSection
           data={artifacts.data}
           chosen={artifacts.chosen}
@@ -90,16 +92,16 @@ export function DetailsPanel({ artifacts, onSectionOpen, onChartView, onReferenc
           busy={busy}
         />
       </Section>
-      <Section id="panel-parameters" title="Parameters" open={open.parameters} onToggle={toggle("parameters")}>
+      <Section id="panel-parameters" title={t.sections.parameters} open={open.parameters} onToggle={toggle("parameters")}>
         <ParametersSection params={artifacts.params} sources={artifacts.sources} references={artifacts.references} configured={artifacts.config !== null} />
       </Section>
-      <Section id="panel-runs" title="Runs" count={artifacts.runs.length} open={open.runs} onToggle={toggle("runs")}>
+      <Section id="panel-runs" title={t.sections.runs} count={artifacts.runs.length} open={open.runs} onToggle={toggle("runs")}>
         <RunsSection runs={artifacts.runs} onChartView={onChartView} view={practice?.view} />
       </Section>
-      <Section id="panel-report" title="Report" open={open.report} onToggle={toggle("report")}>
+      <Section id="panel-report" title={t.sections.report} open={open.report} onToggle={toggle("report")}>
         {practice ? practice.report : <ReportSection report={artifacts.report} onExport={onExport} preferredFormat={preferredFormat} />}
       </Section>
-      <Section id="panel-activity" title="Activity" count={artifacts.activity.length} open={open.activity} onToggle={toggle("activity")}>
+      <Section id="panel-activity" title={t.sections.activity} count={artifacts.activity.length} open={open.activity} onToggle={toggle("activity")}>
         <ActivitySection items={artifacts.activity} />
       </Section>
     </div>

@@ -1,11 +1,12 @@
 /** Runs side by side on one chart, and each against a baseline (visualization round, 2026-12-08). Pure. */
 import type { Series, Span } from "@/lib/client/chart";
 import { interventionSpans } from "@/lib/client/spans";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { entryOf } from "@/lib/records";
 import type { SimParams } from "@/lib/sim/params";
 
 export const COMPARE_VIEWS = ["infected", "incidence", "cumulative", "averted", "rt"] as const;
 export type CompareView = (typeof COMPARE_VIEWS)[number];
-export const COMPARE_LABELS: Record<CompareView, string> = { infected: "Currently infected", incidence: "New infections per day", cumulative: "Cumulative infections", averted: "Infections averted", rt: "Reproduction number (Rt)" };
 /** One colour per run, in order (the report's figure uses the same). */
 export const RUN_COLORS = ["#8c3b2a", "#2b5f8a", "#3b7d4f", "#b8860b", "#6a4c93", "#16a085"];
 export const MAX_COMPARED = RUN_COLORS.length;
@@ -43,7 +44,7 @@ export function compareViews(runs: ComparedRun[]): CompareView[] {
 }
 
 /** One line per run; for the averted view, the baseline's cumulative infections minus each other run's, day by day. */
-export function compareLines(view: CompareView, runs: ComparedRun[]): CompareLine[] {
+export function compareLines(t: Catalogue, view: CompareView, runs: ComparedRun[]): CompareLine[] {
   const baseline = baselineOf(runs);
   return runs.flatMap((run, i) => {
     const color = RUN_COLORS[i % RUN_COLORS.length];
@@ -52,10 +53,10 @@ export function compareLines(view: CompareView, runs: ComparedRun[]): CompareLin
       const base = values(baseline.series, "cumulative");
       const own = values(run.series, "cumulative");
       if (!base || !own) return [];
-      return [{ index: run.index, label: `Run ${run.index} against Run ${baseline.index}`, color, days: run.series.day, values: own.map((v, k) => (base[k] ?? 0) - v) }];
+      return [{ index: run.index, label: t.charts.compare.against(run.index, baseline.index), color, days: run.series.day, values: own.map((v, k) => (base[k] ?? 0) - v) }];
     }
     const own = values(run.series, view);
-    return own ? [{ index: run.index, label: `Run ${run.index}`, color, days: run.series.day, values: own }] : [];
+    return own ? [{ index: run.index, label: t.common.run(run.index), color, days: run.series.day, values: own }] : [];
   });
 }
 
@@ -69,26 +70,22 @@ export function compareDays(runs: ComparedRun[], view: CompareView = "infected")
   return Math.max(0, ...drawn.map((run) => run.series.day.at(-1) ?? 0));
 }
 
-/** Why a run has no reproduction number, by the service's word for it (epichat/sim/outputs.py RT_MISSING). */
-export const RT_MISSING_WORDS: Record<string, string> = {
-  agents: "its contacts can only be run as agents, and Rt is worked out from the model as compartments",
-  measures: "treatment, testing and isolation cut infections in a way Rt does not count",
-  long: "its model has many groups over a long run, and Rt would take too long to work out",
-};
+/** Why a run has no reproduction number, in words, by the service's word for it (epichat/sim/outputs.py RT_MISSING); undefined for a word the page does not know. */
+const rtMissingWords = (t: Catalogue, rtMissing: string | undefined): string | undefined => (rtMissing ? entryOf<string>(t.charts.rt.missing, rtMissing) : undefined);
 
 /** One sentence for each compared run that has no Rt line, with the reason when the run carries it (manual testing, 2026-12-15: the chart drew one run's Rt and said nothing of the other). */
-export function rtNotes(runs: ComparedRun[]): string[] {
+export function rtNotes(t: Catalogue, runs: ComparedRun[]): { index: number; text: string }[] {
   return runs.filter((run) => values(run.series, "rt") === null).map((run) => {
-    const why = run.rtMissing ? RT_MISSING_WORDS[run.rtMissing] : undefined;
-    return `Run ${run.index} has no reproduction number${why ? `: ${why}` : ""}.`;
+    const why = rtMissingWords(t, run.rtMissing);
+    return { index: run.index, text: why ? t.charts.rt.runBecause(run.index, why) : t.charts.rt.run(run.index) };
   });
 }
 
 /** The same for one run's own card, from its stats (undefined: the run has an Rt view, or was made before the reason was kept). */
-export function rtNote(rtMissing: string | undefined): string | undefined {
+export function rtNote(t: Catalogue, rtMissing: string | undefined): string | undefined {
   if (!rtMissing) return undefined;
-  const why = RT_MISSING_WORDS[rtMissing];
-  return `This run has no reproduction number (Rt) view${why ? `: ${why}` : ""}.`;
+  const why = rtMissingWords(t, rtMissing);
+  return why ? t.charts.rt.thisRunBecause(why) : t.charts.rt.thisRun;
 }
 
 export type Averted ={ index: number; baseline: number; averted: number; share: number | null };
@@ -106,12 +103,12 @@ export function avertedTotals(runs: ComparedRun[]): Averted[] {
 }
 
 /** The measures of every compared run, each named with its run, without repeats. */
-export function compareSpans(runs: ComparedRun[]): Span[] {
+export function compareSpans(t: Catalogue, runs: ComparedRun[]): Span[] {
   const seen = new Set<string>();
-  return runs.flatMap((run) => interventionSpans(run.params, run.series.day.at(-1) ?? 0).flatMap((span) => {
+  return runs.flatMap((run) => interventionSpans(t, run.params, run.series.day.at(-1) ?? 0).flatMap((span) => {
     const key = `${span.start}-${span.end}-${span.label}`;
     const first = !seen.has(key);
     seen.add(key);
-    return first ? [{ ...span, label: `Run ${run.index}: ${span.label}` }] : [];
+    return first ? [{ ...span, label: t.charts.compare.measureOfRun(run.index, span.label) }] : [];
   }));
 }

@@ -9,6 +9,7 @@ import { BUNDLED_PYRAMID, fetchDemographics } from "@/lib/tools/fetchDemographic
 import { populationView } from "@/lib/tools/population";
 import { scenarioSources } from "@/lib/tools/sources";
 import { makeDeps, rf } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
 const applied = (out: { content: string }) => (JSON.parse(out.content) as { applied: Record<string, unknown> }).applied;
@@ -47,7 +48,7 @@ describe("place data from Starsim (2026-12-04)", () => {
     const view = populationView(deps.scenario)!;
     expect(view).toMatchObject({ value: 5143866, place: "Nairobi, Kenya", national: false, url: null });
     expect(view.origin).toContain("WorldPop 2020");
-    expect(nationalNote(view, "KEN")).toContain("Ages, contact patterns and vaccination coverage are Kenya's");
+    expect(nationalNote(en, view, "KEN")).toContain("Ages, contact patterns and vaccination coverage are Kenya's");
     expect(ages(deps)).toBeUndefined();
   });
 
@@ -93,7 +94,7 @@ describe("place data from Starsim (2026-12-04)", () => {
     expect(ages(deps)).toMatchObject({ citation: US_STATE_AGES, value: { "0-17": 23, "18-64": 61.6, "65+": 15.4 } });
     const view = populationView(deps.scenario)!;
     expect(view.ownAges).toBe(true);
-    expect(nationalNote(view, "USA")).toBe("The ages are the area's own; contact patterns and vaccination coverage are United States of America's national figures.");
+    expect(nationalNote(en, view, "USA")).toBe("The ages are the area's own; contact patterns and vaccination coverage are United States of America's national figures.");
     const sources = scenarioSources(deps.scenario, "");
     expect(sources["demographics.age_pct_under18"]).toBe("fetch");
     expect(sources["demographics.age_source"]).toBe("fetch");

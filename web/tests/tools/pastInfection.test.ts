@@ -6,6 +6,7 @@ import { chosenSources } from "@/lib/tools/sources";
 import { deriveStage } from "@/lib/chat/stages";
 import { describeField } from "@/lib/client/format";
 import { parameterGroups } from "@/lib/client/parameters";
+import { en } from "@/lib/i18n/catalogue/en";
 import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { makeDeps } from "./helpers";
 
@@ -56,7 +57,7 @@ describe("immunity from past infection", () => {
     // a confirmed web source, not fetched data: the scenario is not "grounded in real data" by it, and the Data section lists it
     expect(deriveStage(deps.scenario)).toBe("configure");
     expect(chosenSources(deps.scenario)).toHaveLength(1);
-    expect(describeField("web:past_infection", 0.48)).toEqual({ label: "Immune from past infection (web source)", value: "48%" });
+    expect(describeField(en, "web:past_infection", 0.48)).toEqual({ label: "Immune from past infection (web source)", value: "48%" });
     expect(JSON.parse(out.content).applied.past_infection).toEqual({ share: 0.48, source: SURVEY.title });
     // another change keeps it
     await run(deps, { sim_dur_years: 2 });
@@ -85,7 +86,7 @@ describe("immunity from past infection", () => {
     const out = await run(deps, { disease: "covid19", library: "covid", r0: 3, past_infection: { share: 0.5 } });
     expect(out.isError).toBeFalsy();
     expect(deps.scenario.params?.disease).toMatchObject({ library: "covid", past_infection_frac: 0.5 });
-    const rows = parameterGroups(deps.scenario.params!, {}).flatMap((g) => g.rows.map((r) => `${r.label}: ${r.value}`));
+    const rows = parameterGroups(en, deps.scenario.params!, {}).flatMap((g) => g.rows.map((r) => `${r.label}: ${r.value}`));
     expect(rows).toContain("Immune from past infection: 50%");
   });
 

@@ -13,7 +13,8 @@ import { Composer } from "@/components/Composer";
 import { KEPT_CODES, KEPT_NOTICES, STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT, WEB_TOOLS, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
-import { STOP_FAILED, STOP_SLOW, STOP_WAIT_MS, applyEvent, startTurn } from "@/lib/client/turn";
+import { STOP_WAIT_MS, applyEvent, startTurn } from "@/lib/client/turn";
+import { en } from "@/lib/i18n/catalogue/en";
 import { loadSettings } from "@/lib/config";
 import { supabaseTurnStore, type ApiCall } from "@/lib/db/turns";
 import { requireParticipant } from "@/lib/participant.server";
@@ -191,22 +192,23 @@ describe("what the page does with a stopped reply", () => {
     expect(stop).not.toContain("abort");
     expect(ask.replace(/setTimeout\(\(\) => \{[\s\S]*?\}, STOP_WAIT_MS\);/, "")).not.toContain("abort");      // only the fallback below lets go of it
     // a request that did not get through says so, and Stop can be pressed again
-    expect(ask).toContain("setAttachNote(STOP_FAILED)");
+    expect(ask).toContain('setAttachNote({ kind: "stop_failed", text: t.reply.stopFailed });');
     expect(ask).toContain("setStopping(false)");
-    expect(STOP_FAILED).toContain("could not be stopped");
-    // that note belongs to one reply: gone when Stop is pressed again, and when the reply ends
-    expect(stop).toContain("setAttachNote((note) => (note === STOP_FAILED ? null : note));");
-    expect(chat.match(/setAttachNote\(\(note\) => \(note === STOP_FAILED \? null : note\)\);/g)).toHaveLength(2);
+    expect(en.chat.reply.stopFailed).toContain("could not be stopped");
+    // that note belongs to one reply: gone when Stop is pressed again, and when the reply ends; told apart by its kind, not its words
+    expect(stop).toContain('setAttachNote((note) => (note?.kind === "stop_failed" ? null : note));');
+    expect(chat.match(/setAttachNote\(\(note\) => \(note\?\.kind === "stop_failed" \? null : note\)\);/g)).toHaveLength(2);
     // a reply that was asked to stop and does not end (a stalled connection) is let go of, and the page says so
     expect(ask).toContain("stopWait.current.timer ??= setTimeout(");
     expect(ask).toContain("}, STOP_WAIT_MS);");
-    expect(chat.match(/if \(stopWait\.current\.ranOut\) fail\(STOP_SLOW\);/g)).toHaveLength(2);     // the stream ended, or broke
+    expect(chat.match(/if \(stopWait\.current\.ranOut\) fail\(ownProblem\(t\.reply\.stopSlow\)\);/g)).toHaveLength(2);     // the stream ended, or broke
     expect(chat).toContain("if (stopWait.current.timer) clearTimeout(stopWait.current.timer);");
     expect(STOP_WAIT_MS).toBe(45_000);
-    expect(STOP_SLOW).toContain("Reload the page");
+    expect(en.chat.reply.stopSlow).toContain("Reload the page");
     // nothing kept: not shown as a failure; a typed message goes back, a pressed suggestion has none to give back
     expect(chat).toContain('progress.result?.code === "stopped_nothing"');
-    expect(chat).toContain("setAttachNote(suggested ? STOPPED_NOTHING : `${STOPPED_NOTHING} Your message is back in the box.`)");
+    expect(chat).toContain('setAttachNote({ kind: "stopped", text: suggested ? t.reply.stoppedNothing : t.reply.backInTheBox(t.reply.stoppedNothing) });');
+    expect(en.chat.reply.backInTheBox(en.chat.reply.stoppedNothing)).toBe("Stopped before anything was done. Your message is back in the box.");
     expect(chat.match(/onStop=\{live \? stop : undefined\}/g)).toHaveLength(2);       // the welcome's box and the footer's
   });
 });
@@ -287,5 +289,6 @@ describe("a stopped reply, stored", () => {
 
   it("is told to the page when nothing was kept", () => {
     expect(STOPPED_NOTHING).toBe("Stopped before anything was done.");
+    expect(en.chat.reply.stoppedNothing).toBe(STOPPED_NOTHING);         // the page says it in its own language (chat.reply)
   });
 });

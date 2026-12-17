@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DRAFTS, STAGE_HINTS, STAGE_LABELS, chipsFor, type ChipSource } from "@/lib/client/drafts";
+import { DRAFTS, chipsFor, type ChipSource } from "@/lib/client/drafts";
+import { en } from "@/lib/i18n/catalogue/en";
 import { STAGES } from "@/lib/enums";
 
 describe("stage drafts", () => {
   it("labels and hints every stage, with three drafts everywhere except while running", () => {
+    const { stages: STAGE_LABELS, stageHints: STAGE_HINTS } = en.chat;
     expect(STAGES.map((s) => STAGE_LABELS[s])).toEqual(["Understand", "Configure", "Ground in data", "Run", "Interpret", "Report"]);
     for (const stage of STAGES) expect(STAGE_HINTS[stage].length).toBeGreaterThan(20);
     expect(DRAFTS.run).toEqual([]);

@@ -2,18 +2,61 @@
 // A text with a value in it is a function of that value, and returns the whole sentence: no language's sentence is
 // joined from pieces. Where a sentence holds a link or a word in bold, the page calls the entry with marks and puts the
 // element in the mark's place (components/i18n/placed.ts), so each language keeps its own word order.
+// An entry takes its values as separate arguments: strings, numbers and lists of strings, never an object.
+// An entry writes a number with commaInt or fmtValue, never as it is; a run, a day, a version and a year are bare, and
+// are listed in BARE_NUMBERS (tests/helpers/i18n.ts), by entry and argument. A number written another way, such as
+// "12.0%", is a string argument, already written by the caller. A counted noun takes its form from plural(), and the
+// examples of a count reach each plural class (0, 1, 2 and 1,000,000 do).
+// An area of the screen is a file of its own, en/<area>.ts, which each language repeats in its folder (es/<area>.ts,
+// typed Catalogue["<area>"]) and its catalogue file names; examplesFor (lib/i18n/examples.ts) fills its functions.
+import type { Locale } from "../locales";
+import { plural } from "../plural";
+import { commaInt } from "../../sim/pyformat";
+import { activity } from "./en/activity";
+import { charts } from "./en/charts";
+import { results } from "./en/results";
+import { profile } from "./en/profile";
+import { firstSteps } from "./en/firstSteps";
+import { chat } from "./en/chat";
+import { data } from "./en/data";
+import { common } from "./en/common";
+import { dashboard } from "./en/dashboard";
+import { interventions } from "./en/interventions";
+import { parameters } from "./en/parameters";
+import { quantities } from "./en/quantities";
+import { share } from "./en/share";
+import { sidebar } from "./en/sidebar";
+
 export const en = {
+  locale: "en" as Locale,
+  common,
   languageMenu: {
     label: "Language",
+    /** Asked by the browser when the chat's menu is used while the Dashboard's Profile tab holds something not yet saved. */
+    unsavedProfile: "Changing the language reloads the page. Unsaved changes in your profile will be lost. Change it anyway?",
   },
   header: {
     conversations: "Conversations",
     /** The name of the top bar's group of buttons, for a screen reader. */
     chat: "Chat",
-    researcherView: "Researcher view",
     share: "Share",
     dashboard: "Dashboard",
+    /** On the Dashboard button below 640 px, where the bar is narrow; the button keeps `dashboard` as its name. */
+    dashboardShort: "Dashboard",
   },
+  chat,
+  sidebar,
+  share,
+  dashboard,
+  activity,
+  quantities,
+  interventions,
+  parameters,
+  data,
+  charts,
+  results,
+  profile,
+  firstSteps,
   signIn: {
     tagline: "Ask an epidemiological question in plain language and get a validated Starsim simulation, grounded in real data. A research prototype from Emory University.",
     googleDidNotFinish: "Google sign-in did not finish. Try again, or use your email address.",
@@ -61,7 +104,7 @@ export const en = {
     savePasswordAndSignIn: "Save the password and sign in",
     continueWithoutPassword: "Continue without a new password",
     resendCode: "Send a new code",
-    resendCodeIn: (seconds: number) => `Send a new code (in ${seconds} s)`,
+    resendCodeIn: (seconds: number) => `Send a new code (in ${commaInt(seconds)} s)`,
     differentAddress: "Use a different address",
     creating: "Creating…",
     createAccount: "Create account",
@@ -86,7 +129,7 @@ export const en = {
     },
     passwordRules: {
       label: "Password rules",
-      length: (min: number) => `At least ${min} ${min === 1 ? "character" : "characters"}`,
+      length: (min: number) => `At least ${commaInt(min)} ${plural("en", min, { one: "character", other: "characters" })}`,
       letter: "A letter (a to z)",
       digit: "A number",
       special: "A special character, such as ! @ # -",

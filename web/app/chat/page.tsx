@@ -34,6 +34,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
     <SessionProvider>
       <Chat
         email={participant.user.email}
+        accountId={participant.user.id}
         conversations={conversations}
         initial={null}
         maxMessageChars={participant.settings.maxMessageChars}

@@ -1,17 +1,49 @@
 // Register: "tú"; international Spanish, with no regional forms (no "vosotros", no voseo).
+import { plural } from "../plural";
+import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
+import { activity } from "./es/activity";
+import { charts } from "./es/charts";
+import { results } from "./es/results";
+import { profile } from "./es/profile";
+import { firstSteps } from "./es/firstSteps";
+import { chat } from "./es/chat";
+import { data } from "./es/data";
+import { common } from "./es/common";
+import { dashboard } from "./es/dashboard";
+import { interventions } from "./es/interventions";
+import { parameters } from "./es/parameters";
+import { quantities } from "./es/quantities";
+import { share } from "./es/share";
+import { sidebar } from "./es/sidebar";
 
 export const es: Catalogue = {
+  locale: "es",
+  common,
   languageMenu: {
     label: "Idioma",
+    unsavedProfile: "Cambiar el idioma vuelve a cargar la página. Los cambios sin guardar de tu perfil se perderán. ¿Quieres cambiarlo de todos modos?",
   },
   header: {
     conversations: "Conversaciones",
     chat: "Conversación",
-    researcherView: "Vista de investigadores",
     share: "Compartir",
     dashboard: "Panel",
+    dashboardShort: "Panel",
   },
+  chat,
+  sidebar,
+  share,
+  dashboard,
+  activity,
+  quantities,
+  interventions,
+  parameters,
+  data,
+  charts,
+  results,
+  profile,
+  firstSteps,
   signIn: {
     tagline: "Haz una pregunta epidemiológica en lenguaje sencillo y obtén una simulación de Starsim validada y basada en datos reales. Un prototipo de investigación de Emory University.",
     googleDidNotFinish: "El inicio de sesión con Google no terminó. Vuelve a intentarlo o usa tu dirección de correo.",
@@ -51,7 +83,7 @@ export const es: Catalogue = {
     savePasswordAndSignIn: "Guardar la contraseña e iniciar sesión",
     continueWithoutPassword: "Continuar sin una contraseña nueva",
     resendCode: "Enviar un código nuevo",
-    resendCodeIn: (seconds: number) => `Enviar un código nuevo (en ${seconds} s)`,
+    resendCodeIn: (seconds: number) => `Enviar un código nuevo (en ${commaInt(seconds)} s)`,
     differentAddress: "Usar otra dirección",
     creating: "Creando…",
     createAccount: "Crear cuenta",
@@ -73,7 +105,7 @@ export const es: Catalogue = {
     },
     passwordRules: {
       label: "Requisitos de la contraseña",
-      length: (min: number) => `Al menos ${min} ${min === 1 ? "carácter" : "caracteres"}`,
+      length: (min: number) => `Al menos ${commaInt(min)} ${plural("es", min, { one: "carácter", many: "de caracteres", other: "caracteres" })}`,
       letter: "Una letra (de la a a la z)",
       digit: "Un número",
       special: "Un carácter especial, como ! @ # -",

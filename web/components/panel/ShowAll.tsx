@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 
 /**
  * The rest of a list, behind a control that stays under the list (manual testing, 2026-12-09): closed it reads `label`
@@ -37,19 +38,27 @@ export function ShowAll({ label, about, children }: { label: string; /** For scr
       <div ref={rest} id={id} hidden={!open} tabIndex={-1} className="mt-1 outline-none">
         {children}
       </div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => {
+      <ShowAllButton
+        open={open}
+        controls={id}
+        label={label}
+        about={about}
+        onPress={() => {
           pressed.current = !open;
           setOpen(!open);
         }}
-        className="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline"
-      >
-        {open ? "Show fewer" : label}
-        <span className="sr-only"> {about}</span>
-      </button>
+      />
     </>
+  );
+}
+
+/** The control under the list: `label` while the rest is hidden, Show fewer once it is open. */
+export function ShowAllButton({ open, controls, label, about, onPress }: { open: boolean; controls: string; label: string; about: string; onPress: () => void }) {
+  const texts = useTexts();
+  return (
+    <button type="button" aria-expanded={open} aria-controls={controls} onClick={onPress} className="mt-1 cursor-pointer text-xs text-ink-faint underline-offset-2 hover:underline">
+      {open ? texts.dashboard.showFewer : label}
+      <span className="sr-only"> {about}</span>
+    </button>
   );
 }

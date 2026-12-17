@@ -4,6 +4,7 @@ import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { interventionLines } from "@/lib/client/format";
 import { interventionSpans } from "@/lib/client/spans";
 import { makeDeps } from "./helpers";
+import { en } from "@/lib/i18n/catalogue/en";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
 
@@ -23,13 +24,13 @@ describe("isolation of a share of cases", () => {
     const out = JSON.parse((await run(deps, { interventions: [{ type: "isolation", coverage: 0.4 }] })).content);
     expect(out.config.interventions).toEqual(["isolation"]);
     expect(out.applied.treatment_delay_days).toBeUndefined();          // no delay is assumed for it, as one is for a treatment
-    expect(interventionLines(deps.scenario.params!)).toEqual(["Isolation: 40% of cases, from when they become infectious, they pass on nothing while isolated"]);
+    expect(interventionLines(en, deps.scenario.params!)).toEqual(["Isolation: 40% of cases, from when they become infectious, they pass on nothing while isolated"]);
     expect(out.solver.required).toBe(false);
     const delayed = JSON.parse((await run(deps, { interventions: [{ type: "isolation", coverage: 0.5, delay_days: 2, efficacy: 0.8, symptomatic_only: true, start_day: 10, end_day: 100 }] })).content);
-    expect(interventionLines(deps.scenario.params!)).toEqual(["Isolation: 50% of cases, from 2 days after becoming infectious, cuts what they pass on by 80%, symptomatic only, days 10–100"]);
+    expect(interventionLines(en, deps.scenario.params!)).toEqual(["Isolation: 50% of cases, from 2 days after becoming infectious, cuts what they pass on by 80%, symptomatic only, days 10–100"]);
     expect(delayed.solver.required).toBe(true);
     expect(delayed.solver.reasons.map((r: { code: string }) => r.code)).toContain("isolation_delay");
-    expect(interventionSpans(deps.scenario.params!, 180)).toEqual([{ start: 10, end: 100, label: "isolation, days 10 to 100" }]);
+    expect(interventionSpans(en, deps.scenario.params!, 180)).toEqual([{ start: 10, end: 100, label: "isolation, days 10 to 100" }]);
     await run(deps, { remove_interventions: ["isolation"] });
     expect(deps.scenario.params!.interventions).toEqual([]);
   });

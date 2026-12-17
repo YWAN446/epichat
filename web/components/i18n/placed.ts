@@ -1,8 +1,6 @@
 import { Fragment, createElement, type ReactNode } from "react";
+import { MARK_CLOSE, MARK_OPEN } from "@/lib/i18n/marks";
 
-// Characters of Unicode's private-use area, which no text of the catalogue contains.
-export const MARK_OPEN = "\uE000";
-export const MARK_CLOSE = "\uE001";
 const mark = (index: number) => `${MARK_OPEN}${index}${MARK_CLOSE}`;
 const MARKS = new RegExp(`${MARK_OPEN}(\\d+)${MARK_CLOSE}`);
 

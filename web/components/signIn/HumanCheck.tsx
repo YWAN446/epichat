@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTexts } from "@/components/i18n/TextsContext";
+import { useLocale, useTexts } from "@/components/i18n/TextsContext";
 import { TURNSTILE_SCRIPT, noProof, proofSource, widgetOptions, type Proof } from "@/lib/signIn/humanCheck";
 
 /** The part of Cloudflare's Turnstile script this page uses. */
@@ -50,6 +50,8 @@ type Props = {
  */
 export function HumanCheck({ siteKey, onProof }: Props) {
   const t = useTexts().signIn;
+  // The widget's own words (its prompt, its error) in the page's language rather than the browser's.
+  const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
   const [asking, setAsking] = useState(false);
 
@@ -73,7 +75,7 @@ export function HumanCheck({ siteKey, onProof }: Props) {
               // the box is under the form, which a phone's keyboard can hide
               if (on) container.scrollIntoView({ block: "nearest" });
             },
-          }),
+          }, locale),
         );
         if (typeof drawn === "string") widget = drawn;
         else source.gone();
@@ -87,7 +89,7 @@ export function HumanCheck({ siteKey, onProof }: Props) {
       widget = null;
       if (drawn !== null) window.turnstile?.remove(drawn);
     };
-  }, [siteKey, onProof]);
+  }, [siteKey, onProof, locale]);
 
   if (!siteKey) return null;
   return (

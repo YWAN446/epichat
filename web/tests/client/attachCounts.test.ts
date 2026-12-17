@@ -5,7 +5,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { Composer } from "@/components/Composer";
-import { ATTACH_LABEL, attachCounts, attachedNote, kindOf, sentSize } from "@/lib/client/attachCounts";
+import { attachCounts, attachedNote, kindOf, sentSize } from "@/lib/client/attachCounts";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { en } from "@/lib/i18n/catalogue/en";
+import { renderIn } from "../helpers/i18n";
+
+const ATTACH_LABEL = en.chat.attach.label;
 
 const file = (text: string, name: string, type = "") => new File([text], name, { type });
 
@@ -24,28 +29,29 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
 
   it("reads a file in the browser, without asking the server anything", async () => {
     const readPicture = vi.fn();
-    const attached = await attachCounts(file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture });
+    const attached = await attachCounts(en, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture });
     expect(attached).toEqual({ ok: true, kind: "table", rows: 2, text: 'Counts from the file "liberia.csv" (2 rows):\nweek: 1, 2\ncases: 4, 9' });
     expect(readPicture).not.toHaveBeenCalled();
   });
 
   it("has a picture read, and writes that the counts came from a picture", async () => {
     const readPicture = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "cases", values: ["4", "9"] }] } }));
-    const attached = await attachCounts(file("…", "table.png", "image/png"), { readPicture });
+    const attached = await attachCounts(en, file("…", "table.png", "image/png"), { readPicture });
     expect(attached).toEqual({ ok: true, kind: "picture", rows: 2, text: 'Counts read from the picture "table.png" (2 rows):\ncases: 4, 9' });
   });
 
   it("passes on why a picture gave nothing, and says what it reads when the file is another kind", async () => {
-    const readPicture = vi.fn(async () => ({ ok: false as const, message: "No table of counts was found in the picture." }));
-    expect(await attachCounts(file("…", "chart.png", "image/png"), { readPicture })).toEqual({ ok: false, message: "No table of counts was found in the picture." });
-    const refused = await attachCounts(file("PK", "book.xlsx"), { readPicture });
-    expect(refused).toEqual({ ok: false, message: "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first." });
-    expect(await attachCounts(file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, message: "No column of numbers was found in notes.txt." });
-    expect(await attachCounts(file("", "empty.csv"), { readPicture })).toEqual({ ok: false, message: "empty.csv could not be read as a table. Use a CSV file with one row for each day or week." });
-    const ragged = await attachCounts(file("date,cases\n2024-01-01,1,234\n2024-01-08,987\n2024-01-15,45\n", "raw.csv"), { readPicture });
-    expect(ragged).toEqual({ ok: false, message: "Line 2 of raw.csv does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma)." });
+    const readPicture = vi.fn(async () => ({ ok: false as const, problem: { text: "No table of counts was found in the picture.", english: true } }));
+    // the route's own message, shown as it came: English, and marked so
+    expect(await attachCounts(en, file("…", "chart.png", "image/png"), { readPicture })).toEqual({ ok: false, problem: { text: "No table of counts was found in the picture.", english: true } });
+    const refused = await attachCounts(en, file("PK", "book.xlsx"), { readPicture });
+    expect(refused).toEqual({ ok: false, problem: { text: "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first.", english: false } });
+    expect(await attachCounts(en, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "No column of numbers was found in notes.txt.", english: false } });
+    expect(await attachCounts(en, file("", "empty.csv"), { readPicture })).toEqual({ ok: false, problem: { text: "empty.csv could not be read as a table. Use a CSV file with one row for each day or week.", english: false } });
+    const ragged = await attachCounts(en, file("date,cases\n2024-01-01,1,234\n2024-01-08,987\n2024-01-15,45\n", "raw.csv"), { readPicture });
+    expect(ragged).toEqual({ ok: false, problem: { text: "Line 2 of raw.csv does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma).", english: false } });
     const gone = Object.assign(file("x", "gone.csv"), { text: async () => Promise.reject(new Error("NotFoundError")) });
-    expect(await attachCounts(gone, { readPicture })).toEqual({ ok: false, message: "gone.csv could not be opened. Choose the file again." });
+    expect(await attachCounts(en, gone, { readPicture })).toEqual({ ok: false, problem: { text: "gone.csv could not be opened. Choose the file again.", english: false } });
   });
 
   it("sends a picture no larger than 2,400 on its long side, and refuses one too long and narrow to read once it fits", () => {
@@ -57,8 +63,23 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
   });
 
   it("says under the box what was added, and for a picture to check the numbers", () => {
-    expect(attachedNote({ kind: "table", rows: 18 }, "liberia.csv")).toBe("Added 18 rows from liberia.csv. Say what they are (cases or deaths, where, by day or by week) and send.");
-    expect(attachedNote({ kind: "picture", rows: 1 }, "t.png")).toBe("Read 1 row from t.png. A reading can be wrong: check every number against the picture before you send.");
+    expect(attachedNote(en, { kind: "table", rows: 18 }, "liberia.csv")).toBe("Added 18 rows from liberia.csv. Say what they are (cases or deaths, where, by day or by week) and send.");
+    expect(attachedNote(en, { kind: "picture", rows: 1 }, "t.png")).toBe("Read 1 row from t.png. A reading can be wrong: check every number against the picture before you send.");
+    expect(attachedNote(en, { kind: "picture", rows: 3 }, "")).toBe("Read 3 rows from the picture. A reading can be wrong: check every number against the picture before you send.");
+  });
+
+  it("says what was added, and why nothing was, in the page's language; the lines added to the message stay English", async () => {
+    const t = catalogueFor("fr");
+    expect(attachedNote(t, { kind: "table", rows: 18 }, "liberia.csv")).toBe("18 lignes ajoutées depuis liberia.csv. Indiquez de quoi il s'agit (cas ou décès, où, par jour ou par semaine), puis envoyez.");
+    expect(attachedNote(t, { kind: "picture", rows: 1 }, "")).toBe("1 ligne lue dans l'image. La lecture peut comporter des erreurs\u00a0: vérifiez chaque nombre par rapport à l'image avant d'envoyer.");
+    const readPicture = vi.fn();
+    expect(await attachCounts(t, file("PK", "book.xlsx"), { readPicture })).toEqual({ ok: false, problem: { text: t.chat.attach.unsupported, english: false } });
+    expect(await attachCounts(t, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans notes.txt.", english: false } });
+    expect(await attachCounts(t, file("date,cases\n2024-01-01,1,234\n", "raw.csv"), { readPicture })).toMatchObject({ ok: false, problem: { english: false, text: expect.stringMatching(/^La ligne 2 de raw\.csv /) } });
+    expect(await attachCounts(t, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: 'Counts from the file "liberia.csv" (2 rows):\nweek: 1, 2\ncases: 4, 9' });
+    // a picture that came without a name: the refusal has the picture as its subject, in the page's language
+    const words = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "note", values: ["a", "b"] }] } }));
+    expect(await attachCounts(t, file("…", "", "image/png"), { readPicture: words })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans l'image.", english: false } });
   });
 });
 
@@ -89,6 +110,12 @@ describe("the message box", () => {
     expect(html.match(/disabled=""/g)).toHaveLength(2);
     // the status line is there before it has anything to say, so a screen reader hears the text when it comes
     expect(html).toContain('<p role="status" class="sr-only"></p>');
+  });
+
+  it("names the attach button and the reading in the page's language", () => {
+    const t = catalogueFor("zh").chat.attach;
+    expect(renderIn("zh", createElement(Composer, { ...props, onAttach: () => {} }))).toContain(`aria-label="${t.label}" title="${t.label}"`);
+    expect(renderIn("zh", createElement(Composer, { ...props, onAttach: () => {}, attaching: true }))).toContain(`aria-label="${t.reading}"`);
   });
 
   it("has no attach button where nothing can be attached (the tutorial)", () => {
