@@ -50,10 +50,10 @@ def test_the_runbook_verifies_part_2_through_the_shipped_fields():
     section = runbook.split("## 6j.")[1].split("## 6k.")[0]
     # every string the section quotes from the product exists in the file that produces it (2D review, Important 7)
     quoted = {
-        "contacts reduced by": ("web", "lib", "client", "format.ts"),
-        "Fitted to": ("web", "lib", "client", "parameters.ts"),
-        "Household size": ("web", "lib", "client", "format.ts"),
-        "households, schools, workplaces, community": ("web", "lib", "client", "format.ts"),
+        "reduced by": ("web", "lib", "i18n", "catalogue", "en", "interventions.ts"),       # `${contacts} reduced by ${share} ${span}`
+        "Fitted to": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "Household size": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "households, schools, workplaces, community": ("web", "lib", "i18n", "catalogue", "en", "quantities.ts"),
         "What was modelled": ("web", "lib", "report", "document.ts"),
         "contact_reduction": ("epichat", "schema.py"),
         "attack_rate": ("epichat", "sim", "fit.py"),
@@ -61,6 +61,8 @@ def test_the_runbook_verifies_part_2_through_the_shipped_fields():
     for phrase, where in quoted.items():
         assert phrase in section, phrase
         assert phrase in source(*where), (phrase, where)
+    # the catalogue builds the line from the layer's name and the rest, so the layer's words are checked where they are written
+    assert "School contacts" in source("web", "lib", "i18n", "catalogue", "en", "interventions.ts")
     for phrase in ("hybrid", "layer", "School contacts reduced by 100%", "Why were so many infected", "stats->'fit'"):
         assert phrase in section, phrase
     assert "runs panel and the report" not in section and "Create a report" in section
@@ -144,24 +146,24 @@ def test_the_runbook_verifies_the_follow_up_through_the_shipped_strings():
     runbook = source("web", "docs", "DEPLOY.md")
     section = " ".join(runbook.split("## 6k.")[1].split("## 7.")[0].split())      # a quoted string may wrap
     quoted = {
-        "Try next": ("web", "components", "RunSummary.tsx"),
+        "Try next": ("web", "lib", "i18n", "catalogue", "en", "results.ts"),
         "Let people become careful as cases rise and rerun": ("epichat", "sim", "diagnostics.py"),
         "Add variation between people (CV": ("epichat", "sim", "diagnostics.py"),
-        "Variation in susceptibility": ("web", "lib", "client", "parameters.ts"),
-        "Behaviour response: transmission falls by up to": ("web", "lib", "client", "format.ts"),
-        "by moving": ("web", "lib", "client", "parameters.ts"),
-        "the variation in susceptibility": ("web", "lib", "client", "format.ts"),
+        "Variation in susceptibility": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "Behaviour response: transmission falls by up to": ("web", "lib", "i18n", "catalogue", "en", "interventions.ts"),
+        "by moving": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "the variation in susceptibility": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
         "ended the fit": ("web", "lib", "tools", "configureSimulation.ts"),
-        "Show all (": ("web", "components", "panel", "ParametersSection.tsx"),
-        "R₀ (approx.)": ("web", "lib", "client", "parameters.ts"),
-        "Fitted to": ("web", "lib", "client", "parameters.ts"),
-        "Transmission rate (β)": ("web", "lib", "client", "parameters.ts"),
-        "Contacts per day": ("web", "lib", "client", "parameters.ts"),
-        "in the literature": ("web", "components", "panel", "LiteratureTable.tsx"),
+        "Show all (": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "R₀ (approx.)": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "Fitted to": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "Transmission rate (β)": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "Contacts per day": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
+        "in the literature": ("web", "lib", "i18n", "catalogue", "en", "data.ts"),
         "Data sources": ("web", "lib", "report", "compose.ts"),
         "No real data was fetched": ("web", "lib", "report", "compose.ts"),
         "diagnostic_id": ("web", "lib", "chat", "handleChat.ts"),
-        "Use this value": ("web", "components", "panel", "ReferenceList.tsx"),
+        "Use this value": ("web", "lib", "i18n", "catalogue", "en", "data.ts"),
         "R0 moved from": ("web", "lib", "tools", "configureSimulation.ts"),
         "use_reference": ("web", "lib", "tools", "configureSimulation.ts"),
         "Literature": ("web", "lib", "report", "compose.ts"),
@@ -174,8 +176,9 @@ def test_the_runbook_verifies_the_follow_up_through_the_shipped_strings():
         assert phrase in source(*path), (phrase, path)
     # the tags, as the page writes them; and nothing the page does not show is quoted as if it did (review of phase E)
     for tag in ("database", "assumption", "default", "set in chat", "set by the run", "reference"):
-        assert f'"{tag}"' in section and f'"{tag}"' in source("web", "lib", "client", "parameters.ts"), tag
-    assert "Interventions to try" not in section and "Interventions to try" not in source("web", "components", "RunSummary.tsx")
+        assert f'"{tag}"' in section and f'"{tag}"' in source("web", "lib", "i18n", "catalogue", "en", "parameters.ts"), tag
+    assert "Interventions to try" not in section and "Interventions to try" not in source("web", "components", "RunSummary.tsx") \
+        and "Interventions to try" not in source("web", "lib", "i18n", "catalogue", "en", "results.ts")
     raw = runbook.split("## 6k.")[1].split("## 7.")[0]
 
     def step(n: int) -> str:
@@ -191,7 +194,7 @@ def test_the_runbook_verifies_the_follow_up_through_the_shipped_strings():
     # the second reference is described by what makes it move R0, not by today's data
     assert "an estimate of 9" not in step(7) and "more than twice" not in step(7) and "in proportion" in step(7)
     # the five groups, under the titles the section renders
-    groups = source("web", "lib", "client", "parameters.ts")
+    groups = source("web", "lib", "i18n", "catalogue", "en", "parameters.ts")
     for title in ("Disease", "Contact network", "Demographics", "Interventions", "Run"):
         assert f'title: "{title}"' in groups and title in section, title
     # the message of the button, in the form the panel sends it
