@@ -106,16 +106,16 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             </details>
           )}
           <details>
-            <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">Effective parameters</summary>
+            <summary className="cursor-pointer text-xs font-semibold tracking-wide text-ink-faint uppercase">{texts.parameters.effective}</summary>
             <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs">
               {run.effective === null ? (
                 // review of phase C: a run stored before today's bounds (a ten-year infectious period was legal once) still opens
-                <div className="col-span-2 font-sans text-ink-faint">{"This run's parameters were stored in a form that can no longer be listed."}</div>
+                <div className="col-span-2 font-sans text-ink-faint">{texts.parameters.stale}</div>
               ) : (
-                defaultRows(run.effective).map(([key, value]) => (
-                  <div key={key} className="contents">
-                    <dt className="text-ink-faint">{key}</dt>
-                    <dd>{value}</dd>
+                defaultRows(texts, run.effective).map((row) => (
+                  <div key={row.id} className="contents">
+                    <dt className="text-ink-faint">{row.label}</dt>
+                    <dd>{row.value}</dd>
                   </div>
                 ))
               )}
@@ -126,10 +126,8 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
                 </div>
               )}
               <div className="contents">
-                <dt className="text-ink-faint">population</dt>
-                <dd>
-                  {fmtValue(p.population)} (scale {fmtValue(p.pop_scale)})
-                </dd>
+                <dt className="text-ink-faint">{texts.parameters.runPopulation}</dt>
+                <dd>{texts.parameters.populationAndScale(p.population, p.pop_scale)}</dd>
               </div>
             </dl>
           </details>

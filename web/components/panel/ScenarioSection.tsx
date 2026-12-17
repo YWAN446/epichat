@@ -1,3 +1,5 @@
+import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { populationRow, scenarioRows } from "@/lib/client/format";
 import type { ConfigPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
 
@@ -12,9 +14,11 @@ function diseaseName(key: string | null, disease: DiseasePayload | null): string
 
 /** What is being modelled, in words, and the configuration's warnings. The literature lives in Data, the values in Parameters. */
 export function ScenarioSection({ config, disease, population }: Props) {
-  if (!config) return <p className="text-ink-faint">The outbreak you describe appears here: the disease, the place, the population and any interventions.</p>;
-  const rows = scenarioRows(config.config, diseaseName(config.config.disease, disease));
-  if (population) rows.splice(rows.findIndex((row) => row.id === "country") + 1, 0, populationRow(population));
+  const texts = useTexts();
+  const english = useEnglish();
+  if (!config) return <p className="text-ink-faint">{texts.parameters.scenarioEmpty}</p>;
+  const rows = scenarioRows(texts, config.config, diseaseName(config.config.disease, disease));
+  if (population) rows.splice(rows.findIndex((row) => row.id === "country") + 1, 0, populationRow(texts, population));
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -26,7 +30,8 @@ export function ScenarioSection({ config, disease, population }: Props) {
         ))}
       </dl>
       {config.warnings.length > 0 && (
-        <ul className="rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3 py-2 text-warn-ink">
+        // stored with the configuration, in English
+        <ul {...english} className="rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3 py-2 text-warn-ink">
           {config.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}

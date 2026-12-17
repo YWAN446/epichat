@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { parameterTable } from "@/lib/client/parameters";
+import { en } from "@/lib/i18n/catalogue/en";
 import { approxR0, getVaccine, type SimParams } from "@/lib/sim/params";
 import { NO_DISEASE_NOTE, configureSimulation } from "@/lib/tools/configureSimulation";
 import type { PreviousRun } from "@/lib/db/runs";
@@ -16,7 +17,7 @@ describe("imported cases (manual testing, 2026-12-15)", () => {
     const out = await run(deps, { n_agents: 10000, advanced: { "disease.imports_per_day": 0.5 } });
     expect(out.content).not.toContain("ERROR");
     expect(deps.scenario.params!.disease.imports_per_day).toBe(0.5);
-    expect(parameterTable([deps.scenario.params!]).find((row) => row.label === "Imported cases")?.values).toEqual(["1 every 2 days, from outside"]);
+    expect(parameterTable(en, [deps.scenario.params!]).find((row) => row.label === "Imported cases")?.values).toEqual(["1 every 2 days, from outside"]);
     const refused = await run(deps, { advanced: { "disease.imports_per_day": -2 } });
     expect(refused.content).toContain("ERROR");
     expect(deps.scenario.params!.disease.imports_per_day).toBe(0.5);

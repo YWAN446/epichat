@@ -87,4 +87,7 @@ export const fr: Term[] = [
   { en: "snapshot", text: "instantané", note: "The frozen copy of a conversation a share link shows: \"Instantané du 9 octobre 2026\", \"Mettre à jour l'instantané\" (share)." },
   { en: "Tutorial", text: "Tutoriel", note: "The guided practice run: the account menu's item and the welcome's \"Suivre le tutoriel\"." },
   { en: "Memory", text: "Mémoire", note: "What the assistant remembers for the person's later conversations: the name of the step that saves it (activity.tools), and of the Profile tab's section that lists it." },
+  { en: "layer", text: "couche", note: "One setting of the hybrid contact network where people meet: household, school, work, community (\"Couches\" in the Parameters section)." },
+  { en: "network multiplier", text: "multiplicateur du réseau", note: "A factor on how readily infection passes along each contact of the network; a fit can move it (\"Multiplicateur de transmission du réseau\")." },
+  { en: "random seed", text: "graine aléatoire", avoid: ["semence"], note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
 ];

@@ -87,4 +87,7 @@ export const es: Term[] = [
   { en: "snapshot", text: "instantánea", note: "The frozen copy of a conversation a share link shows: \"Instantánea del 9 de octubre de 2026\", \"Actualizar la instantánea\" (share)." },
   { en: "Tutorial", text: "Tutorial", note: "The guided practice run: the account menu's item and the welcome's \"Hacer el tutorial\"." },
   { en: "Memory", text: "Memoria", note: "What the assistant remembers for the person's later conversations: the name of the step that saves it (activity.tools), and of the Profile tab's section that lists it." },
+  { en: "layer", text: "capa", note: "One setting of the hybrid contact network where people meet: household, school, work, community (\"Capas\" in the Parameters section)." },
+  { en: "network multiplier", text: "multiplicador de la red", note: "A factor on how readily infection passes along each contact of the network; a fit can move it (\"Multiplicador de transmisión de la red\")." },
+  { en: "random seed", text: "semilla aleatoria", note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
 ];

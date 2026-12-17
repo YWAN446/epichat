@@ -7,6 +7,7 @@ import { chat } from "./es/chat";
 import { common } from "./es/common";
 import { dashboard } from "./es/dashboard";
 import { interventions } from "./es/interventions";
+import { parameters } from "./es/parameters";
 import { quantities } from "./es/quantities";
 import { share } from "./es/share";
 import { sidebar } from "./es/sidebar";
@@ -31,6 +32,7 @@ export const es: Catalogue = {
   activity,
   quantities,
   interventions,
+  parameters,
   signIn: {
     tagline: "Haz una pregunta epidemiológica en lenguaje sencillo y obtén una simulación de Starsim validada y basada en datos reales. Un prototipo de investigación de Emory University.",
     googleDidNotFinish: "El inicio de sesión con Google no terminó. Vuelve a intentarlo o usa tu dirección de correo.",

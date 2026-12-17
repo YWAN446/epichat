@@ -5,7 +5,6 @@ import { useTexts } from "@/components/i18n/TextsContext";
 import { useEffect, useState } from "react";
 import { runViews, type Series } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
-import { SOLVER_LABELS } from "@/lib/client/format";
 import { initialSeriesState, loadSeries } from "@/lib/client/series";
 import { UNFINISHED_NOTE, bandRuns, headline, isUnfinished, replicateNote, runScale } from "@/lib/sim/headline";
 import type { RunPayload } from "@/lib/tools/types";
@@ -79,7 +78,7 @@ export function RunSummary({ payload, options, onPick, optionTarget }: { payload
           More views of this run in the Runs section: <span className="text-ink-soft">{more.join(", ")}</span>.
         </p>
       )}
-      {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">Ran as {SOLVER_LABELS[payload.stats.solver]}.</p>}
+      {payload.stats.solver && <p className="mt-2 text-xs text-ink-faint">{texts.parameters.ranAs(texts.parameters.solvers[payload.stats.solver])}</p>}
       <RunCode runId={payload.run_id} />
       {options && options.length > 0 && onPick && (
         <div aria-label="Try next" className="mt-3 flex flex-wrap items-center gap-2">

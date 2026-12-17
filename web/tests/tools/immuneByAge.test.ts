@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { immuneAtStart, validateParams } from "@/lib/sim/params";
 import { parameterGroups } from "@/lib/client/parameters";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { SimParams } from "@/lib/sim/params";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { VACCINATED_UNDER_AGE, fetchVaccinationCoverage } from "@/lib/tools/fetchVaccinationCoverage";
@@ -8,7 +9,7 @@ import { scenarioSources } from "@/lib/tools/sources";
 import { makeDeps, rf } from "./helpers";
 
 const run = (deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) => configureSimulation(input as never, deps);
-const parameterRows = (p: SimParams): [string, string][] => parameterGroups(p).flatMap((group) => group.rows.map((row) => [row.label, row.value] as [string, string]));
+const parameterRows = (p: SimParams): [string, string][] => parameterGroups(en, p).flatMap((group) => group.rows.map((row) => [row.label, row.value] as [string, string]));
 const fetched = async () => {
   const deps = makeDeps({ unicef: [rf("mcv1_coverage", 88, "WHO/UNICEF estimates, KEN, 2025")] });
   await run(deps, { model: "sir", disease: "measles" });

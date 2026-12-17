@@ -10,7 +10,8 @@ export const quantities: Catalogue["quantities"] = {
     people: (n: number) => `${fmtValue(n)} 人`,
     "contacts/day": (n: number) => `每天 ${fmtValue(n)} 次接触`,
     "per year": (n: number) => `每年 ${fmtValue(n)}`,
-    "per 1,000 per year": (n: number) => `每年每 1,000 人 ${fmtValue(n)}`,
+    // the rate first and its base after it, so that births and deaths can share it: "出生 28.1，死亡 7.9（每年每 1,000 人）"
+    "per 1,000 per year": (n: number) => `${fmtValue(n)}（每年每 1,000 人）`,
   },
   // a percentage writes its sign after each number, so that the range cannot be read as a number and a percentage
   ranges: {
@@ -21,7 +22,7 @@ export const quantities: Catalogue["quantities"] = {
     people: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} 人`,
     "contacts/day": (min: number, max: number) => `每天 ${fmtValue(min)}–${fmtValue(max)} 次接触`,
     "per year": (min: number, max: number) => `每年 ${fmtValue(min)}–${fmtValue(max)}`,
-    "per 1,000 per year": (min: number, max: number) => `每年每 1,000 人 ${fmtValue(min)}–${fmtValue(max)}`,
+    "per 1,000 per year": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)}（每年每 1,000 人）`,
   },
   distributions: { gamma: "伽马分布", lognormal: "对数正态分布" },
   distributed: (mean: string, distribution: string, sd: number) => `${mean}，${distribution}（标准差 ${fmtValue(sd)}）`,

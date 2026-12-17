@@ -2,6 +2,7 @@
  * What a calibration found (epichat/sim/calibrate.py), as the run's stats carry it, and the words for it: one line for a list, the
  * notes a reader needs beside the numbers, and the short form the assistant reads. Pure, so the chat, the panel and the report agree.
  */
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { fmtValue } from "@/lib/sim/pyformat";
 
 export type CalibrationResult = {
@@ -111,22 +112,31 @@ const RATE_FLOOR = 0.001;
 const num = (v: number, digits = 2) => fmtValue(Number(v.toFixed(digits)));
 const pct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
 
-export function periodWord(days: number, plural: boolean): string {
-  const unit = days === 1 ? "day" : days === 7 ? "week" : `${days}-day period`;
-  return plural ? `${unit}s` : unit;
+/** The period of a calibration's counts: a day, a week or a period of so many days; `plural` after a number of counts. */
+export function periodWord(t: Catalogue, days: number, plural: boolean): string {
+  const word = t.parameters.periods;
+  if (days === 1) return plural ? word.days : word.day;
+  if (days === 7) return plural ? word.weeks : word.week;
+  return plural ? word.ofDaysPlural(days) : word.ofDays(days);
 }
 
 /** A calibration as it is set, before or after a run: "20 weeks of reported cases from day 0 (4,512 in all), 30% of infections reported; also fitted: the seed". */
-export function calibrationSetting(c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; fit_death_delay?: boolean; case_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
-  const sum = (counts: number[]) => Math.round(counts.reduce((a, b) => a + b, 0)).toLocaleString("en-US");
-  const total = [c.cases ? `${sum(c.cases)}${c.deaths ? " cases" : ""}` : null, c.deaths ? `${sum(c.deaths)} deaths` : null].filter(Boolean).join(" and ");
+export function calibrationSetting(t: Catalogue, c: { cases: number[] | null; deaths?: number[] | null; death_reporting_rate?: number; death_delay_days?: number; fit_death_delay?: boolean; case_delay_days?: number; period_days: number; start_day: number; reporting_rate: number; fit_reporting_rate: boolean; fit_seed: boolean; fit_start: boolean }): string {
+  const words = t.parameters.calibration;
+  const sum = (counts: number[]) => Math.round(counts.reduce((a, b) => a + b, 0));
+  const share = (v: number) => t.quantities.units.percentage(Number((v * 100).toPrecision(2)));
+  const total = c.cases && c.deaths ? words.total.both(sum(c.cases), sum(c.deaths)) : c.cases ? words.total.cases(sum(c.cases)) : words.total.deaths(sum(c.deaths ?? []));
+  const series = c.cases && c.deaths ? words.series.both : c.cases ? words.series.cases : words.series.deaths;
   const points = (c.cases ?? c.deaths ?? []).length;
-  const names = seriesWords([c.cases ? "cases" : null, c.deaths ? "deaths" : null].filter((n): n is string => n !== null));
-  const deathsReported = c.deaths && c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, ${pct(c.death_reporting_rate)} of deaths reported` : "";
-  const also = [c.fit_reporting_rate ? "the reporting rate" : null, c.fit_seed ? "the seed" : null, c.fit_start ? "the day the counts start on" : null, c.fit_death_delay ? "the delay of the reported deaths" : null].filter(Boolean);
-  const from = c.fit_start ? "" : ` from day ${c.start_day}`;
-  const reported = c.fit_reporting_rate || !c.cases ? "" : `, ${pct(c.reporting_rate)} of infections reported`;
-  return `${points} ${periodWord(c.period_days, true)} of ${names}${from} (${total} in all)${reported}${c.cases && c.case_delay_days ? `, cases ${num(c.case_delay_days, 1)} days after infection` : ""}${deathsReported}${c.deaths && c.death_delay_days && !c.fit_death_delay ? `, deaths ${num(c.death_delay_days, 1)} days after the infectious period` : ""}${also.length > 0 ? `; also fitted: ${also.join(", ")}` : ""}`;
+  const period = periodWord(t, c.period_days, true);
+  const parts = [c.fit_start ? words.counts(points, period, series, total) : words.countsFrom(points, period, series, c.start_day, total)];
+  if (c.cases && !c.fit_reporting_rate) parts.push(words.infectionsReported(share(c.reporting_rate)));
+  if (c.cases && c.case_delay_days) parts.push(words.caseDelay(Number(c.case_delay_days.toFixed(1))));
+  if (c.deaths && c.death_reporting_rate !== undefined && c.death_reporting_rate < 1) parts.push(words.deathsReported(share(c.death_reporting_rate)));
+  if (c.deaths && c.death_delay_days && !c.fit_death_delay) parts.push(words.deathDelay(Number(c.death_delay_days.toFixed(1))));
+  const also = [c.fit_reporting_rate ? words.fitted.reporting_rate : null, c.fit_seed ? words.fitted.seed : null, c.fit_start ? words.fitted.start : null, c.fit_death_delay ? words.fitted.death_delay : null].filter((word): word is string => word !== null);
+  const setting = t.quantities.list(parts);
+  return also.length > 0 ? words.alsoFitted(setting, also) : setting;
 }
 
 /** "R₀ 1.81 (95% interval 1.78 to 1.83)". */
@@ -141,7 +151,7 @@ export function calibrationText(c: CalibrationResult): string {
   if (c.fitted.includes("seed") && c.seed !== undefined) also.push(`${pct(c.seed)} infected on day 0`);
   if (c.fitted.includes("start_day")) also.push(`counts starting on day ${c.start_day}`);
   if (c.fitted.includes("death_delay") && c.death_delay_days !== undefined) also.push(`a death reported on average ${num(c.death_delay_days, 1)} days after the infectious period`);
-  return `${fittedR0Text(c)} fitted to ${c.days.length} ${periodWord(c.period_days, true)} of ${seriesWords(fittedSeries(c).map((s) => s.name))}${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
+  return `${fittedR0Text(c)} fitted to ${c.days.length} ${periodWord(en, c.period_days, true)} of ${seriesWords(fittedSeries(c).map((s) => s.name))}${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
 }
 
 /** "8 days", or "on average 8 days (sd 3)" for a delay with a spread. */
@@ -179,7 +189,7 @@ export function calibrationNotes(c: CalibrationResult): string[] {
   const unread = c.at_bound.includes("dispersion") || c.at_bound.includes("deaths_dispersion") || (c.no_fit ?? []).length > 0;
   for (const [name, skipped] of [["cases", c.skipped], ["deaths", c.deaths_skipped]] as const) {
     if (!skipped) continue;
-    notes.push(`The first ${skipped === 1 ? periodWord(c.period_days, false) : `${skipped} ${periodWord(c.period_days, true)}`} of the ${name} ${skipped === 1 ? "was" : "were"} left out of the fit: with the delay, a ${name === "cases" ? "case" : "death"} reported then comes from an infection before the run starts, which the model does not have. To use ${skipped === 1 ? "it" : "them"}, fit the start day.`);
+    notes.push(`The first ${skipped === 1 ? periodWord(en, c.period_days, false) : `${skipped} ${periodWord(en, c.period_days, true)}`} of the ${name} ${skipped === 1 ? "was" : "were"} left out of the fit: with the delay, a ${name === "cases" ? "case" : "death"} reported then comes from an infection before the run starts, which the model does not have. To use ${skipped === 1 ? "it" : "them"}, fit the start day.`);
   }
   if (c.case_delay_days !== undefined && c.case_delay_days > 0) {
     notes.push(`A reported case was taken to come ${delayWords(c.case_delay_days, c.case_delay_sd_days)} after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.`);

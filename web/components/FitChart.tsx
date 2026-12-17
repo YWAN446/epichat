@@ -1,3 +1,4 @@
+import { useTexts } from "@/components/i18n/TextsContext";
 import { bandPath, compact, linePath, niceTicks } from "@/lib/client/chart";
 import { calibrationNotes, calibrationText, fittedSeries, periodWord, type CalibrationResult, type FittedSeries } from "@/lib/sim/calibration";
 
@@ -5,6 +6,7 @@ const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 
 /** One fitted series: its counts (dots) against the model (line, with the 95% range of the fitted curve), each at the middle of its period. */
 function Panel({ c, series: s, height, width }: { c: CalibrationResult; series: FittedSeries; height: number; width: number }) {
+  const texts = useTexts();
   const plotW = width - PAD.left - PAD.right;
   const plotH = height - PAD.top - PAD.bottom;
   const mid = c.days.map((day) => day + c.period_days / 2);
@@ -15,7 +17,7 @@ function Panel({ c, series: s, height, width }: { c: CalibrationResult; series: 
   const xTicks = niceTicks(xMax, 5).filter((tick) => tick <= xMax);
   const x = (day: number) => (day / xMax) * plotW;
   const y = (value: number) => plotH - (value / yTop) * plotH;
-  const per = periodWord(c.period_days, false);
+  const per = periodWord(texts, c.period_days, false);
   return (
     <div data-fit={s.name}>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label={`${s.label} per ${per} and the fitted model`}>

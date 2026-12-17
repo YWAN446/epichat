@@ -183,6 +183,74 @@ export function examplesFor(t: Catalogue): Examples {
         toTheEnd: [[i.spans.days(i.spans.names.transmission_reduction, 100, 182)]],
       },
     },
+    parameters: (() => {
+      const p = t.parameters;
+      const v = p.values;
+      const c = p.calibration;
+      const groups = [p.ageGroups.children, p.ageGroups.adults, p.ageGroups.elderly];
+      return {
+        showAll: COUNTS,
+        libraryByAge: eachCount((n): [string, number] => ["60-79", n]),
+        inUnit: [[q.list([p.libraryByAge("0-4", 7), p.libraryByAge("5-14", 7.1)]), p.libraryUnits.days]],
+        values: {
+          perGroup: [
+            [p.ageGroups.children, "×1.5"],
+            [p.ageGroups.elderly, q.units.percentage(10)],
+          ],
+          ofSymptomatic: [[q.units.percentage(50)]],
+          ofInfectious: [[q.units.percentage(30)]],
+          cv: VALUES,
+          ofPeopleUnder: eachCount((n): [string, number] => [q.units.percentage(40), n]),
+          ofPeopleFrom: eachCount((n): [string, number] => [q.units.percentage(20), n]),
+          withVaccination: [[q.units.percentage(20), q.units.percentage(52)]],
+          withVaccinationAbout: [[v.ofPeopleFrom(q.units.percentage(20), 30), q.units.percentage(52)]],
+          matrix: [[q.contactSources.illustrative, [v.perGroup(groups[0], "7 / 2.5 / 0.5"), v.perGroup(groups[1], "2.5 / 9 / 1.5"), v.perGroup(groups[2], "0.5 / 1.5 / 3.5")], groups.join(" / ")]],
+          layersContacts: [[0, 1, 2], [1, 2, 0], [2, 0, 1], [5, 21, 1_000_000], [21, 1_000_000, 5], [1_000_000, 5, 21]],
+          layerLine: {
+            household: [["×3"]],
+            school: eachCount((n): [number, string] => [n, "×0.6"]),
+            work: eachCount((n): [number, string] => [n, "×0.6"]),
+            community: eachCount((n): [number, string] => [n, "×0.3"]),
+          },
+          parts: [[[v.layerLine.household("×3"), v.layerLine.school(30, "×0.6"), v.layerLine.work(16, "×0.6"), v.layerLine.community(20, "×0.3")]]],
+          schoolAndWorkAges: [[6, 22, 18, 65], [5, 17, 16, 60]],
+          birthsAndDeaths: eachCount((n): [number, string] => [n, q.units["per 1,000 per year"](7.9)]),
+          replicatesUnused: COUNTS,
+          needed: [[p.solvers.abm]],
+          fittedBy: [
+            [q.fit.attack_rate(q.units.percentage(30)), p.levers.beta],
+            [q.fit.peak_infections(q.units.people(500)), p.levers.network_beta],
+          ],
+        },
+        calibration: {
+          counts: [
+            [4, p.periods.weeks, c.series.cases, c.total.cases(4512)],
+            [12, p.periods.days, c.series.deaths, c.total.deaths(107)],
+            [52, p.periods.ofDaysPlural(3), c.series.both, c.total.both(4512, 107)],
+          ],
+          countsFrom: [
+            [20, p.periods.weeks, c.series.cases, 0, c.total.cases(4512)],
+            [52, p.periods.ofDaysPlural(3), c.series.both, 14, c.total.both(4512, 107)],
+          ],
+          total: {
+            cases: COUNTS,
+            deaths: COUNTS,
+            both: [...eachCount((n): [number, number] => [n, 107]), ...eachCount((n): [number, number] => [4512, n])],
+          },
+          infectionsReported: [[q.units.percentage(30)]],
+          caseDelay: VALUES,
+          deathsReported: [[q.units.percentage(80)]],
+          deathDelay: VALUES,
+          alsoFitted: [
+            [c.countsFrom(20, p.periods.weeks, c.series.cases, 0, c.total.cases(4512)), [c.fitted.seed]],
+            [q.list([c.counts(12, p.periods.weeks, c.series.deaths, c.total.deaths(107)), c.deathDelay(12)]), [c.fitted.reporting_rate, c.fitted.death_delay]],
+          ],
+        },
+        periods: { ofDays: COUNTS, ofDaysPlural: COUNTS },
+        populationAndScale: [...eachCount((n): [number, number] => [n, 200]), ...eachCount((n): [number, number] => [2_000_000, n])],
+        ranAs: [[p.solvers.ode], [p.solvers.abm]],
+      };
+    })(),
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

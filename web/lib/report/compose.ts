@@ -3,7 +3,7 @@
  * summaries, and the model's narrative (report spec, section 5). Pure: numbers
  * are formatted here, once, and the renderers never touch them again.
  */
-import { SOLVER_LABELS, configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, type ViewRow } from "@/lib/client/format";
+import { configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, type ViewRow, type ViewRowId } from "@/lib/client/format";
 import { parameterTable } from "@/lib/client/parameters";
 import { en } from "@/lib/i18n/catalogue/en";
 import type { ReportRun } from "@/lib/db/runs";
@@ -242,7 +242,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
     fittedSeries(c).forEach((s, k) => {
       const band = s.low && s.high ? { lower: s.low, upper: s.high } : undefined;
       blocks.push({
-        kind: "figure", id: s.name === "cases" ? "calibration" : "calibration-deaths", xLabel: "Day", yLabel: `${s.label} per ${periodWord(c.period_days, false)}`,
+        kind: "figure", id: s.name === "cases" ? "calibration" : "calibration-deaths", xLabel: "Day", yLabel: `${s.label} per ${periodWord(en, c.period_days, false)}`,
         caption: `Run ${calibrated.index}: the ${s.label.toLowerCase()} and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}.${k === 0 ? ` ${calibrationText(c)}.` : ""}`,
         lines: [figureLine("Fitted model", mid, s.expected, band), figureLine(s.label, mid, s.observed)],
       });
@@ -270,8 +270,8 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
  * run's ("Run 1: 500,000; Run 3: 100,000"), "—" for a run without the row.
  */
 function mergeRows(perRun: { name: string; rows: ViewRow[] }[]): ViewRow[] {
-  const ids: string[] = [];
-  const labels = new Map<string, string>();
+  const ids: ViewRowId[] = [];
+  const labels = new Map<ViewRowId, string>();
   for (const { rows } of perRun) {
     rows.forEach(({ id, label }, j) => {
       if (ids.includes(id)) return;
@@ -289,9 +289,9 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
   const blocks: ReportBlock[] = [];
   const rowsFor = (p: SimParams, solver?: "ode" | "abm"): ViewRow[] => {
     // audit 2026-12-07: in words, as the appendix has them, not as settings ("Epidemic", "0.329 years", "contact_reduction")
-    const rows = configurationRows(configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map((row): ViewRow => {
+    const rows = configurationRows(en, configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map((row): ViewRow => {
       if (row.id === "duration") return { ...row, value: durationText(p.run.sim_dur_years) };
-      if (row.id === "interventions") return { ...row, value: parameterTable([p]).find((r) => r.id === "interventions")?.values[0] ?? "none" };
+      if (row.id === "interventions") return { ...row, value: parameterTable(en, [p]).find((r) => r.id === "interventions")?.values[0] ?? "none" };
       if (row.id === "country" && row.value === "—") return { ...row, value: "not set" };
       // a compartmental run has the formula's R0 exactly, unless the formula itself is approximate (hybrid, Poisson contacts)
       // (one label for runs of both modes, the value saying which is approximate)
@@ -299,7 +299,7 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
       return row;
     });
     // how Starsim ran it: compartments (deterministic, one run) or agents on a network
-    if (solver) rows.push({ id: "ran_as", label: "Ran as", value: SOLVER_LABELS[solver] });
+    if (solver) rows.push({ id: "ran_as", label: en.parameters.scenario.ran_as, value: en.parameters.solvers[solver] });
     return rows;
   };
   // live test 2026-11-21: what the covered runs ran, not the configuration as it stands now
@@ -308,19 +308,19 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
   if (rows) {
     // round-1 spec 1: an area's population and where it came from; otherwise the country's total
     const view = populationView(scenario);
-    if (view && !view.national && scenario.area) rows.splice(3, 0, { id: "population", label: "Population", value: populationText(en, view.value, scenario.area.name, view.origin) });
-    else if (scenario.totalPopulation) rows.splice(3, 0, { id: "population", label: "Population", value: commaInt(scenario.totalPopulation) });
+    if (view && !view.national && scenario.area) rows.splice(3, 0, { id: "population", label: en.parameters.scenario.population, value: populationText(en, view.value, scenario.area.name, view.origin) });
+    else if (scenario.totalPopulation) rows.splice(3, 0, { id: "population", label: en.parameters.scenario.population, value: commaInt(scenario.totalPopulation) });
     // Part 2, 7.7: the latest run's fit, after the R0 rows: what was asked for, what the search reached, in how many runs.
     const fit = runs.at(-1)?.stats.fit;
     if (fit) {
       const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
-      rows.splice(after, 0, { id: "fitted_to", label: "Fitted to", value: `${fitText(en, fit.target, fit.wanted)} (reached ${fitValueText(en, fit.target, fit.achieved)} in ${fit.runs} runs)` });
+      rows.splice(after, 0, { id: "fitted_to", label: en.parameters.scenario.fitted_to, value: `${fitText(en, fit.target, fit.wanted)} (reached ${fitValueText(en, fit.target, fit.achieved)} in ${fit.runs} runs)` });
     }
     // the latest calibrated run: what its R0 was fitted to and what the fit found
     const calibrated = runs.findLast((run) => run.stats.calibration);
     if (calibrated) {
       const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
-      rows.splice(after, 0, { id: "calibrated_to", label: "Calibrated to", value: `${calibrationText(calibrated.stats.calibration!)} (Run ${calibrated.index})` });
+      rows.splice(after, 0, { id: "calibrated_to", label: en.parameters.scenario.calibrated_to, value: `${calibrationText(calibrated.stats.calibration!)} (Run ${calibrated.index})` });
     }
     blocks.push({ kind: "keyValues", items: rows.map((row): [string, string] => [row.label, row.value]) });
   }
@@ -377,7 +377,7 @@ function appendix(runs: ReportRun[], labels: string[], literature: DiseasePayloa
   const blocks: ReportBlock[] = [];
   if (runs.length > 0) {
     // follow-up spec 8.5: the Parameters section's rows (core, and whatever a run changed from the defaults), not a fixed list of paths
-    const table = parameterTable(runs.map((run) => run.effectiveParams));
+    const table = parameterTable(en, runs.map((run) => run.effectiveParams));
     // owner's test 2026-12-04: initial cases that ran as something else (fewer than one agent, say) are shown as what ran
     const ran = runs.map((run) => seedRanAs(run.effectiveParams, run.popScale));
     const shown = (id: string, value: string | null, k: number): string => {

@@ -29,6 +29,11 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "activity.minutes", // "1.8 min": min is the symbol of the minute in Spanish too
     "quantities.list", // the parts of a list joined by a comma and a space, as in English
     "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
+    "parameters.values.perGroup", // "niños ×1.5": an age group and its value side by side, no word of its own
+    "parameters.values.parts", // the parts of a line that are lists of their own, joined by a semicolon and a space, as in English
+    "parameters.values.no", // "no" is also the Spanish word
+    "parameters.libraryByAge", // "0-4: 7": an age group, a colon and its value, no word of its own
+    "parameters.inUnit", // "0-4: 7, 5-14: 7.1 (días)": values and their unit in brackets, no word of its own
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
@@ -37,9 +42,17 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "quantities.list", // the parts of a list joined by a comma and a space, as in English
     "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
     "interventions.spans.names.vaccine", // "vaccination" is also the French word, the one the glossary gives
+    "parameters.values.perGroup", // "enfants ×1.5": an age group and its value side by side, no word of its own
+    "parameters.inUnit", // "0-4 : 7, 5-14 : 7.1 (jours)": values and their unit in brackets, no word of its own
+    "parameters.groups.interventions.title", // "Interventions" is also the French word, the one the glossary gives
+    "parameters.scenario.interventions", // the same word, as the Scenario section's row
+    "parameters.scenario.population", // "Population" is also the French word, the one the glossary gives
+    "parameters.populationView.source", // "Source" is also the French word, the one the glossary gives
+    "parameters.runPopulation", // "population" is also the French word, the one the glossary gives
   ],
   zh: [
     "quantities.units.percentage", // "15%": Chinese writes the percent sign after the number with no space, as English does
+    "parameters.values.perGroup", // "儿童 ×1.5": an age group and its value side by side, no word of its own
   ],
 };
 
@@ -79,6 +92,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
     2: "a day of the run on a chart's shaded stretch, bare as English writes it today: days 50 to 12345",
   },
   "interventions.spans.day": { 1: "a day of the run on a chart's shaded stretch, bare as English writes it today: day 12345" },
+  "parameters.calibration.countsFrom": { 3: "the day of the run the counts start on, bare as English writes it today: from day 12345" },
 };
 
 /**
@@ -105,6 +119,14 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "interventions.window.fromTo": { 0: "a day of the run, named by its number: no noun agrees with it", 1: "a day of the run, named by its number: no noun agrees with it" },
   "interventions.treatment.whileWaiting": { 0: "a factor below one, after ×: no noun agrees with it" },
   "interventions.seasonality": { 0: "an amplitude, a plain number below one: no noun agrees with it", 1: "a shift, a fraction of a year after its name: no noun agrees with it" },
+  "parameters.calibration.counts": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "parameters.calibration.countsFrom": { 0: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "parameters.values.schoolAndWorkAges": {
+    0: "an age at which school starts, a few years: never a million",
+    1: "an age at which school ends, in the teens or twenties: never a million",
+    2: "an age at which work starts, in the teens or twenties: never a million",
+    3: "an age at which work ends, near retirement: never a million",
+  },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -147,8 +169,11 @@ export function englishOf(locale: Locale, areas: object): string[] {
     .filter((words) => !SHARED.includes(words) && words.length > 3);
 }
 
-/** The attributes that name an element for the code, never shown: "panel-parameters" is no English a reader sees. */
-const CODE_NAMES = /\s(?:id|for|aria-controls|aria-labelledby|aria-describedby|data-[\w-]+)="[^"]*"/g;
+/**
+ * The attributes that are the code's, never shown or read: an element's names ("panel-parameters" is no English a reader
+ * sees) and its styling (class="leading-none", fill="none").
+ */
+const CODE_NAMES = /\s(?:id|for|class|style|fill|stroke|aria-controls|aria-labelledby|aria-describedby|data-[\w-]+)="[^"]*"/g;
 
 /** The words of `english` that the page shows (showsText), less the names of its elements. */
 export function englishShown(html: string, english: readonly string[]): string[] {

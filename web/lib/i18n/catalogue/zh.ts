@@ -7,6 +7,7 @@ import { chat } from "./zh/chat";
 import { common } from "./zh/common";
 import { dashboard } from "./zh/dashboard";
 import { interventions } from "./zh/interventions";
+import { parameters } from "./zh/parameters";
 import { quantities } from "./zh/quantities";
 import { share } from "./zh/share";
 import { sidebar } from "./zh/sidebar";
@@ -31,6 +32,7 @@ export const zh: Catalogue = {
   activity,
   quantities,
   interventions,
+  parameters,
   signIn: {
     tagline: "用日常语言提出流行病学问题，获得经过验证、基于真实数据的 Starsim 模拟。这是 Emory University 的研究原型。",
     googleDidNotFinish: "Google 登录未完成。请重试，或使用您的邮箱地址。",

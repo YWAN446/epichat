@@ -88,7 +88,7 @@ describe("applied data fields", () => {
 });
 
 /** Every row of the Parameters section that applies to the scenario, shown by default or not; the default view is tested in parameters.test.ts. */
-const parameterRows = (p: SimParams): [string, string][] => parameterGroups(p).flatMap((group) => group.rows.map((row) => [row.label, row.value] as [string, string]));
+const parameterRows = (p: SimParams): [string, string][] => parameterGroups(en, p).flatMap((group) => group.rows.map((row) => [row.label, row.value] as [string, string]));
 
 describe("parameter rows", () => {
   it("adds the rows a model or a data step brings: immunity, the asymptomatic share, vital rates, the age structure, the seed", () => {
@@ -141,32 +141,32 @@ describe("configuration rows", () => {
 
   it("writes the configuration in words, the same rows the panel shows", () => {
     const config = { disease: "measles", disease_type: "sir", country: "KEN", n_agents: 10000, sim_dur_years: 1, dur_inf: 8, dur_exp: null, interventions: [] as string[] };
-    expect(words(configurationRows(config, 14.9, "Measles"))).toEqual([
+    expect(words(configurationRows(en, config, 14.9, "Measles"))).toEqual([
       ["Disease", "Measles"], ["Model", "SIR"], ["Country", "Kenya"], ["Agents", "10,000"], ["Duration", "1 year"], ["R₀ (approx.)", "14.9"], ["Infectious period", "8 days"], ["Interventions", "none"],
     ]);
-    expect(words(configurationRows({ ...config, dur_exp: 10, interventions: ["vaccine"] }, 12, "Measles"))).toContainEqual(["Exposed period", "10 days"]);
-    expect(words(configurationRows({ ...config, interventions: ["vaccine", "treatment"] }, 12, "Measles"))).toContainEqual(["Interventions", "vaccine, treatment"]);
-    expect(words(configurationRows({ ...config, country: null }, 12, "Measles"))).toContainEqual(["Country", "—"]);
+    expect(words(configurationRows(en, { ...config, dur_exp: 10, interventions: ["vaccine"] }, 12, "Measles"))).toContainEqual(["Exposed period", "10 days"]);
+    expect(words(configurationRows(en, { ...config, interventions: ["vaccine", "treatment"] }, 12, "Measles"))).toContainEqual(["Interventions", "vaccine, treatment"]);
+    expect(words(configurationRows(en, { ...config, country: null }, 12, "Measles"))).toContainEqual(["Country", "—"]);
   });
 
   it("keeps the panel's Scenario to what is modelled: the values live in Parameters", () => {
     const config = { disease: "measles", disease_type: "seir", country: "KEN", n_agents: 10000, sim_dur_years: 2, dur_inf: 8, dur_exp: 10, interventions: ["vaccine", "treatment"] };
-    expect(words(scenarioRows(config, "Measles"))).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "Kenya"], ["Duration", "2 years"], ["Interventions", "vaccine, treatment"]]);
-    expect(words(scenarioRows({ ...config, country: null, interventions: [] }, "Measles"))).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "—"], ["Duration", "2 years"], ["Interventions", "none"]]);
+    expect(words(scenarioRows(en, config, "Measles"))).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "Kenya"], ["Duration", "2 years"], ["Interventions", "vaccine, treatment"]]);
+    expect(words(scenarioRows(en, { ...config, country: null, interventions: [] }, "Measles"))).toEqual([["Disease", "Measles"], ["Model", "SEIR"], ["Country", "—"], ["Duration", "2 years"], ["Interventions", "none"]]);
   });
 
   it("identifies scenario rows and configuration rows by id", () => {
     const config = { disease: "measles", disease_type: "seir", country: "KEN", n_agents: 10000, sim_dur_years: 2, dur_inf: 8, dur_exp: 10, interventions: ["vaccine"] };
-    expect(scenarioRows(config, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "duration", "interventions"]);
-    expect(configurationRows(config, 12, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "agents", "duration", "r0", "infectious_period", "exposed_period", "interventions"]);
-    expect(configurationRows(config, 12, "Measles").find((r) => r.id === "r0")).toEqual({ id: "r0", label: "R₀ (approx.)", value: "12.0" });
-    expect(populationRow({ value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }).id).toBe("population");
+    expect(scenarioRows(en, config, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "duration", "interventions"]);
+    expect(configurationRows(en, config, 12, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "agents", "duration", "r0", "infectious_period", "exposed_period", "interventions"]);
+    expect(configurationRows(en, config, 12, "Measles").find((r) => r.id === "r0")).toEqual({ id: "r0", label: "R₀ (approx.)", value: "12.0" });
+    expect(populationRow(en, { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }).id).toBe("population");
   });
 });
 
 describe("parameter rows for the age-specific values", () => {
   it("shows the age multipliers, the fatality by age and the presymptomatic share only when set", () => {
-    const plain = defaultRows(params({ schema_version: 2 })).map(([label]) => label);
+    const plain = defaultRows(en, params({ schema_version: 2 })).map((row) => row.label);
     expect(plain).not.toContain("Susceptibility by age");
     expect(plain).not.toContain("Fatality by age");
     expect(plain).not.toContain("Presymptomatic transmission");
@@ -238,7 +238,7 @@ describe("intervention lines, the fit row and the applied-field labels (Part 2, 
     expect(rows).toContainEqual(["Fitted to", "attack rate 30% by moving the transmission rate"]);
     expect(parameterRows(params({ schema_version: 2, run: { fit: { target: "peak_day", value: 60, lever: "network.network_beta" } } }))).toContainEqual(["Fitted to", "peak day 60 by moving the network multiplier"]);
     expect(parameterRows(params({ schema_version: 2, run: { fit: { target: "peak_infections", value: 500 } } }))).toContainEqual(["Fitted to", "peak infected 500 people by moving the transmission rate"]);
-    expect(defaultRows(params({})).map(([label]) => label)).not.toContain("Fitted to");
+    expect(defaultRows(en, params({})).map((row) => row.label)).not.toContain("Fitted to");
     expect(describeField("applied_vaccine_efficacy", 0.93)).toEqual({ label: "Vaccine efficacy applied", value: "93%" });
     expect(describeField("fit", { target: "attack_rate", value: 0.3 })).toEqual({ label: "Fit", value: "attack rate 30%" });
     expect(describeField("fit", { target: "peak_infections", value: 50000, value_in_agents: 500 })).toEqual({ label: "Fit", value: "peak infected 50,000 people (500 agents)" });
@@ -258,7 +258,7 @@ describe("the limits on spread in the panel (follow-up spec 4.5, 5.5, 6)", () =>
       "Seasonality: amplitude 0.2, shift 0",
     ]);
     expect(parameterRows(p)).toContainEqual(["Variation in susceptibility", "CV 1"]);
-    expect(defaultRows(params({})).map(([label]) => label)).not.toContain("Variation in susceptibility");
+    expect(defaultRows(en, params({})).map((row) => row.label)).not.toContain("Variation in susceptibility");
     const windowed = params({ schema_version: 2, interventions: [{ type: "behavior_response", scale: 0.6, half_prevalence: 0.005, memory_days: 14, start_day: 20, end_day: 80 }] });
     expect(interventionLines(en, windowed)).toEqual(["Behaviour response: transmission falls by up to 60% as infections rise (half of that at 0.5% infectious, 14-day memory), days 20\u201380"]);
   });
@@ -295,13 +295,13 @@ describe("the population line (round-1 spec 1)", () => {
   const area = { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false };
   const country = { value: 55_100_000, place: "Kenya", origin: "UN World Population Prospects", url: null, national: true };
   it("populationRow", () => {
-    expect(populationRow(area)).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
-    expect(populationRow(country)).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
+    expect(populationRow(en, area)).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
+    expect(populationRow(en, country)).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
   });
   it("writes the population without nesting brackets (round-1 UI cleanup)", () => {
     expect(populationText(en, 2000000, "Example County, Kenya", "you set it")).toBe("2,000,000, Example County, Kenya (you set it)");
     expect(populationText(en, 3271616, "Utah", "Census Bureau QuickFacts (2020 census)")).toBe("3,271,616, Utah; source: Census Bureau QuickFacts (2020 census)");
-    expect(populationRow({ value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }).value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
+    expect(populationRow(en, { value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }).value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
   });
   it("nationalNote", () => {
     expect(nationalNote(en, area, "KEN")).toBe("Ages, contact patterns and vaccination coverage are Kenya's national figures.");

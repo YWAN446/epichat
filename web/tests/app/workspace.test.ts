@@ -170,9 +170,11 @@ describe("the details panel", () => {
     expect(Object.values(en.dashboard.sections)).toEqual(["Scenario", "Data", "Parameters", "Runs", "Report", "Activity"]);
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(read("components/panel/ScenarioSection.tsx")).toContain("The outbreak you describe appears here: the disease, the place, the population and any interventions.");
+    expect(read("components/panel/ScenarioSection.tsx")).toContain("{texts.parameters.scenarioEmpty}");
+    expect(en.parameters.scenarioEmpty).toBe("The outbreak you describe appears here: the disease, the place, the population and any interventions.");
     expect(read("components/panel/DataSection.tsx")).toContain("Once the assistant looks up real data, each figure and its source is listed here.");
-    expect(read("components/panel/ParametersSection.tsx")).toContain("The exact values a run will use appear here once a scenario is set up.");
+    expect(read("components/panel/ParametersSection.tsx")).toContain("texts.parameters.empty");
+    expect(en.parameters.empty).toBe("The exact values a run will use appear here once a scenario is set up.");
     expect(read("components/panel/RunsSection.tsx")).toContain("Each simulation you run appears here with its key numbers and chart.");
     expect(read("components/panel/ActivitySection.tsx")).toContain("{texts.dashboard.activityEmpty}");
     expect(en.dashboard.activityEmpty).toBe("Each step the assistant takes is listed here as it works.");
@@ -183,7 +185,10 @@ describe("the details panel", () => {
 
   it("shows the current parameters in words, with the interventions, and opens when they change after a run", () => {
     const section = read("components/panel/ParametersSection.tsx");
-    for (const piece of ["parameterGroups(", "group.lines", "No interventions.", "the next run", "Show all ("]) expect(section).toContain(piece);
+    for (const piece of ["parameterGroups(", "group.lines", "texts.parameters.noInterventions", "texts.parameters.intro", "texts.parameters.showAll("]) expect(section).toContain(piece);
+    expect(en.parameters.noInterventions).toBe("No interventions.");
+    expect(en.parameters.intro).toContain("the next run");
+    expect(en.parameters.showAll(12)).toBe("Show all (12)");
     const panel = read("components/panel/DetailsPanel.tsx");
     for (const piece of ["artifacts.params", "parameters: true", "PARAMETER_TOOLS", "artifacts.runs.length > 0"]) expect(panel).toContain(piece);
   });
@@ -191,7 +196,8 @@ describe("the details panel", () => {
   it("tells the truth about a scenario stored before the payloads carried parameters", () => {
     const section = read("components/panel/ParametersSection.tsx");
     expect(section).toContain("configured");
-    expect(section).toContain("This scenario's parameters were not recorded; they appear after the next change or run.");
+    expect(section).toContain("texts.parameters.notRecorded");
+    expect(en.parameters.notRecorded).toBe("This scenario's parameters were not recorded; they appear after the next change or run.");
     expect(read("components/panel/DetailsPanel.tsx")).toContain("configured={artifacts.config !== null}");
     expect(read("components/SharedConversation.tsx")).toContain("configured={artifacts.config !== null}");
     // follow-up spec 8.4: both pages hand the section the sources that came with the parameters

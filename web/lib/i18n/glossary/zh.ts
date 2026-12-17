@@ -88,4 +88,7 @@ export const zh: Term[] = [
   { en: "snapshot", text: "快照", note: "The frozen copy of a conversation a share link shows: \"快照时间\", \"更新快照\" (share)." },
   { en: "Tutorial", text: "教程", note: "The guided practice run: the account menu's item and the welcome's \"开始教程\"." },
   { en: "Memory", text: "记忆", note: "What the assistant remembers for the person's later conversations: the name of the step that saves it (activity.tools), and of the Profile tab's section that lists it." },
+  { en: "layer", text: "接触层", note: "One setting of the hybrid contact network where people meet: household, school, work, community (the Parameters section's 接触层)." },
+  { en: "network multiplier", text: "网络传播乘数", note: "A factor on how readily infection passes along each contact of the network; a fit can move it." },
+  { en: "random seed", text: "随机种子", note: "The number that fixes a run's chance events, so that the same seed gives the same run." },
 ];

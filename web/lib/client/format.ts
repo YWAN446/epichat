@@ -32,7 +32,7 @@ export function sourceOfCitation(citation: string): string {
   if (url.includes("unicef")) return SOURCE_LABELS.unicef;
   if (url.includes("who.int")) return SOURCE_LABELS.who_gho;
   if (url.includes("worldbank") || url.includes("data360") || url.startsWith("wb ")) return SOURCE_LABELS.wb_data360;
-  return "Source";
+  return en.parameters.populationView.source;
 }
 
 export function countryName(iso3: string): string {
@@ -46,7 +46,7 @@ function words(key: string): string {
 }
 
 /** The entry of a record by a key that comes from data, or undefined for a key it does not name (never a property of every object). */
-function entryOf<T>(record: Record<string, T>, key: string): T | undefined {
+export function entryOf<T>(record: Record<string, T>, key: string): T | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
@@ -64,44 +64,67 @@ export function formatQuantity(t: Catalogue, value: number, unit?: string): stri
   return write ? write(value) : `${plain(value)} ${unit}`;
 }
 
-/** What stands in the Agents row of a compartmental run. */
-export const NO_AGENTS = "not used: a compartmental run is on the whole population";
+/** A library model's name in the page's language, by its key; one the catalogue does not name keeps the file's English. */
+export function libraryModelName(t: Catalogue, key: string | null | undefined): string | null {
+  const model = libraryModel(key);
+  return model ? (entryOf<string>(t.parameters.libraryModels, key!) ?? model.label) : null;
+}
 
-const modelLabel = (c: ConfigPayload["config"]): string => libraryModel(c.library)?.label ?? c.disease_type.toUpperCase();
+const modelLabel = (t: Catalogue, c: ConfigPayload["config"]): string => libraryModelName(t, c.library) ?? c.disease_type.toUpperCase();
 
+/** The rows of the Scenario section and of the report's "What was modelled", by their id (t.parameters.scenario names each). */
+export type ViewRowId = "disease" | "model" | "country" | "population" | "agents" | "duration" | "r0" | "infectious_period" | "exposed_period" | "interventions" | "fitted_to" | "calibrated_to" | "ran_as";
 /** A row of words: the code finds a row by its id, a person reads its label. */
-export type ViewRow = { id: string; label: string; value: string };
+export type ViewRow = { id: ViewRowId; label: string; value: string };
+
+/** The kinds of intervention, each by its name in the page's language; a kind the catalogue does not know by its own name. */
+const interventionKinds = (t: Catalogue, kinds: string[]): string =>
+  kinds.length > 0 ? t.quantities.list(kinds.map((kind) => entryOf<string>(t.parameters.interventionTypes, kind) ?? kind)) : t.parameters.values.none;
 
 /** The configuration as rows, shared by the panel's Scenario section and the report. */
-export function configurationRows(c: ConfigPayload["config"], approxR0: number, diseaseName: string): ViewRow[] {
+export function configurationRows(t: Catalogue, c: ConfigPayload["config"], approxR0: number, diseaseName: string): ViewRow[] {
+  const label = t.parameters.scenario;
   return [
-    { id: "disease", label: "Disease", value: diseaseName },
-    { id: "model", label: "Model", value: modelLabel(c) },
-    { id: "country", label: "Country", value: c.country ? countryName(c.country) : "—" },
-    { id: "agents", label: "Agents", value: c.compartmental ? NO_AGENTS : commaInt(c.n_agents) },
-    { id: "duration", label: "Duration", value: formatQuantity(en, c.sim_dur_years, "years") },
-    { id: "r0", label: "R₀ (approx.)", value: approxR0.toFixed(1) },
+    { id: "disease", label: label.disease, value: diseaseName },
+    { id: "model", label: label.model, value: modelLabel(t, c) },
+    { id: "country", label: label.country, value: c.country ? countryName(c.country) : "—" },
+    { id: "agents", label: label.agents, value: c.compartmental ? t.parameters.values.noAgents : commaInt(c.n_agents) },
+    { id: "duration", label: label.duration, value: formatQuantity(t, c.sim_dur_years, "years") },
+    { id: "r0", label: label.r0, value: approxR0.toFixed(1) },
     // a library model keeps its own durations (the Parameters section and the report's table list them)
-    ...(c.library ? [] : [{ id: "infectious_period", label: "Infectious period", value: formatQuantity(en, c.dur_inf, "days") }]),
-    ...(c.dur_exp && !c.library ? [{ id: "exposed_period", label: "Exposed period", value: formatQuantity(en, c.dur_exp, "days") }] : []),
-    { id: "interventions", label: "Interventions", value: c.interventions.length > 0 ? c.interventions.join(", ") : "none" },
+    ...(c.library ? [] : [{ id: "infectious_period" as const, label: label.infectious_period, value: formatQuantity(t, c.dur_inf, "days") }]),
+    ...(c.dur_exp && !c.library ? [{ id: "exposed_period" as const, label: label.exposed_period, value: formatQuantity(t, c.dur_exp, "days") }] : []),
+    { id: "interventions", label: label.interventions, value: interventionKinds(t, c.interventions) },
   ];
 }
 
 /** What is being modelled, for the panel's Scenario section: the values live in Parameters. */
-export function scenarioRows(c: ConfigPayload["config"], diseaseName: string): ViewRow[] {
+export function scenarioRows(t: Catalogue, c: ConfigPayload["config"], diseaseName: string): ViewRow[] {
+  const label = t.parameters.scenario;
   return [
-    { id: "disease", label: "Disease", value: diseaseName },
-    { id: "model", label: "Model", value: modelLabel(c) },
-    { id: "country", label: "Country", value: c.country ? countryName(c.country) : "—" },
-    { id: "duration", label: "Duration", value: formatQuantity(en, c.sim_dur_years, "years") },
-    { id: "interventions", label: "Interventions", value: c.interventions.length > 0 ? c.interventions.join(", ") : "none" },
+    { id: "disease", label: label.disease, value: diseaseName },
+    { id: "model", label: label.model, value: modelLabel(t, c) },
+    { id: "country", label: label.country, value: c.country ? countryName(c.country) : "—" },
+    { id: "duration", label: label.duration, value: formatQuantity(t, c.sim_dur_years, "years") },
+    { id: "interventions", label: label.interventions, value: interventionKinds(t, c.interventions) },
   ];
 }
 
+/**
+ * EpiChat's own words in a population's place and source (lib/tools/population.ts writes them in English, and a stored payload
+ * keeps them so) in the page's language; a source's own title, a place's name, stay as they are.
+ */
+function ownPopulationWords(t: Catalogue, view: PopulationView): { place: string; origin: string } {
+  const english = en.parameters.populationView;
+  const own = t.parameters.populationView;
+  const origin = view.origin === english.user ? own.user : view.origin === english.countryTotal ? own.countryTotal : view.origin === english.source ? own.source : view.origin;
+  return { place: view.place === english.country ? own.country : view.place, origin };
+}
+
 /** Round-1 spec 1: "2,000,000, Example County, Kenya (you set it)", or the country's total and its source. */
-export function populationRow(view: PopulationView): ViewRow {
-  return { id: "population", label: "Population", value: populationText(en, view.value, view.place, view.origin) };
+export function populationRow(t: Catalogue, view: PopulationView): ViewRow {
+  const { place, origin } = ownPopulationWords(t, view);
+  return { id: "population", label: t.parameters.scenario.population, value: populationText(t, view.value, place, origin) };
 }
 
 /** The population, its place and where it came from. A source title with brackets of its own follows "; source:" so brackets never nest. */
@@ -140,7 +163,7 @@ export function seedText(t: Catalogue, s: Seed): string {
   return s.day > 0 ? t.quantities.seedOnDay(size, s.day) : size;
 }
 
-export const AGE_SOURCE_LABELS: Record<string, string> = { default: "Starsim's default ages", shares: "the three shares", un_wpp: "UN WPP 2024 pyramid" };
+const AGE_SOURCE_LABELS: Record<string, string> = en.parameters.ageSources;
 
 export function networkLabel(t: Catalogue, n: SimParams["network"]): string {
   return entryOf<string>(t.quantities.networks, n.network_type) ?? n.network_type.replace(/_/g, "-");
@@ -154,15 +177,6 @@ export function contactsSourceLabel(t: Catalogue, source: string): string {
   return source === "user" ? t.quantities.contactSources.user : source;
 }
 
-/** How Starsim ran a scenario (stats.solver), in plain words for every reader: a compartmental model (deterministic, run once) or agents. */
-export const SOLVER_LABELS: Record<"ode" | "abm", string> = { ode: "a compartmental model", abm: "agents (simulated people)" };
-
-export const LEVER_LABELS: Record<string, string> = {
-  "disease.beta": "the transmission rate",
-  "network.network_beta": "the network multiplier",
-  "disease.rel_sus_cv": "the variation in susceptibility",
-  "behavior_response.scale": "the behaviour response",
-};
 const LEVER_NAMES: Record<string, string> = { beta: "Transmission rate", network_beta: "Network multiplier", rel_sus_cv: "Variation in susceptibility", behavior_response: "Behaviour response" };
 
 /** A fit outcome in its unit: "30%" for an attack rate, "60" for a peak day, "500 people" for a peak size (Part 2, 7.7). */
