@@ -113,6 +113,18 @@ describe("the names of the diseases", () => {
     expect(new Set(Object.values(t.names.diseases)).size).toBe(knownDiseases().length);
   });
 
+  it("are written in each language's order, which the lists keep, so that the server and every browser keep one order; English sorts as before", () => {
+    for (const locale of LANGUAGES as Locale[]) {
+      const t = catalogueFor(locale);
+      const names = Object.values(t.names.diseases);
+      expect(names, locale).toEqual([...names].sort(new Intl.Collator(locale).compare));
+      expect(diseaseOptions(t).map((option) => option.key), locale).toEqual(Object.keys(t.names.diseases));
+    }
+    const english = diseaseOptions(en).map((option) => option.name);
+    expect(english).toEqual([...english].sort(new Intl.Collator("en").compare));
+    expect(english.slice(0, 3)).toEqual(["Cholera", "COVID-19", "Dengue"]);
+  });
+
   it("stand in the panel's words in the page's language; a disease the database does not know as it was written", () => {
     expect(diseaseName(es, "measles", "Measles")).toBe("Sarampión");
     expect(diseaseName(es, "lassa", "Lassa fever")).toBe("Lassa fever");

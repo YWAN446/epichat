@@ -7,12 +7,16 @@ import { foldName } from "./homeCountry";
 
 export type DiseaseOption = { key: string; name: string };
 
-/** Every disease by its name in `t`'s language, in that language's order. */
+/**
+ * Every disease by its name in `t`'s language, in that language's order. The other languages' names are written in it, so
+ * their order is the file's, the same on the server and in every browser (their versions of Unicode's order can differ);
+ * English sorts its names as it always has.
+ */
 export function diseaseOptions(t: Catalogue): DiseaseOption[] {
-  const order = new Intl.Collator(t.locale);
-  return Object.entries(t.names.diseases)
-    .map(([key, name]) => ({ key, name }))
-    .sort((a, b) => order.compare(a.name, b.name));
+  const options = Object.entries(t.names.diseases).map(([key, name]) => ({ key, name }));
+  if (t.locale !== "en") return options;
+  const order = new Intl.Collator("en");
+  return options.sort((a, b) => order.compare(a.name, b.name));
 }
 
 /**

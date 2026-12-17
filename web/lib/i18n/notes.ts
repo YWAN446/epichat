@@ -373,7 +373,7 @@ export const NOTES: Record<string, string> = {
   legal: "Above the parts of the first steps that stay in English: the terms of use and the consent to the study.",
 
   names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. The report and what the assistant reads keep the English names.",
-  "names.diseases": "A disease's name on its own: in a suggestion list, in the Scenario section's row, at the head of the literature table, after a colon. Written as the language begins a name on its own (Sarampión, Rougeole).",
-  "names.diseasesInText": "The same name inside a sentence, as the language writes it there (un brote de sarampión, une épidémie de rougeole).",
+  "names.diseases": "A disease's name on its own: in a suggestion list, in the Scenario section's row, at the head of the literature table. Written as the language begins a name on its own (Sarampión, Rougeole).",
+  "names.diseasesInText": "The same name inside a sentence, as the language writes it there (un brote de sarampión, une épidémie de rougeole); also after a colon, as in the line that sums up a reply's steps.",
   "names.countries": "A country's or an area's name, and the names of the United Nations' groups of countries (regions, income groups), which a simulation can be about too. A country's or an area's name is the Unicode list's, as it is, written by a script (scripts/countryNames.mjs): a change goes to the owner rather than into the file. A group's name is by hand, after the UN's name in the language. English keeps the UN's names.",
 };
