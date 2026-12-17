@@ -5,7 +5,7 @@ import { EsTexts } from "@/components/i18n/EsTexts";
 import { FrTexts } from "@/components/i18n/FrTexts";
 import { ZhTexts } from "@/components/i18n/ZhTexts";
 import { SHARED } from "@/lib/i18n/catalogue";
-import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { MARK_OPEN } from "@/lib/i18n/marks";
 
@@ -51,6 +51,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "chat.composer.tooLong": { 0: "the longest message, bare as English writes it today: Keep it under 6000 characters" },
   "chat.attach.raggedLine": { 0: "a line of a file is named by its number, as an editor shows it: Line 2 of raw.csv" },
   "chat.attach.tooManyRows": { 1: "the rows of a file over the limit, bare as English writes them today: daily.csv has 1095 rows" },
+  "chat.attach.unnamedPictureTooManyRows": { 0: "the rows of a picture over the limit, bare as English writes them today: picture has 1095 rows" },
   "chat.attach.countsTooLong": {
     0: "the length of the message, bare as English writes it today: 6004 characters long",
     1: "the longest message, bare as English writes it today: a message holds 6000",
@@ -143,4 +144,32 @@ export function withoutElements(html: string, drop: (startTag: string) => boolea
 /** The markup without what says it is in another language: text that stays English (lang="en") and a person's or the assistant's words (lang=""). */
 export function withoutKeptText(html: string): string {
   return withoutElements(html, (tag) => /\slang="(en)?"/.test(tag));
+}
+
+const SHOWN_ATTRIBUTES = /\s(?:aria-label|title|placeholder|alt)="([^"]*)"/g;
+const decoded = (text: string) => text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+/** What the markup says to a reader: each text between tags, and each aria-label, title, placeholder and alt; read, trimmed, and only those with a letter (numbers and punctuation alone say nothing in a language). */
+export function shownTexts(html: string): string[] {
+  const attributes = [...html.matchAll(SHOWN_ATTRIBUTES)].map((match) => match[1]);
+  const between = html.replace(/<!--[\s\S]*?-->/g, "").split(/<[^>]*>/);
+  return [...attributes, ...between].map((text) => decoded(text).trim()).filter((text) => /\p{L}/u.test(text));
+}
+
+/** The English of the entries `locale` may write as in English (SAME_AS_ENGLISH). */
+const keptAsEnglish = (locale: Locale): string[] =>
+  leaves(en)
+    .filter(([key]) => SAME_AS_ENGLISH[locale]?.includes(key))
+    .flatMap(([, value]) => (typeof value === "string" ? [value] : []));
+
+/**
+ * What the `locale` render of an element tree shows in the very words of the English render of the same tree: a text or a
+ * name that never reached the catalogue, which englishShown cannot see. Not counted: what says it is in another language
+ * (withoutKeptText), the shared names, the entries the language keeps as in English, and the test's own sample data
+ * (`samples`: each text with why it is the same in every language).
+ */
+export function sameAsEnglish(locale: Locale, english: string, translated: string, samples: Readonly<Record<string, string>>): string[] {
+  const kept = new Set<string>([...SHARED, ...keptAsEnglish(locale), ...Object.keys(samples)]);
+  const inEnglish = new Set(shownTexts(withoutKeptText(english)));
+  return [...new Set(shownTexts(withoutKeptText(translated)))].filter((text) => inEnglish.has(text) && !kept.has(text));
 }

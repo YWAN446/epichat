@@ -14,7 +14,8 @@ import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type Problem, type TurnProgress } from "@/lib/client/turn";
+import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
+import { STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
@@ -67,11 +68,6 @@ type Props = {
 
 /** Under the message box: a Stop that did not get through, a reply stopped before it did anything, or what attached counts added. */
 type BoxNote = { kind: "stop_failed" | "stopped" | "attached"; text: string };
-
-/** EpiChat's own sentence, in the page's language. */
-const own = (text: string): Problem => ({ text, english: false });
-/** A route's or the stream's message, shown as it came: English. */
-const asItCame = (text: string): Problem => ({ text, english: true });
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
 export function Chat({ email, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
@@ -224,7 +220,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     // not while a picture is being read: its counts would land in the box after the message had gone
     if (!userText || live || attaching) return;
     if (userText.length > maxMessageChars) {
-      setError(own(t.composer.tooLong(maxMessageChars)));
+      setError(ownProblem(t.composer.tooLong(maxMessageChars)));
       return;
     }
     const suggested = source !== undefined;
@@ -277,7 +273,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
           router.replace("/profile");
           return;
         }
-        fail(problem?.message ? asItCame(problem.message) : own(t.reply.interrupted));
+        fail(problem?.message ? problemAsItCame(problem.message) : ownProblem(t.reply.interrupted));
         return;
       }
       for await (const event of readEvents<ChatStreamEvent>(response.body)) {
@@ -290,7 +286,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         }
       }
       if (request.signal.aborted) {
-        if (stopWait.current.ranOut) fail(own(t.reply.stopSlow));
+        if (stopWait.current.ranOut) fail(ownProblem(t.reply.stopSlow));
         return;
       }
       if (progress.result?.ok) {
@@ -302,11 +298,11 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
         if (!suggested) setInput(text);
         setAttachNote({ kind: "stopped", text: suggested ? t.reply.stoppedNothing : t.reply.backInTheBox(t.reply.stoppedNothing) });
       } else {
-        fail(progress.result?.message ? asItCame(progress.result.message) : own(t.reply.interrupted));
+        fail(progress.result?.message ? problemAsItCame(progress.result.message) : ownProblem(t.reply.interrupted));
       }
     } catch {
-      if (!request.signal.aborted) fail(own(t.reply.interrupted));
-      else if (stopWait.current.ranOut) fail(own(t.reply.stopSlow));
+      if (!request.signal.aborted) fail(ownProblem(t.reply.interrupted));
+      else if (stopWait.current.ranOut) fail(ownProblem(t.reply.stopSlow));
     } finally {
       if (inFlight.current === request) inFlight.current = null;
       if (stopWait.current.timer) clearTimeout(stopWait.current.timer);
@@ -404,19 +400,19 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     try {
       attached = await attachCounts(texts, file);
     } catch {
-      attached = { ok: false, message: file.name ? t.attach.fileUnreadable(file.name) : t.attach.unnamedFileUnreadable, english: false };
+      attached = { ok: false, problem: ownProblem(file.name ? t.attach.fileUnreadable(file.name) : t.attach.unnamedFileUnreadable) };
     } finally {
       setAttaching(false);
       setReadingPicture(false);
     }
     if (!attached.ok) {
-      setError({ text: attached.message, english: attached.english });
+      setError(attached.problem);
       return;
     }
     // what is in the box now: the person may have typed while a picture was read
     const next = withCounts(texts, inputBox.current?.value ?? "", attached.text, maxMessageChars);
     if (!next.ok) {
-      setError(own(next.message));
+      setError(ownProblem(next.message));
       return;
     }
     setInput(next.text);

@@ -15,7 +15,7 @@ export const sidebar: Catalogue["sidebar"] = {
     profile: "Perfil",
     password: "Contraseña",
     tutorial: "Tutorial",
-    contactSupport: "Contactar con soporte",
+    contactSupport: "Contactar con el soporte",
     usabilityStudy: "Estudio de usabilidad",
     homepage: "Sitio web",
     researcherView: "Vista de investigadores",

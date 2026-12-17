@@ -93,6 +93,10 @@ export const chat = {
     noNumbers: (name: string) => `No column of numbers was found in ${name}.`,
     tooManyRows: (name: string, rows: number, max: number) =>
       `${name} has ${rows} ${plural("en", rows, { one: "row", other: "rows" })}. A fit takes at most ${commaInt(max)} ${plural("en", max, { one: "count", other: "counts" })}: shorten the table, or add the days up into weeks, and attach it again.`,
+    /** The two refusals above for a picture without a name (some pasted ones), worded as English always has. */
+    unnamedPictureNoNumbers: "No column of numbers was found in picture.",
+    unnamedPictureTooManyRows: (rows: number, max: number) =>
+      `picture has ${rows} ${plural("en", rows, { one: "row", other: "rows" })}. A fit takes at most ${commaInt(max)} ${plural("en", max, { one: "count", other: "counts" })}: shorten the table, or add the days up into weeks, and attach it again.`,
     countsTooLong: (length: number, max: number) =>
       `These counts make the message ${length} ${plural("en", length, { one: "character", other: "characters" })} long, and a message holds ${max}. Shorten the table or what is typed, and attach it again.`,
   },

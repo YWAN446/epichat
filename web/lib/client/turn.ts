@@ -17,9 +17,6 @@ export type TurnProgress = {
   result: TurnOutcome | null;
 };
 
-/** A reply's failure above the message box: a route's or the stream's message as it came, in English, or EpiChat's own (chat.reply), in the page's language. */
-export type Problem = { text: string; english: boolean };
-
 /** How long a reply that was asked to stop may take to end its stream before the page lets go of it (chat.reply.stopSlow). */
 export const STOP_WAIT_MS = 45_000;
 

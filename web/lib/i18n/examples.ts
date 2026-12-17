@@ -50,6 +50,7 @@ export function examplesFor(t: Catalogue): Examples {
         notATable: [["empty.csv"]],
         noNumbers: [["words.csv"]],
         tooManyRows: [["daily.csv", 1095, 400], ...eachCount((n): [string, number, number] => ["daily.csv", 1095, n]), ["daily.csv", 1, 400]],
+        unnamedPictureTooManyRows: [[1095, 400], ...eachCount((n): [number, number] => [1095, n]), [1, 400]],
         countsTooLong: [[6004, 6000], [1, 0], [2, 1], [1_000_000, 6000]],
       },
     },

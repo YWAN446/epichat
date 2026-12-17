@@ -1,18 +1,16 @@
 import { createElement as h, createRef, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { englishOf, englishShown, renderIn, withoutElements, withoutKeptText } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutElements, withoutKeptText } from "../helpers/i18n";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
 
 const { AccountMenu, AccountMenuItems } = await import("@/components/AccountMenu");
-const { Brand } = await import("@/components/Brand");
 const { Chat } = await import("@/components/Chat");
 const { ChatHeader } = await import("@/components/ChatHeader");
 const { Composer } = await import("@/components/Composer");
 const { ConversationList, ConversationListView } = await import("@/components/ConversationList");
-const { LanguageMenu } = await import("@/components/LanguageMenu");
+const { LanguageMenu, menuChoices } = await import("@/components/LanguageMenu");
 const { RecapBar } = await import("@/components/RecapBar");
 const { CopyButton, ShareDialog } = await import("@/components/ShareDialog");
 const { SignOutButton } = await import("@/components/SignOutButton");
@@ -20,12 +18,14 @@ const { StageStrip } = await import("@/components/StageStrip");
 const { Suggestions } = await import("@/components/Suggestions");
 const { Welcome } = await import("@/components/Welcome");
 const { WorkspaceShell } = await import("@/components/WorkspaceShell");
+const { useTexts } = await import("@/components/i18n/TextsContext");
 const { DRAFTS } = await import("@/lib/client/drafts");
 const { DEFAULT_LAYOUT } = await import("@/lib/client/layout");
 const { INTRO_QUESTIONS } = await import("@/lib/client/welcome");
 const { STAGES } = await import("@/lib/enums");
 const { catalogueFor } = await import("@/lib/i18n/catalogue");
 const { en } = await import("@/lib/i18n/catalogue/en");
+const { longDate, shortDate } = await import("@/lib/i18n/dates");
 const { LOCALES } = await import("@/lib/i18n/locales");
 const { EMPTY_PROFILE } = await import("@/lib/profile/schema");
 type Locale = (typeof LOCALES)[number];
@@ -107,6 +107,19 @@ function frame(locale: Locale): [string, ReactNode][] {
 }
 
 const AREAS = { chat: en.chat, sidebar: en.sidebar, share: en.share, header: en.header, common: en.common };
+/** The test's own data, the same on every page: each with why. */
+const SAMPLES: Record<string, string> = {
+  "student@emory.edu": "the person's address, under the avatar",
+  "Measles in Nairobi": "the person's message in the conversation (the reply's own words are marked when Turn is translated)",
+  "Measles it is.": "the assistant's reply in the conversation",
+  S: "the avatar's letter, from the address",
+  COMPOSER: "the message box's place in the welcome, a stand-in",
+  LIST: "the conversation list's place in the shell, a stand-in",
+  DASH: "the Dashboard's place in the shell, a stand-in",
+  MAIN: "the middle column's place in the shell, a stand-in",
+};
+/** As the page writes a text: what React escapes, escaped. */
+const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 /** The Dashboard beside the chat has words of its own that later tasks move (Task 5 on): this test leaves it out. */
 const withoutDashboard = (html: string, locale: Locale) => withoutElements(html, (tag) => tag.startsWith("<aside ") && tag.includes(`aria-label="${catalogueFor(locale).header.dashboard}"`));
 
@@ -117,6 +130,14 @@ describe("the frame of the workspace in another language", () => {
       const html = withoutDashboard(withoutKeptText(renderIn(locale, node)), locale);
       expect(englishShown(html, english), `${name}\n\n${html}`).toEqual([]);
     }
+  });
+
+  it.each(OTHERS)("in %s, no part of the frame shows a text in the very words of the English page, less the shared names and the test's data", (locale) => {
+    const english = frame("en");
+    frame(locale).forEach(([name, node], index) => {
+      const shown = withoutDashboard(renderIn(locale, node), locale);
+      expect(sameAsEnglish(locale, withoutDashboard(renderIn("en", english[index][1]), "en"), shown, SAMPLES), `${name}\n\n${shown}`).toEqual([]);
+    });
   });
 
   it.each(OTHERS)("in %s, EpiChat's own buttons stay English and say so; the assistant's words are marked as of no known language", (locale) => {
@@ -145,7 +166,12 @@ describe("the frame of the workspace in another language", () => {
     for (const stage of STAGES) expect(strip).toContain(`>${t.chat.stages[stage]}</li>`);
     expect(strip).toContain(t.chat.stageHints.ground.replaceAll("'", "&#x27;"));
     const list = renderIn(locale, listView());
-    for (const label of [t.sidebar.today, t.sidebar.yesterday]) expect(list).toContain(`>${label.replaceAll("'", "&#x27;")}</h2>`);
+    for (const label of [t.sidebar.today, t.sidebar.yesterday]) expect(list).toContain(`>${escaped(label)}</h2>`);
+    // an older day by its date, with the year when it is not this year's
+    for (const [iso, withYear] of [[ITEMS[2].updatedAt, false], [ITEMS[3].updatedAt, true]] as const) expect(list).toContain(`>${escaped(shortDate(locale, new Date(iso), withYear))}</h2>`);
+    // when the shared copy was taken, and how many exchanges it holds
+    const line = t.share.snapshot(longDate(locale, new Date(SHARE.takenAt)), SHARE.turnCount);
+    expect(renderIn(locale, h(ShareDialog, { open: true, conversationId: "c-1", share: SHARE, onChange: NOTHING, onClose: NOTHING }))).toContain(`<p class="text-xs text-ink-faint">${escaped(line)}</p>`);
   });
 });
 
@@ -196,8 +222,38 @@ describe("the top bar on a phone", () => {
     for (const tag of pressed) expect(classOf(tag), tag).toEqual(expect.arrayContaining(["shrink-0", "whitespace-nowrap"]));
   });
 
-  it("gives the bar's room to the buttons below 400 px: EpiChat's name is then read, not shown; elsewhere it gives way below 350 px as before", () => {
-    expect(bar("fr")).toMatch(/<h1 class="[^"]*\bmax-\[399px\]:sr-only\b[^"]*">EpiChat<\/h1>/);
-    expect(renderToStaticMarkup(h(Brand))).toMatch(/<h1 class="[^"]*\bmax-\[349px\]:sr-only\b[^"]*">EpiChat<\/h1>/);
+  it("gives EpiChat's name's room to the globe below 399 px, and only when the globe shows; the name itself keeps its classes", () => {
+    const row = (html: string) => /<header [^>]*><div class="([^"]*)">/.exec(html)![1].split(" ");
+    const gives = "max-[399px]:[&amp;_h1]:sr-only";        // as the page writes it
+    // the same rule decides the menu and the room, so they cannot disagree
+    const cases: [Locale, Locale[]][] = [["en", ["en"]], ["en", ["en", "es"]], ["fr", ["en"]], ["zh", ["zh"]], ["es", ["en", "es", "fr", "zh"]]];
+    for (const [locale, languages] of cases) {
+      const html = bar(locale, { languages });
+      const globe = menuChoices(languages, locale) !== null;
+      expect(html.includes("<select"), `${locale} ${languages}`).toBe(globe);
+      expect(row(html).includes(gives), `${locale} ${languages}`).toBe(globe);
+      // the name below 349 px as on every page; with no globe nothing else hides it
+      expect(html).toMatch(/<h1 class="leading-none font-semibold tracking-tight text-\[1\.3rem\] max-\[349px\]:sr-only">EpiChat<\/h1>/);
+    }
+    expect(bar("en", { languages: ["en"] })).not.toContain("399px");
+  });
+});
+
+describe("the check for words left in English", () => {
+  function Stray({ word }: { word: string }) {
+    const t = useTexts();
+    return h("div", null, h("button", { type: "button" }, t.share.copy), h("button", { type: "button", "aria-label": "Fold the list away" }, word), h("span", null, "12 · 3"), h("span", { lang: "en" }, "Kept as it is"));
+  }
+
+  it("finds a text and a name that never were in the catalogue, and nothing that was translated", () => {
+    const english = renderIn("en", h(Stray, { word: "Unfold" }));
+    const french = renderIn("fr", h(Stray, { word: "Unfold" }));
+    expect(sameAsEnglish("fr", english, french, {})).toEqual(["Fold the list away", "Unfold"]);
+    // numbers and punctuation alone, text marked English, the shared names and the test's samples do not count
+    expect(sameAsEnglish("fr", english, french, { Unfold: "a sample", "Fold the list away": "a sample" })).toEqual([]);
+    expect(sameAsEnglish("fr", renderIn("en", h("p", null, "EpiChat")), renderIn("fr", h("p", null, "EpiChat")), {})).toEqual([]);
+    // an entry the language keeps as in English (SAME_AS_ENGLISH) is not a leftover
+    expect(sameAsEnglish("fr", renderIn("en", h("p", null, en.chat.composer.label)), renderIn("fr", h("p", null, catalogueFor("fr").chat.composer.label)), {})).toEqual([]);
+    expect(sameAsEnglish("es", renderIn("en", h("p", null, en.chat.composer.label)), renderIn("es", h("p", null, "Message")), {})).toEqual(["Message"]);
   });
 });

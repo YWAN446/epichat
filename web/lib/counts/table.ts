@@ -8,7 +8,8 @@
  * The rule of the parser (review, 2026-12-14): a number must never move to another column or another row without anyone
  * noticing. So a table whose rows do not line up is refused, with the row named, and nothing is guessed.
  *
- * Why a table is refused is said in the page's language (the catalogue's chat.attach); the lines added to a message stay English.
+ * Why a table is refused is said in the page's language (tableProblem, countsProblem: the catalogue's chat.attach); the lines
+ * added to a message stay English, and the code that writes them has no language.
  */
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
 
@@ -180,10 +181,25 @@ export function hasCounts(table: Table): boolean {
   return table.columns.some((column) => kindOf(numbersOf(column.values, table.decimalComma), column.values) !== "labels");
 }
 
-export type CountsBlock = { ok: true; text: string; rows: number } | { ok: false; message: string };
+/** Why a table gives no lines to add: no column of numbers, or more rows than a fit takes. */
+export type CountsRefusal = { ok: false; reason: "no_numbers" } | { ok: false; reason: "too_many_rows"; rows: number };
+export type CountsBlock = { ok: true; text: string; rows: number } | CountsRefusal;
 
 /** Where the table came from: a file read in the browser, or a picture the model transcribed. */
 export type CountsSource = "file" | "picture";
+
+/** A file's or a picture's name as the lines and the refusals write it; empty when it has none. */
+const nameOf = (name: string) => clean(name, 80).replace(/"/g, "'");
+
+/** Why countsBlock added nothing, for the person. A picture without a name (some pasted ones) has sentences of its own. */
+export function countsProblem(t: Catalogue, refused: CountsRefusal, from: { name: string; source: CountsSource }): string {
+  const a = t.chat.attach;
+  const name = nameOf(from.name);
+  if (!name && from.source === "picture") return refused.reason === "no_numbers" ? a.unnamedPictureNoNumbers : a.unnamedPictureTooManyRows(refused.rows, MAX_ROWS);
+  // a file always has a name: from the picker, or from what was copied
+  const named = name || "file";
+  return refused.reason === "no_numbers" ? a.noNumbers(named) : a.tooManyRows(named, refused.rows, MAX_ROWS);
+}
 
 /**
  * The table as the lines added to a message: every column of numbers in full, every other column (dates, weeks, a place) by
@@ -191,16 +207,16 @@ export type CountsSource = "file" | "picture";
  * ("<5") as it stands: the assistant asks. A picture's names and labels are cut shorter than a file's: they are the one
  * place where words from a picture reach a message.
  */
-export function countsBlock(t: Catalogue, table: Table, from: { name: string; source: CountsSource }): CountsBlock {
+export function countsBlock(table: Table, from: { name: string; source: CountsSource }): CountsBlock {
   const picture = from.source === "picture";
-  const name = clean(from.name, 80).replace(/"/g, "'") || (picture ? "picture" : "file");
+  const name = nameOf(from.name) || (picture ? "picture" : "file");
   const short = (text: string, limit: number) => (picture ? clean(text, limit) : text);
   const read = table.columns.map((column) => {
     const numbers = numbersOf(column.values, table.decimalComma);
     return { column, numbers, kind: kindOf(numbers, column.values) };
   });
-  if (!read.some(({ kind }) => kind !== "labels")) return { ok: false, message: t.chat.attach.noNumbers(name) };
-  if (table.rows > MAX_ROWS) return { ok: false, message: t.chat.attach.tooManyRows(name, table.rows, MAX_ROWS) };
+  if (!read.some(({ kind }) => kind !== "labels")) return { ok: false, reason: "no_numbers" };
+  if (table.rows > MAX_ROWS) return { ok: false, reason: "too_many_rows", rows: table.rows };
   let gaps = false;
   let odd = false;
   const lines = read.map(({ column, numbers, kind }) => {

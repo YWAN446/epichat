@@ -10,7 +10,8 @@ const LOOK = "max-w-32 rounded-full bg-transparent px-3 py-1.5 text-sm font-medi
 const GLOBE =
   "relative flex shrink-0 items-center rounded-full whitespace-nowrap text-ink-soft max-sm:px-2.5 max-sm:py-2 max-sm:hover:bg-paper-2 max-sm:hover:text-ink " +
   "max-sm:has-focus-visible:outline-2 max-sm:has-focus-visible:outline-offset-2 max-sm:has-focus-visible:outline-accent max-sm:has-disabled:opacity-50";
-const OVER_GLOBE = "max-sm:absolute max-sm:inset-0 max-sm:size-full max-sm:cursor-pointer max-sm:opacity-0 max-sm:disabled:opacity-0";
+// 16 px text: iOS Safari zooms the page when a smaller select is focused.
+const OVER_GLOBE = "max-sm:absolute max-sm:inset-0 max-sm:size-full max-sm:cursor-pointer max-sm:text-base max-sm:opacity-0 max-sm:disabled:opacity-0";
 
 export function languageCookie(locale: Locale): string {
   return `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
@@ -22,6 +23,12 @@ function choose(locale: Locale) {
   window.location.reload();
 }
 
+/** The languages the menu offers (those offered, and the page's own), or null when it does not show: one language only. */
+export function menuChoices(offered: Locale[], current: Locale): Locale[] | null {
+  const options = LOCALES.filter((code) => offered.includes(code) || code === current);
+  return options.length < 2 ? null : options;
+}
+
 /**
  * The interface language. Nothing while the page's language is the only one; disabled while a reply is in progress, so a
  * reload cannot cut it. The page's own language is always among the options (a researcher's may not be offered), so the
@@ -30,8 +37,8 @@ function choose(locale: Locale) {
 export function LanguageMenu({ offered, disabled, compact }: { offered: Locale[]; disabled?: boolean; compact?: boolean }) {
   const texts = useTexts();
   const current = useLocale();
-  const options = LOCALES.filter((code) => offered.includes(code) || code === current);
-  if (options.length < 2) return null;
+  const options = menuChoices(offered, current);
+  if (!options) return null;
   const menu = (
     <select
       aria-label={texts.languageMenu.label}

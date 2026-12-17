@@ -2,8 +2,6 @@ import Image from "next/image";
 
 const SIZES = {
   small: { logo: 32, corner: "rounded-lg", name: "text-[1.3rem] max-[349px]:sr-only", gap: "gap-2" },
-  // The chat's top bar: its buttons need the name's room up to 400 px (Share and the Dashboard in Spanish or French).
-  bar: { logo: 32, corner: "rounded-lg", name: "text-[1.3rem] max-[399px]:sr-only", gap: "gap-2" },
   large: { logo: 64, corner: "rounded-2xl", name: "text-[2.6rem]", gap: "gap-3.5" },
 };
 

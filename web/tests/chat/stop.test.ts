@@ -201,7 +201,7 @@ describe("what the page does with a stopped reply", () => {
     // a reply that was asked to stop and does not end (a stalled connection) is let go of, and the page says so
     expect(ask).toContain("stopWait.current.timer ??= setTimeout(");
     expect(ask).toContain("}, STOP_WAIT_MS);");
-    expect(chat.match(/if \(stopWait\.current\.ranOut\) fail\(own\(t\.reply\.stopSlow\)\);/g)).toHaveLength(2);     // the stream ended, or broke
+    expect(chat.match(/if \(stopWait\.current\.ranOut\) fail\(ownProblem\(t\.reply\.stopSlow\)\);/g)).toHaveLength(2);     // the stream ended, or broke
     expect(chat).toContain("if (stopWait.current.timer) clearTimeout(stopWait.current.timer);");
     expect(STOP_WAIT_MS).toBe(45_000);
     expect(en.chat.reply.stopSlow).toContain("Reload the page");

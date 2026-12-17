@@ -50,7 +50,7 @@ export const chat: Catalogue["chat"] = {
 
   reply: {
     interrupted: "回复已中断，请重试。",
-    stopFailed: "无法停止回复，它会继续运行到结束。",
+    stopFailed: "无法停止回复，回复将继续直到结束。",
     stopSlow: "已请求停止回复，但没有响应。请重新加载页面，查看保留了哪些内容。",
     stoppedNothing: "在执行任何操作之前已停止。",
     backInTheBox: (stopped: string) => `${stopped}您的消息已放回输入框。`,
@@ -75,11 +75,14 @@ export const chat: Catalogue["chat"] = {
     raggedLine: (line: number, name: string) =>
       `${name} 的第 ${line} 行与其他行无法对齐，因此无法确定其中数字的位置。请使用每行列数相同的 CSV 文件（像 1,234 这样的数字需要加引号，或去掉逗号）。`,
     tooManyColumns: (name: string, max: number) => `${name} 超过 ${commaInt(max)} 列。请只保留日期和计数，然后重新附加。`,
-    tooLargeForTable: (name: string, max: number) => `${name} 太大，不像计数表。一次拟合最多使用 ${commaInt(max)} 个计数。`,
+    tooLargeForTable: (name: string, max: number) => `${name} 太大，不可能是计数表。一次拟合最多使用 ${commaInt(max)} 个计数。`,
     notATable: (name: string) => `无法将 ${name} 读取为表格。请使用每天或每周一行的 CSV 文件。`,
     noNumbers: (name: string) => `在 ${name} 中没有找到数字列。`,
     tooManyRows: (name: string, rows: number, max: number) =>
       `${name} 有 ${rows} 行。一次拟合最多使用 ${commaInt(max)} 个计数：请缩短表格，或将每日数据汇总为每周数据，然后重新附加。`,
+    unnamedPictureNoNumbers: "在图片中没有找到数字列。",
+    unnamedPictureTooManyRows: (rows: number, max: number) =>
+      `图片有 ${rows} 行。一次拟合最多使用 ${commaInt(max)} 个计数：请缩短表格，或将每日数据汇总为每周数据，然后重新附加。`,
     countsTooLong: (length: number, max: number) =>
       `加入这些计数后，消息长度为 ${length} 个字符，而一条消息最多 ${max} 个字符。请缩短表格或已输入的内容，然后重新附加。`,
   },

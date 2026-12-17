@@ -81,7 +81,7 @@ export const chat: Catalogue["chat"] = {
     fileUnreadable: (name: string) => `No se pudo leer ${name}. Vuelve a intentarlo, o escribe o pega los recuentos.`,
     unnamedFileUnreadable: "No se pudo leer el archivo. Vuelve a intentarlo, o escribe o pega los recuentos.",
     raggedLine: (line: number, name: string) =>
-      `La línea ${line} de ${name} no coincide con las demás filas, así que sus números no se pueden ubicar. Usa un archivo CSV con las mismas columnas en todas las filas (un número como 1,234 necesita comillas, o ninguna coma).`,
+      `La línea ${line} de ${name} no coincide con las demás filas, así que sus números no se pueden ubicar. Usa un archivo CSV con las mismas columnas en todas las filas (un número como 1,234 debe ir entre comillas o escribirse sin coma).`,
     tooManyColumns: (name: string, max: number) =>
       `${name} tiene más de ${commaInt(max)} ${plural("es", max, { one: "columna", many: "de columnas", other: "columnas" })}. Deja la fecha y los recuentos, y vuelve a adjuntarlo.`,
     tooLargeForTable: (name: string, max: number) => `${name} es demasiado grande para ser una tabla de recuentos. Un ajuste admite como máximo ${commaInt(max)} ${recuentos(max)}.`,
@@ -89,6 +89,9 @@ export const chat: Catalogue["chat"] = {
     noNumbers: (name: string) => `No se encontró ninguna columna de números en ${name}.`,
     tooManyRows: (name: string, rows: number, max: number) =>
       `${name} tiene ${rows} ${filas(rows)}. Un ajuste admite como máximo ${commaInt(max)} ${recuentos(max)}: acorta la tabla, o suma los días por semanas, y vuelve a adjuntarla.`,
+    unnamedPictureNoNumbers: "No se encontró ninguna columna de números en la imagen.",
+    unnamedPictureTooManyRows: (rows: number, max: number) =>
+      `La imagen tiene ${rows} ${filas(rows)}. Un ajuste admite como máximo ${commaInt(max)} ${recuentos(max)}: acorta la tabla, o suma los días por semanas, y vuelve a adjuntarla.`,
     countsTooLong: (length: number, max: number) =>
       `Con estos recuentos, el mensaje tendría ${length} ${caracteres(length)}, y un mensaje admite ${max}. Acorta la tabla o lo que escribiste, y vuelve a adjuntarla.`,
   },

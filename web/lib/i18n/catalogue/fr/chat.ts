@@ -57,7 +57,7 @@ export const chat: Catalogue["chat"] = {
     interrupted: "La réponse a été interrompue. Veuillez réessayer.",
     stopFailed: "Impossible d'arrêter la réponse. Elle ira jusqu'à son terme.",
     stopSlow: "L'arrêt de la réponse a été demandé, mais elle n'a pas répondu. Rechargez la page pour voir ce qui en a été conservé.",
-    stoppedNothing: "Arrêtée avant toute action.",
+    stoppedNothing: "Réponse arrêtée avant toute action.",
     backInTheBox: (stopped: string) => `${stopped} Votre message est de nouveau dans la zone de saisie.`,
   },
 
@@ -89,6 +89,9 @@ export const chat: Catalogue["chat"] = {
     noNumbers: (name: string) => `Aucune colonne de nombres n'a été trouvée dans ${name}.`,
     tooManyRows: (name: string, rows: number, max: number) =>
       `${name} a ${rows} ${lignes(rows)}. Un ajustement accepte au plus ${commaInt(max)} ${decomptes(max)} : raccourcissez le tableau, ou regroupez les jours par semaine, puis joignez le fichier de nouveau.`,
+    unnamedPictureNoNumbers: "Aucune colonne de nombres n'a été trouvée dans l'image.",
+    unnamedPictureTooManyRows: (rows: number, max: number) =>
+      `L'image a ${rows} ${lignes(rows)}. Un ajustement accepte au plus ${commaInt(max)} ${decomptes(max)} : raccourcissez le tableau, ou regroupez les jours par semaine, puis joignez l'image de nouveau.`,
     countsTooLong: (length: number, max: number) =>
       `Avec ces décomptes, le message ferait ${length} ${caracteres(length)}, et un message en contient au plus ${max}. Raccourcissez le tableau ou le texte saisi, puis joignez le fichier de nouveau.`,
   },

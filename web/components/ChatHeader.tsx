@@ -1,11 +1,13 @@
 "use client";
 
 import { Brand } from "@/components/Brand";
-import { useTexts } from "@/components/i18n/TextsContext";
-import { LanguageMenu } from "@/components/LanguageMenu";
+import { useLocale, useTexts } from "@/components/i18n/TextsContext";
+import { LanguageMenu, menuChoices } from "@/components/LanguageMenu";
 import type { Locale } from "@/lib/i18n/locales";
 
 // No button wraps or gives way: on a 320 px phone the bar holds ☰, the logo, the language globe, Share and the short Dashboard in every language.
+// With the globe, EpiChat's name gives way below 399 px (Share and the Dashboard in Spanish or French need its room); without it, below 349 px as on every page.
+const NAME_GIVES_WAY = "max-[399px]:[&_h1]:sr-only";
 const QUIET = "shrink-0 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink";
 const ICON = "relative shrink-0 rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap text-ink-soft hover:bg-paper-2 hover:text-ink";
 
@@ -30,13 +32,14 @@ type Props = {
  */
 export function ChatHeader({ busy, onShare, canShare, onMenu, onDashboard, menuOpen, dashboardOpen, unseen, languages }: Props) {
   const t = useTexts().header;
+  const globe = menuChoices(languages, useLocale()) !== null;
   return (
     <header className="z-30 border-b border-line bg-paper/90 backdrop-blur-sm">
-      <div className="flex items-center gap-2 px-3 py-2">
+      <div className={globe ? `flex items-center gap-2 px-3 py-2 ${NAME_GIVES_WAY}` : "flex items-center gap-2 px-3 py-2"}>
         <button type="button" data-tutorial="menu-button" onClick={onMenu} aria-expanded={menuOpen} aria-label={t.conversations} className={ICON}>
           ☰
         </button>
-        <Brand size="bar" />
+        <Brand />
         <nav aria-label={t.chat} className="ml-auto flex items-center gap-1">
           <LanguageMenu offered={languages} disabled={busy} compact />
           {canShare && <button type="button" onClick={onShare} disabled={busy} className={QUIET}>{t.share}</button>}

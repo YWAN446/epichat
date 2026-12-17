@@ -34,8 +34,8 @@ const MAX_BOX_PX = 220;
 /** The message box and Send, shared by the welcome and the footer. */
 export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLength, inputRef, large = false, placeholder, onAttach, attaching = false, note, onStop, stopping = false }: Props) {
   const picker = useRef<HTMLInputElement>(null);
-  const texts = useTexts().chat;
-  const t = texts.composer;
+  const chat = useTexts().chat;
+  const t = chat.composer;
 
   // The box grows with what is in it, so attached counts can be read and checked before sending.
   useLayoutEffect(() => {
@@ -76,8 +76,8 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
               type="button"
               disabled={disabled || attaching}
               onClick={() => picker.current?.click()}
-              aria-label={attaching ? texts.attach.reading : texts.attach.label}
-              title={texts.attach.label}
+              aria-label={attaching ? chat.attach.reading : chat.attach.label}
+              title={chat.attach.label}
               className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:border-accent hover:text-accent disabled:text-ink-faint disabled:hover:border-line"
             >
               {attaching ? (

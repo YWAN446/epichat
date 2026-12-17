@@ -3,8 +3,9 @@
  * browser, and never leaves it except as the text of the message the person sends. A picture is made smaller, sent to
  * /api/counts/read for the model to transcribe, and comes back as a table; it is not stored.
  */
-import { MAX_TABLE_CHARS, countsBlock, readTable, tableProblem, type Table } from "@/lib/counts/table";
+import { MAX_TABLE_CHARS, countsBlock, countsProblem, readTable, tableProblem, type Table } from "@/lib/counts/table";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
 
 /** What the file picker offers. */
 export const ACCEPT = ".csv,.tsv,.tab,.txt,text/csv,text/plain,text/tab-separated-values,image/png,image/jpeg,image/webp,image/gif";
@@ -27,11 +28,11 @@ export function kindOf(file: { name: string; type: string }): AttachKind | null 
 }
 
 /** Why nothing was added: EpiChat's own sentence in the page's language, or the reading route's as it came, in English. */
-export type AttachFailure = { ok: false; message: string; english: boolean };
+export type AttachFailure = { ok: false; problem: Problem };
 export type PictureRead = { ok: true; table: Table } | AttachFailure;
 export type Attached = { ok: true; kind: AttachKind; text: string; rows: number } | AttachFailure;
 
-const own = (message: string): AttachFailure => ({ ok: false, message, english: false });
+const own = (text: string): AttachFailure => ({ ok: false, problem: ownProblem(text) });
 
 /** The size a picture is sent at, or null when it would be too small to read once its long side fits. */
 export function sentSize(width: number, height: number): { width: number; height: number } | null {
@@ -75,7 +76,7 @@ export async function readPicture(t: Catalogue, file: File): Promise<PictureRead
     const answer = (await response.json().catch(() => null)) as { table?: Table; message?: string } | null;
     if (response.ok && answer?.table) return { ok: true, table: answer.table };
     if (response.status === 401) return own(t.chat.attach.signedOut);
-    return answer?.message ? { ok: false, message: answer.message, english: true } : own(t.chat.attach.pictureFailed);
+    return answer?.message ? { ok: false, problem: problemAsItCame(answer.message) } : own(t.chat.attach.pictureFailed);
   } catch {
     return own(t.chat.attach.pictureFailed);
   }
@@ -95,14 +96,16 @@ export async function attachCounts(t: Catalogue, file: File, deps: { readPicture
     }
     const parsed = readTable(text);
     if (!parsed.ok) return own(tableProblem(t, parsed, file.name));
-    const block = countsBlock(t, parsed.table, { name: file.name, source: "file" });
-    return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(block.message);
+    const from = { name: file.name, source: "file" as const };
+    const block = countsBlock(parsed.table, from);
+    return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(countsProblem(t, block, from));
   }
   if (file.size > MAX_PICTURE_BYTES) return own(t.chat.attach.pictureTooLarge(file.name));
   const read = await deps.readPicture(t, file);
   if (!read.ok) return read;
-  const block = countsBlock(t, read.table, { name: file.name || "picture", source: "picture" });
-  return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(block.message);
+  const from = { name: file.name, source: "picture" as const };
+  const block = countsBlock(read.table, from);
+  return block.ok ? { ok: true, kind, text: block.text, rows: block.rows } : own(countsProblem(t, block, from));
 }
 
 /** What the message box says under itself once counts are in it. */

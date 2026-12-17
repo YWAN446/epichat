@@ -44,6 +44,8 @@ export const NOTES: Record<string, string> = {
   "chat.attach.label": "Not shown: the paperclip button's name, read by a screen reader, and shown as its tooltip.",
   "chat.attach.reading": "Not shown: the paperclip button's name while an attachment is read, read by a screen reader.",
   "chat.attach.readingPicture": "Under the box while a picture is read, which can take half a minute.",
+  "chat.attach.unnamedPictureNoNumbers": "Above the box, for a picture that came without a name (some pasted ones): the picture is the subject, where the other refusals name the file.",
+  "chat.attach.unnamedPictureTooManyRows": "Above the box, for a picture that came without a name: the picture is the subject, at the start of the sentence.",
   "chat.shell": "Not shown: the names of the handles that resize the side columns on a wide screen, read by a screen reader.",
 
   sidebar: "The left column: a button for a new conversation, the person's conversations under the day they were last written in, and the account menu at its foot.",

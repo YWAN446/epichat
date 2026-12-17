@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish } from "@/components/i18n/useEnglish";
 import { DRAFTS, type ChipSource } from "@/lib/client/drafts";
-import type { Problem } from "@/lib/client/turn";
+import type { Problem } from "@/lib/client/problem";
 import { INTRO_QUESTIONS } from "@/lib/client/welcome";
 
 const CHIP = "rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50";
