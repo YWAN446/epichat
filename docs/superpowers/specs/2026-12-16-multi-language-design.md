@@ -97,7 +97,7 @@ The owner left the how to me; these are my picks, stated to the owner on 2026-12
 
 **What the assistant is told.** A short block added to its instructions when the interface language is not English, built from the catalogue so that it cannot drift from the screen:
 - the interface language, and when to use it;
-- the names of the parts of the screen it refers to, in that language (the Dashboard, the two tabs, the six stages, the chart views, "Download Starsim code");
+- the names of the parts of the screen it refers to, in that language (the Dashboard, the two tabs, the six stages, the chart views, "Download Starsim code"); stage 2 (Task 13) also gives the six sections, "Model diagram", "Use this value", the views of the comparison of runs, Share, the account menu's "Usability study" and the Dashboard button's short form on a phone where it differs, because the instructions send the person to each of them, and says which part is meant where one name stands for two;
 - the forms that buttons send in that language, which it must recognise as today: "Use <disease> reference N for …", the header of attached counts, the "Try next" options;
 - the word for a run and its number ("Run 3"), which it must use so that the report's check of run numbers (`writeReport.ts`) works; that check learns each language's word;
 - how numbers are written (see "Numbers");
@@ -198,7 +198,7 @@ Stage 5 (the tutorial, and the website):
 - The language block names the tutorial among the parts still English on the screen: take it out when every language has its own recording.
 - The website (`docs/`) stays English (a non-goal). In stage 2 its one cell on other languages (`docs/docs.html`, "A question in Spanish, French, Chinese…") became "Replies in that language; the app's own labels are in English, or in a language its menu offers", true before and after a language is offered; no other page says the app is in English only (searched in Task 13).
 
-For the readers of each language (not defects): Spanish "Mejor envíame un código por correo" drops "sign-in" and is more casual than the sentences around it; Spanish mixes forms of Spain ("Comprueba", "caducó") with one of the Americas ("Te enviamos"), all understood everywhere; Chinese has 仪表板 where 仪表盘 is more common; French keeps a comma before "ou" in two sentences.
+For the readers of each language (not defects): Spanish "Mejor envíame un código por correo" drops "sign-in" and is more casual than the sentences around it; Spanish mixes forms of Spain ("Comprueba", "caducó") with one of the Americas ("Te enviamos"), all understood everywhere; Chinese has 仪表板 where 仪表盘 is more common; French keeps a comma before "ou" in two sentences. From stage 2: a numbered run is "Simulación 3", "Simulation 3" and "第 3 次运行" (in Spanish and French the word also means a simulation in general); the diagram's French state "Sans symptômes" drops "infectieux" to fit the width of its box.
 
 ## Wording for the owner
 

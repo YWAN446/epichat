@@ -208,6 +208,7 @@ const listed = (parts: Part[]) => parts.map(named).join(", ");
  */
 function screenNames(t: Catalogue): string[] {
   const dashboard = one("the top bar's button", EN.header.dashboard, t.header.dashboard);
+  const short = t.header.dashboardShort === t.header.dashboard ? [] : [one("the top bar's button on a phone", EN.header.dashboard, t.header.dashboardShort)];
   const tabs = partsOf("the Dashboard's tab", EN.dashboard.tabs, t.dashboard.tabs);
   const sections = partsOf("the Dashboard's section", EN.dashboard.sections, t.dashboard.sections);
   const stages = partsOf("the stage", EN.chat.stages, t.chat.stages);
@@ -219,19 +220,20 @@ function screenNames(t: Catalogue): string[] {
   const use = one("the button", EN.data.references.use, t.data.references.use);
   const study = one("the account menu's item", EN.sidebar.account.usabilityStudy, t.sidebar.account.usabilityStudy);
 
-  const all = [dashboard, ...tabs, ...sections, ...stages, ...views, diagram, ...compare, code, share, use, study];
+  const all = [dashboard, ...short, ...tabs, ...sections, ...stages, ...views, diagram, ...compare, code, share, use, study];
   const shared = [...new Set(all.map((part) => part.shown))].flatMap((shown) => {
     const same = all.filter((part) => part.shown === shown).map((part) => `${part.part} "${part.english}"`);
     return same.length < 2 ? [] : [`"${shown}" is ${same.slice(0, -1).join(", ")} and ${same[same.length - 1]}`];
   });
   return [
-    `- The Dashboard: ${named(dashboard)}. Its tabs: ${listed(tabs)}. Its sections: ${listed(sections)}.`,
+    `- The Dashboard: ${named(dashboard)}${short.map((part) => `, "${part.shown}" on a phone`).join("")}. Its tabs: ${listed(tabs)}. Its sections: ${listed(sections)}.`,
     `- The stages: ${listed(stages)}.`,
     `- A run's views: ${listed(views)}; and the heading on its card ${named(diagram)}.`,
     `- The views of the comparison of runs: ${listed(compare)}.`,
-    `- The buttons: ${named(code)}; ${named(share)}; the account menu's ${named(study)}; ${named(use)}, and the message it sends stays in English, as these instructions give it.`,
+    `- The buttons: ${named(code)}; ${named(share)}; ${named(use)}; the account menu's ${named(study)}.`,
     ...(shared.length > 0 ? [`- One name for two parts: ${shared.join("; ")}. Say which one you mean.`] : []),
-    "- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial and the notes of a fit. Name or quote those in English.",
+    // stage 3 translates these; the welcome's drafts and the "Try next" options are full English messages until then
+    "- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. To point to one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.",
   ];
 }
 
@@ -245,9 +247,9 @@ export function languageBlock(locale: Locale): string | null {
     `The person's EpiChat pages are shown in ${language} (${LOCALE_NAMES[locale]}).`,
     "These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.",
     ...screenNames(t),
-    `- Answer in the language the person writes in, as always. Your suggested replies and your recap are in that same language. When a message does not show a language (a pressed button, a pasted table, numbers alone), answer in ${language}.`,
+    `- Answer in the language the person writes in, as always; your suggested replies and your recap are in that same language. A message in English because the app wrote it (a suggestion of the welcome, an option under a run, "${EN.data.references.use}", the lines of attached counts, each in the form these instructions give), or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${language} when it opens the conversation.`,
     // until stage 4 the report's headings, tables and its check of run numbers (writeReport's namedRuns) are English
-    "- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. Say so in one sentence when you offer or write one.",
+    `- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`,
     "- Write numbers the same way in every language: 12,345.6, with a comma between thousands and a point for decimals.",
     `- In a reply, name a run as the pages do: "${t.common.run(3)}". In a report, in any language, a run is "${EN.common.run(3)}".`,
     "- Keep the fenced blocks' tags and every tool argument exactly as these instructions give them; they are not translated.",
