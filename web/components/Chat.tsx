@@ -1,19 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ChatStreamEvent } from "@/lib/chat/events";
 import type { Locale } from "@/lib/i18n/locales";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { ChartView } from "@/lib/client/chart";
 import { summaryFor } from "@/lib/client/conversations";
 import { chipsFor, type ChipSource } from "@/lib/client/drafts";
-import { keepDraft, takeDraft } from "@/lib/client/draftText";
+import { dropDraft, keepDraft, takeDraft } from "@/lib/client/draftText";
 import { layoutStore, useColumn, useLayout, type Side } from "@/lib/client/layout";
 import type { ShareState } from "@/lib/client/share";
 import { keepFollowing } from "@/lib/client/scroll";
 import { readEvents } from "@/lib/client/sse";
-import { leaveForReload, pageOpenedIn, reloadHolds, reloadIfStale, watchReturns } from "@/lib/client/staleTab";
+import { pageOpenedIn, reloadHolds, reloadIfStale, reloadLeaving, watchReturns } from "@/lib/client/staleTab";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
 import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
@@ -102,7 +102,12 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   /** A reload has started (the language menu, or this tab following another): nothing new starts until the page is gone. */
   const reloadStarted = useRef(false);
   const [leaving, setLeaving] = useState(false);
-  const letGo = useRef<(() => void) | null>(null);
+  const leavingPage = useRef<ReturnType<typeof reloadLeaving> | null>(null);
+  /** The paperclip was pressed and its file dialog has not answered yet: the automatic reload waits (lib/client/staleTab.ts). */
+  const picking = useRef(false);
+  const onPicking = useCallback((open: boolean) => {
+    picking.current = open;
+  }, []);
   /** Parts of the Profile tab with unsaved input: the automatic reload waits for them (components/useHoldReload.ts). */
   const [holds] = useState(reloadHolds);
   const [drawer, setDrawer] = useState(false);
@@ -122,7 +127,6 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   const resumedReported = useRef(false);
 
   useEffect(() => () => inFlight.current?.abort(), []);
-  useEffect(() => () => letGo.current?.(), []);
 
   // A reload cuts a reply, and a picture being read (a paid call): the language menu waits, and so does a stale tab's reload.
   const busy = live !== null || attaching;
@@ -138,15 +142,24 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
     if (reloadStarted.current) return;
     reloadStarted.current = true;
     setLeaving(true);
-    letGo.current = leaveForReload(window, {
-      keep: () => keepDraft(conversationId, inputBox.current?.value ?? input),
+    leavingPage.current?.start();
+  }
+  const keepAtExit = useEffectEvent(() => keepDraft(conversationId, inputBox.current?.value ?? input));
+  useEffect(() => {
+    const page = reloadLeaving(window, {
+      keep: () => keepAtExit(),
+      drop: () => dropDraft(),
       stay: () => {
         reloadStarted.current = false;
-        letGo.current = null;
         setLeaving(false);
       },
     });
-  }
+    leavingPage.current = page;
+    return () => {
+      page.stop();
+      leavingPage.current = null;
+    };
+  }, []);
 
   // After mounting, so the server's markup matches; not over anything typed before the page came to life.
   useEffect(() => {
@@ -159,13 +172,13 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
   // click or a chosen file that brought it back acts first. Not where there is no menu (one language).
   const onReturn = useEffectEvent(() => {
     reloadIfStale(
-      { cookies: document.cookie, page, offered: languages, busy: busy || reloadStarted.current || holds.held() },
+      { cookies: document.cookie, page, offered: languages, busy: busy || picking.current || reloadStarted.current || holds.held() },
       { beforeReload: startLeaving, reload: () => window.location.reload() },
     );
   });
   useEffect(() => {
     if (menuChoices(languages, page) === null) return;
-    return watchReturns(window, document, () => onReturn());
+    return watchReturns(window, document, () => onReturn(), { back: () => void (picking.current = false) });
   }, [languages, page]);
 
   useEffect(() => {
@@ -558,7 +571,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
                 : undefined
             }
           >
-            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={locked} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? t.attach.readingPicture : (attachNote?.text ?? null)} onStop={live ? stop : undefined} stopping={stopping} />
+            <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={locked} maxLength={maxMessageChars} inputRef={inputBox} large onAttach={(file) => void attach(file)} onPicking={onPicking} attaching={attaching} note={readingPicture ? t.attach.readingPicture : (attachNote?.text ?? null)} onStop={live ? stop : undefined} stopping={stopping} />
           </Welcome>
         </div>
       ) : (
@@ -582,7 +595,7 @@ export function Chat({ email, conversations: initialConversations, initial, maxM
             <StageStrip stage={stage} />
             <Suggestions items={chips.items} source={chips.source} disabled={locked} onPick={(reply) => void send(reply, chips.source)} />
           </div>
-          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={locked} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} attaching={attaching} note={readingPicture ? t.attach.readingPicture : (attachNote?.text ?? null)} onStop={live ? stop : undefined} stopping={stopping} />
+          <Composer value={input} onChange={setInput} onSubmit={submit} onKeyDown={onKeyDown} disabled={locked} maxLength={maxMessageChars} inputRef={inputBox} onAttach={(file) => void attach(file)} onPicking={onPicking} attaching={attaching} note={readingPicture ? t.attach.readingPicture : (attachNote?.text ?? null)} onStop={live ? stop : undefined} stopping={stopping} />
         </footer>
       )}
       {conversationId && <ShareDialog open={shareOpen} conversationId={conversationId} share={share} onChange={setShare} onClose={() => setShareOpen(false)} />}

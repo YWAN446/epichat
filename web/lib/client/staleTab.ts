@@ -86,44 +86,83 @@ export function pageOpenedIn(page: Locale, store: Storage | null = tabStorage())
 /**
  * Calls `check` when the tab comes back (focus, or shown again), once the events that came with it have run: a click on Send
  * that gave the window the focus has sent, a file chosen in a dialog has started to be read. A focus and a showing together
- * call it once. Returns the cleanup.
+ * call it once; the window or the tab going again within the wait (a file dialog, a phone's picker) cancels it, and the next
+ * return waits anew. `back` runs at each return, at once. Returns the cleanup.
  */
-export function watchReturns(win: EventTarget, doc: EventTarget & { readonly visibilityState: DocumentVisibilityState }, check: () => void, settleMs = SETTLE_MS): () => void {
+export function watchReturns(
+  win: EventTarget,
+  doc: EventTarget & { readonly visibilityState: DocumentVisibilityState },
+  check: () => void,
+  { back, settleMs = SETTLE_MS }: { back?: () => void; settleMs?: number } = {},
+): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const returned = () => {
-    if (doc.visibilityState !== "visible") return;
+  const away = () => {
     if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+  const returned = () => {
+    away();
+    if (doc.visibilityState !== "visible") return;
+    back?.();
     timer = setTimeout(() => {
       timer = null;
       check();
     }, settleMs);
   };
   win.addEventListener("focus", returned);
+  win.addEventListener("blur", away);
   doc.addEventListener("visibilitychange", returned);
   return () => {
     win.removeEventListener("focus", returned);
+    win.removeEventListener("blur", away);
     doc.removeEventListener("visibilitychange", returned);
-    if (timer !== null) clearTimeout(timer);
+    away();
   };
 }
 
 /**
- * A reload has started (the menu, or a stale tab), and the old page lives on until the new one arrives. When the page goes,
- * `keep` keeps the message being written, as the box holds it then; if it is still there after `ms`, the reload was stopped,
- * nothing is kept for it, and `stay` lets the page work again. Returns the cleanup, for a page that lets go of it first.
+ * The page's side of a reload it starts (the menu, or a stale tab), made once for the page: the old page lives on until the
+ * new one arrives. `start()` when a reload starts. When the page goes, `keep` keeps the message being written, as the box holds
+ * it then, also after a slow reload has outlasted `ms`; after `ms` without going, `stay` lets the page work again. A page
+ * brought back from the back/forward cache is one that started no reload: `drop` removes the kept copy, and `stay` at once.
+ * `stop()`: the page lets go of it.
  */
-export function leaveForReload(win: EventTarget, { keep, stay }: { keep: () => void; stay: () => void }, ms = LEAVING_MS): () => void {
-  const gone = () => keep();
-  const done = () => {
+export function reloadLeaving(win: EventTarget, { keep, drop, stay }: { keep: () => void; drop: () => void; stay: () => void }, ms = LEAVING_MS): { start: () => void; stop: () => void } {
+  let started = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const release = () => {
+    if (timer === null) return;
     clearTimeout(timer);
-    win.removeEventListener("pagehide", gone);
-  };
-  const timer = setTimeout(() => {
-    done();
+    timer = null;
     stay();
-  }, ms);
+  };
+  const gone = () => {
+    if (started) keep();
+  };
+  const restored = (event: Event) => {
+    if (!started || !(event as PageTransitionEvent).persisted) return;
+    started = false;
+    drop();
+    release();
+  };
   win.addEventListener("pagehide", gone);
-  return done;
+  win.addEventListener("pageshow", restored);
+  return {
+    start() {
+      if (timer !== null) return;
+      started = true;
+      timer = setTimeout(() => {
+        timer = null;
+        stay();
+      }, ms);
+    },
+    stop() {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      win.removeEventListener("pagehide", gone);
+      win.removeEventListener("pageshow", restored);
+    },
+  };
 }
 
 /** What holds the automatic reload: each part of the page with unsaved input holds it until it lets go, once. */

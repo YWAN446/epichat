@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { ACCEPT, kindOf } from "@/lib/client/attachCounts";
 
@@ -18,6 +18,8 @@ type Props = {
   placeholder?: string;
   /** A file or a picture of counts was chosen or pasted (lib/client/attachCounts.ts); without it there is no attach button. */
   onAttach?: (file: File) => void;
+  /** The file dialog was opened (true), or answered with a file or closed (false). */
+  onPicking?: (open: boolean) => void;
   /** An attachment is being read: the button and Send wait. */
   attaching?: boolean;
   /** Said under the box: that a picture is being read, or what the last attachment added. */
@@ -32,7 +34,7 @@ type Props = {
 const MAX_BOX_PX = 220;
 
 /** The message box and Send, shared by the welcome and the footer. */
-export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLength, inputRef, large = false, placeholder, onAttach, attaching = false, note, onStop, stopping = false }: Props) {
+export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLength, inputRef, large = false, placeholder, onAttach, onPicking, attaching = false, note, onStop, stopping = false }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const texts = useTexts();
   const chat = texts.chat;
@@ -45,6 +47,15 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
     box.style.height = "auto";
     if (value.includes("\n") || box.scrollHeight > box.clientHeight + 2) box.style.height = `${Math.min(box.scrollHeight + 2, MAX_BOX_PX)}px`;
   }, [value, inputRef]);
+
+  // React hears `cancel` only on a dialog element: a file dialog closed without a file says so here.
+  useEffect(() => {
+    const input = picker.current;
+    if (!input || !onPicking) return;
+    const cancelled = () => onPicking(false);
+    input.addEventListener("cancel", cancelled);
+    return () => input.removeEventListener("cancel", cancelled);
+  }, [onPicking]);
 
   function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     // Cells copied from a spreadsheet come as text and as a picture of themselves: the text is the counts, so it is pasted as it is.
@@ -68,6 +79,7 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
               tabIndex={-1}
               aria-hidden="true"
               onChange={(event) => {
+                onPicking?.(false);
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (file) onAttach(file);
@@ -76,7 +88,10 @@ export function Composer({ value, onChange, onSubmit, onKeyDown, disabled, maxLe
             <button
               type="button"
               disabled={disabled || attaching}
-              onClick={() => picker.current?.click()}
+              onClick={() => {
+                onPicking?.(true);
+                picker.current?.click();
+              }}
               aria-label={attaching ? chat.attach.reading : chat.attach.label}
               title={chat.attach.label}
               className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:border-accent hover:text-accent disabled:text-ink-faint disabled:hover:border-line"

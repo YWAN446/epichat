@@ -5,7 +5,7 @@ import { menuChoices } from "@/components/LanguageMenu";
 import { draftOf, unsavedForm } from "@/components/panel/ProfilePanel";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
-import { LEAVING_MS, SETTLE_MS, cookieLanguage, leaveForReload, pageOpenedIn, reloadHolds, reloadIfStale, staleLanguage, watchReturns } from "@/lib/client/staleTab";
+import { LEAVING_MS, SETTLE_MS, cookieLanguage, pageOpenedIn, reloadHolds, reloadIfStale, reloadLeaving, staleLanguage, watchReturns } from "@/lib/client/staleTab";
 import { TabStorage, UnreadableStorage, blockedStorage } from "../helpers/storage";
 
 /** Every set of offered languages. */
@@ -188,51 +188,153 @@ describe("the tab coming back", () => {
     vi.advanceTimersByTime(SETTLE_MS);
     expect(act.order).toEqual(["leave", "reload"]);
   });
+
+  it("lets the window go again within the wait (a file dialog, the menu's list, another window): the next return waits anew", () => {
+    vi.useFakeTimers();
+    const { win, doc } = browserTab();
+    const check = vi.fn();
+    watchReturns(win, doc, check);
+    win.dispatchEvent(new Event("focus"));
+    vi.advanceTimersByTime(SETTLE_MS - 100);
+    win.dispatchEvent(new Event("blur"));
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(check).not.toHaveBeenCalled();
+    win.dispatchEvent(new Event("focus"));
+    vi.advanceTimersByTime(SETTLE_MS - 1);
+    expect(check).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the tab be hidden again within the wait (a phone's file picker): the next showing waits anew", () => {
+    vi.useFakeTimers();
+    const { win, doc } = browserTab();
+    const check = vi.fn();
+    watchReturns(win, doc, check);
+    doc.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(SETTLE_MS - 100);
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(check).not.toHaveBeenCalled();
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  // The click that brings the window back is on the paperclip: its dialog may take longer than the wait to open.
+  it("holds the reload from a press on the paperclip until the next return, whose wait gives the chosen file the time to arrive", () => {
+    vi.useFakeTimers();
+    const tab = new TabStorage();
+    const { win, doc } = browserTab();
+    const page = { attaching: false, picking: false };
+    const act = actions();
+    watchReturns(win, doc, () => reloadIfStale({ ...french, busy: page.attaching || page.picking }, act, tab), { back: () => void (page.picking = false) });
+    win.dispatchEvent(new Event("focus"));
+    page.picking = true; // the press
+    vi.advanceTimersByTime(SETTLE_MS); // the dialog is still opening
+    expect(act.order).toEqual([]);
+    // the dialog opens and closes; the window comes back, and the file arrives within the wait
+    win.dispatchEvent(new Event("blur"));
+    win.dispatchEvent(new Event("focus"));
+    expect(page.picking).toBe(false);
+    page.attaching = true;
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(act.order).toEqual([]);
+  });
+
+  it("does not hold the reload for good when the dialog closes without a word (a browser without cancel)", () => {
+    vi.useFakeTimers();
+    const tab = new TabStorage();
+    const { win, doc } = browserTab();
+    const page = { picking: false };
+    const act = actions();
+    watchReturns(win, doc, () => reloadIfStale({ ...french, busy: page.picking }, act, tab), { back: () => void (page.picking = false) });
+    win.dispatchEvent(new Event("focus"));
+    page.picking = true;
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(act.order).toEqual([]);
+    // no change, no cancel: then a return
+    win.dispatchEvent(new Event("focus"));
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(act.order).toEqual(["leave", "reload"]);
+  });
 });
 
 describe("a page leaving for a reload", () => {
-  it("keeps the message when it goes, as the box holds it then", () => {
-    vi.useFakeTimers();
+  /** The page's side, with what it was asked to do, in order. */
+  function leavingPage(box = { text: "Half" }) {
     const win = new EventTarget();
-    let box = "Half";
-    const kept: string[] = [];
-    const stay = vi.fn();
-    leaveForReload(win, { keep: () => void kept.push(box), stay });
-    box = "Half-written";
+    const done: string[] = [];
+    const leaving = reloadLeaving(win, { keep: () => void done.push(`keep ${box.text}`), drop: () => void done.push("drop"), stay: () => void done.push("stay") });
+    return { win, done, leaving, box };
+  }
+  const restored = () => Object.assign(new Event("pageshow"), { persisted: true });
+  it("keeps the message when it goes, as the box holds it then; nothing while no reload was started", () => {
+    vi.useFakeTimers();
+    const { win, done, leaving, box } = leavingPage();
     win.dispatchEvent(new Event("pagehide"));
-    expect(kept).toEqual(["Half-written"]);
-    expect(stay).not.toHaveBeenCalled();
+    expect(done).toEqual([]);
+    leaving.start();
+    box.text = "Half-written";
+    win.dispatchEvent(new Event("pagehide"));
+    expect(done).toEqual(["keep Half-written"]);
   });
 
-  it("works again when the reload was stopped, and keeps nothing for it", () => {
+  it("works again when the reload is slow or was stopped, and still keeps the box if the page does go", () => {
     vi.useFakeTimers();
-    const win = new EventTarget();
-    const keep = vi.fn();
-    const stay = vi.fn();
-    leaveForReload(win, { keep, stay });
+    const { win, done, leaving } = leavingPage();
+    leaving.start();
     vi.advanceTimersByTime(LEAVING_MS - 1);
-    expect(stay).not.toHaveBeenCalled();
+    expect(done).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(stay).toHaveBeenCalledTimes(1);
+    expect(done).toEqual(["stay"]);
     win.dispatchEvent(new Event("pagehide"));
-    expect(keep).not.toHaveBeenCalled();
+    expect(done).toEqual(["stay", "keep Half"]);
   });
 
-  it("does nothing once the page has let go of it", () => {
+  it("drops the kept copy and works again at once when the page comes back from the back/forward cache", () => {
     vi.useFakeTimers();
-    const win = new EventTarget();
-    const keep = vi.fn();
-    const stay = vi.fn();
-    leaveForReload(win, { keep, stay })();
+    const { win, done, leaving } = leavingPage();
+    leaving.start();
     win.dispatchEvent(new Event("pagehide"));
+    win.dispatchEvent(new Event("pageshow"));
+    expect(done).toEqual(["keep Half"]);
+    win.dispatchEvent(restored());
+    expect(done).toEqual(["keep Half", "drop", "stay"]);
     vi.advanceTimersByTime(LEAVING_MS);
-    expect(keep).not.toHaveBeenCalled();
-    expect(stay).not.toHaveBeenCalled();
+    // restored, it is a page that started no reload
+    win.dispatchEvent(new Event("pagehide"));
+    win.dispatchEvent(restored());
+    expect(done).toEqual(["keep Half", "drop", "stay"]);
+  });
+
+  it("starts once while leaving, and does nothing once the page has let go of it", () => {
+    vi.useFakeTimers();
+    const { win, done, leaving } = leavingPage();
+    leaving.start();
+    vi.advanceTimersByTime(LEAVING_MS - 1);
+    leaving.start();
+    vi.advanceTimersByTime(1);
+    expect(done).toEqual(["stay"]);
+    leaving.start();
+    leaving.stop();
+    win.dispatchEvent(new Event("pagehide"));
+    win.dispatchEvent(restored());
+    vi.advanceTimersByTime(LEAVING_MS);
+    expect(done).toEqual(["stay"]);
   });
 
   it("is the chat's: a started reload holds back what would post, and the check is given the chat's own busy", () => {
     const chat = readFileSync("components/Chat.tsx", "utf8");
-    expect(chat).toContain("busy: busy || reloadStarted.current || holds.held()");
+    expect(chat).toContain("busy: busy || picking.current || reloadStarted.current || holds.held()");
+    expect(chat).toContain("return watchReturns(window, document, () => onReturn(), { back: () => void (picking.current = false) });");
+    expect(chat.match(/onPicking=\{onPicking\}/g)).toHaveLength(2);
+    expect(chat).toContain("reloadLeaving(window, {");
+    // the paperclip's press, the file it brings, and its dialog closed without one
+    const composer = readFileSync("components/Composer.tsx", "utf8");
+    for (const piece of ["onPicking?.(true);", "onPicking?.(false);", 'input.addEventListener("cancel", cancelled);']) expect(composer).toContain(piece);
     expect(chat).toContain("if (!userText || live || attaching || reloadStarted.current) return;");
     expect(chat).toContain("if (attaching || live || reloadStarted.current) return;");
     expect(chat).toContain("onBeforeReload={startLeaving}");
