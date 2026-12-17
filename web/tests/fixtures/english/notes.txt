@@ -1,0 +1,178 @@
+== a curve far from the counts
+- The fitted curve is far from the counts (on average 80% of the mean count away), so this R₀ is not a good description of them: consider fitting the seed or the start day, or checking the reporting rate.
+
+== curves far from the cases and the deaths, the seed and the reporting rate fitted
+- The fitted curve is far from the case counts (on average 70% of the mean count away), so this R₀ is not a good description of them.
+- The fitted curve is far from the death counts (on average 90% of the mean count away), so this R₀ is not a good description of them: consider checking the share of infections that die and the share of deaths reported.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+
+== a curve further from the counts than their mean, no interval made
+- The fitted curve is on average 140% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it. Consider fitting the seed or the start day, or checking the reporting rate.
+
+== a curve further from the counts than their mean, with an interval, the seed, the reporting rate and the start day fitted
+- The fitted curve is on average 120% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Its interval says nothing, however narrow.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+- The interval is a normal approximation around the best fit, widened as Student's t does for 4 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period or the other settings.
+
+== the most scatter the search allows
+- The fit gave the counts the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted.
+
+== the most scatter for the cases and for the deaths, no interval made
+- The fit gave the case counts the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted. No interval was made for it.
+- The fit gave the death counts the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted. No interval was made for it.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== the first week of the cases left out, a delay of the cases set
+- The first week of the cases was left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+- A reported case was taken to come 5 days after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.
+
+== the first days of the cases and of the deaths left out, delays with a spread, 80% of deaths reported, deaths of symptomatic infections
+- The first 3 days of the cases were left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+- The first 2 days of the deaths were left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+- A reported case was taken to come on average 4.5 days (sd 2) after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.
+- The deaths are fitted with the share of symptomatic infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and a reported death was taken to come on average 7 days (sd 3) after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+
+== the first 3-day periods of the cases and the first of the deaths left out, a delay of the deaths set
+- The first 2 3-day periods of the cases were left out of the fit: with the delay, a case reported then comes from an infection before the run starts, which the model does not have. To use them, fit the start day.
+- The first 3-day period of the deaths was left out of the fit: with the delay, a death reported then comes from an infection before the run starts, which the model does not have. To use it, fit the start day.
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and a reported death was taken to come 7 days after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+
+== cases and deaths, no delay between them
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+
+== deaths alone
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it.
+
+== deaths alone, the seed fitted, deaths of symptomatic infections, half of them reported
+- The deaths are fitted with the share of symptomatic infections that die taken as set, and 50% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one).
+
+== the deaths' delay fitted, with an interval, the start day not fitted
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: on average 9.5 days (sd 4.8), a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval; the R₀'s interval is made at that delay. It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short. The run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+- The interval is a normal approximation around the best fit, widened as Student's t does for 1 count beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.
+
+== the deaths' delay fitted with the start day, no interval
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: 8 days, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval. The run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+
+== the deaths' delay at the shortest the search allows
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: 1 days, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval. It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short. The run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+- The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end.
+
+== the deaths' delay at the longest the search allows
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: 30 days, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval. It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short. The run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+- The fitted delay of the reported deaths is the longest the search allows: the reported deaths come later than the model can place them, so check that the cases and the deaths are of the same periods.
+
+== the reporting rate at the lowest the search allows
+- The fitted reporting rate is the lowest the search allows (0.1%): the fit made the outbreak as large as it can. That is this model's only way to bend a curve that levels off, by susceptible people running short, so do not read the reporting rate, the size of the outbreak or the R₀ from this fit. Give a reporting rate, or leave out the periods where the counts level off.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== the reporting rate at the lowest the search allows, beside deaths
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The fitted reporting rate is the lowest the search allows (0.1%): beside the deaths, which set the size of the outbreak through the share of infections that die, the cases come out as a far smaller part of it than is plausible. Do not read the reporting rate from this fit; check the share of infections that die (set too low, it makes the outbreak too large) and that the cases and the deaths are of the same outbreak and periods.
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+
+== the R0 at the highest the search allows, beside people immune at the start
+- The fitted R₀ is the highest the search allows (30). With the share immune at the start as set, that is an R at the start of 1.8, and the counts ask for at least that much, so with this immune share the R₀ would be higher still. Check the share immune at the start: a lower share gives the same R at the start with a lower R₀.
+
+== the seed at the edge of the range searched
+- The fitted seed is at the edge of the range searched: the counts do not pin it down with the other settings as they are.
+
+== the R0 and the reporting rate at the edge of the range searched
+- The fitted R₀ and reporting rate are at the edge of the range searched: the counts do not pin them down with the other settings as they are.
+- The reporting rate was fitted with the R₀. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== the start day at day 0
+- The fitted start day is day 0, the earliest there is: the model starts where the counts begin. Either the counts begin with the outbreak itself, or the seed is more than the outbreak had by then: a smaller seed (the outbreak's first cases) lets the fit place the counts later.
+
+== the start day at the latest, the R0 below 1
+- The fitted start day is the latest the run's length allows, and the fitted R₀ is below 1: the model can only fall from its seed towards the counts, so the seed is more than the outbreak had when the counts began. Set the seed to the outbreak's first cases and fit again.
+
+== the start day at the latest
+- The fitted start day is the latest the run's length allows: by then the model has not grown from its seed to the first counts, so the fitted R₀ is pushed up. A longer run gives the fit the days it needs.
+
+== a search that did not settle
+- The search did not settle on one best value, so the fitted numbers may not be the best fit.
+
+== the search for the start day stopped after 12 tries
+- The search for the start day was stopped for time after 12 tries, so day 20 may be a few days off.
+
+== the search for the start day stopped, its tries not counted
+- The search for the start day was stopped for time after some tries, so day 20 may be a few days off.
+
+== no interval: a slow model
+- No interval: each run of this scenario's model is slow, and the interval needs thousands of runs.
+
+== no interval: a value at the edge of the range searched
+- No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.
+
+== no interval: no more counts than values fitted
+- No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by.
+
+== no interval: the counts do not pin the values down
+- No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit.
+
+== the reporting rate fitted, with its interval
+- The reporting rate was fitted with the R₀ (95% interval 30% to 55%). The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.
+
+== the reporting rate fitted beside deaths
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The reporting rate was fitted with the R₀. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.
+
+== people immune at the start, with the interval of the R at the start
+- With the share immune at the start as set, the fitted R₀ of 2.4 is an R at the start of 1.3 (95% interval 1.25 to 1.35): the R₀ times the share still susceptible. The counts fix that R far more firmly than the R₀ itself, since the same counts with another immune share give another R₀, so the R₀ is only as good as the immune share.
+
+== people immune at the start, no interval
+- With the share immune at the start as set, the fitted R₀ of 2.4 is an R at the start of 1.5: the R₀ times the share still susceptible. The counts fix that R far more firmly than the R₀ itself, since the same counts with another immune share give another R₀, so the R₀ is only as good as the immune share.
+
+== a fitted seed under one agent
+- The fitted share infected on day 0 (0.001%) is less than one agent, so the run started with one agent (0.005%): more agents, or a compartmental run, would start with the fitted share.
+
+== fitted on well-mixed contact
+- The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one.
+
+== fitted on well-mixed contact, contacts that last for days
+- The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one. With contacts that last for days a run spreads less than its R₀ says, so expect the run below the counts.
+
+== fitted on the scenario as compartments
+- The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.
+
+== the time from one infection to the next
+- The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about 6.2 days. Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.
+
+== counts on the curve, an interval widened for 1 count
+- The counts lie almost on the fitted curve, so the interval is narrow. Its only uncertainty is the distance of the counts from the curve: chance in the epidemic itself (who happens to infect whom) is not in it, and for counts this smooth that is the larger part. In tests on counts from simulated outbreaks, such an interval held the true R₀ about half the time, so take the R₀ as less certain than the interval says.
+- The interval is a normal approximation around the best fit, widened as Student's t does for 1 count beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate or the other settings.
+
+== the deaths on the curve beside the cases
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The death counts lie almost on the fitted curve, so the interval is narrow. Its only uncertainty is the distance of the counts from the curve: chance in the epidemic itself (who happens to infect whom) is not in it, and for counts this smooth that is the larger part. In tests on counts from simulated outbreaks, such an interval held the true R₀ about half the time, so take the R₀ as less certain than the interval says.
+- The interval is a normal approximation around the best fit, widened as Student's t does for 4 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.
+
+== the cases on the curve beside the deaths
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The case counts lie almost on the fitted curve, so the interval is narrow. Its only uncertainty is the distance of the counts from the curve: chance in the epidemic itself (who happens to infect whom) is not in it, and for counts this smooth that is the larger part. In tests on counts from simulated outbreaks, such an interval held the true R₀ about half the time, so take the R₀ as less certain than the interval says.
+- The interval is a normal approximation around the best fit, widened as Student's t does for 4 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.
+
+== the cases and the deaths on the curve
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
+- The counts lie almost on the fitted curve, so the interval is narrow. Its only uncertainty is the distance of the counts from the curve: chance in the epidemic itself (who happens to infect whom) is not in it, and for counts this smooth that is the larger part. In tests on counts from simulated outbreaks, such an interval held the true R₀ about half the time, so take the R₀ as less certain than the interval says.
+- The interval is a normal approximation around the best fit, widened as Student's t does for 4 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings.
+
+== an interval of deaths alone, not widened
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it.
+- The interval is a normal approximation around the best fit. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the share of infections that die or the other settings.
+
+== a sampler's interval
+- The interval covers the scatter of the counts around this model. It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, the scatter held at its fitted value
+- The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval, the scatter held, made with fewer draws
+- The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted, and is approximate (made with fewer draws, because each run of this scenario's model is slow). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== a sampler's interval whose sampler had not settled
+- The interval covers the scatter of the counts around this model and is approximate (its sampler had not fully settled). It does not cover doubt about the model itself, the infectious period, the reporting rate or the other settings.
+
+== built directly: rateNotInCounts (lib/tools/shared.ts) for weekly counts fewer than two, which no tool call reaches
+- The reporting rate is fitted, but the counts do not end well below their peak (there are fewer than two). Counts tell the share reported only where the outbreak turns for lack of susceptible people: before that, a large outbreak reported at a low rate and a small one reported at a high rate give the same counts, with the seed fitted to match. The fitted rate can then end anywhere, also at the lowest value the search allows with most of the population infected. Give a reporting rate (calibration.reporting_rate; 1 takes every infection as reported) with fit_reporting_rate false, and fit the rate only on counts that cover the fall.

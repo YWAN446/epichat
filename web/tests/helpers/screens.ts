@@ -14,7 +14,11 @@ vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("not found"); },
 }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
-vi.mock("@/lib/participant.server", () => ({ loadParticipant: async () => page.participant }));
+vi.mock("@/lib/participant.server", () => ({
+  loadParticipant: async () => page.participant,
+  // the routes whose messages are recorded answer a participant who has finished signing up
+  requireParticipant: async () => ({ ok: true, user: { id: "u-1", email: EMAIL }, settings: loadSettings({ CONTACT_EMAIL: CONTACT }) }),
+}));
 vi.mock("@/lib/i18n/server", () => ({ requestLocale: async () => page.locale }));
 
 import ConsentPage from "@/app/consent/page";
@@ -36,9 +40,12 @@ import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { COMPARE_VIEWS } from "@/lib/client/compare";
+import type { Reference } from "@/lib/client/references";
 import type { ShareState } from "@/lib/client/share";
 import { loadSettings } from "@/lib/config";
 import { loadConsent, withContact } from "@/lib/consent";
+import type { CountsSource } from "@/lib/counts/table";
+import { unLocationId } from "@/lib/data/unWpp";
 import type { ReportRun } from "@/lib/db/runs";
 import { CHART_VIEWS, MEMORY_KINDS } from "@/lib/enums";
 import type { Locale } from "@/lib/i18n/locales";
@@ -49,7 +56,7 @@ import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import type { Profile } from "@/lib/profiles";
 import type { ReportDocument } from "@/lib/report/document";
 import type { CalibrationResult } from "@/lib/sim/calibration";
-import type { Diagnostic, SimStats, SimSuccess } from "@/lib/sim/client";
+import type { Diagnostic, Lever, SimFailure, SimResult, SimStats, SimSuccess } from "@/lib/sim/client";
 import type { SimParams } from "@/lib/sim/params";
 import { TERMS_VERSION } from "@/lib/terms";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
@@ -219,6 +226,14 @@ export const TOOL_STEPS = [
   "fetch_vaccination_coverage", "run_simulation", "configure_simulation-change", "run_simulation-compartmental", "describe_parameters", "describe_parameters-interventions", "write_report",
   "configure_simulation-state", "fetch_demographics-fallback", "fetch_vaccination_coverage-state",
   "lookup_disease-unknown", "configure_simulation-library", "run_simulation-library", "configure_simulation-fit-start", "run_simulation-fit-start", "configure_simulation-seed", "run_simulation-unfinished", "write_report-library",
+  // the app's own notes and warnings, in conversations of their own (no page shows them)
+  "configure_simulation-literature", "configure_simulation-asymptomatic", "configure_simulation-asymptomatic-fraction", "configure_simulation-reference", "configure_simulation-reference-r0",
+  "configure_simulation-web-values", "configure_simulation-web-values-r0", "configure_simulation-fit-ended", "run_simulation-small-seed", "run_simulation-timeout", "run_simulation-timeout-compartmental",
+  "fetch_demographics-matrix-dropped", "fetch_demographics-area-larger", "fetch_demographics-matrix-by-hand",
+  "configure_simulation-counts-daily", "configure_simulation-counts-wave", "configure_simulation-counts-fortnights", "configure_simulation-counts-rising", "configure_simulation-counts-days", "configure_simulation-counts-spans",
+  "run_simulation-fit-cases", "run_simulation-fit-cases-and-deaths", "run_simulation-fit-not-fitted", "run_simulation-fit-not-fitted-interval", "run_simulation-fit-most-scatter", "run_simulation-fit-scatter-and-floor",
+  "run_simulation-fit-deaths", "run_simulation-fit-deaths-seed", "run_simulation-fit-delay-fitted", "run_simulation-fit-delay-shortest", "run_simulation-fit-delay-set", "run_simulation-fit-sampler-fewer",
+  "run_simulation-fit-sampler-unsettled", "run_simulation-fit-sampler-held", "run_simulation-fit-sampler",
 ] as const;
 
 /** write_report at the fixed time: the report's date is the time it is written. */
@@ -254,7 +269,7 @@ function recorder(steps: Step[]) {
 
 /** A conversation's runs as the chat handler keeps them: the service answers with `service.next`, each run is stored, numbered and compared with the one before. */
 function withService(deps: FakeDeps, title: string) {
-  const service = { next: ((): SimSuccess => { throw new Error("no run expected"); }) as (sent: SimParams, popScale: number) => SimSuccess };
+  const service = { next: ((): SimResult => { throw new Error("no run expected"); }) as (sent: SimParams, popScale: number) => SimResult };
   deps.sim = { ...deps.sim, async simulate(sent, popScale) { deps.sent.push(sent); return service.next(sent, popScale); } };
   deps.onRun = async (run) => { deps.runs.push(run); return `run-${deps.runs.length}`; };
   deps.runNumber = async () => deps.runs.length;
@@ -425,6 +440,286 @@ async function measlesInGeorgia(steps: Step[]) {
   return { turns: chat.turns };
 }
 
+/* The app's own notes and warnings, each in at least one tool result: conversations of their own, which no page shows */
+
+/**
+ * Pertussis with every value outside the literature's ranges, and a treatment and an isolation that start once most people have
+ * recovered; then the asymptomatic share, against a range in percent (COVID-19) and one in fractions (mumps).
+ */
+async function outsideTheLiterature(steps: Step[]) {
+  const deps = makeDeps({ contextText: "pertussis in a city" });
+  const chat = recorder(steps);
+  chat.say("Pertussis with an R0 of 30, treated and isolated some days after people become infectious.");
+  await chat.step("configure_simulation", "configure_simulation-literature", {
+    disease: "pertussis", r0: 30, dur_inf_days: 10, dur_exp_days: 30, dur_immune_days: 100, p_death: 0.05, advanced: { "network.n_contacts": 25 },
+    interventions: [{ type: "treatment", coverage: 0.5, delay_days: 12 }, { type: "isolation", coverage: 0.5, delay_days: 10 }],
+  } as never, configureSimulation, deps);
+  await chat.step("configure_simulation", "configure_simulation-asymptomatic", { start_new_scenario: true, disease: "covid19", dur_exp_days: 5.5, p_asymp: 0.1 } as never, configureSimulation, deps);
+  await chat.step("configure_simulation", "configure_simulation-asymptomatic-fraction", { start_new_scenario: true, disease: "mumps", model: "seiar", dur_exp_days: 17, p_asymp: 0.9 } as never, configureSimulation, deps);
+}
+
+/** Measles: a reference for the infectious period keeps beta, so R0 moves; then, after an R0 reference, one for the contacts moves it off that reference. */
+async function referencesKeepBeta(steps: Step[]) {
+  const deps = makeDeps({ contextText: "measles" });
+  const chat = recorder(steps);
+  chat.say("Measles with an R0 of 12, then the literature's infectious period and contacts.");
+  await configureSimulation({ disease: "measles", r0: 12, dur_exp_days: 11 }, deps);
+  await chat.step("configure_simulation", "configure_simulation-reference", { use_reference: { parameter: "infectious_days", index: 1 } } as never, configureSimulation, deps);
+  await configureSimulation({ use_reference: { parameter: "r0", index: 3 } }, deps);
+  await chat.step("configure_simulation", "configure_simulation-reference-r0", { use_reference: { parameter: "average_contacts_daily", index: 3 } } as never, configureSimulation, deps);
+}
+
+const NIPAH = { title: "Nipah virus outbreaks in Kerala: a review", url: "https://example.org/nipah-review" };
+/** Nipah, which the database does not cover: values found on the web keep beta, before and after an R0 from the same page. */
+async function webValuesKeepBeta(steps: Step[]) {
+  const deps = makeDeps({ contextText: "Nipah virus in Kerala" });
+  deps.scenario.webSources.push(NIPAH);
+  const chat = recorder(steps);
+  const cited = { source_title: NIPAH.title, source_url: NIPAH.url };
+  chat.say("Nipah virus in Kerala, with the values of the review you found.");
+  await configureSimulation({ disease: "nipah", r0: 3, dur_inf_days: 7 }, deps);
+  await chat.step("configure_simulation", "configure_simulation-web-values", { web_values: [{ parameter: "infectious_days", value: 10, ...cited }] } as never, configureSimulation, deps);
+  await configureSimulation({ web_values: [{ parameter: "r0", value: 2, ...cited }] }, deps);
+  await chat.step("configure_simulation", "configure_simulation-web-values-r0", { web_values: [{ parameter: "infectious_days", value: 14, ...cited }] } as never, configureSimulation, deps);
+}
+
+const CITY = { name: "Example City", population: 2_000_000 };
+const TIMED_OUT: SimFailure = { ok: false, status: 504, kind: "timeout", detail: "The simulation timed out after 270 seconds.", repairs: [], attempts: 1, seconds: 270 };
+
+/**
+ * An outbreak in a city of 2,000,000 fitted to 40% infected, whose fit a change of interventions ends; then five initial cases as
+ * agents of 100 people each, held for the person's choice; a run as agents that times out, and one as compartments.
+ */
+async function runsCutShort(steps: Step[]) {
+  const deps = makeDeps({ contextText: "an outbreak in Example City" });
+  const service = withService(deps, "An outbreak in Example City");
+  const chat = recorder(steps);
+  chat.say("An outbreak that infects 40% of Example City; then masks from day 30.");
+  await configureSimulation({ model: "sir", area: CITY, n_agents: 20000, sim_dur_years: 0.5, fit: { target: "attack_rate", value: 0.4 } }, deps);
+  service.next = (sent, popScale) => answer(sent, popScale, { peak: 150_000, day: 60, total: 800_000, deaths: 0, solver: "ode", stats: { fit: { target: "attack_rate", wanted: 0.4, achieved: 0.4, lever: "disease.beta", value: 30.2, runs: 5 } } as Partial<SimStats> });
+  await runSimulation({}, deps);
+  await chat.step("configure_simulation", "configure_simulation-fit-ended", { interventions: [{ type: "transmission_reduction", scale: 0.3, start_day: 30 }] } as never, configureSimulation, deps);
+  await configureSimulation({ solver: "abm", seed_count: 5 }, deps);
+  await chat.step("run_simulation", "run_simulation-small-seed", {}, runSimulation, deps);
+  service.next = () => TIMED_OUT;
+  await chat.step("run_simulation", "run_simulation-timeout", { accept_one_agent_seed: true }, runSimulation, deps);
+  await configureSimulation({ solver: "ode" }, deps);
+  await chat.step("run_simulation", "run_simulation-timeout-compartmental", {}, runSimulation, deps);
+}
+
+const UN_SOMALIA = "UN WPP 2024, Somalia (SOM), 2024. https://population.un.org/dataportal/";
+const SOMALIA_UN = [rf("total_population", 19_000_000, UN_SOMALIA), rf("birth_rate", 41.3, UN_SOMALIA), rf("death_rate", 9.6, UN_SOMALIA)];
+
+/** Somalia, one of the places without a synthetic contact matrix: after Kenya's matrix, for an area larger than the country, and with contacts set by hand. */
+async function placesWithoutMatrix(steps: Step[]) {
+  const deps = makeDeps({ contextText: "cholera in Kenya and Somalia" });
+  const somalia = unLocationId("SOM");
+  deps.adapters = { ...deps.adapters, unWpp: async (query) => (query.locationId === somalia ? SOMALIA_UN : KENYA_UN) };
+  const chat = recorder(steps);
+  chat.say("Kenya first, then Somalia.");
+  await configureSimulation({ country_iso3: "KEN" }, deps);
+  await fetchDemographics({ country_iso3: "KEN" }, deps);
+  await chat.step("fetch_demographics", "fetch_demographics-matrix-dropped", { country_iso3: "SOM" }, fetchDemographics, deps);
+  await configureSimulation({ start_new_scenario: true, country_iso3: "SOM", area: { name: "Banadir and Lower Shabelle", population: 30_000_000 } }, deps);
+  await chat.step("fetch_demographics", "fetch_demographics-area-larger", { country_iso3: "SOM" }, fetchDemographics, deps);
+  await configureSimulation({ advanced: { "network.contacts.adults_adults": 12 } }, deps);
+  await chat.step("fetch_demographics", "fetch_demographics-matrix-by-hand", { country_iso3: "SOM" }, fetchDemographics, deps);
+}
+
+/** Counts that rise from 0 a day for four weeks; rise and fall over 3-day periods; and over fortnights; only rise, weekly; for ten days. */
+const DAILY_RISE = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 9, 11, 14, 17, 20, 25, 30, 36, 44, 53, 64, 77, 93, 112, 135, 163, 196, 236];
+const THREE_DAY_WAVE = [1, 2, 3, 5, 8, 12, 30, 45, 60, 40, 25, 10, 4, 2, 1];
+const FORTNIGHT_WAVE = [10, 40, 160, 90, 30, 10];
+const WEEKLY_RISE = [5, 12, 30, 70, 160, 350];
+const TEN_COUNTS = [1, 2, 2, 3, 5, 6, 9, 12, 15, 20];
+
+/** The first configure_simulation of a scenario of Example City with counts: what the counts and their settings call for before a fit. */
+async function countsCall(steps: Step[], label: string, input: Record<string, unknown>) {
+  const deps = makeDeps({ contextText: "an outbreak in Example City" });
+  const chat = recorder(steps);
+  chat.say("Here are the counts.");
+  await chat.step("configure_simulation", label, { model: "seir", dur_exp_days: 4, dur_inf_days: 10, area: CITY, n_agents: 20000, ...input } as never, configureSimulation, deps);
+}
+
+async function countsThatMislead(steps: Step[]) {
+  // a seed above the first count above zero of daily counts, with the start day and the reporting rate fitted to a rise
+  await countsCall(steps, "configure_simulation-counts-daily", { seed_count: 50, calibration: { cases: DAILY_RISE, period_days: 1, fit_start: true, fit_reporting_rate: true } });
+  // a seed above the first count of 3-day periods, every infection reported; a wave that turns with few infected, half the city immune
+  await countsCall(steps, "configure_simulation-counts-wave", { seed_count: 30, vaccine_coverage: 0.5, calibration: { cases: THREE_DAY_WAVE, period_days: 3, fit_start: true } });
+  // a wave of fortnights, half of the infections reported
+  await countsCall(steps, "configure_simulation-counts-fortnights", { calibration: { cases: FORTNIGHT_WAVE, period_days: 14, reporting_rate: 0.5 } });
+  // the reporting rate fitted with the seed to counts that only rise: weekly; ten days, less than two weeks; 2-day periods, two spans of 8 days
+  await countsCall(steps, "configure_simulation-counts-rising", { calibration: { cases: WEEKLY_RISE, fit_seed: true, fit_reporting_rate: true } });
+  await countsCall(steps, "configure_simulation-counts-days", { calibration: { cases: TEN_COUNTS, period_days: 1, fit_seed: true, fit_reporting_rate: true } });
+  await countsCall(steps, "configure_simulation-counts-spans", { calibration: { cases: TEN_COUNTS, period_days: 2, fit_seed: true, fit_reporting_rate: true } });
+}
+
+/* A fit's notes (calibrationNotes): one result per branch for notes.txt, and runs that carry every branch to the assistant (calibrationTold) */
+
+const WEEKS = [20, 45, 90, 160, 240, 300];
+const WEEK_DEATHS = [0, 1, 2, 4, 6, 8];
+/** A fit with nothing to note: six weeks of cases, the R0 alone fitted, its curve close to them, no interval. */
+const QUIET_FIT = {
+  r0: 2.4, r0_before: 2.5, reporting_rate: 0.5, start_day: 0, period_days: 7, population: 1_000_000, series: ["cases"], fitted: ["r0"], converged: true, stand_in: null, at_bound: [],
+  days: WEEKS.map((_, i) => i * 7), observed: WEEKS, expected: near(WEEKS, 1.05), error: 0.1,
+} as CalibrationResult;
+// deaths beside the cases, close to their curve, every death reported (neither is said); a branch sets what it notes
+const DEATHS_TOO: Partial<CalibrationResult> = { series: ["cases", "deaths"], deaths_observed: WEEK_DEATHS, deaths_expected: near(WEEK_DEATHS, 1.1) };
+const DEATHS_ALONE: Partial<CalibrationResult> = { ...DEATHS_TOO, series: ["deaths"], observed: undefined, expected: undefined, error: undefined };
+const CURVATURE: Partial<CalibrationResult> = { r0_low: 2.2, r0_high: 2.6, interval_method: "curvature", interval_df: 4 };
+/** An interval stored before 2026-12-13, a sampler's. */
+const SAMPLER: Partial<CalibrationResult> = { r0_low: 2.2, r0_high: 2.6 };
+
+const branch = (name: string, over: Partial<CalibrationResult>) => ({ name, over });
+const FIT = {
+  far: branch("a curve far from the counts", { error: 0.8 }),
+  farBoth: branch("curves far from the cases and the deaths, the seed and the reporting rate fitted", { ...DEATHS_TOO, error: 0.7, deaths_error: 0.9, fitted: ["seed", "reporting_rate"], seed: 0.001 }),
+  lost: branch("a curve further from the counts than their mean, no interval made", { error: 1.4, no_fit: ["cases"], interval_note: "no_fit" }),
+  lostInterval: branch("a curve further from the counts than their mean, with an interval, the seed, the reporting rate and the start day fitted", { ...CURVATURE, error: 1.2, no_fit: ["cases"], fitted: ["seed", "reporting_rate", "start_day"], seed: 0.002 }),
+  scatter: branch("the most scatter the search allows", { at_bound: ["dispersion"] }),
+  scatterBoth: branch("the most scatter for the cases and for the deaths, no interval made", { ...DEATHS_TOO, at_bound: ["dispersion", "deaths_dispersion"], interval_note: "no_fit" }),
+  firstWeek: branch("the first week of the cases left out, a delay of the cases set", { skipped: 1, case_delay_days: 5 }),
+  firstDays: branch("the first days of the cases and of the deaths left out, delays with a spread, 80% of deaths reported, deaths of symptomatic infections", {
+    ...DEATHS_TOO, period_days: 1, skipped: 3, deaths_skipped: 2, case_delay_days: 4.5, case_delay_sd_days: 2, death_delay_days: 7, death_delay_sd_days: 3, death_reporting_rate: 0.8, deaths_of_symptomatic: true,
+  }),
+  firstPeriods: branch("the first 3-day periods of the cases and the first of the deaths left out, a delay of the deaths set", { ...DEATHS_TOO, period_days: 3, skipped: 2, deaths_skipped: 1, death_delay_days: 7 }),
+  bothNoDelay: branch("cases and deaths, no delay between them", { ...DEATHS_TOO }),
+  deathsAlone: branch("deaths alone", { ...DEATHS_ALONE }),
+  deathsSeed: branch("deaths alone, the seed fitted, deaths of symptomatic infections, half of them reported", { ...DEATHS_ALONE, fitted: ["seed"], seed: 0.0005, deaths_of_symptomatic: true, death_reporting_rate: 0.5 }),
+  delayFitted: branch("the deaths' delay fitted, with an interval, the start day not fitted", { ...DEATHS_TOO, ...CURVATURE, fitted: ["death_delay"], death_delay_days: 9.5, death_delay_sd_days: 4.8, interval_df: 1 }),
+  delayFittedStart: branch("the deaths' delay fitted with the start day, no interval", { ...DEATHS_TOO, fitted: ["start_day", "death_delay"], start_day: 21, death_delay_days: 8 }),
+  delayShortest: branch("the deaths' delay at the shortest the search allows", { ...DEATHS_TOO, fitted: ["death_delay"], at_bound: ["death_delay"], death_delay_days: 1 }),
+  delayLongest: branch("the deaths' delay at the longest the search allows", { ...DEATHS_TOO, fitted: ["death_delay"], at_bound: ["death_delay"], death_delay_days: 30 }),
+  rateFloor: branch("the reporting rate at the lowest the search allows", { fitted: ["reporting_rate"], at_bound: ["reporting_rate"], reporting_rate: 0.001, r_start: 1.2, generation_days: 6 }),
+  rateFloorDeaths: branch("the reporting rate at the lowest the search allows, beside deaths", { ...DEATHS_TOO, fitted: ["reporting_rate"], at_bound: ["reporting_rate"], reporting_rate: 0.001, r_start: 1.2, generation_days: 6 }),
+  r0Top: branch("the R0 at the highest the search allows, beside people immune at the start", { at_bound: ["r0"], r0: 30, r_start: 1.8 }),
+  edgeOne: branch("the seed at the edge of the range searched", { fitted: ["seed"], at_bound: ["seed"], seed: 0.01 }),
+  edgeTwo: branch("the R0 and the reporting rate at the edge of the range searched", { fitted: ["reporting_rate"], at_bound: ["r0", "reporting_rate"], reporting_rate: 0.9 }),
+  startZero: branch("the start day at day 0", { fitted: ["start_day"], at_bound: ["start_day"] }),
+  startLateFalling: branch("the start day at the latest, the R0 below 1", { fitted: ["start_day"], at_bound: ["start_day"], start_day: 60, r0: 0.8 }),
+  startLate: branch("the start day at the latest", { fitted: ["start_day"], at_bound: ["start_day"], start_day: 60, r0: 2.1 }),
+  unsettled: branch("a search that did not settle", { converged: false }),
+  cut: branch("the search for the start day stopped after 12 tries", { fitted: ["start_day"], start_day: 20, start_search_cut: true, start_searches: 12 }),
+  cutUncounted: branch("the search for the start day stopped, its tries not counted", { fitted: ["start_day"], start_day: 20, start_search_cut: true }),
+  slow: branch("no interval: a slow model", { interval_note: "skipped" }),
+  atEdge: branch("no interval: a value at the edge of the range searched", { interval_note: "at_bound" }),
+  tooFew: branch("no interval: no more counts than values fitted", { interval_note: "too_few" }),
+  flat: branch("no interval: the counts do not pin the values down", { interval_note: "flat" }),
+  rateFitted: branch("the reporting rate fitted, with its interval", { fitted: ["reporting_rate"], reporting_rate: 0.4, reporting_rate_low: 0.3, reporting_rate_high: 0.55 }),
+  rateFittedDeaths: branch("the reporting rate fitted beside deaths", { ...DEATHS_TOO, fitted: ["reporting_rate"], reporting_rate: 0.4 }),
+  immune: branch("people immune at the start, with the interval of the R at the start", { r_start: 1.3, r_start_low: 1.25, r_start_high: 1.35 }),
+  immuneNoInterval: branch("people immune at the start, no interval", { r_start: 1.5 }),
+  seedRaised: branch("a fitted seed under one agent", { fitted: ["seed"], seed: 0.00001, seed_raised_to: 0.00005 }),
+  wellMixed: branch("fitted on well-mixed contact", { stand_in: "well_mixed" }),
+  lasting: branch("fitted on well-mixed contact, contacts that last for days", { stand_in: "well_mixed", lasting_contacts: true }),
+  compartments: branch("fitted on the scenario as compartments", { stand_in: "compartmental" }),
+  generation: branch("the time from one infection to the next", { generation_days: 6.2 }),
+  nearCases: branch("counts on the curve, an interval widened for 1 count", { ...CURVATURE, interval_df: 1, near_curve: ["cases"] }),
+  nearDeaths: branch("the deaths on the curve beside the cases", { ...DEATHS_TOO, ...CURVATURE, near_curve: ["deaths"] }),
+  nearCasesBeside: branch("the cases on the curve beside the deaths", { ...DEATHS_TOO, ...CURVATURE, near_curve: ["cases"] }),
+  nearBoth: branch("the cases and the deaths on the curve", { ...DEATHS_TOO, ...CURVATURE, near_curve: ["cases", "deaths"] }),
+  intervalDeaths: branch("an interval of deaths alone, not widened", { ...DEATHS_ALONE, r0_low: 2.2, r0_high: 2.6, interval_method: "curvature" }),
+  sampler: branch("a sampler's interval", { ...SAMPLER }),
+  samplerHeld: branch("a sampler's interval, the scatter held at its fitted value", { ...SAMPLER, interval_at_dispersion: true }),
+  samplerFewer: branch("a sampler's interval, the scatter held, made with fewer draws", { ...SAMPLER, interval_at_dispersion: true, interval_note: "fewer_draws" }),
+  samplerUnsettled: branch("a sampler's interval whose sampler had not settled", { ...SAMPLER, interval_converged: false }),
+};
+
+/** The lists that add up when branches are put together; any other field is the last branch's. */
+const ADDED = new Set(["fitted", "at_bound", "no_fit", "near_curve"]);
+function fitOf(...branches: Partial<CalibrationResult>[]): CalibrationResult {
+  const out: Record<string, unknown> = { ...QUIET_FIT };
+  for (const over of branches) {
+    for (const [key, value] of Object.entries(over)) out[key] = ADDED.has(key) ? [...new Set([...((out[key] as string[] | undefined) ?? []), ...(value as string[])])] : value;
+  }
+  return out as CalibrationResult;
+}
+
+/** One result for each branch of calibrationNotes, under its name (notes.txt). */
+export const FIT_BRANCHES: [string, CalibrationResult][] = Object.values(FIT).map(({ name, over }) => [name, fitOf(over)]);
+/** Runs that together carry every branch to the assistant: each puts together branches that leave one another's notes as they are. */
+export const FIT_RUNS: [label: string, branches: (keyof typeof FIT)[]][] = [
+  ["run_simulation-fit-cases", ["far", "firstWeek", "r0Top", "unsettled", "wellMixed", "nearCases", "generation"]],
+  ["run_simulation-fit-cases-and-deaths", ["farBoth", "firstDays", "compartments", "seedRaised", "cutUncounted", "slow"]],
+  ["run_simulation-fit-not-fitted", ["lost", "lasting"]],
+  ["run_simulation-fit-not-fitted-interval", ["lostInterval", "rateFitted", "edgeTwo", "startLateFalling"]],
+  ["run_simulation-fit-most-scatter", ["scatterBoth", "delayFittedStart", "delayLongest", "rateFloorDeaths"]],
+  ["run_simulation-fit-scatter-and-floor", ["scatter", "rateFloor", "startZero", "atEdge"]],
+  ["run_simulation-fit-deaths", ["deathsAlone", "intervalDeaths", "immune", "tooFew"]],
+  ["run_simulation-fit-deaths-seed", ["deathsSeed", "immuneNoInterval", "flat", "edgeOne"]],
+  ["run_simulation-fit-delay-fitted", ["delayFitted", "nearDeaths"]],
+  ["run_simulation-fit-delay-shortest", ["delayShortest", "nearCasesBeside", "startLate"]],
+  ["run_simulation-fit-delay-set", ["firstPeriods", "nearBoth", "cut"]],
+  ["run_simulation-fit-sampler-fewer", ["samplerFewer", "bothNoDelay", "rateFittedDeaths"]],
+  ["run_simulation-fit-sampler-unsettled", ["samplerUnsettled"]],
+  ["run_simulation-fit-sampler-held", ["samplerHeld"]],
+  ["run_simulation-fit-sampler", ["sampler"]],
+];
+
+/** Each run of FIT_RUNS, the first of a scenario of its own: the fit as the service answers it, told to the assistant. */
+async function fitsNoted(steps: Step[]) {
+  for (const [label, branches] of FIT_RUNS) {
+    const deps = makeDeps();
+    const service = withService(deps, "A fitted outbreak");
+    const chat = recorder(steps);
+    chat.say("Fit it to the counts.");
+    await configureSimulation({ model: "sir", n_agents: 20000, sim_dur_years: 0.5 }, deps);
+    const calibration = fitOf(...branches.map((key) => FIT[key].over));
+    service.next = (sent, popScale) => answer(sent, popScale, { peak: 3000, day: 50, total: 9000, deaths: 20, solver: "ode", stats: { calibration } as Partial<SimStats> });
+    await chat.step("run_simulation", label, {}, runSimulation, deps);
+  }
+}
+
+/* What the buttons send (buttons.txt) */
+
+/** "Use this value" on a study: in days with a year and a disease; in percent with a long title; with none of the three; in months with a title on several lines. */
+export const REFERENCE_CASES: { name: string; parameter: string; index: number; ref: Reference; unit?: string; disease?: string }[] = [
+  { name: "a value in days, with a year and a disease", parameter: "infectious_days", index: 1, ref: { value: 8, range: [8, 8], year: 2026, title: "Clinical Overview of Measles" }, unit: "days", disease: "Measles" },
+  {
+    name: "a percentage, with a long title", parameter: "fatality_rate", index: 1, unit: "percentage", disease: "Measles",
+    ref: { value: 1.5, range: [0.5, 6], year: 2019, title: "Estimates of case-fatality ratios of measles in low-income and middle-income countries: a systematic review and modelling analysis" },
+  },
+  { name: "without a year, a disease or a unit", parameter: "r0", index: 2, ref: { value: 14, title: "An R0 from an outbreak report" } },
+  { name: "months, with a title on several lines", parameter: "immunity_duration", index: 1, ref: { value: 10, range: [7, 10], year: 2022, title: "Quantifying the risk of\nSARS-CoV-2 reinfection\tover time" }, unit: "months", disease: "COVID-19" },
+];
+
+/** Counts attached as a file or a picture: the text read from it, and where it came from. */
+export const COUNTS_CASES: { name: string; raw: string; from: { name: string; source: CountsSource } }[] = [
+  { name: "a file: a column of weeks and two of counts", raw: "week,cases,deaths\n2024-W01,12,0\n2024-W02,30,1\n2024-W03,75,1\n2024-W04,160,3\n", from: { name: "nairobi-weekly.csv", source: "file" } },
+  {
+    name: "a picture: one label all through, empty and odd cells, a long name", raw: "district,cases reported to the ministry of health\nKibera,4\nKibera,\nKibera,<5\nKibera,n/a\nKibera,9\n",
+    from: { name: "Photo of the \"weekly\" table of the ministry of health, district office, December 2026.jpg", source: "picture" },
+  },
+  { name: "a file of one row, without a name", raw: "cases\n7\n", from: { name: "", source: "file" } },
+  { name: "a picture without a name, a column with no name", raw: "3\n5\n9\n14\n", from: { name: "", source: "picture" } },
+];
+
+const option = (label: string, entry: Record<string, unknown>, rationale: string, basis: Lever["basis"] = "rule"): Lever => ({ patch: {}, current: {}, direction: "change", rationale, basis, interventions: [entry], label });
+const whatIf = (levers: Lever[], anchor: number): Diagnostic => ({ id: "what_if", severity: "info", title: "Interventions to try", evidence: { anchor_day: anchor, attack_rate: 0.42 }, levers });
+const SCHOOLS = option("Close schools from day 23 for six weeks and rerun", { type: "contact_reduction", layer: "school", scale: 1, start_day: 23, end_day: 65 }, "A full school closure for six weeks from the day 1% had been infected; the length is illustrative.");
+const COMMUNITY = option("Cut community contacts by 30% from day 23 for eight weeks and rerun", { type: "contact_reduction", layer: "community", scale: 0.3, start_day: 23, end_day: 79 }, "Distancing: 30% fewer community contacts for eight weeks; the size is illustrative.");
+const MASKS = option("Add masks (20% less transmission) from day 23 for 90 days and rerun", { type: "transmission_reduction", scale: 0.2, start_day: 23, end_day: 113 }, "Masks: 20% less transmission per contact for 90 days; the size is illustrative.");
+const CAREFUL = option("Let people become careful as cases rise and rerun", { type: "behavior_response", scale: 0.5 }, "A behaviour response: transmission falls by up to 50% as infections rise and recovers as they fall; the size is illustrative.");
+/**
+ * The options epichat/sim/diagnostics.py _what_if offers under a run, as the service sends them (four at most, in its order): on a
+ * hybrid network, where the day 1% had been infected is day 23 of 183, for a disease whose vaccine efficacy the database has and for
+ * one without a vaccine; and on a random network (no school closure), where it is day 160, the run's end cuts the windows short and
+ * the efficacy is the illustrative one.
+ */
+export const WHAT_IF_PAYLOADS: [string, Diagnostic][] = [
+  ["a hybrid network, a disease with a vaccine", whatIf([
+    option("Vaccinate 70% in a campaign from day 23 to day 53 and rerun", { type: "vaccine", kind: "campaign", coverage: 0.7, efficacy: 0.97, start_day: 23, end_day: 53 }, "A campaign reaching 70% of everyone eligible, vaccinated or not, from the day 1% had been infected; the efficacy is the database's, the coverage is illustrative.", "disease_db"),
+    SCHOOLS, COMMUNITY, MASKS,
+  ], 23)],
+  ["a hybrid network, a disease without a vaccine", whatIf([SCHOOLS, COMMUNITY, MASKS, CAREFUL], 23)],
+  ["a random network, a vaccine without an efficacy in the database", whatIf([
+    option("Vaccinate 70% in a campaign from day 160 to day 182 and rerun", { type: "vaccine", kind: "campaign", coverage: 0.7, efficacy: 0.9, start_day: 160, end_day: 182 }, "A campaign reaching 70% of everyone eligible, vaccinated or not, from the day 1% had been infected; the coverage and the efficacy (0.9) are illustrative."),
+    option("Cut contacts by 30% from day 160 for eight weeks and rerun", { type: "contact_reduction", layer: "all", scale: 0.3, start_day: 160, end_day: 182 }, "Distancing: 30% fewer contacts for eight weeks; the size is illustrative."),
+    option("Add masks (20% less transmission) from day 160 for 90 days and rerun", { type: "transmission_reduction", scale: 0.2, start_day: 160, end_day: 182 }, "Masks: 20% less transmission per contact for 90 days; the size is illustrative."),
+    option("Let people become careful as cases rise and rerun", { type: "behavior_response", scale: 0.5 }, "A behaviour response: transmission falls by up to 50% as infections rise and recovers as they fall; the size is illustrative."),
+  ], 160)],
+];
+
 let built: Promise<Conversation> | null = null;
 
 /** The conversations, made once: what every tool told the assistant, and the turns the pages show. */
@@ -434,6 +729,13 @@ export function conversation(): Promise<Conversation> {
     const nairobi = await measlesInNairobi(steps);
     const georgia = await measlesInGeorgia(steps);
     const lombardy = await covidInLombardy(steps);
+    await outsideTheLiterature(steps);
+    await referencesKeepBeta(steps);
+    await webValuesKeepBeta(steps);
+    await runsCutShort(steps);
+    await placesWithoutMatrix(steps);
+    await countsThatMislead(steps);
+    await fitsNoted(steps);
     return { steps, ...nairobi, state: georgia.turns, library: lombardy.turns, libraryReport: lombardy.report };
   })();
   return built;
