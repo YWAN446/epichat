@@ -5,46 +5,33 @@ import { commaInt, fmtValue } from "../../../sim/pyformat";
 const period = (n: number, one: string, other: string) => `${fmtValue(n)} ${n === 1 ? one : other}`;
 
 /**
- * A value in each unit EpiChat's data names (data/disease_db.json, data/param_registry.json, and the periods the code
- * passes), by the unit's name. A share (0.15) is shown as a percentage (15%); a dimensionless value is a number alone; a
- * unit not named here is shown as it is, after the number.
+ * A value in each unit that reaches the screen, by the unit's name: the literature's (data/disease_db.json: days, months,
+ * percentage, contacts/day), the run's (days, years), people, and the rates of the Parameters and Data sections (per year,
+ * per 1,000 per year). A share (0.15) is shown as a percentage (15%); a dimensionless value is a number alone; a unit not
+ * named here is shown as it is, after the number.
  */
 const units = {
   days: (n: number) => period(n, "day", "days"),
-  weeks: (n: number) => period(n, "week", "weeks"),
   months: (n: number) => period(n, "month", "months"),
   years: (n: number) => period(n, "year", "years"),
   percentage: (n: number) => `${fmtValue(n)}%`,
   // English has written the units below as the data names them, whatever the count ("1 people"): unchanged here.
-  percent: (n: number) => `${fmtValue(n)} percent`,
-  year: (n: number) => `${fmtValue(n)} year`,
   people: (n: number) => `${fmtValue(n)} people`,
-  "people per day": (n: number) => `${fmtValue(n)} people per day`,
   "contacts/day": (n: number) => `${fmtValue(n)} contacts/day`,
-  "per day": (n: number) => `${fmtValue(n)} per day`,
   "per year": (n: number) => `${fmtValue(n)} per year`,
   "per 1,000 per year": (n: number) => `${fmtValue(n)} per 1,000 per year`,
-  multiplier: (n: number) => `${fmtValue(n)} multiplier`,
-  "coefficient of variation": (n: number) => `${fmtValue(n)} coefficient of variation`,
 };
 
 /** From the lowest to the highest value, the unit once at the end: English writes the unit as the data names it. */
 const ranges = {
   days: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} days`,
-  weeks: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} weeks`,
   months: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} months`,
   years: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} years`,
   percentage: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)}%`,
-  percent: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} percent`,
-  year: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} year`,
   people: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} people`,
-  "people per day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} people per day`,
   "contacts/day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} contacts/day`,
-  "per day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} per day`,
   "per year": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} per year`,
   "per 1,000 per year": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} per 1,000 per year`,
-  multiplier: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} multiplier`,
-  "coefficient of variation": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} coefficient of variation`,
 } satisfies Record<keyof typeof units, (min: number, max: number) => string>;
 
 // Values with their units, and the words around them, as the Dashboard and the report show them (lib/client/format.ts).
@@ -87,6 +74,8 @@ export const quantities = {
     peak_day: (value: string) => `peak day ${value}`,
     peak_infections: (value: string) => `peak infected ${value}`,
   },
+  /** A fit's target by name, where it stands alone: what a lever was fitted to, in the Data section. */
+  fitTargets: { attack_rate: "attack rate", peak_day: "peak day", peak_infections: "peak infected" },
   /** One band of an age structure ("0–17") and its share of the population in percent. */
   ageBand: (band: string, percent: number) => `${band}: ${fmtValue(percent)}%`,
   /** The parameters of the disease database, by their key; one not named here is shown as its key in words. */

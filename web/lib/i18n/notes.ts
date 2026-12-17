@@ -113,6 +113,7 @@ export const NOTES: Record<string, string> = {
   "quantities.networks": "The Parameters section's Contact network: how the simulated people meet.",
   "quantities.contactSources": "The Parameters section's Contact matrix, when it is not a published one (a published one is named as cited: \"Prem 2021, Kenya\").",
   "quantities.fit": "The Parameters section's Fitted to: the outcome a run was fitted to and its value, already in its unit.",
+  "quantities.fitTargets": "A fit's target by name, where it stands alone: in the Data section, after the lever fitted to it (\"Transmission rate fitted to attack rate\").",
   "quantities.ageBand": "One band of an age structure and its share of the population, in percent: \"0–17: 40%\".",
   "quantities.parameterLabels": "The first column of the literature table at the top of the Data section: each parameter of the disease database.",
 

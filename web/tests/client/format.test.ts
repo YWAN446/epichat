@@ -391,6 +391,32 @@ describe("quantities and periods in each language", () => {
     expect(fitText(catalogueFor("zh"), "unknown_target", 300)).toBe("unknown target 300 人"); // a target of a later version: its key in words
   });
 
+  it("name the units a value reaches the screen in; any other is shown as it is", () => {
+    // the literature's (disease_db.json), the run's, people, and the rates of the Parameters and Data sections
+    expect(Object.keys(en.quantities.units).sort()).toEqual(["contacts/day", "days", "months", "people", "per 1,000 per year", "per year", "percentage", "years"]);
+    expect(formatQuantity(catalogueFor("es"), 1.3, "multiplier")).toBe("1.3 multiplier");
+  });
+
+  it("write a percentage as each language does: es and fr with a no-break space", () => {
+    expect(formatQuantity(catalogueFor("es"), 0.15, "fraction")).toBe("15\u00a0%");
+    expect(formatRange(catalogueFor("es"), 0.1, 0.3, "fraction")).toBe("10\u201330\u00a0%");
+    expect(ageStructure(catalogueFor("es"), { "0-17": 40, "65+": 8 })).toBe("0\u201317: 40\u00a0%, 65+: 8\u00a0%");
+    expect(formatQuantity(catalogueFor("fr"), 0.15, "fraction")).toBe("15\u00a0%");
+    expect(formatQuantity(catalogueFor("zh"), 0.15, "fraction")).toBe("15%");
+  });
+
+  it("agree with the number of imported cases, and place a later start day after the seed", () => {
+    expect(importsText(catalogueFor("fr"), 1)).toBe("1\u00a0par jour, venu de l'extérieur");
+    expect(importsText(catalogueFor("fr"), 2.5)).toBe("2.5\u00a0par jour, venus de l'extérieur");
+    expect(seedText(catalogueFor("zh"), { mode: "count", value: 20, day: 5 })).toBe("20 人，于第 5 天");
+    expect(seedText(catalogueFor("es"), { mode: "count", value: 20, day: 5 })).toBe("20 personas el día 5");
+  });
+
+  it("zh: a behaviour response at the half-way share has half its largest reduction, not half the transmission", () => {
+    const [line] = interventionLines(catalogueFor("zh"), { interventions: [InterventionSchema.parse({ type: "behavior_response", scale: 0.6, half_prevalence: 0.005, memory_days: 14 })] } as SimParams);
+    expect(line).toBe("行为反应：随着感染增加，传播最多减少 60%（传染期感染者占 0.5% 时降幅为最大值的一半，记忆 14 天）");
+  });
+
   it("write a range's unit once, agreeing with its highest number", () => {
     expect(formatRange(catalogueFor("es"), 0.5, 1, "days")).toBe("0.5\u20131 día");
     expect(formatRange(catalogueFor("fr"), 7, 21, "days")).toBe("7\u201321\u00a0jours");
@@ -414,6 +440,7 @@ describe("intervention lines in each language", () => {
     { ...parsed({ type: "vaccine", kind: "campaign", coverage: 0.6, start_day: 0, end_day: 30 }), kind: "routine", at_age_months: null } as Intervention,
     parsed({ type: "treatment", coverage: 0.5, capacity: 20, delay_days: 3, efficacy: 0.7, rel_trans_treated: 0.5, symptomatic_only: true, start_day: 10, end_day: 40 }),
     parsed({ type: "treatment", coverage: null, capacity: 1, delay_days: 1, rel_trans_treated: 0.3, start_day: 20 }),
+    parsed({ type: "treatment", coverage: 0.8, capacity: null }),
     parsed({ type: "testing", coverage: 0.2, every_days: 3, efficacy: 0.8, sensitivity: 0.9, specificity: 0.98, start_day: 10, end_day: 100 }),
     parsed({ type: "testing", coverage: 0.1, every_days: 1, start_day: 15, end_day: 15 }),
     parsed({ type: "isolation", coverage: 0.5, delay_days: 2, efficacy: 0.8, symptomatic_only: true, start_day: 10 }),
@@ -435,12 +462,12 @@ describe("intervention lines in each language", () => {
   };
   const FIRST: Record<Other, [string, string]> = {
     es: [
-      "Campaña de vacunación: cobertura del 70 %, días 10\u201340, eficacia del 80 %, de 5 a 17 años, protección de 180 días, todo o nada",
-      "Tratamiento: 50 % de los casos, capacidad de 20 personas al día, 3 días después de volverse infecciosos, eficacia del 70 %, transmisibilidad reducida a la mitad mientras esperan el tratamiento, solo sintomáticos, días 10\u201340",
+      "Campaña de vacunación: cobertura del 70\u00a0%, días 10\u201340, eficacia del 80\u00a0%, de 5 a 17 años, protección de 180 días, todo o nada",
+      "Tratamiento: 50\u00a0% de los casos, capacidad de 20 personas al día, a partir de 3 días después de volverse infecciosos, eficacia del 70\u00a0%, transmisibilidad reducida a la mitad mientras esperan el tratamiento, solo sintomáticos, días 10\u201340",
     ],
     fr: [
       "Campagne de vaccination\u00a0: couverture de 70\u00a0%, jours 10 à 40, efficacité de 80\u00a0%, de 5 à 17\u00a0ans, protection de 180\u00a0jours, tout ou rien",
-      "Traitement\u00a0: 50\u00a0% des cas, capacité de 20\u00a0personnes par jour, 3\u00a0jours après être devenus infectieux, efficacité de 70\u00a0%, transmissibilité réduite de moitié en attendant le traitement, symptomatiques uniquement, jours 10 à 40",
+      "Traitement\u00a0: 50\u00a0% des cas, capacité de 20\u00a0personnes par jour, à partir de 3\u00a0jours après être devenus infectieux, efficacité de 70\u00a0%, transmissibilité réduite de moitié en attendant le traitement, symptomatiques uniquement, jours 10 à 40",
     ],
     zh: [
       "集中接种：接种率 70%，第 10\u201340 天，效力 80%，5\u201317 岁，保护期 180 天，全或无保护",
@@ -463,7 +490,7 @@ describe("intervention lines in each language", () => {
     const english = englishOf(locale, { quantities: en.quantities, interventions: en.interventions }).filter((words) => !SAME_WORDS[locale]?.includes(words));
     for (const line of lines) {
       expect(englishShown(line, english), line).toEqual([]);
-      expect(line).not.toMatch(/undefined|NaN|null|\[object/);
+      expect(line).not.toMatch(/undefined|NaN|null|None|\[object/);
     }
     expect(new Set(lines).size).toBe(lines.length);
   });
@@ -481,7 +508,7 @@ describe("intervention lines in each language", () => {
     ];
     for (const text of texts) {
       expect(englishShown(text, english), text).toEqual([]);
-      expect(text).not.toMatch(/undefined|NaN|null|\[object/);
+      expect(text).not.toMatch(/undefined|NaN|null|None|\[object/);
     }
   });
 });

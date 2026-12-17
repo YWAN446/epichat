@@ -99,7 +99,7 @@ describe("the measures of a run as spans", () => {
     const english = englishOf(locale, { interventions: en.interventions }).filter((words) => !SAME_WORDS[locale]?.includes(words));
     for (const span of spans) {
       expect(englishShown(span.label, english), span.label).toEqual([]);
-      expect(span.label).not.toContain("undefined");
+      expect(span.label).not.toMatch(/undefined|NaN|null|None|\[object/);
     }
   });
 });

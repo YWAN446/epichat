@@ -157,7 +157,6 @@ export function contactsSourceLabel(t: Catalogue, source: string): string {
 /** How Starsim ran a scenario (stats.solver), in plain words for every reader: a compartmental model (deterministic, run once) or agents. */
 export const SOLVER_LABELS: Record<"ode" | "abm", string> = { ode: "a compartmental model", abm: "agents (simulated people)" };
 
-const FIT_TARGET_LABELS: Record<string, string> = { attack_rate: "attack rate", peak_day: "peak day", peak_infections: "peak infected" };
 export const LEVER_LABELS: Record<string, string> = {
   "disease.beta": "the transmission rate",
   "network.network_beta": "the network multiplier",
@@ -355,7 +354,10 @@ function fitFieldText(value: unknown): string {
   if (value === null || value === undefined) return "cleared";
   const f = value as { target?: string; value?: number; value_in_agents?: number };
   if (typeof f.target !== "string" || typeof f.value !== "number") return fmtValue(value);
-  if (typeof f.value_in_agents === "number") return `${FIT_TARGET_LABELS[f.target] ?? f.target} ${commaInt(f.value)} people (${commaInt(f.value_in_agents)} agents)`;
+  if (typeof f.value_in_agents === "number") {
+    const written = `${commaInt(f.value)} people (${commaInt(f.value_in_agents)} agents)`;
+    return entryOf<(value: string) => string>(en.quantities.fit, f.target)?.(written) ?? `${f.target} ${written}`;
+  }
   return fitText(en, f.target, f.value);
 }
 
@@ -387,7 +389,7 @@ export function describeField(key: string, value: unknown): { label: string; val
   if (vaccine && VACCINES[vaccine[1]]) return { label: `${VACCINES[vaccine[1]]} coverage`, value: `${fmtValue(value)}%` };
   const fitted = /^(\w+)_fitted_to_(\w+)$/.exec(key);
   if (fitted) {
-    const label = `${LEVER_NAMES[fitted[1]] ?? words(fitted[1])} fitted to ${FIT_TARGET_LABELS[fitted[2]] ?? words(fitted[2]).toLowerCase()}`;
+    const label = `${LEVER_NAMES[fitted[1]] ?? words(fitted[1])} fitted to ${entryOf<string>(en.quantities.fitTargets, fitted[2]) ?? words(fitted[2]).toLowerCase()}`;
     return { label, value: fitted[1] === "behavior_response" ? `${plain(Number(value) * 100)}%` : fmtValue(value) };      // the response's scale is a share
   }
   const chosen = /^(?:ref|web):(\w+)$/.exec(key);

@@ -39,7 +39,7 @@ export const interventions: Catalogue["interventions"] = {
     whileWaiting: (factor: number) => `transmissibilité ×${fmtValue(factor)} en attendant le traitement`,
   },
   fromInfectious: "dès qu'ils deviennent infectieux",
-  afterInfectious: (days: string) => `${days} après être devenus infectieux`,
+  afterInfectious: (days: string) => `à partir de ${days} après être devenus infectieux`,
   symptomaticOnly: "symptomatiques uniquement",
   testing: {
     everyDay: (share: string) => `Dépistage : ${share} des personnes chaque jour`,

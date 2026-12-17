@@ -56,7 +56,7 @@ export const interventions: Catalogue["interventions"] = {
   contactReduction: (contacts: string, share: string, span: string) => `${contacts}减少 ${share}，${span}`,
   transmissionReduction: (share: string, span: string) => `传播减少 ${share}，${span}`,
   behaviour: (scale: string, half: string, memoryDays: number) =>
-    `行为反应：随着感染增加，传播最多减少 ${scale}（传染期感染者占 ${half} 时减少一半，记忆 ${fmtValue(memoryDays)} 天）`,
+    `行为反应：随着感染增加，传播最多减少 ${scale}（传染期感染者占 ${half} 时降幅为最大值的一半，记忆 ${fmtValue(memoryDays)} 天）`,
   seasonality: (amplitude: number, shift: number) => `季节性：振幅 ${fmtValue(amplitude)}，相位偏移 ${fmtValue(shift)}`,
   spans: {
     names: {

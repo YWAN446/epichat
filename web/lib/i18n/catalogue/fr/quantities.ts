@@ -3,44 +3,32 @@ import { commaInt, fmtValue } from "../../../sim/pyformat";
 import type { Catalogue } from "../en";
 
 const days = (n: number) => plural("fr", n, { one: "jour", many: "de jours", other: "jours" });
+const months = (n: number) => plural("fr", n, { one: "mois", many: "de mois", other: "mois" });
 const years = (n: number) => plural("fr", n, { one: "an", many: "d'années", other: "ans" });
 const people = (n: number) => plural("fr", n, { one: "personne", many: "de personnes", other: "personnes" });
+const contacts = (n: number) => plural("fr", n, { one: "contact", many: "de contacts", other: "contacts" });
 
 export const quantities: Catalogue["quantities"] = {
   units: {
     days: (n: number) => `${fmtValue(n)} ${days(n)}`,
-    weeks: (n: number) => `${fmtValue(n)} ${plural("fr", n, { one: "semaine", many: "de semaines", other: "semaines" })}`,
-    months: (n: number) => `${fmtValue(n)} ${plural("fr", n, { one: "mois", many: "de mois", other: "mois" })}`,
+    months: (n: number) => `${fmtValue(n)} ${months(n)}`,
     years: (n: number) => `${fmtValue(n)} ${years(n)}`,
     percentage: (n: number) => `${fmtValue(n)} %`,
-    percent: (n: number) => `${fmtValue(n)} pour cent`,
-    year: (n: number) => `${fmtValue(n)} ${years(n)}`,
     people: (n: number) => `${fmtValue(n)} ${people(n)}`,
-    "people per day": (n: number) => `${fmtValue(n)} ${people(n)} par jour`,
-    "contacts/day": (n: number) => `${fmtValue(n)} ${plural("fr", n, { one: "contact", many: "de contacts", other: "contacts" })} par jour`,
-    "per day": (n: number) => `${fmtValue(n)} par jour`,
+    "contacts/day": (n: number) => `${fmtValue(n)} ${contacts(n)} par jour`,
     "per year": (n: number) => `${fmtValue(n)} par an`,
     "per 1,000 per year": (n: number) => `${fmtValue(n)} pour 1,000 par an`,
-    multiplier: (n: number) => `multiplicateur de ${fmtValue(n)}`,
-    "coefficient of variation": (n: number) => `coefficient de variation de ${fmtValue(n)}`,
   },
   // the noun agrees with the nearer number, the highest: "de 1 à 1,5 jour"
   ranges: {
     days: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${days(max)}`,
-    weeks: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${plural("fr", max, { one: "semaine", many: "de semaines", other: "semaines" })}`,
-    months: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${plural("fr", max, { one: "mois", many: "de mois", other: "mois" })}`,
+    months: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${months(max)}`,
     years: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${years(max)}`,
     percentage: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} %`,
-    percent: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} pour cent`,
-    year: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${years(max)}`,
     people: (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${people(max)}`,
-    "people per day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${people(max)} par jour`,
-    "contacts/day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${plural("fr", max, { one: "contact", many: "de contacts", other: "contacts" })} par jour`,
-    "per day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} par jour`,
+    "contacts/day": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} ${contacts(max)} par jour`,
     "per year": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} par an`,
     "per 1,000 per year": (min: number, max: number) => `${fmtValue(min)}–${fmtValue(max)} pour 1,000 par an`,
-    multiplier: (min: number, max: number) => `multiplicateur de ${fmtValue(min)}–${fmtValue(max)}`,
-    "coefficient of variation": (min: number, max: number) => `coefficient de variation de ${fmtValue(min)}–${fmtValue(max)}`,
   },
   distributions: { gamma: "loi gamma", lognormal: "loi log-normale" },
   distributed: (mean: string, distribution: string, sd: number) => `${mean}, ${distribution} (ET ${fmtValue(sd)})`,
@@ -48,7 +36,7 @@ export const quantities: Catalogue["quantities"] = {
   seedOnDay: (size: string, day: number) => `${size} au jour ${fmtValue(day)}`,
   imports: {
     none: "aucun",
-    perDay: (n: number) => `${fmtValue(n)} par jour, venus de l'extérieur`,
+    perDay: (n: number) => `${fmtValue(n)} par jour, ${plural("fr", n, { one: "venu", other: "venus" })} de l'extérieur`,
     // "tous les" takes the plural, 1.5 included
     oneEvery: (n: number) => `1 tous les ${fmtValue(n)} ${plural("fr", n, { one: "jours", many: "de jours", other: "jours" })}, venu de l'extérieur`,
   },
@@ -70,6 +58,7 @@ export const quantities: Catalogue["quantities"] = {
     peak_day: (value: string) => `jour du pic ${value}`,
     peak_infections: (value: string) => `pic d'infectés de ${value}`,
   },
+  fitTargets: { attack_rate: "taux d'attaque", peak_day: "jour du pic", peak_infections: "pic d'infectés" },
   ageBand: (band: string, percent: number) => `${band} : ${fmtValue(percent)} %`,
   parameterLabels: {
     past_infection: "Immunisés par une infection passée",
