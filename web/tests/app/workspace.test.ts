@@ -122,7 +122,7 @@ describe("the reply in the middle column", () => {
 
   it("offers what_if's replies under the latest run only, never while a reply streams and never on the share page (follow-up spec 7.4)", () => {
     const summary = read("components/RunSummary.tsx");
-    for (const piece of ["Try next", "options.map(", "onPick(label)", 'type="button"']) expect(summary).toContain(piece);
+    for (const piece of ["texts.results.tryNext", "options.map(", "onPick(label)", 'type="button"']) expect(summary).toContain(piece);
     const blocks = read("components/TurnBlocks.tsx");
     for (const piece of ["tryNextLabels(", "tryNext?.key ===", "onPick={offered?.onPick}"]) expect(blocks).toContain(piece);
     expect(read("components/Turn.tsx")).toContain("tryNext={tryNext}");
@@ -156,7 +156,7 @@ describe("the reply in the middle column", () => {
 
   it("draws the run's tiles and curve, fetching a replayed series through the loader", () => {
     const summary = read("components/RunSummary.tsx");
-    for (const piece of ["headline(payload.stats", "replicateNote(", "loadSeries(", "initialSeriesState(", "texts.charts.unavailable", 'view="infected"']) expect(summary).toContain(piece);
+    for (const piece of ["headline(texts, payload.stats", "replicateNote(texts, ", "loadSeries(", "initialSeriesState(", "texts.charts.unavailable", 'view="infected"']) expect(summary).toContain(piece);
     const chart = read("components/Chart.tsx");
     for (const piece of ["<svg", "viewBox", "seriesFor(", "thinPoints(", "niceTicks(", "linePath(", "nearestIndex(", "onPointerMove", "c.unavailable"]) expect(chart).toContain(piece);
     expect(en.charts.unavailable).toBe("Series unavailable.");

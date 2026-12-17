@@ -51,6 +51,8 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "charts.readout", // "Infectados actualmente: 1.2k": a line's name and its value after a colon, no word of its own
     "charts.compare.figure", // "Infectados actualmente: Simulación 1, Simulación 2": a view and its lines after a colon, no word of its own
     "charts.diagram.transition", // "pérdida de inmunidad (Recuperados → Susceptibles): 200 days": an arrow, its states in brackets and its rate after a colon, no word of its own
+    "results.fit.sentence", // "… ajustado a 12 semanas de casos notificados.": what was fitted and a full stop, no word of its own
+    "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
   ],
   fr: [
     "header.conversations", // "Conversations" is also the French word, the one fr.ts uses for a person's chats throughout
@@ -80,6 +82,8 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "charts.byAge.columns.infections", // "Infections" is also the French word, the one fr.ts uses throughout
     "charts.diagram.flows.infection", // "infection" is also the French word, the name of the arrow out of the susceptible
     "charts.card.interventions", // "interventions" is also the French word, the one the glossary gives
+    "results.fit.sentence", // "… ajusté sur 12 semaines de cas déclarés.": what was fitted and a full stop, no word of its own
+    "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
   ],
   zh: [
     "quantities.units.percentage", // "15%": Chinese writes the percent sign after the number with no space, as English does
@@ -87,6 +91,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "data.references.withMetric", // "CFR 10%": what a study measured, as it names it, and its estimate, no word of its own
     "charts.byAge.share", // "97.4%": Chinese writes the percent sign after the number with no space, as English does
     "charts.card.withCoverage", // "疫苗接种 80%": a measure and its coverage side by side, no word of its own
+    "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
   ],
 };
 
@@ -143,6 +148,16 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "charts.compare.avertedShare": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
   "charts.compare.more": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
   "charts.compare.moreShare": { 0: "a run is named by its number: Run 12345", 1: "the baseline is a run, named by its number: Run 12345" },
+  "results.onDay": { 0: "the day of a peak in hospital, bare as English writes it today: day 12345" },
+  "results.fit.also.start": { 0: "the day of the run the counts start on, bare as English writes it today: counts starting on day 12345" },
+};
+
+/**
+ * Numbers an entry writes twice, each with its reason: every other number is written once. One written once for every
+ * example fails the catalogue test.
+ */
+export const WRITTEN_TWICE: ByPlace<string> = {
+  "results.scale": { 0: "the people an agent stands for are also the steps a count moves in: 1 agent = 12,345 people, so counts move in steps of 12,345" },
 };
 
 /**
@@ -150,6 +165,11 @@ export const BARE_NUMBERS: ByPlace<string> = {
  * One that the language writes for every value it is given fails the catalogue test.
  */
 export const SPELLED_OUT: ByPlace<Partial<Record<Locale, string>>> = {};
+
+const REPLICATES = "a run's replicates, two to a hundred (n_replicates; a summary needs two): never one, never a million";
+const FIT_LEVEL = "the share of a fit's simulations the band holds, 95 (POSTERIOR_LEVEL): no other value";
+const FIT_DRAWS = "the simulations behind a fit's band, 50 to 200 (POSTERIOR_LEAST, POSTERIOR_RUNS): never one, never a million";
+const R0 = "a reproduction number, a plain number after its symbol: no noun agrees with it";
 
 /**
  * Numbers that cannot take a value of every plural class (0, 1, 2 and 1,000,000 reach them all), each with its reason:
@@ -192,6 +212,25 @@ export const NARROW_COUNTS: ByPlace<string> = {
     1: "a run's replicates in all, more than those drawn: never one, never a million",
   },
   "charts.card.withCoverage": { 1: "a coverage in percent, 0 to 100, before the percent sign: no noun agrees with it" },
+  "results.steps": { 0: "people per agent, more than one (a run of one or fewer has no steps): never one" },
+  "results.scale": { 0: "people per agent, more than one (runScale says nothing at one or fewer): never one" },
+  "results.replicates.mean": { 0: REPLICATES },
+  "results.replicates.median": { 0: REPLICATES },
+  "results.replicates.allDiedOut": { 0: REPLICATES },
+  "results.replicates.oneTookOff": { 0: "the replicates that died out, all but one of a run's, one to 99: never a million", 1: REPLICATES },
+  "results.replicates.someDiedOut": { 0: "the replicates that died out, one to 98: never a million", 1: "a run's replicates with two that took off, three to a hundred: never one, never a million", 2: "the replicates that took off, two or more (one is oneTookOff): never one, never a million" },
+  "results.posterior.note.plain": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.note.approximate": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.note.held": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.note.approximateHeld": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.brackets.plain": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.brackets.approximate": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.brackets.held": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.posterior.brackets.approximateHeld": { 0: FIT_LEVEL, 1: FIT_DRAWS },
+  "results.fit.r0": { 0: R0 },
+  "results.fit.r0Interval": { 0: R0, 1: R0, 2: R0 },
+  "results.fit.text": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
+  "results.fit.textAlso": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -284,15 +323,6 @@ export function withoutElements(html: string, drop: (startTag: string) => boolea
     out = out.slice(0, start.index) + out.slice(end);
     from = start.index;
   }
-}
-
-/**
- * A run's parts that Task 10 translates, left out until then: the tiles of its numbers and the notes under them
- * (components/RunSummary.tsx StatTiles), and the chart of a fit (components/FitChart.tsx), on its card in the conversation
- * and in the Runs section.
- */
-export function withoutRunTiles(html: string): string {
-  return withoutElements(html, (tag) => tag.startsWith('<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4"') || tag.startsWith('<p class="mt-1.5 ') || tag.startsWith('<figure class="mt-3 space-y-2"'));
 }
 
 /** The markup without what says it is in another language: text that stays English (lang="en") and a person's or the assistant's words (lang=""). */

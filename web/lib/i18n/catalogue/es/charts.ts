@@ -43,7 +43,7 @@ export const charts: Catalogue["charts"] = {
     cum_infections: "Infecciones acumuladas",
     cum_deaths: "Defunciones acumuladas por la enfermedad",
     n_hospital: "Hospitalizados",
-    n_icu: "En cuidados intensivos",
+    n_icu: "En UCI",
     rt: "Número de reproducción (Rt)",
   },
   age: (ages: string) => `${ages} años`,

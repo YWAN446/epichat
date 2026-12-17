@@ -4,6 +4,7 @@ import { commaInt } from "../../sim/pyformat";
 import type { Catalogue } from "./en";
 import { activity } from "./es/activity";
 import { charts } from "./es/charts";
+import { results } from "./es/results";
 import { chat } from "./es/chat";
 import { data } from "./es/data";
 import { common } from "./es/common";
@@ -37,6 +38,7 @@ export const es: Catalogue = {
   parameters,
   data,
   charts,
+  results,
   signIn: {
     tagline: "Haz una pregunta epidemiológica en lenguaje sencillo y obtén una simulación de Starsim validada y basada en datos reales. Un prototipo de investigación de Emory University.",
     googleDidNotFinish: "El inicio de sesión con Google no terminó. Vuelve a intentarlo o usa tu dirección de correo.",

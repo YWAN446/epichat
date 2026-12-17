@@ -21,7 +21,7 @@ import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { SECTION_HEADINGS, type ReportPayload, type SectionId } from "@/lib/report/document";
 import type { CardPayload } from "@/lib/tools/types";
-import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText, withoutRunTiles } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 const OTHERS = ["es", "fr", "zh"] as const;
 const NOTHING = () => {};
@@ -93,7 +93,7 @@ function dashboard(locale: Locale): [string, ReactNode][] {
   ];
 }
 
-const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts };
+const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results };
 /** Words a language writes as English does, where they are a part of a sentence of these areas: each with why. */
 const SAME_WORDS: Partial<Record<Locale, string[]>> = {
   // "Version 2 · 8 sections · …": the French word for a report's version; "sources": the French word, the glossary's, which
@@ -120,8 +120,6 @@ const SAMPLES: Record<string, string> = {
 const OWN_SAMPLES: Partial<Record<Locale, Record<string, string>>> = {
   fr: { "▶️ Simulation": "French names the simulation tool as English does, after its icon", "⚠ ▶️ Simulation": "the same, failed" },
 };
-/** What Task 10 translates in the section Runs: a run's tiles and the notes under them, and the chart of a fit. */
-const withoutLaterSections = withoutRunTiles;
 /** As the page writes a text: what React escapes, escaped. */
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 const plain = (html: string) => html.replaceAll("<!-- -->", "");
@@ -130,7 +128,7 @@ describe("the Dashboard's frame and the steps of a reply in another language", (
   it.each(OTHERS)("in %s, show no English sentence of their areas, or the fixed words of one", (locale) => {
     const english = englishOf(locale, AREAS).filter((words) => !SAME_WORDS[locale]?.includes(words));
     for (const [name, node] of dashboard(locale)) {
-      const html = withoutLaterSections(withoutKeptText(renderIn(locale, node)));
+      const html = withoutKeptText(renderIn(locale, node));
       expect(englishShown(html, english), `${name}\n\n${html}`).toEqual([]);
     }
   });
@@ -138,8 +136,8 @@ describe("the Dashboard's frame and the steps of a reply in another language", (
   it.each(OTHERS)("in %s, show no text in the very words of the English page, less the shared names and the test's data", (locale) => {
     const english = dashboard("en");
     dashboard(locale).forEach(([name, node], index) => {
-      const shown = withoutLaterSections(renderIn(locale, node));
-      expect(sameAsEnglish(locale, withoutLaterSections(renderIn("en", english[index][1])), shown, { ...SAMPLES, ...OWN_SAMPLES[locale] }), `${name}\n\n${shown}`).toEqual([]);
+      const shown = renderIn(locale, node);
+      expect(sameAsEnglish(locale, renderIn("en", english[index][1]), shown, { ...SAMPLES, ...OWN_SAMPLES[locale] }), `${name}\n\n${shown}`).toEqual([]);
     });
   });
 });

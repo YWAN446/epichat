@@ -92,16 +92,13 @@ export type CalibrationResult = {
 /** One fitted series: its counts, the model's, the band and the gap. */
 export type FittedSeries = { name: "cases" | "deaths"; label: string; observed: number[]; expected: number[]; low?: number[]; high?: number[]; error: number | null };
 
-/** The series a calibration fitted, cases first. */
-export function fittedSeries(c: CalibrationResult): FittedSeries[] {
+/** The series a calibration fitted, cases first, each with its name in the language (results.fit.series). */
+export function fittedSeries(t: Catalogue, c: CalibrationResult): FittedSeries[] {
   const out: FittedSeries[] = [];
-  if (c.observed && c.expected) out.push({ name: "cases", label: "Reported cases", observed: c.observed, expected: c.expected, low: c.expected_low, high: c.expected_high, error: c.error ?? null });
-  if (c.deaths_observed && c.deaths_expected) out.push({ name: "deaths", label: "Reported deaths", observed: c.deaths_observed, expected: c.deaths_expected, low: c.deaths_expected_low, high: c.deaths_expected_high, error: c.deaths_error ?? null });
+  if (c.observed && c.expected) out.push({ name: "cases", label: t.results.fit.series.cases, observed: c.observed, expected: c.expected, low: c.expected_low, high: c.expected_high, error: c.error ?? null });
+  if (c.deaths_observed && c.deaths_expected) out.push({ name: "deaths", label: t.results.fit.series.deaths, observed: c.deaths_observed, expected: c.deaths_expected, low: c.deaths_expected_low, high: c.deaths_expected_high, error: c.deaths_error ?? null });
   return out;
 }
-
-/** "reported cases", "reported deaths", "reported cases and deaths". */
-const seriesWords = (names: string[]): string => `reported ${names.join(" and ")}`;
 
 /** Above this mean gap (as a share of the mean count) the fitted curve is said to be far from the counts. */
 export const POOR_FIT = 0.5;
@@ -109,7 +106,8 @@ export const POOR_FIT = 0.5;
 /** The lowest reporting rate the fit searches (epichat/sim/calibrate.py RATE_BOUNDS). */
 const RATE_FLOOR = 0.001;
 
-const num = (v: number, digits = 2) => fmtValue(Number(v.toFixed(digits)));
+const rounded = (v: number, digits = 2) => Number(v.toFixed(digits));
+const num = (v: number, digits = 2) => fmtValue(rounded(v, digits));
 const pct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
 
 /** The period of a calibration's counts: a day, a week or a period of so many days; `plural` after a number of counts. */
@@ -140,18 +138,25 @@ export function calibrationSetting(t: Catalogue, c: { cases: number[] | null; de
 }
 
 /** "R₀ 1.81 (95% interval 1.78 to 1.83)". */
-export function fittedR0Text(c: CalibrationResult): string {
-  return c.r0_low !== undefined && c.r0_high !== undefined ? `R₀ ${num(c.r0)} (95% interval ${num(c.r0_low)} to ${num(c.r0_high)})` : `R₀ ${num(c.r0)}`;
+export function fittedR0Text(t: Catalogue, c: CalibrationResult): string {
+  return c.r0_low !== undefined && c.r0_high !== undefined ? t.results.fit.r0Interval(rounded(c.r0), rounded(c.r0_low), rounded(c.r0_high)) : t.results.fit.r0(rounded(c.r0));
 }
 
 /** One line: what was fitted to what. */
-export function calibrationText(c: CalibrationResult): string {
+export function calibrationText(t: Catalogue, c: CalibrationResult): string {
+  const words = t.results.fit;
+  const share = (v: number) => t.quantities.units.percentage(Number((v * 100).toPrecision(2)));
   const also: string[] = [];
-  if (c.fitted.includes("reporting_rate")) also.push(`reporting rate ${pct(c.reporting_rate)}`);
-  if (c.fitted.includes("seed") && c.seed !== undefined) also.push(`${pct(c.seed)} infected on day 0`);
-  if (c.fitted.includes("start_day")) also.push(`counts starting on day ${c.start_day}`);
-  if (c.fitted.includes("death_delay") && c.death_delay_days !== undefined) also.push(`a death reported on average ${num(c.death_delay_days, 1)} days after the infectious period`);
-  return `${fittedR0Text(c)} fitted to ${c.days.length} ${periodWord(en, c.period_days, true)} of ${seriesWords(fittedSeries(c).map((s) => s.name))}${also.length > 0 ? `, with ${also.join(" and ")} fitted too` : ""}`;
+  if (c.fitted.includes("reporting_rate")) also.push(words.also.reportingRate(share(c.reporting_rate)));
+  if (c.fitted.includes("seed") && c.seed !== undefined) also.push(words.also.seed(share(c.seed)));
+  if (c.fitted.includes("start_day")) also.push(words.also.start(c.start_day));
+  if (c.fitted.includes("death_delay") && c.death_delay_days !== undefined) also.push(words.also.deathDelay(rounded(c.death_delay_days, 1)));
+  // a calibration that keeps neither series' curves is taken as of cases, as one stored before deaths were added was
+  const names = fittedSeries(t, c).map((s) => s.name);
+  const series = t.parameters.calibration.series[names.includes("deaths") ? (names.includes("cases") ? "both" : "deaths") : "cases"];
+  const r0 = fittedR0Text(t, c);
+  const period = periodWord(t, c.period_days, true);
+  return also.length > 0 ? words.textAlso(r0, c.days.length, period, series, also) : words.text(r0, c.days.length, period, series);
 }
 
 /** "8 days", or "on average 8 days (sd 3)" for a delay with a spread. */
@@ -160,7 +165,7 @@ const delayWords = (days: number, sd?: number | null): string => (sd ? `on avera
 /** What a reader needs beside the fitted numbers, most important first. */
 export function calibrationNotes(c: CalibrationResult): string[] {
   const notes: string[] = [];
-  const series = fittedSeries(c);
+  const series = fittedSeries(en, c);
   const deaths = series.some((s) => s.name === "deaths");
   const both = series.length > 1;
   const intervalOfNoFit = c.interval_note === "no_fit" ? " No interval was made for it." : c.r0_low !== undefined ? " Its interval says nothing, however narrow." : "";
@@ -285,5 +290,5 @@ export function calibrationNotes(c: CalibrationResult): string[] {
 export function calibrationTold(c: CalibrationResult) {
   const { days, observed: _o, expected: _e, expected_low: _l, expected_high: _h, deaths_observed: _do, deaths_expected: _de, deaths_expected_low: _dl, deaths_expected_high: _dh, seconds: _s, interval_draws: _n, ...rest } = c;
   void _o; void _e; void _l; void _h; void _do; void _de; void _dl; void _dh; void _s; void _n;
-  return { ...rest, periods: days.length, summary: calibrationText(c), notes: calibrationNotes(c) };
+  return { ...rest, periods: days.length, summary: calibrationText(en, c), notes: calibrationNotes(c) };
 }

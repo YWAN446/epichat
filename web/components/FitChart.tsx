@@ -1,4 +1,5 @@
 import { useTexts } from "@/components/i18n/TextsContext";
+import { useEnglish } from "@/components/i18n/useEnglish";
 import { bandPath, compact, linePath, niceTicks } from "@/lib/client/chart";
 import { calibrationNotes, calibrationText, fittedSeries, periodWord, type CalibrationResult, type FittedSeries } from "@/lib/sim/calibration";
 
@@ -18,9 +19,10 @@ function Panel({ c, series: s, height, width }: { c: CalibrationResult; series: 
   const x = (day: number) => (day / xMax) * plotW;
   const y = (value: number) => plotH - (value / yTop) * plotH;
   const per = periodWord(texts, c.period_days, false);
+  const words = texts.results.fit;
   return (
     <div data-fit={s.name}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label={`${s.label} per ${per} and the fitted model`}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label={words.figure(s.label, per)}>
         <g transform={`translate(${PAD.left} ${PAD.top})`}>
           {yTicks.map((tick) => (
             <g key={tick}>
@@ -45,19 +47,19 @@ function Panel({ c, series: s, height, width }: { c: CalibrationResult; series: 
       <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
         <span>
           <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full bg-ink align-middle" />
-          {s.label} per {per}
+          {words.perPeriod(s.label, per)}
         </span>
         <span>
           <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
-          Fitted model
+          {words.model}
         </span>
         {band && (
           <span>
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-3 bg-accent align-middle opacity-30" />
-            95% range of the fitted curve (single counts scatter more widely)
+            {words.band}
           </span>
         )}
-        <span>Days</span>
+        <span>{texts.common.days}</span>
       </span>
     </div>
   );
@@ -65,15 +67,18 @@ function Panel({ c, series: s, height, width }: { c: CalibrationResult; series: 
 
 /** A calibration's counts against the fitted model, one chart per series fitted (cases, deaths); under them, what was fitted and what to keep in mind. */
 export function FitChart({ calibration: c, height = 200, width = 640 }: { calibration: CalibrationResult; height?: number; width?: number }) {
+  const texts = useTexts();
+  const english = useEnglish();
   return (
     <figure className="mt-3 space-y-2">
-      {fittedSeries(c).map((series) => (
+      {fittedSeries(texts, c).map((series) => (
         <Panel key={series.name} c={c} series={series} height={height} width={width} />
       ))}
       <figcaption className="text-xs text-ink-soft">
-        <span className="block text-ink">{calibrationText(c)}.</span>
+        <span className="block text-ink">{texts.results.fit.sentence(calibrationText(texts, c))}</span>
+        {/* the fit's notes stay English until stage 3 takes them */}
         {calibrationNotes(c).map((note) => (
-          <span key={note} className="mt-1 block">
+          <span key={note} className="mt-1 block" {...english}>
             {note}
           </span>
         ))}

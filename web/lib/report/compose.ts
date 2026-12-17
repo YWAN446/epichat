@@ -10,7 +10,7 @@ import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
-import { INFECTIONS_LABEL, headline, headlineStats, isUnfinished, posteriorBrackets, type HeadlineId } from "@/lib/sim/headline";
+import { headline, headlineStats, isUnfinished, posteriorBrackets, type HeadlineId } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs, startsDifferByDefault } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
@@ -178,8 +178,8 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
       kind: "table",
       caption: "Results by run",
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
-      columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? INFECTIONS_LABEL : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${INFECTIONS_LABEL.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...padded(headline(run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ id, value, range }) => `${range ? `${value} (${range})` : value}${soFar(run, id) ? " so far" : ""}`), severity ? 6 : 4),
+      columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? en.results.tiles.infections_per_person.label : runs.some((run) => run.stats.repeat_infections) ? `Attack rate (${en.results.tiles.infections_per_person.label.toLowerCase()} where people can be infected again)` : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
+      rows: runs.map((run, i) => [labels[i], ...padded(headline(en, run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ id, value, range }) => `${range ? `${value} (${range})` : value}${soFar(run, id) ? " so far" : ""}`), severity ? 6 : 4),
         ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
     },
   ];
@@ -199,7 +199,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   }
   // a compartmental run fitted to counts: its brackets are the range of its fit, not a lowest and highest (review, 2026-12-09)
   for (const run of runs) {
-    if (run.stats.posterior && !run.stats.replicate_summary) blocks.push({ kind: "note", text: `Run ${run.index}: ${posteriorBrackets(run.stats.posterior)}.` });
+    if (run.stats.posterior && !run.stats.replicate_summary) blocks.push({ kind: "note", text: `Run ${run.index}: ${posteriorBrackets(en, run.stats.posterior)}.` });
   }
   // owner's test 2026-12-04: a run with replicates is reported by their means
   const averaged = runs.filter((run) => run.stats.replicate_summary);
@@ -239,11 +239,11 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
     const c = calibrated.stats.calibration!;
     const mid = c.days.map((day) => day + c.period_days / 2);
     // one figure per fitted series (cases, deaths): their counts differ a hundredfold, so they do not share an axis
-    fittedSeries(c).forEach((s, k) => {
+    fittedSeries(en, c).forEach((s, k) => {
       const band = s.low && s.high ? { lower: s.low, upper: s.high } : undefined;
       blocks.push({
         kind: "figure", id: s.name === "cases" ? "calibration" : "calibration-deaths", xLabel: "Day", yLabel: `${s.label} per ${periodWord(en, c.period_days, false)}`,
-        caption: `Run ${calibrated.index}: the ${s.label.toLowerCase()} and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}.${k === 0 ? ` ${calibrationText(c)}.` : ""}`,
+        caption: `Run ${calibrated.index}: the ${en.parameters.calibration.series[s.name]} and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}.${k === 0 ? ` ${calibrationText(en, c)}.` : ""}`,
         lines: [figureLine("Fitted model", mid, s.expected, band), figureLine(s.label, mid, s.observed)],
       });
     });
@@ -321,7 +321,7 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
     const calibrated = runs.findLast((run) => run.stats.calibration);
     if (calibrated) {
       const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
-      rows.splice(after, 0, { id: "calibrated_to", label: en.parameters.scenario.calibrated_to, value: `${calibrationText(calibrated.stats.calibration!)} (Run ${calibrated.index})` });
+      rows.splice(after, 0, { id: "calibrated_to", label: en.parameters.scenario.calibrated_to, value: `${calibrationText(en, calibrated.stats.calibration!)} (Run ${calibrated.index})` });
     }
     blocks.push({ kind: "keyValues", items: rows.map((row): [string, string] => [row.label, row.value]) });
   }

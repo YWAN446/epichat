@@ -369,6 +369,70 @@ export function examplesFor(t: Catalogue): Examples {
         },
       };
     })(),
+    results: (() => {
+      const r = t.results;
+      const p = r.posterior;
+      const f = r.fit;
+      const share = t.charts.byAge.share;
+      // people per agent, more than one (runScale is empty at one or less)
+      const perAgent: [[number], ...[number][]] = [[1.5], [2], [5900], [1_000_000]];
+      // a run's replicates, two to a hundred (n_replicates: a summary needs two)
+      const replicates: [[number], ...[number][]] = [[2], [3], [10], [100]];
+      // a fit's band: 95% of 50 to 200 simulations (epichat/sim/replicates.py POSTERIOR_LEVEL and POSTERIOR_LEAST, calibrate.py POSTERIOR_RUNS)
+      const plain: [[number, number, string], ...[number, number, string][]] = [
+        [95, 200, p.of.r0],
+        [95, 50, p.of.r0AndSeed],
+      ];
+      const held: [[number, number, string, string], ...[number, number, string, string][]] = [
+        [95, 200, p.of.r0, p.held.start_day],
+        [95, 50, p.of.r0AndSeed, p.held.death_delay],
+        [95, 200, p.of.r0AndSeed, p.held.both],
+      ];
+      const r0 = f.r0Interval(1.81, 1.78, 1.84);
+      const percentage = t.quantities.units.percentage;
+      const series = t.parameters.calibration.series;
+      const periods = t.parameters.periods;
+      return {
+        range: [["68", "73"], ["31,267", "35,245"], [share("71.4"), share("74.4")]],
+        steps: perAgent,
+        onDay: [[45], [0]],
+        scale: perAgent,
+        replicates: {
+          mean: replicates,
+          median: replicates,
+          allDiedOut: replicates,
+          oneTookOff: [[1, 2], [2, 3], [99, 100]],
+          someDiedOut: [[1, 3, 2], [2, 5, 3], [40, 100, 60]],
+        },
+        posterior: {
+          note: { plain, approximate: plain, held, approximateHeld: held },
+          brackets: { plain, approximate: plain, held, approximateHeld: held },
+        },
+        fit: {
+          perPeriod: [[f.series.cases, periods.week], [f.series.deaths, periods.day], [f.series.cases, periods.ofDays(3)]],
+          figure: [[f.series.cases, periods.week], [f.series.deaths, periods.ofDays(3)]],
+          sentence: [[f.text(r0, 12, periods.weeks, series.cases)], [f.textAlso(f.r0(2.4), 52, periods.days, series.both, [f.also.seed(percentage(0.052)), f.also.start(14)])]],
+          r0: [[1.81], [0.92], [12]],
+          r0Interval: [[1.81, 1.78, 1.84], [0.92, 0.85, 1.1]],
+          text: [
+            [r0, 12, periods.weeks, series.cases],
+            [f.r0(2.4), 4, periods.days, series.deaths],
+            [r0, 52, periods.ofDaysPlural(3), series.both],
+          ],
+          textAlso: [
+            [r0, 12, periods.weeks, series.cases, [f.also.reportingRate(percentage(30))]],
+            [r0, 52, periods.weeks, series.cases, [f.also.reportingRate(percentage(30)), f.also.seed(percentage(0.052)), f.also.start(14)]],
+            [f.r0(2.4), 20, periods.weeks, series.both, [f.also.start(14), f.also.deathDelay(13.6)]],
+          ],
+          also: {
+            reportingRate: [[percentage(30)], [percentage(4.5)]],
+            seed: [[percentage(0.052)], [percentage(1)]],
+            start: [[14], [0]],
+            deathDelay: VALUES,
+          },
+        },
+      };
+    })(),
     signIn: {
       about: [
         [s.openToAnyone, `[${s.privacyNotice}]`, `[${s.termsOfUse}]`],

@@ -12,7 +12,7 @@ import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { examplesFor } from "@/lib/i18n/examples";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
-import { BARE_NUMBERS, NARROW_COUNTS, SAME_AS_ENGLISH, SPELLED_OUT, leaves } from "../helpers/i18n";
+import { BARE_NUMBERS, NARROW_COUNTS, SAME_AS_ENGLISH, SPELLED_OUT, WRITTEN_TWICE, leaves } from "../helpers/i18n";
 import { catalogueFile, computedImports, resolveImport, valueImports } from "../helpers/imports";
 
 type Entry = (...args: unknown[]) => string;
@@ -20,7 +20,7 @@ type Entry = (...args: unknown[]) => string;
 type Call = { locale: Locale; key: string; entry: Entry; examples: unknown[][] };
 /** The lists of tests/helpers/i18n.ts, read by entry and by the place of a number among its arguments. */
 type Places<V> = Partial<Record<string, Partial<Record<number, V>>>>;
-type Lists = { bare: Places<string>; spelledOut: Places<Partial<Record<Locale, string>>>; narrow: Places<string> };
+type Lists = { bare: Places<string>; spelledOut: Places<Partial<Record<Locale, string>>>; narrow: Places<string>; twice: Places<string> };
 
 function callsOf(locale: Locale, texts: object, examples: object, path = ""): Call[] {
   return Object.entries(texts).flatMap(([name, value]): Call[] => {
@@ -33,13 +33,15 @@ function callsOf(locale: Locale, texts: object, examples: object, path = ""): Ca
 const callsIn = (locale: Locale) => callsOf(locale, catalogueFor(locale), examplesFor(catalogueFor(locale)));
 
 const LARGE = 12345;
-const LISTS: Lists = { bare: BARE_NUMBERS, spelledOut: SPELLED_OUT, narrow: NARROW_COUNTS };
-const NONE: Lists = { bare: {}, spelledOut: {}, narrow: {} };
+const LISTS: Lists = { bare: BARE_NUMBERS, spelledOut: SPELLED_OUT, narrow: NARROW_COUNTS, twice: WRITTEN_TWICE };
+const NONE: Lists = { bare: {}, spelledOut: {}, narrow: {}, twice: {} };
 const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** How many times a number is written in this form, not as a piece of a longer number. */
 const timesWritten = (text: string, form: string) => (text.match(new RegExp(`(?<!\\d)(?<!\\d[.,])${escaped(form)}(?![.,]?\\d)`, "g")) ?? []).length;
 const shown = (key: string, args: unknown[]) => `${key}(${args.map((arg) => JSON.stringify(arg)).join(", ")})`;
 const isBare = (lists: Lists, key: string, place: number) => lists.bare[key]?.[place] !== undefined;
+/** How many times an entry writes the number at this place: twice where it is listed so, else once. */
+const timesWanted = (lists: Lists, key: string, place: number) => (lists.twice[key]?.[place] !== undefined ? 2 : 1);
 /** A number as an entry writes it: bare if it is listed so, else commaInt for a whole number and fmtValue for another. */
 const formOf = (n: number, bare: boolean) => (bare ? String(n) : Number.isInteger(n) ? commaInt(n) : fmtValue(n));
 /** The places of an entry's arguments where its examples give a number. */
@@ -66,7 +68,7 @@ function valueProblems(calls: Call[], lists: Lists): string[] {
         if (typeof arg !== "number") return [`${shown(key, args)} takes ${JSON.stringify(arg)}: an entry takes strings, numbers and lists of strings`];
         const form = formOf(arg, isBare(lists, key, place));
         const times = timesWritten(text, form);
-        return times === 1 || (times === 0 && lists.spelledOut[key]?.[place]?.[locale] !== undefined) ? [] : [`${shown(key, args)} writes ${form} ${times} times: "${text}"`];
+        return times === timesWanted(lists, key, place) || (times === 0 && lists.spelledOut[key]?.[place]?.[locale] !== undefined) ? [] : [`${shown(key, args)} writes ${form} ${times} times: "${text}"`];
       });
     });
   });
@@ -83,7 +85,7 @@ function largeProblems(calls: Call[], lists: Lists): string[] {
         const text = entry(...large);
         const bare = isBare(lists, key, place);
         const [want, not] = bare ? [String(LARGE), commaInt(LARGE)] : [commaInt(LARGE), String(LARGE)];
-        if (timesWritten(text, want) === 1 && timesWritten(text, not) === 0) return;
+        if (timesWritten(text, want) === timesWanted(lists, key, place) && timesWritten(text, not) === 0) return;
         found.set(`${key}#${place}`, bare ? `${shown(key, large)} is in BARE_NUMBERS but writes "${text}"` : `${shown(key, large)} writes "${text}", not ${want}`);
       });
     }
@@ -116,6 +118,11 @@ function unneeded(calls: Call[], lists: Lists): string[] {
     ...items(lists.spelledOut).flatMap(({ key, place, value }) =>
       Object.keys(value ?? {}).flatMap((locale) => (leavesOut(key, place, locale) ? [] : [`${key}, argument ${place}: is in SPELLED_OUT for ${locale}, which writes it for every value`])),
     ),
+    ...items(lists.twice).flatMap(({ key, place }) => {
+      if (!takesNumber(key, place)) return [`${key}, argument ${place}: is in WRITTEN_TWICE but is no number`];
+      const twice = callsOfKey(key).some((call) => call.examples.some((args) => typeof args[place] === "number" && timesWritten(call.entry(...args), formOf(args[place], isBare(lists, key, place))) === 2));
+      return twice ? [] : [`${key}, argument ${place}: is in WRITTEN_TWICE but is written once`];
+    }),
     ...items(lists.narrow).flatMap(({ key, place }) => {
       const values = callsOfKey(key).flatMap((call) => call.examples.map((args) => args[place]).filter((arg): arg is number => typeof arg === "number"));
       if (!takesNumber(key, place)) return [`${key}, argument ${place}: is in NARROW_COUNTS but is no number`];
@@ -199,12 +206,26 @@ describe("the lists of numbers written another way", () => {
     expect(pluralProblems(calls, { ...NONE, bare: { mixed: { 0: "a day" } }, narrow: { r0: { 0: "a reproduction number is never a million" } } })).toEqual([]);
   });
 
+  it("are checked: a number written twice fails unless it is listed so, and then once fails", () => {
+    const scale = call("scale", (n) => `1 agent = ${commaInt(n as number)} people, in steps of ${commaInt(n as number)}`, [[2], [5900]]);
+    const listed: Lists = { ...NONE, twice: { scale: { 0: "the steps are the people" } } };
+    expect(valueProblems([scale], NONE)).toEqual(['scale(2) writes 2 2 times: "1 agent = 2 people, in steps of 2"', 'scale(5900) writes 5,900 2 times: "1 agent = 5,900 people, in steps of 5,900"']);
+    expect(largeProblems([scale], NONE)).toEqual(['scale(12345) writes "1 agent = 12,345 people, in steps of 12,345", not 12,345']);
+    expect(valueProblems([scale], listed)).toEqual([]);
+    expect(largeProblems([scale], listed)).toEqual([]);
+    expect(unneeded([scale], listed)).toEqual([]);
+    const once = call("scale", (n) => `1 agent = ${commaInt(n as number)} people`, [[2], [5900]]);
+    expect(valueProblems([once], listed)).toEqual(['scale(2) writes 2 1 times: "1 agent = 2 people"', 'scale(5900) writes 5,900 1 times: "1 agent = 5,900 people"']);
+    expect(unneeded([once], { ...listed, twice: { ...listed.twice, gone: { 0: "no entry" } } })).toEqual(["scale, argument 0: is in WRITTEN_TWICE but is written once", "gone, argument 0: is in WRITTEN_TWICE but is no number"]);
+  });
+
   it("are checked: an item no entry needs fails", () => {
     const calls = [mixed, oneRun, call("counted", (n) => `${commaInt(n as number)} people`, COUNTS)];
     const lists: Lists = {
       bare: { mixed: { 0: "a day", 1: "a count" }, gone: { 0: "no entry" } },
       spelledOut: { oneRun: { 0: { en: "one run", fr: "no French entry spells it" } } },
       narrow: { counted: { 0: "reaches every class" } },
+      twice: {},
     };
     expect(unneeded(calls, lists)).toEqual([
       "gone, argument 0: is in BARE_NUMBERS but is no number",
