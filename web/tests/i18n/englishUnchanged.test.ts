@@ -78,15 +78,16 @@ const literalText = (pieces: string[]) => pieces.join("{}");
 
 /**
  * The literals of lib/report/compose.ts that are code, not words a reader sees: module paths, the keys of series, stats and
- * rows, the ids and kinds of blocks and sections, a date's options, the document's language. Each is in the file.
+ * rows, the fields of a run's check, the ids and kinds of blocks and sections, a type's name, a date's options, the
+ * document's language. Each is in the file.
  */
 const COMPOSE_CODE = new Set([
   "@/lib/client/format", "@/lib/client/parameters", "@/lib/i18n/catalogue/en", "@/lib/db/runs", "@/lib/disease/db", "@/lib/report/document", "@/lib/sim/params",
   "@/lib/sim/headline", "@/lib/sim/pyformat", "@/lib/sim/units", "@/lib/client/spans", "@/lib/client/diagram", "@/lib/client/byAge", "@/lib/client/chart",
-  "@/lib/sim/calibration", "@/lib/tools/configView", "@/lib/tools/population", "@/lib/tools/types",
+  "@/lib/sim/calibration", "@/lib/tools/configView", "@/lib/tools/population", "@/lib/tools/types", "@/lib/i18n/dates", "@/lib/sim/client",
   "n_infectious", "n_infected", "{}_p10", "{}_p90", "{}_low95", "{}_high95", "cum_infections", "rt", "number",
-  "vaccine", "treatment", "testing", "cured_testing", "isolation", "attack_rate", "infections_per_person", "deaths", "peak_day", "peak_infected",
-  "rising", "unfinished", "most_died_out", "warning", "cases", "ode", "abm",
+  "vaccine", "treatment", "testing", "cured_testing", "isolation",
+  "unfinished", "most_died_out", "warning", "id", "evidence", "string", "cases", "ode", "abm",
   "interventions", "country", "r0", "ran_as", "population", "fitted_to", "calibrated_to", "initial_infections", "ref:", "web:",
   "table", "note", "figure", "paragraph", "keyValues", "bullets", "diagram", "infected", "cumulative", "calibration", "calibration-deaths", "by-age", "model-diagram",
   "summary", "results", "meaning", "modelled", "decisions", "limitations", "next_steps", "appendix",
@@ -103,81 +104,6 @@ const COMPOSE_WORDS: [key: string, literal: string, reachedBy: string, seen?: st
   ["title.in", " in {}", "one-run", "Measles in Kenya, SIR"],
   ["title.library", ", Starsim library model", "library-and-measures"],
   ["title.model", ", {} model", "one-run", "Kenya, SIR model, 182 days"],
-  ["runLabel", "Run {}", "one-run", "Run 1"],
-  ["list", "{} and {}", "replicates", "Run 1, Run 2 and Run 3: each"],
-  ["figure.caption", "People infected over time, every run", "one-run"],
-  ["figure.fitBand", " The shaded band of {} holds 95% of {} curves at values the fit to the counts allows{}, every other value held fixed.", "fit-band"],
-  ["figure.fitBand.run", "Run {}", "fit-bands-and-replicates", "The shaded band of Run 1 and Run 2 holds"],
-  ["figure.fitBand.each", "each run's", "fit-bands-and-replicates", "holds 95% of each run's curves"],
-  ["figure.fitBand.one", "the", "fit-band", "holds 95% of the curves"],
-  ["figure.fitBand.runs", " ({} runs)", "fit-band", "allows (200 runs), every"],
-  ["figure.replicates", "Run {}'s {} replicates{}", "replicates", "of Run 1's 3 replicates, "],
-  ["figure.replicates.tookOff", " that took off", "replicates", "Run 2's 2 replicates that took off and"],
-  ["figure.replicates.unnumbered", "Run {}'s replicates", "stored-before", "3 replicates, Run 2's replicates and"],
-  ["figure.replicateBand", "{}. The shaded band{} is the 10th to 90th percentile of {}.{}", "replicates"],
-  ["figure.replicateBand.of", " of {}", "fit-bands-and-replicates", "The shaded band of Run 3 is the 10th"],
-  ["figure.replicateBand.run", "Run {}", "fit-bands-and-replicates", "The shaded band of Run 3 is"],
-  ["difference.none", "no change", "differences", "no change"],
-  ["difference.sameDay", "same day", "differences"],
-  ["difference.day", "day", "differences", "−1 day"],
-  ["difference.days", "days", "differences", "+3 days"],
-  ["difference.points", " points of attack rate", "differences", "−3,000 (−15.0 points of attack rate)"],
-  ["difference.caption", "Difference from {}{}", "differences", "Difference from Run 1 (no interventions)"],
-  ["difference.noInterventions", " (no interventions)", "differences"],
-  ["difference.columns.run", "Run", "differences"],
-  ["difference.columns.peakDay", "Peak day", "differences"],
-  ["difference.columns.peakInfected", "Peak infected", "differences"],
-  ["difference.columns.infections", "Infections", "differences"],
-  ["difference.columns.deaths", "Disease deaths", "differences"],
-  ["results.columns.doses", "Doses", "library-and-measures"],
-  ["results.columns.treatments", "Treatments given", "library-and-measures"],
-  ["results.columns.tests", "Tests", "library-and-measures"],
-  ["results.columns.cured", "Cured after a positive test", "library-and-measures"],
-  ["results.columns.isolated", "People isolated", "library-and-measures"],
-  ["results.caption", "Results by run", "one-run"],
-  ["results.columns.run", "Run", "one-run"],
-  ["results.columns.peakDay", "Peak day", "one-run"],
-  ["results.columns.peakInfected", "Peak infected", "one-run"],
-  ["results.columns.perPerson", "Infections per person", "baseline-measures"],
-  ["results.columns.someAgain", "Attack rate (infections per person where people can be infected again)", "library-and-measures"],
-  ["results.columns.attackRate", "Attack rate", "one-run"],
-  ["results.columns.deaths", "Disease deaths", "one-run"],
-  ["results.columns.hospital", "Peak in hospital", "library-and-measures"],
-  ["results.columns.icu", "Peak in intensive care", "library-and-measures"],
-  ["results.soFar", " so far", "warnings", "Day 182 so far"],
-  ["note.warning", "Warning on Run {}: {}{}.", "warnings", "Warning on Run 3: the case fatality ratio is outside the literature range."],
-  ["note.unfinished", "{} ended before the epidemic did: the numbers marked \"so far\" are not final.", "warnings"],
-  ["note.unfinished.run", "Run {}", "warnings", "Run 4 and Run 5 ended"],
-  ["note.olderRuns", "{}: the peak and the curve count the infectious only (runs before 7 December 2026); the other runs count everyone infected, the exposed included.", "stored-before"],
-  ["note.olderRuns.run", "Run {}", "stored-before", "Run 1 and Run 2: the peak"],
-  ["note.posterior", "Run {}: {}.", "fit-band", "Run 1: the brackets and the shaded band"],
-  ["note.medians.run", "Run {}", "replicates", "Run 1, Run 2 and Run 3: each number"],
-  ["note.medians", "{}: each number is the median over the run's replicates that took off{}, with the lowest and highest in brackets. The figure draws the middle replicate.", "replicates"],
-  ["note.medians.means", " (the mean over all of them for {}, stored before 7 December 2026)", "stored-before"],
-  ["note.medians.means.run", "Run {}", "stored-before", "all of them for Run 1, stored"],
-  ["note.diedOut", "Run {}: {} of {} replicates died out early{}.", "replicates", "Run 3: 3 of 3 replicates died out early."],
-  ["note.diedOut.some", " and are left out of its numbers and its curve", "replicates"],
-  ["figure.shaded", " Shaded: {}.", "differences", " Shaded: Run 2: vaccination, days 20 to 60; Run 3: transmission reduction"],
-  ["figure.infected.x", "Day", "one-run"],
-  ["figure.infected.y", "People infected", "one-run"],
-  ["figure.cumulative", "Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then.{}", "differences"],
-  ["figure.cumulative.x", "Day", "differences"],
-  ["figure.cumulative.y", "Cumulative infections", "differences"],
-  ["figure.rt.x", "Day", "differences"],
-  ["figure.rt.y", "Reproduction number (Rt)", "differences"],
-  ["figure.rt.level", "Rt = 1", "differences"],
-  ["figure.rt", "The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it.{}{}", "differences"],
-  ["figure.rt.missing", " Not available for every run: not for a run on contacts that only agents can run (households, schools and workplaces among them), with treatment, testing or isolation, a long run of a model split into many groups, or a run made before this figure was added.", "differences"],
-  ["figure.calibration.x", "Day", "calibration"],
-  ["figure.calibration.y", "{} per {}", "calibration", "Reported deaths per week"],
-  ["figure.calibration", "Run {}: the {} and the fitted model{}.{}", "calibration", "Run 1: the reported deaths and the fitted model."],
-  ["figure.calibration.band", ", with the 95% range of the fitted curve shaded (single counts scatter more widely)", "calibration"],
-  ["figure.calibration.fitted", "Fitted model", "calibration"],
-  ["byAge.caption", "{} by age group. {}", "by-age", "Run 1 by age group. The people"],
-  ["byAge.figure", "{}: new infections a day in each age group.", "by-age", "Run 1: new infections a day in each age group."],
-  ["byAge.figure.x", "Day", "by-age"],
-  ["byAge.figure.y", "New infections per day", "by-age"],
-  ["note.noCurve", "{}'s curve is not available.", "differences", "Run 5's curve is not available."],
   ["modelled.diseaseNotNamed", "not named", "no-disease"],
   ["modelled.noInterventions", "none", "one-run"],
   ["modelled.countryNotSet", "not set", "no-disease"],
@@ -450,7 +376,7 @@ describe("what English says today, word for word", () => {
   });
 
   it("the report, as Markdown and as HTML", async () => {
-    const report = composeReport(FIXTURE, new Date("2026-10-09T15:00:00Z"));
+    const report = composeReport(FIXTURE, new Date("2026-10-09T15:00:00Z"), en);
     recorded("report.md.txt", renderMarkdown(report));
     recorded("report.html.txt", renderHtml(report));
     // the conversations' reports: a calibration, every measure, replicates; a library model, fitted start and delay, infections per person, a run unfinished
@@ -463,7 +389,7 @@ describe("what English says today, word for word", () => {
 
   describe("a report in each of its branches (everyBranch)", () => {
     it.each(BRANCHES)("reads the same: %s", (name, input) => {
-      const report = composeReport(input, BRANCH_NOW);
+      const report = composeReport(input, BRANCH_NOW, en);
       recorded(`report-branch-${name}.json.txt`, JSON.stringify(report, null, 1));
       if (!RENDERED.includes(name)) return;
       recorded(`report-branch-${name}.md.txt`, renderMarkdown(report));
@@ -471,17 +397,17 @@ describe("what English says today, word for word", () => {
     });
   });
 
-  // 250 literals of lib/report/compose.ts hold a letter: 122 are code (COMPOSE_CODE: 18 module paths and 62 keys, ids and
-  // options, some used more than once), and 128 hold words a reader sees (COMPOSE_WORDS). Each of the 128 is reached by the
+  // 174 literals of lib/report/compose.ts hold a letter: 121 are code (COMPOSE_CODE: 20 module paths and 59 keys, ids and
+  // options, some used more than once), and 53 hold words a reader sees (COMPOSE_WORDS). Each of the 53 is reached by the
   // input of everyBranch() named beside it, whose recording holds it: no sentence of compose.ts is left unreached. As the words
   // move to the catalogue, their entries leave COMPOSE_WORDS and the count falls by as many.
   it("reaches every literal of compose.ts that holds words, each in an input of everyBranch()", () => {
     const lettered = literalsOf(COMPOSE_SOURCE).map(literalText).filter((text) => /[A-Za-z]/.test(text));
-    expect(lettered).toHaveLength(250);
+    expect(lettered).toHaveLength(174);
     expect([...COMPOSE_CODE].filter((code) => !lettered.includes(code))).toEqual([]);
     expect(lettered.filter((text) => !COMPOSE_CODE.has(text))).toEqual(COMPOSE_WORDS.map(([, literal]) => literal));
     expect(new Set(COMPOSE_WORDS.map(([key]) => key)).size).toBe(COMPOSE_WORDS.length);
-    const texts = new Map(BRANCHES.map(([name, input]) => [name, textsOf(composeReport(input, BRANCH_NOW))]));
+    const texts = new Map(BRANCHES.map(([name, input]) => [name, textsOf(composeReport(input, BRANCH_NOW, en))]));
     const unreached = COMPOSE_WORDS.filter(([, literal, by, seen]) => {
       const held = texts.get(by) ?? [];
       return !held.some((text) => asWords(literal).test(text) && (seen === undefined || text.includes(seen)));

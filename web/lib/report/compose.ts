@@ -5,12 +5,13 @@
  */
 import { configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, runDuration, type ViewRow, type ViewRowId } from "@/lib/client/format";
 import { parameterTable } from "@/lib/client/parameters";
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import { longDate } from "@/lib/i18n/dates";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, type SimParams } from "@/lib/sim/params";
-import { headline, headlineStats, isUnfinished, posteriorBrackets, type HeadlineId } from "@/lib/sim/headline";
+import { headline, headlineStats, isUnfinished, posteriorBrackets, soFarCells } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs, startsDifferByDefault } from "@/lib/sim/units";
 import { interventionSpans } from "@/lib/client/spans";
@@ -18,6 +19,7 @@ import { NODE, flowWords, isBackgroundDeath, labelAnchor, layoutDiagram } from "
 import { byAgeNote, byAgeRows } from "@/lib/client/byAge";
 import { ageLines } from "@/lib/client/chart";
 import { calibrationNotes, calibrationText, fittedSeries, periodWord } from "@/lib/sim/calibration";
+import type { Diagnostic } from "@/lib/sim/client";
 import { configView } from "@/lib/tools/configView";
 import { populationView } from "@/lib/tools/population";
 import type { DiseasePayload, Scenario } from "@/lib/tools/types";
@@ -53,9 +55,9 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   return `${name}${where}${model}${duration}`;
 }
 
-/** "Run 1", "Run 3": numbered as the Runs section numbers them (round-1 spec 8). What differs between runs is in "What was modelled" (owner's test 2026-12-04: a label that named a change for one run and not the other read as uneven). */
-export function runLabels(runs: ReportRun[]): string[] {
-  return runs.map((run) => `Run ${run.index}`);
+/** "Run 1", "Run 3": numbered as the Runs section numbers them (round-1 spec 8), in the report's language (common.run). What differs between runs is in "What was modelled" (owner's test 2026-12-04: a label that named a change for one run and not the other read as uneven). */
+export function runLabels(t: Catalogue, runs: ReportRun[]): string[] {
+  return runs.map((run) => t.common.run(run.index));
 }
 
 const attackRatePct = (run: ReportRun): number => pyRound((run.statsAgents.total_infected / (run.statsAgents.n_agents || 1)) * 100, 1);
@@ -79,27 +81,23 @@ function band(run: ReportRun): { lower: number[]; upper: number[] } | undefined 
 /** The band is of the fit, not of replicates. */
 const fitBanded = (run: ReportRun): boolean => !Array.isArray(run.series?.[`${curveKey(run)}_p10`]) && !Array.isArray(run.series?.n_infectious_p10) && Array.isArray(run.series?.[`${curveKey(run)}_low95`]);
 
-/** "Run 3", "Run 3 and Run 5", "Run 1, Run 3 and Run 5". */
-const andList = (items: string[]): string => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
-
-const FIGURE_CAPTION = "People infected over time, every run";
-
-/** Live test 2026-11-21: the caption says whose replicates a shaded band shows. */
-function figureCaption(all: ReportRun[]): string {
-  if (all.length === 0) return FIGURE_CAPTION;
+/** Live test 2026-11-21: the sentences after the figure's caption that say whose replicates a shaded band shows; none without a band. */
+function bandSentences(t: Catalogue, all: ReportRun[]): string[] {
+  const b = t.report.results.band;
+  const name = (run: ReportRun): string => t.common.run(run.index);
   const fitted = all.filter(fitBanded);
   const banded = all.filter((run) => !fitBanded(run));
   // a compartmental run fitted to counts: its band is what the fit leaves open, not chance
-  const ofFit = fitted.length > 0
-    ? ` The shaded band of ${andList(fitted.map((run) => `Run ${run.index}`))} holds 95% of ${fitted.length > 1 ? "each run's" : "the"} curves at values the fit to the counts allows${fitted.length === 1 && fitted[0].stats.posterior ? ` (${fitted[0].stats.posterior.n} runs)` : ""}, every other value held fixed.`
-    : "";
-  if (banded.length === 0) return `${FIGURE_CAPTION}.${ofFit}`;
+  const posterior = fitted.length === 1 ? fitted[0].stats.posterior : undefined;
+  const ofFit = fitted.length > 1 ? [b.fits(fitted.map(name))] : fitted.length === 1 ? [posterior ? b.fit(name(fitted[0]), posterior.n) : b.fitUncounted(name(fitted[0]))] : [];
+  if (banded.length === 0) return ofFit;
   const whose = banded.map((run) => {
     const s = run.stats.replicate_summary;
-    const n = s?.died_out && s.died_out < s.n ? s.n - s.died_out : run.effectiveParams.run.n_replicates;        // the band is over those that took off
-    return typeof n === "number" && n > 1 ? `Run ${run.index}'s ${n} replicates${s?.died_out && s.died_out < s.n ? " that took off" : ""}` : `Run ${run.index}'s replicates`;
+    const tookOff = Boolean(s?.died_out && s.died_out < s.n);
+    const n = tookOff ? s!.n - s!.died_out! : run.effectiveParams.run.n_replicates;        // the band is over those that took off
+    return typeof n === "number" && n > 1 ? (tookOff ? b.ofRunTookOff(name(run), n) : b.ofRun(name(run), n)) : b.ofRunUncounted(name(run));
   });
-  return `${FIGURE_CAPTION}. The shaded band${fitted.length > 0 ? ` of ${andList(banded.map((run) => `Run ${run.index}`))}` : ""} is the 10th to 90th percentile of ${andList(whose)}.${ofFit}`;
+  return [fitted.length > 0 ? b.replicatesOf(banded.map(name), whose) : b.replicates(whose), ...ofFit];
 }
 
 /** Round-1 spec 4: a run's doses (or treatments) given, summed over its vaccine (or treatment) interventions; null when it has none. */
@@ -110,18 +108,10 @@ function delivered(run: ReportRun, type: "vaccine" | "treatment" | "testing" | "
 
 const padded = (cells: string[], n: number): string[] => [...cells, ...Array<string>(Math.max(0, n - cells.length)).fill("—")].slice(0, n);
 
-const TOTALS: HeadlineId[] = ["attack_rate", "infections_per_person", "deaths"];
-const PEAK: HeadlineId[] = ["peak_day", "peak_infected"];
-/** Whether a run that ended before its epidemic did has this cell not final: the totals, and the peak while infections were still rising. */
-function soFar(run: ReportRun, cell: HeadlineId): boolean {
-  const unfinished = isUnfinished(run.diagnostics);
-  return (unfinished !== false && TOTALS.includes(cell)) || (unfinished === "rising" && PEAK.includes(cell));
-}
-
-/** "+1,200", "−151" (a minus sign), "no change". */
-const signed = (n: number, unit = ""): string => (n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${commaInt(Math.abs(n))}${unit}`);
-/** " (−0.3 points)", or nothing when it rounds to 0.0. */
-const signedPct = (pct: number, unit: string): string => (Math.abs(pct) < 0.05 ? "" : ` (${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}${unit})`);
+/** "+1,200", "−151" (a minus sign), or the language's "no change". */
+const signed = (t: Catalogue, n: number): string => (n === 0 ? t.report.results.difference.noChange : `${n > 0 ? "+" : "−"}${commaInt(Math.abs(n))}`);
+/** A share in percent, signed, with one decimal and no thousands separator, as the report has always written it ("−0.3", "+39900.0"); null when it rounds to 0.0. */
+const signedShare = (pct: number): string | null => (Math.abs(pct) < 0.05 ? null : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}`);
 
 /** The people a run stands for. */
 const peopleOf = (run: ReportRun): number => (run.statsAgents.n_agents || 0) * (run.popScale || 1);
@@ -130,7 +120,7 @@ const peopleOf = (run: ReportRun): number => (run.statsAgents.n_agents || 0) * (
  * Audit 2026-12-07: a report on several runs showed them side by side and the difference nowhere. Each other run against the
  * baseline: a run without interventions (see below which), else the first. Only runs of the same population and the same kind of count.
  */
-function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
+function differences(t: Catalogue, runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (runs.length < 2) return [];
   // totals "so far" and medians of die-outs are not an epidemic's size: such a run is neither a baseline nor compared
   const whole = (run: ReportRun): boolean => !isUnfinished(run.diagnostics) && !(run.stats.replicate_summary && run.stats.replicate_summary.died_out === run.stats.replicate_summary.n);
@@ -149,6 +139,7 @@ function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
   const like = likeOf(base);
   const others = runs.map((run, i) => ({ run, label: labels[i] })).filter(({ run }) => like(run));
   if (others.length === 0) return [];
+  const d = t.report.results.difference;
   const then = headlineStats(base.stats);
   const people = peopleOf(base);
   const rows = others.map(({ run, label }) => {
@@ -156,81 +147,115 @@ function differences(runs: ReportRun[], labels: string[]): ReportBlock[] {
     const days = now.peak_day - then.peak_day;
     const peak = now.peak_infections - then.peak_infections;
     const total = now.total_infected - then.total_infected;
+    const share = peak !== 0 && then.peak_infections > 0 ? signedShare((peak / then.peak_infections) * 100) : null;
+    const points = total !== 0 && !base.stats.repeat_infections && people > 0 ? signedShare((total / people) * 100) : null;
     return [
       label,
-      days === 0 ? "same day" : `${signed(days)} ${Math.abs(days) === 1 ? "day" : "days"}`,
-      peak === 0 || then.peak_infections <= 0 ? signed(peak) : `${signed(peak)}${signedPct((peak / then.peak_infections) * 100, "%")}`,
-      total === 0 || base.stats.repeat_infections || people <= 0 ? signed(total) : `${signed(total)}${signedPct((total / people) * 100, " points of attack rate")}`,
-      signed(now.total_deaths - then.total_deaths),
+      days === 0 ? d.sameDay : days > 0 ? d.later(days) : d.earlier(-days),
+      share === null ? signed(t, peak) : d.share(signed(t, peak), share),
+      points === null ? signed(t, total) : d.points(signed(t, total), points),
+      signed(t, now.total_deaths - then.total_deaths),
     ];
   });
-  return [{ kind: "table", caption: `Difference from ${labels[at]}${base.effectiveParams.interventions.length === 0 ? " (no interventions)" : ""}`, columns: ["Run", "Peak day", "Peak infected", "Infections", "Disease deaths"], rows }];
+  const columns = [d.columns.run, d.columns.peakDay, d.columns.peakInfected, d.columns.infections, d.columns.deaths];
+  return [{ kind: "table", caption: base.effectiveParams.interventions.length === 0 ? d.captionBare(labels[at]) : d.caption(labels[at]), columns, rows }];
 }
 
 /** Warnings that have their own note in the results (the "so far" marks and the count of die-outs). */
-const NOTED = ["unfinished", "most_died_out"];
+export const NOTED = ["unfinished", "most_died_out"];
 
-function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
+/** The words of a check in a catalogue (report.checks), chosen by its evidence as the service chooses its title (epichat/sim/diagnostics.py); undefined for a check it has none for. */
+function checkWords(t: Catalogue, check: Pick<Diagnostic, "id" | "evidence">): string | undefined {
+  const checks: Record<string, string | { nobody: string; diedOut: string }> = t.report.checks;
+  if (!Object.hasOwn(checks, check.id)) return undefined;
+  const words = checks[check.id];
+  return typeof words === "string" ? words : check.evidence?.seeds === 0 && check.evidence?.total_infected === 0 ? words.nobody : words.diedOut;
+}
+
+/**
+ * Audit 2026-12-07: a warning that fired on a run, by the service's title with a small first letter. In another language
+ * the catalogue's words, only where its English words are that title letter for letter: a check the catalogue does not
+ * know, or whose title the service has since changed, keeps its title, in a note wholly English.
+ */
+function warningNote(t: Catalogue, run: ReportRun, check: Diagnostic): string {
+  const title = `${check.title.charAt(0).toLowerCase()}${check.title.slice(1)}`;
+  const words = checkWords(t, check);
+  return words !== undefined && checkWords(en, check) === title ? t.report.results.warningOn(t.common.run(run.index), words) : en.report.results.warningOn(en.common.run(run.index), title);
+}
+
+/** The day runs began to count everyone infected at their peak and in their curve. */
+const STORED_SINCE = new Date(Date.UTC(2026, 11, 7));
+
+function results(t: Catalogue, runs: ReportRun[], labels: string[]): ReportBlock[] {
+  const r = t.report.results;
+  const names = (some: ReportRun[]): string[] => some.map((run) => t.common.run(run.index));
   const severity = runs.some((run) => run.stats.peak_hospital !== undefined);
-  const extra = ([["vaccine", "Doses"], ["treatment", "Treatments given"], ["testing", "Tests"], ["cured_testing", "Cured after a positive test"], ["isolation", "People isolated"]] as const).filter(([type]) => runs.some((run) => delivered(run, type) !== null));
+  const extra = (["vaccine", "treatment", "testing", "cured_testing", "isolation"] as const).filter((type) => runs.some((run) => delivered(run, type) !== null));
+  const columns = r.columns;
   const blocks: ReportBlock[] = [
     {
       kind: "table",
-      caption: "Results by run",
+      caption: r.caption,
       // a library run's hospital and intensive-care peaks are two more columns, "—" for a run without them
-      columns: ["Run", "Peak day", "Peak infected", runs.every((run) => run.stats.repeat_infections) ? "Infections per person" : runs.some((run) => run.stats.repeat_infections) ? "Attack rate (infections per person where people can be infected again)" : "Attack rate", "Disease deaths", ...(severity ? ["Peak in hospital", "Peak in intensive care"] : []), ...extra.map(([, column]) => column)],
-      rows: runs.map((run, i) => [labels[i], ...padded(headline(en, run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ id, value, range }) => `${range ? `${value} (${range})` : value}${soFar(run, id) ? " so far" : ""}`), severity ? 6 : 4),
-        ...extra.map(([type]) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })]),
+      columns: [columns.run, columns.peakDay, columns.peakInfected, runs.every((run) => run.stats.repeat_infections) ? columns.perPerson : runs.some((run) => run.stats.repeat_infections) ? columns.someAgain : columns.attackRate, columns.deaths, ...(severity ? [columns.hospital, columns.icu] : []), ...extra.map((type) => columns.delivered[type])],
+      rows: runs.map((run, i) => {
+        const soFar = soFarCells(run.diagnostics);
+        const cells = headline(t, run.stats, attackRatePct(run), { population: Math.round((run.statsAgents.n_agents || 0) * run.popScale) }).cells.map(({ id, value, range }) => {
+          const text = range ? r.withRange(value, range) : value;
+          return soFar.includes(id) ? r.soFar(text) : text;
+        });
+        return [labels[i], ...padded(cells, severity ? 6 : 4), ...extra.map((type) => { const n = delivered(run, type); return n === null ? "—" : commaInt(n); })];
+      }),
     },
   ];
-  blocks.push(...differences(runs, labels));
+  blocks.push(...differences(t, runs, labels));
   // audit 2026-12-07: a warning that fired on a covered run stands beside its numbers, whatever the text says
   for (const run of runs) {
     for (const d of run.diagnostics ?? []) {
-      if (d.severity === "warning" && !NOTED.includes(d.id)) blocks.push({ kind: "note", text: `Warning on Run ${run.index}: ${d.title.charAt(0).toLowerCase()}${d.title.slice(1)}.` });
+      if (d.severity === "warning" && !NOTED.includes(d.id)) blocks.push({ kind: "note", text: warningNote(t, run, d) });
     }
   }
   const open = runs.filter((run) => isUnfinished(run.diagnostics));
-  if (open.length > 0) blocks.push({ kind: "note", text: `${andList(open.map((run) => `Run ${run.index}`))} ended before the epidemic did: the numbers marked "so far" are not final.` });
+  if (open.length > 0) blocks.push({ kind: "note", text: r.endedEarly(names(open)) });
   // a run stored before 2026-12-07 counted the infectious only at its peak and in its curve
   const older = runs.filter((run) => run.stats.peak_infectious === undefined);
-  if (older.length > 0 && older.length < runs.length) {
-    blocks.push({ kind: "note", text: `${andList(older.map((run) => `Run ${run.index}`))}: the peak and the curve count the infectious only (runs before 7 December 2026); the other runs count everyone infected, the exposed included.` });
-  }
+  if (older.length > 0 && older.length < runs.length) blocks.push({ kind: "note", text: r.olderRuns(names(older), longDate(t.locale, STORED_SINCE)) });
   // a compartmental run fitted to counts: its brackets are the range of its fit, not a lowest and highest (review, 2026-12-09)
   for (const run of runs) {
-    if (run.stats.posterior && !run.stats.replicate_summary) blocks.push({ kind: "note", text: `Run ${run.index}: ${posteriorBrackets(en, run.stats.posterior)}.` });
+    if (run.stats.posterior && !run.stats.replicate_summary) blocks.push({ kind: "note", text: r.posterior(t.common.run(run.index), posteriorBrackets(t, run.stats.posterior)) });
   }
   // owner's test 2026-12-04: a run with replicates is reported by their means
   const averaged = runs.filter((run) => run.stats.replicate_summary);
   if (averaged.length > 0) {
-    const whose = andList(averaged.map((run) => `Run ${run.index}`));
-    blocks.push({ kind: "note", text: `${whose}: each number is the median over the run's replicates that took off${averaged.some((run) => run.stats.replicate_summary!.peak_day.median === undefined) ? ` (the mean over all of them for ${andList(averaged.filter((run) => run.stats.replicate_summary!.peak_day.median === undefined).map((run) => `Run ${run.index}`))}, stored before 7 December 2026)` : ""}, with the lowest and highest in brackets. The figure draws the middle replicate.` });
+    const means = averaged.filter((run) => run.stats.replicate_summary!.peak_day.median === undefined);
+    blocks.push({ kind: "note", text: means.length > 0 ? r.mediansAndMeans(names(averaged), names(means), longDate(t.locale, STORED_SINCE)) : r.medians(names(averaged)) });
     for (const run of averaged) {
       const s = run.stats.replicate_summary!;
-      if (s.died_out) blocks.push({ kind: "note", text: `Run ${run.index}: ${s.died_out} of ${s.n} replicates died out early${s.died_out === s.n ? "" : " and are left out of its numbers and its curve"}.` });
+      if (s.died_out) blocks.push({ kind: "note", text: s.died_out === s.n ? r.allDiedOut(t.common.run(run.index), s.n) : r.diedOut(t.common.run(run.index), s.died_out, s.n) });
     }
   }
   const drawn = runs.flatMap((run, i) => (hasCurve(run) ? [{ run, line: figureLine(labels[i], run.series!.day, curve(run)!, band(run)) }] : []));
   const lines = drawn.map((d) => d.line);
-  const caption = figureCaption(drawn.filter((d) => d.line.band).map((d) => d.run));
+  const bands = bandSentences(t, drawn.filter((d) => d.line.band).map((d) => d.run));
   // visualization round, 2026-12-08: the measures in place are shaded, and the runs are also drawn as cumulative infections (the
   // gap between two lines is the infections averted) and as the reproduction number over time
   const seen = new Set<string>();                         // the same measure in two runs is shaded and named once
-  const spans = runs.flatMap((run, i) => (hasCurve(run) ? interventionSpans(en, run.effectiveParams, run.series!.day.at(-1) ?? 0).filter((span) => !seen.has(span.label) && Boolean(seen.add(span.label))).map((span) => ({ ...span, label: `${labels[i]}: ${span.label}` })) : []));
-  const shaded = spans.length > 0 ? ` Shaded: ${spans.map((span) => span.label).join("; ")}.` : "";
+  const spans = runs.flatMap((run) => (hasCurve(run) ? interventionSpans(t, run.effectiveParams, run.series!.day.at(-1) ?? 0).filter((span) => !seen.has(span.label) && Boolean(seen.add(span.label))).map((span) => ({ ...span, label: t.charts.compare.measureOfRun(run.index, span.label) })) : []));
+  const shaded = spans.length > 0 ? [r.shaded(spans.map((span) => span.label))] : [];
   const withSpans = spans.length > 0 ? { spans } : {};
-  if (lines.length > 0) blocks.push({ kind: "figure", id: "infected", caption: `${caption}${shaded}`, xLabel: "Day", yLabel: "People infected", lines, ...withSpans });
+  // (a caption alone has no full stop, and keeps none before the measures shaded)
+  const infected = bands.length > 0 ? t.notes.sentences([r.infected.first, ...bands, ...shaded]) : shaded.length > 0 ? r.infected.withShaded(shaded[0]) : r.infected.alone;
+  if (lines.length > 0) blocks.push({ kind: "figure", id: "infected", caption: infected, xLabel: r.day, yLabel: r.infected.axis, lines, ...withSpans });
   const series = (key: string) => runs.flatMap((run, i) => (hasCurve(run) && Array.isArray(run.series![key]) && run.series![key].length === run.series!.day.length ? [figureLine(labels[i], run.series!.day, run.series![key])] : []));
   const cumulative = series("cum_infections");
   if (cumulative.length > 1) {
-    blocks.push({ kind: "figure", id: "cumulative", caption: `Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then.${shaded}`, xLabel: "Day", yLabel: "Cumulative infections", lines: cumulative, ...withSpans });
+    blocks.push({ kind: "figure", id: "cumulative", caption: t.notes.sentences([r.cumulative.caption, ...shaded]), xLabel: r.day, yLabel: r.cumulative.axis, lines: cumulative, ...withSpans });
   }
   const rt = series("rt");
   if (rt.length > 0) {
     blocks.push({
-      kind: "figure", id: "rt", xLabel: "Day", yLabel: "Reproduction number (Rt)", lines: rt, ...withSpans, level: { value: 1, label: "Rt = 1" },
-      caption: `The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it.${rt.length < lines.length ? " Not available for every run: not for a run on contacts that only agents can run (households, schools and workplaces among them), with treatment, testing or isolation, a long run of a model split into many groups, or a run made before this figure was added." : ""}${shaded}`,
+      kind: "figure", id: "rt", xLabel: r.day, yLabel: r.rt.axis, lines: rt, ...withSpans, level: { value: 1, label: r.rt.level },
+      caption: t.notes.sentences([r.rt.caption, ...(rt.length < lines.length ? [r.rt.missing] : []), ...shaded]),
     });
   }
   // a calibration: the counts against the fitted model, and what to keep in mind about the fit (the latest calibrated run's)
@@ -238,30 +263,32 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
   if (calibrated) {
     const c = calibrated.stats.calibration!;
     const mid = c.days.map((day) => day + c.period_days / 2);
+    const run = t.common.run(calibrated.index);
     // one figure per fitted series (cases, deaths): their counts differ a hundredfold, so they do not share an axis
-    fittedSeries(en, c).forEach((s, k) => {
+    fittedSeries(t, c).forEach((s, k) => {
       const band = s.low && s.high ? { lower: s.low, upper: s.high } : undefined;
+      const named = t.parameters.calibration.series[s.name];
       blocks.push({
-        kind: "figure", id: s.name === "cases" ? "calibration" : "calibration-deaths", xLabel: "Day", yLabel: `${s.label} per ${periodWord(en, c.period_days, false)}`,
-        caption: `Run ${calibrated.index}: the ${en.parameters.calibration.series[s.name]} and the fitted model${band ? ", with the 95% range of the fitted curve shaded (single counts scatter more widely)" : ""}.${k === 0 ? ` ${calibrationText(en, c)}.` : ""}`,
-        lines: [figureLine("Fitted model", mid, s.expected, band), figureLine(s.label, mid, s.observed)],
+        kind: "figure", id: s.name === "cases" ? "calibration" : "calibration-deaths", xLabel: r.day, yLabel: t.results.fit.perPeriod(s.label, periodWord(t, c.period_days, false)),
+        caption: t.notes.sentences([band ? r.calibration.captionBand(run, named) : r.calibration.caption(run, named), ...(k === 0 ? [t.results.fit.sentence(calibrationText(t, c))] : [])]),
+        lines: [figureLine(t.results.fit.model, mid, s.expected, band), figureLine(s.label, mid, s.observed)],
       });
     });
-    for (const note of calibrationNotes(en, c)) blocks.push({ kind: "note", text: note });
+    for (const note of calibrationNotes(t, c)) blocks.push({ kind: "note", text: note });
   }
   // by age group, for the latest run of a model split by age: the numbers, and the new infections a day of each group
   const aged = runs.findLast((run) => run.stats.by_age);
   if (aged) {
     const ages = aged.stats.by_age!;
     const label = labels[runs.indexOf(aged)];
-    const table = byAgeRows(en, ages, Boolean(aged.stats.repeat_infections));
-    blocks.push({ kind: "table", caption: `${label} by age group. ${byAgeNote(en, ages, Boolean(aged.stats.repeat_infections), Boolean(aged.stats.replicate_summary))}`, columns: table.columns.map((column) => column.label), rows: table.rows });
+    const table = byAgeRows(t, ages, Boolean(aged.stats.repeat_infections));
+    blocks.push({ kind: "table", caption: t.notes.sentences([r.byAge.caption(label), byAgeNote(t, ages, Boolean(aged.stats.repeat_infections), Boolean(aged.stats.replicate_summary))]), columns: table.columns.map((column) => column.label), rows: table.rows });
     // (at most eight lines: a model with more groups has neighbours added together, as the Dashboard's chart does)
-    const byGroup = hasCurve(aged) ? ageLines(en, aged.series!, ages.groups).flatMap((line) => (line.values.length === aged.series!.day.length ? [figureLine(line.label, aged.series!.day, line.values)] : [])) : [];
-    if (byGroup.length > 1) blocks.push({ kind: "figure", id: "by-age", caption: `${label}: new infections a day in each age group.`, xLabel: "Day", yLabel: "New infections per day", lines: byGroup });
+    const byGroup = hasCurve(aged) ? ageLines(t, aged.series!, ages.groups).flatMap((line) => (line.values.length === aged.series!.day.length ? [figureLine(line.label, aged.series!.day, line.values)] : [])) : [];
+    if (byGroup.length > 1) blocks.push({ kind: "figure", id: "by-age", caption: r.byAge.figure(label), xLabel: r.day, yLabel: r.byAge.axis, lines: byGroup });
   }
   runs.forEach((run, i) => {
-    if (!hasCurve(run)) blocks.push({ kind: "note", text: `${labels[i]}'s curve is not available.` });
+    if (!hasCurve(run)) blocks.push({ kind: "note", text: r.noCurve(labels[i]) });
   });
   return blocks;
 }
@@ -411,9 +438,10 @@ function nationalBlock(scenario: Scenario): ReportBlock[] {
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-export function composeReport(input: ComposeInput, now: Date): ReportDocument {
+/** The report in the catalogue's language: so far its results (multi-language stage 4); the rest is English. */
+export function composeReport(input: ComposeInput, now: Date, t: Catalogue): ReportDocument {
   const name = diseaseName(input.scenario, input.literature);
-  const labels = runLabels(input.runs);
+  const labels = runLabels(t, input.runs);
   // audit 2026-12-07: the scenario's decisions as the model lists them; the conversation's recap (other scenarios, results) only without them
   const decisions = input.narrative.decisions?.length ? input.narrative.decisions : input.recap;
   const section = (id: SectionId, blocks: ReportBlock[]): ReportSection => ({ id, heading: SECTION_HEADINGS[id], blocks });
@@ -425,7 +453,7 @@ export function composeReport(input: ComposeInput, now: Date): ReportDocument {
     language: "en",
     sections: [
       section("summary", narrativeBlocks(input.narrative.summary)),
-      section("results", results(input.runs, labels)),
+      section("results", results(t, input.runs, labels)),
       section("meaning", narrativeBlocks(input.narrative.meaning)),
       section("modelled", [...modelled(input.scenario, name, input.runs), ...structure(input.runs, labels)]),
       section("decisions", decisions.length > 0 ? [{ kind: "bullets", items: decisions }] : [{ kind: "paragraph", text: "The conversation recorded no decisions." }]),

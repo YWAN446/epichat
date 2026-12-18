@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PARAMETERS, lookup, type ParameterSummary } from "@/lib/disease/db";
+import { en } from "@/lib/i18n/catalogue/en";
 import { composeReport } from "@/lib/report/compose";
 import { SECTION_HEADINGS, wordCount, type ReportPayload } from "@/lib/report/document";
 import type { DiseasePayload, ToolDeps, ToolOutcome } from "./types";
@@ -81,6 +82,7 @@ export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promi
   const document = composeReport(
     { scenario, runs, recap, literature: literatureFor(scenario.disease), narrative: input, version, conversationTitle: deps.reports.conversationTitle },
     new Date(),
+    en,
   );
   const id = await deps.reports.insert({ version, title: document.title, language: document.language, narrative: input, document });
   if (!id) return { content: NOT_SAVED, isError: true, payload: { kind: "tool_error", message: NOT_SAVED } };

@@ -1,0 +1,112 @@
+import { plural } from "../../plural";
+import { commaInt } from "../../../sim/pyformat";
+import type { Catalogue } from "../en";
+
+// A run is named as the Runs section names it ("Simulation 3", common.run), and used as a name, without an article: the
+// notes start with the runs they are about, then a colon. "runs" for a run's replicates is "répétitions"; for the
+// simulations behind a fit's band, "simulations" (glossary: run).
+const list = (items: string[]) => new Intl.ListFormat("fr", { type: "conjunction" }).format(items);
+const repetitions = (n: number) => plural("fr", n, { one: "répétition", many: "de répétitions", other: "répétitions" });
+const simulations = (n: number) => plural("fr", n, { one: "simulation", many: "de simulations", other: "simulations" });
+const jours = (n: number) => plural("fr", n, { one: "jour", many: "de jours", other: "jours" });
+const eteintes = (n: number) => plural("fr", n, { one: "s'est éteinte tôt et est exclue", other: "se sont éteintes tôt et sont exclues" });
+/** The runs a note is about, as the subject of its sentence after the colon. */
+const terminees = (runs: string[]) => plural("fr", runs.length, { one: "la simulation s'est terminée", other: "les simulations se sont terminées" });
+const enregistrees = (runs: string[]) => plural("fr", runs.length, { one: "enregistrée", other: "enregistrées" });
+
+export const report: Catalogue["report"] = {
+  list,
+  results: {
+    caption: "Résultats par simulation",
+    columns: {
+      run: "Simulation",
+      peakDay: "Jour du pic",
+      peakInfected: "Pic d'infectés",
+      attackRate: "Taux d'attaque",
+      perPerson: "Infections par personne",
+      someAgain: "Taux d'attaque (infections par personne là où l'on peut être réinfecté)",
+      deaths: "Décès dus à la maladie",
+      hospital: "Pic d'hospitalisés",
+      icu: "Pic en réanimation",
+      delivered: {
+        vaccine: "Doses administrées",
+        treatment: "Traitements administrés",
+        testing: "Tests réalisés",
+        cured_testing: "Guéris après un test positif",
+        isolation: "Personnes isolées",
+      },
+    },
+    withRange: (value: string, range: string) => `${value} (${range})`,
+    soFar: (value: string) => `${value} jusqu'ici`,
+    difference: {
+      caption: (run: string) => `Écart par rapport à ${run}`,
+      captionBare: (run: string) => `Écart par rapport à ${run} (sans intervention)`,
+      columns: { run: "Simulation", peakDay: "Jour du pic", peakInfected: "Pic d'infectés", infections: "Infections", deaths: "Décès dus à la maladie" },
+      sameDay: "même jour",
+      later: (shift: number) => `+${commaInt(shift)} ${jours(shift)}`,
+      earlier: (shift: number) => `−${commaInt(shift)} ${jours(shift)}`,
+      noChange: "aucun changement",
+      share: (change: string, share: string) => `${change} (${share} %)`,
+      points: (change: string, points: string) => `${change} (${points} points de pourcentage du taux d'attaque)`,
+    },
+    warningOn: (run: string, check: string) => `Avertissement concernant ${run} : ${check}.`,
+    endedEarly: (runs: string[]) => `${list(runs)} : ${terminees(runs)} avant l'épidémie ; les chiffres marqués « jusqu'ici » ne sont pas définitifs.`,
+    olderRuns: (runs: string[], date: string) =>
+      `${list(runs)} : le pic et la courbe ne comptent que les infectieux (simulations antérieures au ${date}) ; les autres simulations comptent toutes les personnes infectées, y compris les exposés.`,
+    posterior: (run: string, brackets: string) => `${run} : ${brackets}.`,
+    medians: (runs: string[]) =>
+      `${list(runs)} : chaque chiffre est la médiane des répétitions de la simulation qui ont pris de l'ampleur, avec le minimum et le maximum entre parenthèses. La figure trace la répétition médiane.`,
+    mediansAndMeans: (runs: string[], means: string[], date: string) =>
+      `${list(runs)} : chaque chiffre est la médiane des répétitions de la simulation qui ont pris de l'ampleur (la moyenne de toutes les répétitions pour ${list(means)}, ${enregistrees(means)} avant le ${date}), avec le minimum et le maximum entre parenthèses. La figure trace la répétition médiane.`,
+    diedOut: (run: string, died: number, replicates: number) =>
+      `${run} : ${commaInt(died)} ${repetitions(died)} sur ${commaInt(replicates)} ${eteintes(died)} de ses chiffres et de sa courbe.`,
+    allDiedOut: (run: string, replicates: number) => `${run} : ${commaInt(replicates)} ${repetitions(replicates)} sur ${commaInt(replicates)} se sont éteintes tôt.`,
+    noCurve: (run: string) => `${run} : sa courbe n'est pas disponible.`,
+    day: "Jour",
+    infected: {
+      alone: "Personnes infectées au fil du temps, toutes les simulations",
+      first: "Personnes infectées au fil du temps, toutes les simulations.",
+      withShaded: (shaded: string) => `Personnes infectées au fil du temps, toutes les simulations. ${shaded}`,
+      axis: "Personnes infectées",
+    },
+    band: {
+      replicates: (whose: string[]) => `La bande ombrée va du 10e au 90e centile ${list(whose)}.`,
+      replicatesOf: (runs: string[], whose: string[]) => `La bande ombrée de ${list(runs)} va du 10e au 90e centile ${list(whose)}.`,
+      ofRun: (run: string, replicates: number) => `des ${commaInt(replicates)} ${repetitions(replicates)} de ${run}`,
+      ofRunTookOff: (run: string, replicates: number) => `des ${commaInt(replicates)} ${repetitions(replicates)} de ${run} qui ont pris de l'ampleur`,
+      ofRunUncounted: (run: string) => `des répétitions de ${run}`,
+      fit: (run: string, runs: number) =>
+        `La bande ombrée de ${run} contient 95 % des courbes aux valeurs que permet l'ajustement aux décomptes (${commaInt(runs)} ${simulations(runs)}), toutes les autres valeurs restant fixes.`,
+      fitUncounted: (run: string) => `La bande ombrée de ${run} contient 95 % des courbes aux valeurs que permet l'ajustement aux décomptes, toutes les autres valeurs restant fixes.`,
+      fits: (runs: string[]) => `La bande ombrée de ${list(runs)} contient 95 % des courbes de chaque simulation aux valeurs que permet l'ajustement aux décomptes, toutes les autres valeurs restant fixes.`,
+    },
+    cumulative: {
+      caption: "Infections cumulées par simulation. Entre deux simulations de la même population et du même modèle, l'écart entre leurs courbes un jour donné correspond aux infections évitées jusqu'à ce jour.",
+      axis: "Infections cumulées",
+    },
+    rt: {
+      caption:
+        "Le nombre de reproduction effectif au fil du temps (le Rt de Starsim) : le nombre de personnes qu'un cas infecte ce jour-là, compte tenu des mesures en place et de la part de personnes encore susceptibles. Les infections augmentent tant qu'il est supérieur à 1 et diminuent en dessous.",
+      missing:
+        "Non disponible pour toutes les simulations : ni pour une simulation sur des contacts que seuls des agents peuvent simuler (ménages, écoles et lieux de travail, entre autres), avec traitement, dépistage ou isolement, ni pour une longue simulation d'un modèle divisé en nombreux groupes, ni pour une simulation faite avant l'ajout de cette figure.",
+      axis: "Nombre de reproduction (Rt)",
+      level: "Rt = 1",
+    },
+    shaded: (spans: string[]) => `En grisé : ${spans.join(" ; ")}.`,
+    calibration: {
+      caption: (run: string, series: string) => `${run} : ${series} et modèle ajusté.`,
+      captionBand: (run: string, series: string) => `${run} : ${series} et modèle ajusté, avec la fourchette à 95 % de la courbe ajustée en grisé (les décomptes pris un à un sont plus dispersés).`,
+    },
+    byAge: {
+      caption: (run: string) => `${run} par classe d'âge.`,
+      figure: (run: string) => `${run} : nouvelles infections par jour dans chaque classe d'âge.`,
+      axis: "Nouvelles infections par jour",
+    },
+  },
+  checks: {
+    early_fadeout: { nobody: "aucune infection initiale n'a eu lieu", diedOut: "la flambée s'est éteinte tôt" },
+    instant_peak: "le pic correspond aux infections initiales elles-mêmes",
+    sub_person_rebound: "les infections sont passées sous une personne puis sont reparties à la hausse",
+    cfr_out_of_range: "la létalité est en dehors de la fourchette de la littérature",
+  },
+};

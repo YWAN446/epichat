@@ -78,7 +78,7 @@ export function headline(t: Catalogue, stats: SimStats, attackRatePct: number, f
   const whole = coarse(t, baseHeadline(t, stats, attackRatePct, fallback), stats, peoplePerAgent);
   // the run ended before the epidemic did (the "unfinished" check): the totals and the peak are of the run so far
   // (the peak only while infections were still rising at the end: after it, the peak shown is the peak)
-  const marked = unfinished === "rising" ? SO_FAR : SO_FAR.filter((id) => id !== "peak_day" && id !== "peak_infected");
+  const marked = cellsSoFar(unfinished);
   const base = unfinished ? { ...whole, cells: whole.cells.map((cell) => (marked.includes(cell.id) ? { ...cell, label: t.results.tiles[cell.id].soFar } : cell)) } : whole;
   if (stats.peak_hospital === undefined) return base;
   // a library disease with a severity chain: the peaks in hospital and in intensive care (with replicates, the shown run's)
@@ -96,6 +96,12 @@ export function isUnfinished(diagnostics: { id: string; evidence?: Record<string
   const d = (diagnostics ?? []).find((x) => x.id === "unfinished");
   return d ? (d.evidence?.still_rising ? "rising" : "tail") : false;
 }
+const cellsSoFar = (unfinished: Unfinished): HeadlineId[] => (unfinished === "rising" ? SO_FAR : unfinished ? SO_FAR.filter((id) => id !== "peak_day" && id !== "peak_infected") : []);
+/**
+ * The cells not final on a run that ended before its epidemic did: the totals, and the peak while infections were still
+ * rising at the end. One rule for the Dashboard's tiles (headline) and the report's table (lib/report/compose.ts).
+ */
+export const soFarCells = (diagnostics: { id: string; evidence?: Record<string, unknown> }[] | undefined): HeadlineId[] => cellsSoFar(isUnfinished(diagnostics));
 
 /** Counts under this many agents are marked as coarse on a run as agents. */
 export const COARSE_AGENTS = 20;

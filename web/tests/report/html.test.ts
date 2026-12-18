@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { en } from "@/lib/i18n/catalogue/en";
 import { composeReport } from "@/lib/report/compose";
 import { narrativeBlocks, type ReportBlock, type ReportDocument } from "@/lib/report/document";
 import { escapeHtml, renderHtml } from "@/lib/report/html";
@@ -21,7 +22,7 @@ describe("bold runs in HTML (round-1 UI cleanup)", () => {
 });
 
 describe("renderHtml", () => {
-  const html = renderHtml(composeReport(FIXTURE, new Date("2026-10-09T15:00:00Z")));
+  const html = renderHtml(composeReport(FIXTURE, new Date("2026-10-09T15:00:00Z"), en));
 
   it("is one self-contained page with the sections, tables, and an inline chart, and no script", () => {
     expect(html.startsWith("<!doctype html>")).toBe(true);
@@ -41,7 +42,7 @@ describe("renderHtml", () => {
   });
 
   it("escapes every text node", () => {
-    const doc = composeReport({ ...FIXTURE, narrative: { ...FIXTURE.narrative, title: "<script>alert(1)</script> & co", summary: "Tom & Jerry <3" } }, new Date());
+    const doc = composeReport({ ...FIXTURE, narrative: { ...FIXTURE.narrative, title: "<script>alert(1)</script> & co", summary: "Tom & Jerry <3" } }, new Date(), en);
     const text = renderHtml(doc);
     expect(text).toContain("<title>&lt;script&gt;alert(1)&lt;/script&gt; &amp; co</title>");
     expect(text).toContain("Tom &amp; Jerry &lt;3");

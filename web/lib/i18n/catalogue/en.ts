@@ -15,6 +15,7 @@ import { commaInt } from "../../sim/pyformat";
 import { activity } from "./en/activity";
 import { charts } from "./en/charts";
 import { results } from "./en/results";
+import { report } from "./en/report";
 import { profile } from "./en/profile";
 import { firstSteps } from "./en/firstSteps";
 import { chat } from "./en/chat";
@@ -60,6 +61,7 @@ export const en = {
   data,
   charts,
   results,
+  report,
   notes,
   problems,
   profile,

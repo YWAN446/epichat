@@ -5,6 +5,7 @@ import type { Catalogue } from "./en";
 import { activity } from "./es/activity";
 import { charts } from "./es/charts";
 import { results } from "./es/results";
+import { report } from "./es/report";
 import { profile } from "./es/profile";
 import { firstSteps } from "./es/firstSteps";
 import { chat } from "./es/chat";
@@ -47,6 +48,7 @@ export const es: Catalogue = {
   data,
   charts,
   results,
+  report,
   notes,
   problems,
   profile,

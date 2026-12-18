@@ -135,7 +135,7 @@ describe("the report", () => {
   it("adds the table and figure by age, and the model's structure", () => {
     const days = FIXTURE.runs[0].series!.day;
     const runs = FIXTURE.runs.map((run, i) => (i === 0 && run.series ? { ...run, stats: { ...run.stats, by_age: AGES, diagram: SEIRS }, series: { ...run.series, new_infections_age0: days.map(() => 1), new_infections_age1: days.map(() => 2), new_infections_age2: days.map(() => 0) } } : run));
-    const doc = composeReport({ ...FIXTURE, runs }, NOW);
+    const doc = composeReport({ ...FIXTURE, runs }, NOW, en);
     const results = doc.sections.find((s) => s.id === "results")!.blocks;
     const table = results.find((b) => b.kind === "table" && b.caption?.includes("by age group"));
     expect(table).toMatchObject({ columns: ["Age", "People", "Infections", "Attack rate", "Disease deaths"], rows: [["0-17", "1,450", "1,412", "97.4%", "14"], expect.any(Array), expect.any(Array)] });
@@ -176,14 +176,14 @@ describe("the report", () => {
     expect(structure).toMatchObject({ columns: ["Transition", "From", "To", "Rate or duration"], rows: expect.arrayContaining([["death", "Infectious", "Death", "6 days, p = 0.01"], ["waning", "Recovered", "Susceptible", "200 days"]]) });
   });
   it("adds none of them for runs without age groups or a diagram", () => {
-    const doc = composeReport(FIXTURE, NOW);
+    const doc = composeReport(FIXTURE, NOW, en);
     const all = doc.sections.flatMap((s) => s.blocks);
     expect(all.some((b) => b.kind === "table" && (b.caption?.includes("by age group") || b.caption?.startsWith("Model structure")))).toBe(false);
     expect(all.some((b) => b.kind === "figure" && b.id === "by-age")).toBe(false);
     expect(all.some((b) => b.kind === "diagram")).toBe(false);
   });
   it("says what the drawing leaves out, keeps long bends' labels inside it, and leaves out a drawing too large for Word and PDF", () => {
-    const withDiagram = (diagram: Diagram) => composeReport({ ...FIXTURE, runs: FIXTURE.runs.map((run, k) => (k === 0 ? { ...run, stats: { ...run.stats, diagram } } : run)) }, NOW).sections.find((s) => s.id === "modelled")!.blocks;
+    const withDiagram = (diagram: Diagram) => composeReport({ ...FIXTURE, runs: FIXTURE.runs.map((run, k) => (k === 0 ? { ...run, stats: { ...run.stats, diagram } } : run)) }, NOW, en).sections.find((s) => s.id === "modelled")!.blocks;
     const seiar = withDiagram({ ...SEIAR, flows: [...SEIAR.flows, ...SEIAR.states.map((state) => ({ from: state, to: null, name: "deaths", detail: "7 per 1,000 per year", transmission: false }))] }).find((b) => b.kind === "diagram");
     expect(seiar?.kind === "diagram" && seiar.caption).toContain("are not drawn; nor are births and deaths from other causes, which every state has.");
     const covid = withDiagram(COVID).find((b) => b.kind === "diagram");

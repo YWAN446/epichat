@@ -617,7 +617,7 @@ describe("the chart of a calibration", () => {
 describe("a calibration in the report", () => {
   it("adds the row, the figure of counts against the model, and the notes", () => {
     const runs = FIXTURE.runs.map((run, i) => (i === 0 ? { ...run, stats: { ...run.stats, calibration: found({ stand_in: "compartmental" }) } } : run));
-    const doc = composeReport({ ...FIXTURE, runs }, NOW);
+    const doc = composeReport({ ...FIXTURE, runs }, NOW, en);
     const results = doc.sections.find((s) => s.id === "results")!.blocks;
     const figure = results.find((b) => b.kind === "figure" && b.id === "calibration");
     if (figure?.kind !== "figure") throw new Error("no calibration figure");
@@ -628,7 +628,7 @@ describe("a calibration in the report", () => {
     expect(results.some((b) => b.kind === "note" && b.text.includes("as a compartmental model"))).toBe(true);
     const modelled = doc.sections.find((s) => s.id === "modelled")!.blocks.find((b) => b.kind === "keyValues");
     expect(modelled?.kind === "keyValues" && modelled.items.find(([label]) => label === "Calibrated to")?.[1]).toContain("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases (Run");
-    expect(composeReport(FIXTURE, NOW).sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "figure" && b.id === "calibration")).toBe(false);
+    expect(composeReport(FIXTURE, NOW, en).sections.find((s) => s.id === "results")!.blocks.some((b) => b.kind === "figure" && b.id === "calibration")).toBe(false);
   });
 });
 
@@ -854,7 +854,7 @@ describe("a calibration to reported deaths", () => {
     // a run stored before deaths were added (no series field) still draws its cases
     expect(renderToStaticMarkup(createElement(FitChart, { calibration: found() })).match(/data-fit="cases"/g)).toHaveLength(1);
     const runs = FIXTURE.runs.map((r, i) => (i === 0 ? { ...r, stats: { ...r.stats, calibration: withDeaths() } } : r));
-    const blocks = composeReport({ ...FIXTURE, runs }, NOW).sections.find((s) => s.id === "results")!.blocks;
+    const blocks = composeReport({ ...FIXTURE, runs }, NOW, en).sections.find((s) => s.id === "results")!.blocks;
     const figures = blocks.flatMap((b) => (b.kind === "figure" && b.id.startsWith("calibration") ? [b] : []));
     expect(figures.map((f) => [f.id, f.yLabel])).toEqual([["calibration", "Reported cases per week"], ["calibration-deaths", "Reported deaths per week"]]);
     expect(figures[1].lines.map((l) => l.label)).toEqual(["Fitted model", "Reported deaths"]);
@@ -931,7 +931,7 @@ describe("a fit's words and chart in every language", () => {
     const c = found({ ...deaths, stand_in: "well_mixed", fitted: ["r0", "death_delay"], death_delay_days: 1 });
     expect(calibrationTold(c).notes).toEqual(calibrationNotes(en, c));
     const runs = FIXTURE.runs.map((r, i) => (i === 0 ? { ...r, stats: { ...r.stats, calibration: c } } : r));
-    const written = composeReport({ ...FIXTURE, runs }, NOW).sections.flatMap((section) => section.blocks).flatMap((block) => (block.kind === "note" ? [block.text] : []));
+    const written = composeReport({ ...FIXTURE, runs }, NOW, en).sections.flatMap((section) => section.blocks).flatMap((block) => (block.kind === "note" ? [block.text] : []));
     for (const note of calibrationNotes(en, c)) expect(written).toContain(note);
   });
 });
