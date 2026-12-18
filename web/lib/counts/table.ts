@@ -8,11 +8,13 @@
  * The rule of the parser (review, 2026-12-14): a number must never move to another column or another row without anyone
  * noticing. So a table whose rows do not line up is refused, with the row named, and nothing is guessed.
  *
- * Why a table is refused is said in the page's language (tableProblem, countsProblem: the catalogue's chat.attach); the lines
- * added to a message stay English, and the code that writes them has no language.
+ * Why a table is refused is said in the page's language (tableProblem, countsProblem: the catalogue's chat.attach), and so are
+ * the lines added to a message (countsBlock: suggestions.counts), which the assistant is told in each language. The table itself
+ * has no language: it is read on the server too (a picture's), so a column without a name is named only in the lines.
  */
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
 
+/** name is "" for a column the table gives none (countsBlock names it by its place). */
 export type Column = { name: string; values: string[] };
 /**
  * values[i] of every column is row i; a cell is "" when the table had none. decimalComma: the table was separated by semicolons,
@@ -141,7 +143,7 @@ export function readTable(raw: string): ParsedTable {
   });
   const body = header ? grid.slice(1) : grid;
   const columns: Column[] = Array.from({ length: width }, (_, c) => ({
-    name: (header && clean(cell(grid[0], c), MAX_NAME_CHARS)) || `column ${c + 1}`,
+    name: (header && clean(cell(grid[0], c), MAX_NAME_CHARS)) || "",
     values: body.map((row) => clean(cell(row, c), MAX_CELL_CHARS)),
   }));
   return { ok: true, table: { columns, rows: body.length, decimalComma: delimiter !== "," } };
@@ -191,25 +193,33 @@ export type CountsSource = "file" | "picture";
 /** A file's or a picture's name as the lines and the refusals write it; empty when it has none. */
 const nameOf = (name: string) => clean(name, 80).replace(/"/g, "'");
 
+/**
+ * The name a column had when it had none, as readTable wrote it before the page wrote it in its language (multi-language stage
+ * 3): a picture's table is read on the server, so during a deploy a server of the version before can still send it.
+ */
+const namelessBefore = (name: string, place: number) => name === `column ${place + 1}`;
+
 /** Why countsBlock added nothing, for the person. A picture without a name (some pasted ones) has sentences of its own. */
 export function countsProblem(t: Catalogue, refused: CountsRefusal, from: { name: string; source: CountsSource }): string {
   const a = t.chat.attach;
   const name = nameOf(from.name);
   if (!name && from.source === "picture") return refused.reason === "no_numbers" ? a.unnamedPictureNoNumbers : a.unnamedPictureTooManyRows(refused.rows, MAX_ROWS);
-  // a file always has a name: from the picker, or from what was copied
+  // a file always has a name: from the picker, or from what was copied. (suggestions.counts.unnamedFile is no fallback here: it
+  // is written to stand in the heading's quotes after the word for a file, "del archivo «sin nombre»", not alone in a sentence.)
   const named = name || "file";
   return refused.reason === "no_numbers" ? a.noNumbers(named) : a.tooManyRows(named, refused.rows, MAX_ROWS);
 }
 
 /**
- * The table as the lines added to a message: every column of numbers in full, every other column (dates, weeks, a place) by
- * its first and last value. An empty cell among the numbers is written "?", never as 0, and a cell that is not a plain number
- * ("<5") as it stands: the assistant asks. A picture's names and labels are cut shorter than a file's: they are the one
- * place where words from a picture reach a message.
+ * The table as the lines added to a message, in the page's language: every column of numbers in full, every other column
+ * (dates, weeks, a place) by its first and last value; a column without a name by its place. An empty cell among the numbers
+ * is written "?", never as 0, and a cell that is not a plain number ("<5") as it stands: the assistant asks. A picture's names
+ * and labels are cut shorter than a file's: they are the one place where words from a picture reach a message.
  */
-export function countsBlock(table: Table, from: { name: string; source: CountsSource }): CountsBlock {
+export function countsBlock(t: Catalogue, table: Table, from: { name: string; source: CountsSource }): CountsBlock {
+  const c = t.suggestions.counts;
   const picture = from.source === "picture";
-  const name = nameOf(from.name) || (picture ? "picture" : "file");
+  const name = nameOf(from.name) || (picture ? c.unnamedPicture : c.unnamedFile);
   const short = (text: string, limit: number) => (picture ? clean(text, limit) : text);
   const read = table.columns.map((column) => {
     const numbers = numbersOf(column.values, table.decimalComma);
@@ -219,8 +229,9 @@ export function countsBlock(table: Table, from: { name: string; source: CountsSo
   if (table.rows > MAX_ROWS) return { ok: false, reason: "too_many_rows", rows: table.rows };
   let gaps = false;
   let odd = false;
-  const lines = read.map(({ column, numbers, kind }) => {
-    const title = short(column.name, PICTURE_NAME_CHARS);
+  const lines = read.map(({ column, numbers, kind }, place) => {
+    const nameless = column.name === "" || (picture && namelessBefore(column.name, place));
+    const title = short(nameless ? c.column(place + 1) : column.name, PICTURE_NAME_CHARS);
     if (kind !== "labels") {
       const values = column.values.map((v, i) => {
         if (numbers[i] !== null) return numbers[i];
@@ -231,16 +242,15 @@ export function countsBlock(table: Table, from: { name: string; source: CountsSo
         odd = true;
         return short(v, PICTURE_ODD_CHARS);
       });
-      return `${title}: ${values.join(", ")}`;
+      return c.line(title, values.join(", "));
     }
     const filled = column.values.filter((v) => v !== "");
     if (filled.length === 0) return null;
     const [first, last] = [short(filled[0], PICTURE_LABEL_CHARS), short(filled[filled.length - 1], PICTURE_LABEL_CHARS)];
-    return `${title}: ${first === last ? first : `${first} to ${last}`}`;
+    return c.line(title, first === last ? first : c.span(first, last));
   }).filter((line): line is string => line !== null);
-  const rows = `${table.rows} ${table.rows === 1 ? "row" : "rows"}`;
-  const head = picture ? `Counts read from the picture "${name}" (${rows}):` : `Counts from the file "${name}" (${rows}):`;
-  const notes = [...(gaps ? ['("?" is an empty cell.)'] : []), ...(odd ? ["(A cell that is not a plain number is written as it stands.)"] : [])];
+  const head = picture ? c.fromPicture(name, table.rows) : c.fromFile(name, table.rows);
+  const notes = [...(gaps ? [c.gaps] : []), ...(odd ? [c.odd] : [])];
   return { ok: true, text: [head, ...lines, ...notes].join("\n"), rows: table.rows };
 }
 

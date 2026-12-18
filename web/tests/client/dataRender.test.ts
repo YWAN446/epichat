@@ -92,11 +92,13 @@ describe("the Data section in every language (multi-language stage 2)", () => {
     for (const entry of DATA) {
       for (const [key, value] of Object.entries(entry.applied)) {
         const field = describeField(t, key, value);
-        expect(full).toContain(`<dt class="text-ink-faint">${field.label}</dt><dd${field.english ? ' lang="en"' : ""} class="font-mono">${field.value}</dd>`);
+        // stored before stage 3 (no language): a note is English
+        expect(full).toContain(`<dt class="text-ink-faint">${field.label}</dt><dd${field.stored ? ' lang="en"' : ""} class="font-mono">${field.value}</dd>`);
       }
     }
     const disease = await measles();
-    expect(full).toContain(`>${t.data.literature.heading(disease.display_name)}</h4>`);
+    // the disease by its name in the language
+    expect(full).toContain(`>${t.data.literature.heading(t.names.diseases.measles)}</h4>`);
     for (const column of Object.values(t.data.literature.columns)) expect(full).toContain(`>${column}</th>`);
     const [name, p] = Object.entries(disease.parameters).find(([, summary]) => summary.n_estimates > 1)!;
     expect(full).toContain(`aria-controls="refs-${name}"`);
@@ -105,7 +107,7 @@ describe("the Data section in every language (multi-language stage 2)", () => {
     for (const status of statuses) expect(full).toContain(t.data.literature.status[status as keyof typeof t.data.literature.status]);
   });
 
-  it.each(OTHERS)("in %s, keeps the citations and a tool's warnings in English, and says so", async (locale) => {
+  it.each(OTHERS)("in %s, keeps the citations, and a tool's warnings stored in English (with no language), in English, and says so", async (locale) => {
     const [full] = await renders(locale);
     expect(full).toContain('<p lang="en" class="mt-1 text-xs text-warn-ink">The contact matrix is Kenya&#x27;s.</p>');
     expect(full.match(/<ul lang="en" class="mt-1 text-xs text-ink-soft">/g)).toHaveLength(DATA.length);

@@ -1,10 +1,11 @@
 /** What a share shows: a frozen copy of the conversation (share spec, section 4). Pure. */
 import type { Block } from "@/lib/chat/events";
-import { CUT_OFF_NOTICE } from "@/lib/chat/handleChat";
+import { en } from "@/lib/i18n/catalogue/en";
 import { thinPoints, type Series } from "@/lib/client/chart";
 import type { ReplayTurn } from "@/lib/db/turns";
 import type { ReportDocument } from "@/lib/report/document";
 
+/** `notice`: the length limit's notice under a reply cut off by it, or null; nothing else is ever stored there. */
 export type ShareTurn = { id: string; userText: string; blocks: Block[]; notice: string | null };
 export type ShareSnapshot = { version: 1; title: string; takenAt: string; turns: ShareTurn[]; report: ReportDocument | null };
 
@@ -33,7 +34,8 @@ function turnsWith(replay: ReplayTurn[], series: Map<string, Series>, max: numbe
   return replay.map((turn) => ({
     id: turn.id,
     userText: turn.userText,
-    notice: turn.stop === "max_tokens" ? CUT_OFF_NOTICE : null,
+    // in English, as every snapshot stored before: the shared page words it in its own language (components/SharedConversation.tsx)
+    notice: turn.stop === "max_tokens" ? en.problems.cutOff : null,
     blocks: turn.blocks
       .filter((block) => (block.kind as string) !== "thinking")
       .map((block) => {

@@ -91,6 +91,17 @@ describe("requestLocale", () => {
     expect(await requestLocale()).toBe("fr");
     expect(store.lookups).toBe(1);
   });
+  it("looks nobody up when the caller knows who is signed in: a researcher, a person who is not one, nobody", async () => {
+    vi.stubEnv("RESEARCHER_EMAILS", "r@example.org");
+    store.cookie = "zh";
+    store.email = "other@example.org";      // what a lookup would find: never asked
+    expect(await requestLocale({ email: "R@example.org" })).toBe("zh");
+    expect(await requestLocale({ email: "other@example.org" })).toBe("en");
+    expect(await requestLocale({ email: null })).toBe("en");
+    vi.stubEnv("OFFERED_LANGUAGES", "en,zh");
+    expect(await requestLocale({ email: "other@example.org" })).toBe("zh");
+    expect(store.lookups).toBe(0);
+  });
   it("is English when the lookup throws and the browser's language is not offered either", async () => {
     vi.stubEnv("OFFERED_LANGUAGES", "en,fr");
     store.cookie = "es";

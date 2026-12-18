@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { problemsFor } from "@/lib/i18n/routeProblems";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
 import type { ResolvedField } from "@/lib/data/types";
@@ -10,9 +11,6 @@ import { adminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
-const NOT_FOUND = { code: "not_found", message: "That run is no longer available." };
-const UNAVAILABLE = { code: "script_unavailable", message: "The Starsim code for this run is temporarily unavailable. Please try again." };
-const UNSUPPORTED = { code: "script_unsupported", message: "This run was stored in a form its Starsim code can no longer be written from. Run the scenario again to download its code." };
 /**
  * A run as a Python script that builds and runs the same Starsim model, for the participant who made it (the owner,
  * 2026-12-14: "output starsim simulation code for users to download and rerun"). The simulation service writes it from
@@ -21,17 +19,21 @@ const UNSUPPORTED = { code: "script_unsupported", message: "This run was stored 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   const gate = await requireParticipant();
   if (!gate.ok) return gate.response;
+  // what the person is told when the code cannot be given, in their language
+  const said = async () => (await problemsFor(gate.user)).routes;
+  const gone = async () => Response.json({ code: "not_found", message: (await said()).runGone }, { status: 404 });
+  const unsupported = async () => Response.json({ code: "script_unsupported", message: (await said()).scriptUnsupported }, { status: 422 });
   const { id } = await context.params;
-  if (!z.uuid().safeParse(id).success) return Response.json(NOT_FOUND, { status: 404 });
+  if (!z.uuid().safeParse(id).success) return gone();
 
   const admin = adminClient();
   const { data, error } = await admin.from("runs").select("user_id, conversation_id, scenario_id, created_at, effective_params, stats, pop_scale, data_sources").eq("id", id).maybeSingle();
   if (error) {
     console.error("run read failed", error.message);
-    return Response.json({ code: "service_unavailable", message: "Please try again." }, { status: 500 });
+    return Response.json({ code: "service_unavailable", message: (await said()).tryAgain }, { status: 500 });
   }
   const row = data as (ScriptRow & { user_id: string; conversation_id: string; scenario_id?: string | null; effective_params: unknown; data_sources?: ResolvedField[] | null }) | null;
-  if (!row || row.user_id !== gate.user.id || !row.effective_params) return Response.json(NOT_FOUND, { status: 404 });
+  if (!row || row.user_id !== gate.user.id || !row.effective_params) return gone();
 
   // the run's number as the Runs section gives it: its place among the conversation's successful runs
   const listed = await admin.from("runs").select("id").eq("conversation_id", row.conversation_id).is("error", null).order("created_at", { ascending: true });
@@ -40,7 +42,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
   // the stored counts are in people; the service, and the script, count in simulated people (scriptParams)
   const params = scriptParams(row.effective_params, Number(row.pop_scale ?? 1), row.stats?.solver);
-  if (!params) return Response.json(UNSUPPORTED, { status: 422 });
+  if (!params) return unsupported();
   // where the values came from (the owner, 2026-12-14): the sources recorded with the run, and the disease database's for the
   // scenario's disease; a scenario that cannot be read leaves the database's out
   let disease: string | null = null;
@@ -55,7 +57,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     console.error("run script failed", result.kind, result.detail);
     // parameters today's service refuses or cannot build a model from will not do better on a second try
     const permanent = result.kind === "invalid_params" || result.kind === "execution_failed";
-    return permanent ? Response.json(UNSUPPORTED, { status: 422 }) : Response.json(UNAVAILABLE, { status: 503 });
+    return permanent ? unsupported() : Response.json({ code: "script_unavailable", message: (await said()).scriptUnavailable }, { status: 503 });
   }
   await supabaseStepEventSink(admin).log(gate.user.id, [{ kind: "export", conversationId: row.conversation_id, meta: { format: "starsim", run_id: id } }]);
   const name = `epichat-run-${runNumber ?? id.slice(0, 8)}.py`;

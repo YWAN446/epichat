@@ -1,21 +1,22 @@
+import { useTexts } from "@/components/i18n/TextsContext";
 import { countryLabel, diseaseLabel } from "@/lib/client/profile";
 import { EXPERIENCE_LABELS, GOAL_LABELS, ROLE_LABELS } from "@/lib/enums";
 import { languageLabel } from "@/lib/languages";
-import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 
 const NONE = "Not set";
 
-/** The practice run's Profile tab: the participant's own answers as plain text. Nothing here can be pressed or saved. */
-export function ProfileSummary({ profile, diseases }: { profile: ProfileFields; diseases: DiseaseOption[] }) {
+/** The practice run's Profile tab: the participant's own answers as plain text, in English as the tutorial is (its page gives English texts). Nothing here can be pressed or saved. */
+export function ProfileSummary({ profile }: { profile: ProfileFields }) {
+  const texts = useTexts();
   const rows: [string, string][] = [
     ["Role", profile.role ? ROLE_LABELS[profile.role] : NONE],
     ["Modelling experience", profile.experience ? EXPERIENCE_LABELS[profile.experience] : NONE],
     ["Goals", profile.goals.length > 0 ? profile.goals.map((goal) => GOAL_LABELS[goal]).join(", ") : NONE],
-    ["Disease of interest", diseaseLabel(profile.diseaseInterest, diseases) || NONE],
-    ["Country of interest", countryLabel(profile.countryInterest) || NONE],
+    ["Disease of interest", diseaseLabel(texts, profile.diseaseInterest) || NONE],
+    ["Country of interest", countryLabel(texts, profile.countryInterest) || NONE],
     ["Institution or organization", profile.affiliation || NONE],
-    ["Country you are based in", countryLabel(profile.homeCountry) || NONE],
+    ["Country you are based in", countryLabel(texts, profile.homeCountry) || NONE],
     ["Preferred language", languageLabel(profile.preferredLanguage) || NONE],
   ];
   return (

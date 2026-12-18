@@ -6,7 +6,8 @@
 import type { Block } from "@/lib/chat/events";
 import type { ReportPayload } from "@/lib/report/document";
 import { coerceParams, type SimParams } from "@/lib/sim/params";
-import type { ChosenSource, ConfigPayload, DataPayload, DiseasePayload, PopulationView, RunPayload } from "@/lib/tools/types";
+import type { Locale } from "@/lib/i18n/locales";
+import { isTechnicalError, type ChosenSource, type ConfigPayload, type DataPayload, type DiseasePayload, type PopulationView, type RunPayload } from "@/lib/tools/types";
 import { toolDetail } from "./toolLine";
 
 /** effective: the run's parameters as today's schema reads them, or null for a stored run they no longer validate against (the payload then keeps its stored form, which nothing may read as SimParams). */
@@ -19,6 +20,10 @@ export type ActivityItem = {
   ok: boolean;
   detail: string;
   durationMs: number | null;
+  /** The language of a held run's message in `detail`, when not English (ToolErrorPayload.language); any other tool's detail is English. */
+  language?: Locale;
+  /** Set when `detail` is a tool's technical failure (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR: lib/tools/types.ts), in English. */
+  technical?: true;
 };
 export type Artifacts = {
   /** The latest successful disease lookup. */
@@ -94,7 +99,9 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
       }
       if (block.kind !== "tool_result") continue;
       const duration = block.payload?.duration_ms;
-      out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, detail: toolDetail(block.payload), durationMs: typeof duration === "number" ? duration : null });
+      const language = block.payload?.kind === "tool_error" ? block.payload.language : undefined;
+      const technical = block.payload?.kind === "tool_error" && !language && isTechnicalError(block.payload.message);
+      out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, detail: toolDetail(block.payload), durationMs: typeof duration === "number" ? duration : null, ...(language ? { language } : {}), ...(technical ? { technical } : {}) });
       if (!block.ok) continue;
       const payload = block.payload;
       if (payload.kind === "disease") {

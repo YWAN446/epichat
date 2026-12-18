@@ -1,0 +1,54 @@
+lib/chat/events.ts: This reply was stopped before it finished. What it had done up to here is kept.
+lib/chat/events.ts: This reply ran out of time and was cut off: one reply can take five minutes at most. What it had done up to here is kept. Ask me to continue.
+lib/chat/events.ts: Stopped before anything was done.
+lib/chat/events.ts: That took longer than one reply can (five minutes), and nothing of it could be kept. Try a smaller step, such as a shorter or smaller run.
+lib/chat/handleChat.ts: Something went wrong while processing that (a technical error, not a problem with your request). Please try again — the conversation is intact.
+lib/chat/handleChat.ts: This conversation can no longer be continued. Please start a new one.
+lib/chat/handleChat.ts: That conversation is no longer available. Please start a new one.
+lib/chat/handleChat.ts: This reply reached the length limit and was cut off. Ask me to continue.
+lib/chat/handleChat.ts: I'm unable to help with that request. Let's get back to epidemic simulations — what would you like to model?
+lib/chat/handleChat.ts: That search ran longer than I can continue in one turn. Ask me again and I'll pick it up.
+lib/chat/handleChat.ts: That needed more steps than one message allows. Try a narrower question.
+lib/chat/handleChat.ts: That reply ran past the length limit before it finished. Try asking for less at once.
+lib/chat/handleChat.ts: No reply came back. Please try again.
+lib/chat/request.ts: The request could not be read. Please reload the page.
+lib/chat/request.ts: Type a message first.
+lib/chat/request.ts: That message is too long. Keep it under 6,000 characters.
+lib/chat/runTurn.ts: Tool limit reached for this turn. Answer with what you already have.
+lib/chat/runTurn.ts: [The participant stopped this reply here.]
+lib/chat/runTurn.ts: [This reply ran out of time here and was cut off.]
+lib/chat/runTurn.ts: WEB ERROR: max_uses_exceeded
+lib/chat/runTurn.ts: Not done: the reply was stopped before this finished.
+lib/usage.ts: You have reached today's limit of 40 messages. It resets at midnight Eastern time.
+lib/usage.ts: EpiChat has used its budget for this month. It will be available again on the 1st.
+lib/participant.ts: Please sign in.
+lib/participant.ts: This account cannot use EpiChat.
+lib/participant.ts: Please finish the first steps before continuing.
+lib/participant.ts: Please tell us about yourself before continuing.
+app/api/counts/read/route.ts: The picture could not be read. Try a PNG or JPEG file under 3 MB.
+app/api/counts/read/route.ts: The picture could not be read just now. Try again in a moment, or type or paste the counts.
+app/api/counts/read/route.ts: No table of counts was found in the picture. EpiChat reads a table of numbers, not a chart: type or paste the counts instead.
+app/api/counts/read/route.ts: The picture could not be read into a table. Try a sharper picture of the table alone, or type or paste the counts.
+app/api/diseases/[key]/references/route.ts: No such disease.
+app/api/memories/route.ts: Something went wrong. Please try again.
+app/api/memories/route.ts: Your memory list is full (30). Remove one to add another.
+app/api/memories/[id]/route.ts: That memory is no longer there.
+app/api/memories/[id]/route.ts: Something went wrong. Please try again.
+app/api/profile/route.ts: Something went wrong. Please try again.
+app/api/profile/setup/route.ts: Something went wrong. Please try again.
+app/api/reports/[id]/route.ts: format must be md, html, docx, or pdf.
+app/api/reports/[id]/route.ts: That report is no longer available.
+app/api/reports/[id]/route.ts: Please try again.
+app/api/reports/[id]/route.ts: Word and PDF exports are temporarily unavailable. Markdown and HTML still work.
+app/api/runs/[id]/route.ts: That run is no longer available.
+app/api/runs/[id]/route.ts: Please try again.
+app/api/runs/[id]/script/route.ts: That run is no longer available.
+app/api/runs/[id]/script/route.ts: Please try again.
+app/api/runs/[id]/script/route.ts: This run was stored in a form its Starsim code can no longer be written from. Run the scenario again to download its code.
+app/api/runs/[id]/script/route.ts: The Starsim code for this run is temporarily unavailable. Please try again.
+app/api/shares/route.ts: conversationId is required.
+app/api/shares/route.ts: That conversation is no longer available.
+app/api/shares/route.ts: Nothing to share yet.
+app/api/shares/route.ts: Something went wrong. Please try again.
+app/api/turns/[id]/stop/route.ts: No such reply.
+app/api/turns/[id]/stop/route.ts: The reply could not be stopped.

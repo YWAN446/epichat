@@ -1,5 +1,5 @@
 /** The literature behind a disease's parameters comes from GET /api/diseases/[key]/references, fetched on first open. */
-import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import { entryOf } from "@/lib/records";
 import { formatQuantity, formatRange, parameterLabel } from "./format";
 
@@ -119,18 +119,21 @@ const TITLE_MAX = 80;
 const MESSAGE_MAX = 240;
 
 /**
- * The message a "Use this value" button sends in the participant's name, in English whatever the page's language (the assistant
- * is told to recognise it): "Use Measles reference 3 for R₀: 14 (title, 2017)." The number
- * is the one the list shows; the agent passes it to configure_simulation, which reads the value itself. The title is the paper's
- * own text, so it is put on one line, stripped of control characters and cut short before it goes into a message.
+ * The message a "Use this value" button sends in the participant's name, in the page's language (suggestions.reference): in
+ * English "Use Measles reference 3 for R₀: 14 (title, 2017)." The assistant is told the form in each language, and passes the
+ * number, the parameter's database name and the disease to configure_simulation, which reads the value itself. `disease` is the
+ * name of the disease whose list this is, as a sentence of the page writes it (diseaseNameInText): the panel lists the last
+ * disease looked up, which need not be the scenario's. The title is the paper's own text, kept as published: it is put on one
+ * line, stripped of control characters and cut short before it goes into a message.
  */
-export function referenceMessage(parameter: string, index: number, ref: Reference, unit?: string, disease?: string): string {
+export function referenceMessage(t: Catalogue, parameter: string, index: number, ref: Reference, unit?: string, disease?: string): string {
   const title = ref.title.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
   const short = title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1).trimEnd()}…` : title;
   const paper = ref.year !== undefined ? `${short}, ${ref.year}` : short;
-  const value = typeof ref.value === "number" ? formatQuantity(en, ref.value, unit) : "";
-  // the disease whose list this is: the panel lists the last disease looked up, which need not be the scenario's
-  return `Use ${disease ? `${disease} ` : ""}reference ${index} for ${parameterLabel(en, parameter)}: ${value} (${paper}).`.slice(0, MESSAGE_MAX);
+  const value = typeof ref.value === "number" ? formatQuantity(t, ref.value, unit) : "";
+  const r = t.suggestions.reference;
+  const label = parameterLabel(t, parameter);
+  return (disease ? r.use(disease, index, label, value, paper) : r.useWithoutDisease(index, label, value, paper)).slice(0, MESSAGE_MAX);
 }
 
 /** The buttons are offered when the list on show is the scenario's own disease: an estimate of another disease is not this scenario's to apply. */

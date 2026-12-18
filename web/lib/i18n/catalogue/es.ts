@@ -8,6 +8,7 @@ import { results } from "./es/results";
 import { profile } from "./es/profile";
 import { firstSteps } from "./es/firstSteps";
 import { chat } from "./es/chat";
+import { suggestions } from "./es/suggestions";
 import { data } from "./es/data";
 import { common } from "./es/common";
 import { dashboard } from "./es/dashboard";
@@ -16,6 +17,9 @@ import { parameters } from "./es/parameters";
 import { quantities } from "./es/quantities";
 import { share } from "./es/share";
 import { sidebar } from "./es/sidebar";
+import { names } from "./es/names";
+import { notes } from "./es/notes";
+import { problems } from "./es/problems";
 
 export const es: Catalogue = {
   locale: "es",
@@ -32,6 +36,7 @@ export const es: Catalogue = {
     dashboardShort: "Panel",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,
@@ -42,6 +47,8 @@ export const es: Catalogue = {
   data,
   charts,
   results,
+  notes,
+  problems,
   profile,
   firstSteps,
   signIn: {
@@ -145,4 +152,5 @@ export const es: Catalogue = {
   legal: {
     englishOnly: "Esta parte está en inglés.",
   },
+  names,
 };

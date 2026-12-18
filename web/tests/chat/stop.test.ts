@@ -10,13 +10,14 @@ vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn() }));
 
 import { POST } from "@/app/api/turns/[id]/stop/route";
 import { Composer } from "@/components/Composer";
-import { KEPT_CODES, KEPT_NOTICES, STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTICE, type TurnEvent } from "@/lib/chat/events";
+import { KEPT_CODES, type TurnEvent } from "@/lib/chat/events";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT, WEB_TOOLS, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
 import { STOP_WAIT_MS, applyEvent, startTurn } from "@/lib/client/turn";
 import { en } from "@/lib/i18n/catalogue/en";
 import { loadSettings } from "@/lib/config";
-import { supabaseTurnStore, type ApiCall } from "@/lib/db/turns";
+import { KEPT_NOTICES, supabaseTurnStore, type ApiCall } from "@/lib/db/turns";
+import { es } from "@/lib/i18n/catalogue/es";
 import { requireParticipant } from "@/lib/participant.server";
 import { createSimClient } from "@/lib/sim/client";
 import { adminClient } from "@/lib/supabase/admin";
@@ -42,7 +43,7 @@ function setup(script: Step[], signal: AbortSignal, onTool?: (name: string) => v
       onTool?.(name);
       return { content: "RESULT" };
     },
-    onEvent: (event) => events.push(event),
+    onEvent: (event) => events.push(event), texts: en,
     apiCalls, signal,
   };
   return { run: () => runTurn(args), requests, events, tools, apiCalls };
@@ -145,7 +146,7 @@ describe("a turn that is stopped", () => {
   });
 
   it("is explained to the assistant in the words the conversation carries", () => {
-    const prompt = systemBlocks().map((block) => block.text).join("\n");
+    const prompt = systemBlocks("en", ["en"]).map((block) => block.text).join("\n");
     for (const mark of [STOPPED_MARK, TIMED_OUT_MARK]) expect(prompt).toContain(mark);
     expect(prompt).toContain("Do not take up a stopped reply again unless the participant asks");
   });
@@ -214,6 +215,9 @@ describe("what the page does with a stopped reply", () => {
 });
 
 describe("a stopped reply, stored", () => {
+  // the notices' English sentences, as turns stored before notices had codes hold them
+  const STOPPED_NOTICE = en.problems.notices.stopped;
+  const TIME_LIMIT_NOTICE = en.problems.notices.time_limit;
   const CONVERSATION = "11111111-1111-4111-8111-111111111111";
   const row = (id: string, stop: string, events: { kind: string; payload: Record<string, unknown> }[]) => ({ id, seq: 1, user_text: "Run it", stop, turn_events: events.map((event, seq) => ({ seq, ...event })) });
 
@@ -246,6 +250,22 @@ describe("a stopped reply, stored", () => {
     expect(await shown(notice({ message: TIME_LIMIT_NOTICE }))).toEqual(["t1"]);
     expect(await shown(notice({ message: "Something else." }))).toEqual([]);
     expect(KEPT_CODES).toEqual(["stopped", "time_limit"]);
+  });
+
+  it("knows a notice stored in Spanish by its code, and one stored in English without a code by its sentence; each keeps its language", async () => {
+    const { client } = fakeAdmin({
+      turns: [{
+        data: [
+          row("t1", "aborted", [{ kind: "text", payload: { text: "Hasta aquí" } }, { kind: "notice", payload: { message: es.problems.notices.stopped, code: "stopped", language: "es" } }]),
+          row("t2", "aborted", [{ kind: "text", payload: { text: "So far" } }, { kind: "notice", payload: { message: "This reply was stopped before it finished. What it had done up to here is kept." } }]),
+          row("t3", "aborted", [{ kind: "notice", payload: { message: es.problems.notices.stopped, language: "es" } }]),       // a Spanish sentence without its code: not known
+        ],
+      }],
+    });
+    const turns = await supabaseTurnStore(client).listForReplay(CONVERSATION);
+    expect(turns.map((turn) => turn.id)).toEqual(["t1", "t2"]);
+    expect(turns[0].blocks.at(-1)).toEqual({ kind: "notice", message: es.problems.notices.stopped, code: "stopped", language: "es" });
+    expect(turns[1].blocks.at(-1)).toEqual({ kind: "notice", message: STOPPED_NOTICE });
   });
 
   it("is asked for by its participant, and heeded only for them", async () => {
@@ -288,7 +308,6 @@ describe("a stopped reply, stored", () => {
   });
 
   it("is told to the page when nothing was kept", () => {
-    expect(STOPPED_NOTHING).toBe("Stopped before anything was done.");
-    expect(en.chat.reply.stoppedNothing).toBe(STOPPED_NOTHING);         // the page says it in its own language (chat.reply)
+    expect(en.chat.reply.stoppedNothing).toBe("Stopped before anything was done.");      // the page says it in its own language (chat.reply)
   });
 });

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { countryName, fitText } from "@/lib/client/format";
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { PreviousRun } from "@/lib/db/runs";
 import { lookup, resolveDisease, type ParameterName } from "@/lib/disease/db";
-import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
+import { CalibrationSchema, DELAY_FIT_CV, InterventionSchema, FitSchema, type FIT_LEVERS, MAX_AGENTS, R0UnreachableError, approxR0, isRoutineVaccine, isV1Vaccine, recalibrateBeta, assumedTreatmentDelay, routineAgeMonths, validateParams, withR0, type Duration, type Intervention, type SimParams } from "@/lib/sim/params";
 import { changedPaths, setPath, type PathChange } from "@/lib/sim/paths";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { defaultOf } from "@/lib/sim/registry";
@@ -19,7 +19,7 @@ import { REFERENCE_TARGETS, chosenReference, isParameter, type ChosenReference }
 import { configView } from "./configView";
 import { durationFor, type DurationName } from "./durations";
 import { matchedLevers } from "./options";
-import { calibrationWarnings, errorOutcome, firstInfections, given, paramWarnings, scenarioDisease, upsertIntervention } from "./shared";
+import { calibrationWarnings, errorOutcome, firstInfections, given, inBoth, notesLanguage, paramWarnings, scenarioDisease, upsertIntervention } from "./shared";
 import { layerProblem } from "./contactSettings";
 import { PAST_INFECTION_FIELD, chosenSources, near, pruneReferences, referenceNotes, sameUrl, scenarioReferences, scenarioSources } from "./sources";
 import { populationView } from "./population";
@@ -100,11 +100,16 @@ const block = (base: Obj, key: string): Obj => {
  */
 const noted = (references: Record<string, string> | undefined) => (references ? { references } : {});
 
+/** What a fit moves, by its path: t.notes.fitEnded.levers names each. */
+const LEVER_NAMES: Record<(typeof FIT_LEVERS)[number], keyof Catalogue["notes"]["fitEnded"]["levers"]> = {
+  "disease.beta": "beta", "network.network_beta": "network_beta", "disease.rel_sus_cv": "rel_sus_cv", "behavior_response.scale": "behavior_response",
+};
+
 /**
  * The scenario with its fit ended and the value the fitted run found written into the lever, or null when the last run was not a
- * run of this fit (another target, value or lever, or no fit at all).
+ * run of this fit (another target, value or lever, or no fit at all). Its note is written in the language it is given.
  */
-function keepFittedValue(params: SimParams, previous: PreviousRun): { params: SimParams; note: string } | null {
+function keepFittedValue(params: SimParams, previous: PreviousRun): { params: SimParams; note: (t: Catalogue) => string } | null {
   const fit = params.run.fit;
   const ran = previous.effectiveParams.run?.fit;
   const found = previous.stats.fit;
@@ -122,7 +127,7 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
   if (!validated.ok) return null;
   return {
     params: validated.params,
-    note: `This change to the interventions ended the fit (${fitText(en, fit.target, fit.value)}) and kept the fitted value of ${fit.lever} (${fmtValue(found.value)}), so the next run shows the change against the fitted baseline. Pass fit again in the same call to fit with the change in place.`,
+    note: (t) => t.notes.sentences([t.notes.fitEnded.fit(fitText(t, fit.target, fit.value), t.notes.fitEnded.levers[LEVER_NAMES[fit.lever]], found.value), t.notes.fitEnded.fitAgain]),
   };
 }
 
@@ -134,7 +139,7 @@ function keepFittedValue(params: SimParams, previous: PreviousRun): { params: Si
 const delayCv = (c: { death_delay_days?: number; death_delay_sd_days?: number | null }): number =>
   (c.death_delay_sd_days !== null && c.death_delay_sd_days !== undefined && (c.death_delay_days ?? 0) > 0 ? c.death_delay_sd_days / (c.death_delay_days as number) : DELAY_FIT_CV);
 
-function keepCalibratedValues(params: SimParams, previous: PreviousRun): { params: SimParams; note: string } | null {
+function keepCalibratedValues(params: SimParams, previous: PreviousRun): { params: SimParams; note: (t: Catalogue) => string } | null {
   const calibration = params.run.calibration;
   const ran = previous.effectiveParams.run?.calibration;
   const found = previous.stats.calibration;
@@ -175,7 +180,7 @@ function keepCalibratedValues(params: SimParams, previous: PreviousRun): { param
   if (!validated.ok) return null;
   return {
     params: validated.params,
-    note: `This change to the interventions ended the calibration and kept what it found (${fittedR0Text(en, found)}), so the next run shows the change against the calibrated baseline. Pass calibration again in the same call to fit with the change in place (right when the measure was in place while the cases were counted).`,
+    note: (t) => t.notes.sentences([t.notes.fitEnded.calibration(fittedR0Text(t, found)), t.notes.fitEnded.calibrationAgain]),
   };
 }
 
@@ -251,7 +256,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     } else {
       if (stated !== null && stated < 1) return errorOutcome(`CONFIG ERROR: ${name}'s population must be at least 1.`);
       if (stated === null) {
-        const country = iso3 ? countryName(iso3) : null;
+        const country = iso3 ? countryName(en, iso3) : null;
         const why = search.unit === null && search.reason === "several"
           ? (search.countries ? `Several countries have a unit named ${name} (${search.countries.join(", ")}): pass country_iso3 with the area.` : `${country} has more than one unit that reads as ${name}, and the table cannot tell them apart.`)
           : !iso3 ? `No country's first-level units include ${name}; pass country_iso3 if it is one, since the table is searched by country.`
@@ -260,7 +265,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
         return errorOutcome(`CONFIG ERROR: an area needs its population. ${why} Ask the user for the population, or find it with web_search and pass it with source_title and source_url.`);
       }
       if (scenario.totalPopulation && stated > scenario.totalPopulation) {
-        const country = scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country";
+        const country = scenario.countryIso3 ? countryName(en, scenario.countryIso3) : "the country";
         return errorOutcome(`CONFIG ERROR: ${name}'s population (${commaInt(stated)}) is larger than ${country}'s (${commaInt(scenario.totalPopulation)}).`);
       }
       // a unit the user gave their own number for keeps the table's name, so a US state keeps its ages
@@ -276,7 +281,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const areaChanged = (nextArea?.name ?? null) !== (scenario.area?.name ?? null) || (nextArea?.population ?? null) !== (scenario.area?.population ?? null);
 
   if (given(input.disease)) {
-    scenario.disease = resolveDisease(input.disease).key ?? input.disease.trim().toLowerCase();
+    scenario.disease = resolveDisease(input.disease, deps.texts.locale).key ?? input.disease.trim().toLowerCase();
     applied.disease = scenario.disease;
   }
   const model = given(input.model) ? input.model : input.disease_type;
@@ -425,8 +430,8 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   if (given(input.use_reference)) {
     // the model and the network the same call sets through advanced count; the disease may come from the conversation, as it does for the other tools
     const patch = (given(input.advanced) ? input.advanced : {}) as Record<string, unknown>;
-    const result = chosenReference(input.use_reference, scenarioDisease(scenario, deps.contextText),
-      String(patch["disease.model"] ?? disease.model ?? "sir"), String(patch["network.network_type"] ?? network.network_type ?? "random"));
+    const result = chosenReference(input.use_reference, scenarioDisease(scenario, deps),
+      String(patch["disease.model"] ?? disease.model ?? "sir"), String(patch["network.network_type"] ?? network.network_type ?? "random"), deps.texts.locale);
     if (typeof result === "string") return errorOutcome(`CONFIG ERROR: ${result}.`);
     // one value from one place: a field or a patch for the same value beside the reference would be applied or recorded wrongly
     const target = REFERENCE_TARGETS[result.parameter];
@@ -818,7 +823,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   // fitted to 45% infected still showed 45% with distancing). A change to the interventions after a fitted run ends the fit and
   // keeps the fitted value; a call that passes fit fits again with the change in place.
   let previous: PreviousRun | null | undefined;
-  let fitEnded: string | null = null;
+  let fitEnded: ((t: Catalogue) => string) | null = null;
   if (before?.run.fit && params.run.fit && input.fit === undefined && scenario.hasRun
     && JSON.stringify(before.interventions) !== JSON.stringify(params.interventions)) {
     previous = await deps.previousRun();
@@ -842,7 +847,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   let carried = false;
   if (areaChanged) {
     if (scenario.hasRun && !newScenario) {
-      carryOverScenario(scenario, scenarioDisease(scenario, deps.contextText));
+      carryOverScenario(scenario, scenarioDisease(scenario, deps));
       deps.onScenarioStart();
       carried = true;
     }
@@ -863,32 +868,32 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
     else if (agesNow === "country") scenario.dataSources.push(resolved("age_distribution_pct", ages, BUNDLED_PYRAMID));
     // "hand" and "default": no source; the ages are the user's or the default
   }
-  const warnings = paramWarnings(scenario, params, deps.contextText);
-  if (fitEnded) warnings.push(fitEnded);
-  warnings.push(...calibrationWarnings(params, population ?? params.run.n_agents));
-  for (const i of params.interventions) {
-    if (i.type === "treatment" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
-      warnings.push(`The treatment starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
-    }
-    if (i.type === "isolation" && i.delay_days > 0 && i.delay_days >= params.disease.dur_inf.mean_days) {
-      warnings.push(`The isolation starts ${i.delay_days} days after a person becomes infectious, but the infectious period is ${params.disease.dur_inf.mean_days} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`);
-    }
-  }
   const approx_r0 = pyRound(approxR0(params), 2);
+  // Review of phase D: a reference for the infectious period, the contacts or the asymptomatic share keeps beta, as a typed value
+  // does, so R0 moves; one press must not do that silently, least of all to an R0 the user chose from the same list.
   const webOnly = webValues.length > 0 && webR0 === undefined && !given(input.r0);
-  if (((chosen && chosen.parameter !== "r0") || webOnly) && before) {
-    // Review of phase D: a reference for the infectious period, the contacts or the asymptomatic share keeps beta, as a typed value
-    // does, so R0 moves; one press must not do that silently, least of all to an R0 the user chose from the same list.
-    const r0Before = approxR0(before);
-    if (Math.abs(approxR0(params) - r0Before) > R0_TOLERANCE * r0Before) {
-      const earlier = scenario.dataSources.find((f) => f.field === "ref:r0" || f.field === "web:r0");
-      const what = earlier?.field === "web:r0" ? "R0 from the web source confirmed earlier" : "R0 reference chosen earlier";
-      const lost = earlier && !Object.hasOwn(referenceNotes(params, scenario), "disease.beta") ? ` The ${what} (${fmtValue(earlier.value)}) no longer stands.` : "";
-      warnings.push(chosen
-        ? `Applying this reference kept beta, so R0 moved from ${pyRound(r0Before, 2)} to ${approx_r0}.${lost} Pass r0, or choose an R0 reference again, to set it.`
-        : `Applying these web values kept beta, so R0 moved from ${pyRound(r0Before, 2)} to ${approx_r0}.${lost} Pass r0, or the R0 in web_values again, to set it.`);
+  const r0Before = before ? approxR0(before) : null;
+  const movedFrom = ((chosen && chosen.parameter !== "r0") || webOnly) && r0Before !== null && Math.abs(approxR0(params) - r0Before) > R0_TOLERANCE * r0Before ? pyRound(r0Before, 2) : null;
+  // an R0 chosen or confirmed earlier, which the move ends unless beta still stands on a reference
+  const earlierR0 = movedFrom === null ? undefined : scenario.dataSources.find((f) => f.field === "ref:r0" || f.field === "web:r0");
+  const lostR0 = earlierR0 && !Object.hasOwn(referenceNotes(params, scenario), "disease.beta") ? { web: earlierR0.field === "web:r0", value: fmtValue(earlierR0.value) } : null;
+  const mean = params.disease.dur_inf.mean_days;
+  // the assistant reads these in English; the payload keeps the person's
+  const { told: warnings, shown } = inBoth(deps, (t) => {
+    const out = [...paramWarnings(t, scenario, params, deps), ...(fitEnded ? [fitEnded(t)] : []), ...calibrationWarnings(t, params, population ?? params.run.n_agents)];
+    for (const i of params.interventions) {
+      if ((i.type === "treatment" || i.type === "isolation") && i.delay_days > 0 && i.delay_days >= mean) out.push(t.notes.late[i.type](i.delay_days, mean));
     }
-  }
+    if (movedFrom !== null) {
+      const k = t.notes.keptBeta;
+      out.push(t.notes.sentences([
+        chosen ? k.reference(movedFrom, approx_r0) : k.web(movedFrom, approx_r0),
+        ...(lostR0 ? [lostR0.web ? k.webLost(lostR0.value) : k.referenceLost(lostR0.value)] : []),
+        chosen ? k.setByReference : k.setByWeb,
+      ]));
+    }
+    return out;
+  });
   if (chosen) {
     // Follow-up spec 9.4: the choice is a data source, replacing an earlier choice for the same parameter; its value is in the
     // unit it was applied in, so the tag can tell whether the value still stands.
@@ -939,10 +944,10 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const small = smallSeed(params, popScaleFor(scalingPopulation(scenario), params.run.n_agents), advice.required, deps.limits.maxAgentYears);
   // the owner's decision of 2026-12-15: a compartmental run with the default seeding starts from 10 people, said before the run too
   const defaultStart = defaultStartView(params, scalingPopulation(scenario));
-  const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(scenario.countryIso3) : "the country"} as a whole`;
+  const place = nextArea ? nextArea.name : `${scenario.countryIso3 ? countryName(en, scenario.countryIso3) : "the country"} as a whole`;
   const started = carried ? { new_scenario: `A new scenario started for ${place} with the same settings; earlier runs stay under the previous scenario.` } : {};
   return {
-    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started, ...(scenarioDisease(scenario, deps.contextText) === null ? { disease_note: NO_DISEASE_NOTE } : {}) }),
-    payload: { kind: "config", applied, changed, approx_r0, config, warnings, new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps.contextText), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
+    content: JSON.stringify({ applied, changed, approx_r0, config, warnings, solver, ...(small ? { small_seed: small } : {}), ...defaultStart, ...started, ...(scenarioDisease(scenario, deps) === null ? { disease_note: NO_DISEASE_NOTE } : {}) }),
+    payload: { kind: "config", applied, changed, approx_r0, config, warnings: shown, ...notesLanguage(deps), new_scenario: newScenario || carried, ...(carried ? { carried_over: true } : {}), population: populationView(scenario), params, sources: scenarioSources(scenario, deps), ...noted(scenarioReferences(scenario)), chosen: chosenSources(scenario) },
   };
 }

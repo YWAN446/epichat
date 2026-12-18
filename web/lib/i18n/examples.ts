@@ -34,6 +34,8 @@ export function examplesFor(t: Catalogue): Examples {
   const email = "[name@example.org]";
   const q = t.quantities;
   const i = t.interventions;
+  // a country's name in a sentence, in the language's own words: names that take an article, or are plural, in some languages
+  const COUNTRIES: [[string], ...[string][]] = [[t.names.countries.KEN], [t.names.countries.USA], [t.names.countries.COD], [t.names.countries.CIV]];
   return {
     common: {
       run: [[1], [3]],
@@ -60,6 +62,32 @@ export function examplesFor(t: Catalogue): Examples {
         countsTooLong: [[6004, 6000], [1, 0], [2, 1], [1_000_000, 6000]],
       },
     },
+    suggestions: {
+      // the options the service offers today (tests/helpers/whatIf.ts), and one at the ends of a run
+      options: {
+        campaign: [[70, 23, 53], [70, 160, 182], [100, 0, 365]],
+        closeSchools: [[23], [0]],
+        cutContacts: [[30, 160], [5, 0]],
+        cutCommunityContacts: [[30, 23], [5, 0]],
+        masks: [[20, 23], [20, 160]],
+      },
+      // the study's title stays as published, in English
+      reference: {
+        use: [
+          [t.names.diseasesInText.measles, 1, q.parameterLabels.infectious_days, q.units.days(8), "A clinical overview, 2026"],
+          [t.names.diseasesInText.mumps, 2, q.parameterLabels.r0, "14", "An outbreak in a closed community"],
+          [t.names.diseasesInText.covid19, 3, q.parameterLabels.immunity_duration, q.units.months(10), "Quantifying the risk of SARS-CoV-2 reinfection over time, 2022"],
+        ],
+        useWithoutDisease: [[2, q.parameterLabels.r0, "14", "An outbreak in a closed community"]],
+      },
+      counts: {
+        fromFile: [["nairobi-weekly.csv", 4], ["cases.csv", 1], ["kibera.txt", 2], ["daily.csv", 400]],
+        fromPicture: [["table.png", 5], ["Screenshot 2026-12-17.png", 1], ["photo.jpg", 400]],
+        column: [[1], [2]],
+        span: [["2024-W01", "2024-W04"], ["Kibera", "Mathare"]],
+        line: [["cases", "12, 30, 75"], [t.suggestions.counts.column(1), t.suggestions.counts.span("2024-W01", "2024-W04")]],
+      },
+    },
     sidebar: {
       deleteLabel: [["Measles in Nairobi"]],
       confirmDeleteLabel: [["Measles in Nairobi"]],
@@ -77,7 +105,7 @@ export function examplesFor(t: Catalogue): Examples {
       status: { unknownTool: [["something_new"]] },
       summary: {
         failed: [[t.activity.tools.run_simulation], ["something_new"]],
-        lookedUp: [["Measles"]],
+        lookedUp: [[t.names.diseasesInText.measles], [t.names.diseasesInText.covid19], [t.names.diseasesInText.rsv]],
         fetched: COUNTS,
         searched: [[2], [5], [21], [1_000_000]],
         read: COUNTS,
@@ -108,10 +136,11 @@ export function examplesFor(t: Catalogue): Examples {
       ],
       imports: { perDay: COUNTS, oneEvery: [[1.5], [2], [5], [21], [1_000_000]] },
       population: {
-        inBrackets: eachCount((n): [number, string, string] => [n, "Example County, Kenya", "you set it"]),
-        sourced: eachCount((n): [number, string, string] => [n, "Kenya", "World Population Prospects (UN WPP)"]),
+        inBrackets: eachCount((n): [number, string, string] => [n, q.population.areaIn("Example County", t.names.countries.KEN), "you set it"]),
+        sourced: eachCount((n): [number, string, string] => [n, t.names.countries.KEN, "World Population Prospects (UN WPP)"]),
+        areaIn: [["Example County", t.names.countries.KEN], ["Example County", t.names.countries.USA], ["Example County", t.names.countries.COD]],
       },
-      national: { agesAndCoverage: [["Kenya"]], ages: [["Kenya"]], coverage: [["Kenya"]], none: [["Kenya"]] },
+      national: { agesAndCoverage: COUNTRIES, ages: COUNTRIES, coverage: COUNTRIES, none: COUNTRIES },
       fit: { attack_rate: [[q.units.percentage(30)]], peak_day: [["60"]], peak_infections: [[q.units.people(500)]] },
       ageBand: [
         ["0–17", 40],
@@ -287,7 +316,7 @@ export function examplesFor(t: Catalogue): Examples {
           every: [[2], [3], [14], [31]],
           fromDay: [[0], [14]],
         },
-        literature: { heading: [["Measles"], ["COVID-19"]] },
+        literature: { heading: [[t.names.diseases.measles], [t.names.diseases.covid19], [t.names.diseases.rsv]] },
         references: {
           count: COUNTS,
           consensusFrom: [["[pubmed.ncbi.nlm.nih.gov]"]],
@@ -435,6 +464,123 @@ export function examplesFor(t: Catalogue): Examples {
         },
       };
     })(),
+    notes: (() => {
+      const n = t.notes;
+      const percentage = t.quantities.units.percentage;
+      const disease = t.names.diseasesInText;
+      // the sources the database gives for these ranges (data/disease_db.json), as the warnings cite them
+      const pubmed = "https://pubmed.ncbi.nlm.nih.gov/28757186/";
+      const cdc = "https://www.cdc.gov/pertussis/hcp/clinical-overview/index.html";
+      const pmc = "https://pmc.ncbi.nlm.nih.gov/articles/PMC8403749/";
+      // a count in each plural class, then a run's own numbers; each sentence of a warning is an entry of its own
+      const makes4 = (inFirst: string): [[number, string, number, number], ...[number, string, number, number][]] => [[70, inFirst, 1, 2], ...eachCount((c): [number, string, number, number] => [c, inFirst, c, c])];
+      const makes3 = (inFirst: string): [[number, string, number], ...[number, string, number][]] => [[30, inFirst, 1], ...eachCount((c): [number, string, number] => [c, inFirst, c])];
+      const rise: [[number, string, number], ...[number, string, number][]] = [[15_900, percentage(0.16), 10_000_000], ...eachCount((c): [number, string, number] => [c, percentage(0.021), c])];
+      return {
+        sentences: [[[n.keptBeta.reference(9, 6.75), n.keptBeta.referenceLost("9"), n.keptBeta.setByReference]], [[n.fitEnded.calibration(t.results.fit.r0(2.4)), n.fitEnded.calibrationAgain]]],
+        literature: {
+          r0: [["2.5", disease.measles, "12–18", pubmed]],
+          infectiousPeriod: [["10", disease.pertussis, "21–35", cdc]],
+          incubationPeriod: [["30", disease.pertussis, "4–21", cdc]],
+          fatalityPercent: [["5", disease.pertussis, "0.67–0.8", cdc]],
+          fatalityShare: [["0.2", disease.measles, "0.005–0.06", pubmed]],
+          contacts: [["25", disease.pertussis, "1–19", cdc]],
+          immunityDuration: [["100", disease.pertussis, "1460–7300", cdc]],
+          asymptomaticPercent: [["0.1", disease.covid19, "20–44", pmc]],
+          asymptomaticFraction: [["0.9", disease.mumps, "0.15–0.66", pmc]],
+          asymptomaticInUnit: [["0.9", disease.mumps, "15–66", "per 100 infections", pmc]],
+        },
+        seedAbove: {
+          fitted: [[100], ...COUNTS],
+          // a period of 2 to 31 days other than a week (CALIBRATION_PERIOD_DAYS)
+          inFirst: { days: [[3], [2], [14], [31]] },
+          makes: {
+            atRate: { first: makes4(n.seedAbove.inFirst.week), aboveZero: makes4(n.seedAbove.inFirst.days(3)) },
+            allReported: { first: makes3(n.seedAbove.inFirst.day), aboveZero: makes3(n.seedAbove.inFirst.week) },
+            rateFitted: { first: makes3(n.seedAbove.inFirst.days(3)), aboveZero: makes3(n.seedAbove.inFirst.day) },
+          },
+        },
+        turn: {
+          rise: { atRate: { someImmune: rise, noneImmune: rise }, allReported: { someImmune: rise, noneImmune: rise } },
+          turnsDown: [[percentage(0.16), "1.00", 437], ...eachCount((c): [string, string, number] => [percentage(0.021), "1.00", c])],
+          climb: {
+            week: [[10, 160, 14], ...eachCount((c): [number, number, number] => [c, c, c])],
+            // a period of 8 to 31 days read as it is
+            perDays: [[10, 160, 14, 28], ...eachCount((c): [number, number, number, number] => [c, c, 14, c])],
+            // 2 to 4 shorter periods added up to 8 to 12 days
+            addedUp: [[12, 60, 9, 3, 18], [5, 45, 8, 4, 16], ...eachCount((c): [number, number, number, number, number] => [c, c, 10, 2, c])],
+          },
+        },
+        rate: {
+          end: {
+            underTwoSpans: [[8], [9], [10], [12]],
+            lastTwoWeeks: [[percentage(63)]],
+            lastTwoSpans: [[8, percentage(64)], [9, percentage(61)], [12, percentage(0.5)]],
+            lastTwo: [[percentage(73)]],
+          },
+        },
+        late: {
+          treatment: [[12, 10], [1, 1], [2, 1.5], [365, 180]],
+          isolation: [[10, 10], [1, 1], [2, 1.5], [365, 180]],
+        },
+        keptBeta: {
+          reference: [[12, 9.6], [1, 2]],
+          web: [[3, 4.29], [2, 1]],
+          referenceLost: [["9"]],
+          webLost: [["2"]],
+        },
+        fitEnded: {
+          fit: [[t.quantities.fit.attack_rate(percentage(40)), n.fitEnded.levers.beta, 30.2], ...eachCount((c): [string, string, number] => [t.quantities.fit.attack_rate(percentage(25)), n.fitEnded.levers.behavior_response, c])],
+          calibration: [[t.results.fit.r0Interval(14.2, 13.6, 14.8)], [t.results.fit.r0(2.4)]],
+        },
+        areaLarger: [["Banadir and Lower Shabelle", 30_000_000, t.names.countries.SOM, 19_000_000], ...eachCount((c): [string, number, string, number] => ["Example County", c, t.names.countries.KEN, c])],
+        noMatrix: { backToDefault: COUNTRIES },
+        fit: (() => {
+          const f = n.fit;
+          const o = f.options;
+          const s = f.settings;
+          const names = f.edge.names;
+          // a share of the mean count away, with the options a fit gives each series: for the cases none, one or two; for the
+          // deaths the shares, with a shift in time unless the cases are fitted beside them
+          type Far = [[string, string[]], ...[string, string[]][]];
+          const farCases: Far = [[percentage(80), [o.seedOrStart, o.reportingRate]], [percentage(70), []], [percentage(210), [o.seedOrStart]], [percentage(64), [o.reportingRate]]];
+          const farDeaths: Far = [[percentage(77), [o.deathShares]], [percentage(90), [o.seedOrStart, o.deathShares]]];
+          const away: [[string], ...[string][]] = [[percentage(210)], [percentage(2100)]];
+          // the first periods left out: one period of 2 to 31 days but 7, or two or more periods
+          const leftOut = {
+            ofDays: [[3], [2], [14], [31]] as [[number], ...[number][]],
+            days: [[2], [3], [21]] as [[number], ...[number][]],
+            weeks: [[2], [3]] as [[number], ...[number][]],
+            ofDaysPlural: [[2, 3], [3, 14], [4, 31]] as [[number, number], ...[number, number][]],
+          };
+          // a delay in days to one decimal, in each plural class, with a spread
+          const delays: [[number, number], ...[number, number][]] = [[13.6, 6.8], ...eachCount((d): [number, number] => [d, 0.5]), [1.5, 0.8]];
+          const settings: [[string[]], ...[string[]][]] = [[[s.infectiousPeriod]], [[s.infectiousPeriod, s.reportingRate]], [[s.infectiousPeriod, s.deathShare]], [[s.infectiousPeriod, s.reportingRate, s.deathShare]]];
+          return {
+            far: { counts: [...farCases, ...farDeaths], caseCounts: farCases, deathCounts: [farDeaths[0]] },
+            away: { counts: away, caseCounts: away, deathCounts: away },
+            consider: [[[o.seedOrStart, o.reportingRate]], [[o.deathShares]], [[o.seedOrStart]], [[o.reportingRate]], [[o.seedOrStart, o.deathShares]]],
+            leftOut: { cases: leftOut, deaths: leftOut },
+            caseDelay: { mean: VALUES, spread: delays },
+            deaths: {
+              takenReported: { infections: [[percentage(30)], [percentage(4.5)]], symptomatic: [[percentage(30)], [percentage(4.5)]] },
+              delayFitted: { mean: VALUES, spread: delays },
+              delaySet: { mean: VALUES, spread: delays },
+            },
+            rateFloor: { besideDeaths: [[percentage(0.1)], [percentage(0.2)]], alone: [[percentage(0.1)], [percentage(0.2)]] },
+            r0Top: [[30, 1.5], [12.5, 2.04]],
+            edge: { text: [[[names.seed]], [[names.r0, names.reporting_rate]], [[names.r0]], [[names.r0, names.reporting_rate, names.seed]]] },
+            startSearchCut: { counted: [[12, 40], [2, 1], [25, 114]], uncounted: [[40], [0]] },
+            rateFitted: { withInterval: [[percentage(12), percentage(40)], [percentage(0.3), percentage(1.5)]] },
+            immune: { plain: [[2.4, 1.2], [30, 1.5]], withInterval: [[2.4, 1.2, 1.1, 1.3], [15, 0.75, 0.7, 0.8]] },
+            seedRaised: [[percentage(0.0021), percentage(0.005)]],
+            generation: VALUES,
+            normal: { widened: COUNTS, notCovered: settings },
+            sampler: { notCovered: settings },
+          };
+        })(),
+      };
+    })(),
     profile: {
       memory: {
         // the memories in the list, one to 30 (MEMORY_CAP): the question shows only when there is one
@@ -464,6 +610,12 @@ export function examplesFor(t: Catalogue): Examples {
       resendCodeIn: COUNTS,
       passwordRules: { length: COUNTS },
       useDomain: [["example.org"]],
+    },
+    problems: {
+      // the search service's own codes, as they come (lib/chat/runTurn.ts)
+      webError: [["max_uses_exceeded"], ["too_many_requests"], ["url_not_accessible"]],
+      limits: { daily: [[40], ...COUNTS] },
+      routes: { memoryFull: [[30], ...COUNTS] },
     },
   };
 }

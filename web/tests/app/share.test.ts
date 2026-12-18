@@ -81,6 +81,19 @@ describe("a shared conversation in the reader's language", () => {
     expect(english).toContain('<p role="status" class="my-2 rounded-r-lg');
   });
 
+  it.each(["en", ...OTHERS] as const)("in %s, words a snapshot's notice, an old snapshot's too, as the length limit's in the reader's language, unmarked", (locale: Locale) => {
+    // as a snapshot taken before the notices had languages holds it: the English sentence; a turn without a notice has none
+    const old = {
+      version: 1 as const, title: "Measles in Nairobi", takenAt: TAKEN, report: null,
+      turns: [
+        { id: "t-1", userText: "Model measles in Nairobi", blocks: [{ kind: "text" as const, text: "Here is a long answer." }], notice: "This reply reached the length limit and was cut off. Ask me to continue." },
+        { id: "t-2", userText: "And again", blocks: [{ kind: "text" as const, text: "Done." }], notice: null },
+      ],
+    };
+    const notices = renderIn(locale, shared({ snapshot: old })).match(/<p role="status"[^>]*class="my-2 rounded-r-lg[^"]*"[^>]*>[^<]*<\/p>/g);
+    expect(notices).toEqual([`<p role="status" class="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">${escaped(catalogueFor(locale).problems.cutOff)}</p>`]);
+  });
+
   it("offers the public languages only, as the sign-in page does: the reader has no account", async () => {
     page.row = { id: "s-1", token: TOKEN, conversation_id: "c-1", user_id: "u-1", title: recording.title, snapshot: SNAPSHOT, turn_count: 5, taken_at: TAKEN, revoked_at: null, view_count: 0 };
     const sharePage = async (locale: Locale, env: Record<string, string>) => {

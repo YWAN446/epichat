@@ -5,7 +5,23 @@ import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
 import { useHoldReload } from "@/components/useHoldReload";
 import { ownProblem, type Problem } from "@/lib/client/problem";
-import { COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For, forgetAll, loadMemories, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
+import {
+  addMemory,
+  countryIso3For,
+  countryLabel,
+  countryOptions,
+  diseaseKeyFor,
+  diseaseLabel,
+  diseaseOptions,
+  forgetAll,
+  homeCountryIso3For,
+  homeCountryOptions,
+  loadMemories,
+  memoryAddedLine,
+  patchProfile,
+  removeMemory,
+  updateMemory,
+} from "@/lib/client/profile";
 import {
   AFFILIATION_MAX,
   EXPERIENCES,
@@ -24,7 +40,7 @@ import {
 } from "@/lib/enums";
 import type { Memory } from "@/lib/profile/about";
 import { LANGUAGES, LANGUAGE_MAX, languageLabel, languageOption } from "@/lib/languages";
-import type { DiseaseOption } from "@/lib/profile/options";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { ProfileFields, ProfilePatchArgs } from "@/lib/profile/schema";
 import { Section } from "./Section";
 
@@ -39,7 +55,6 @@ const WARN = "text-xs text-warn-ink";
 
 type Props = {
   profile: ProfileFields;
-  diseases: DiseaseOption[];
   /** Successful remember calls so far; the list is re-read when it grows. */
   memoryWrites: number;
   onProfileChange: (profile: ProfileFields) => void;
@@ -47,7 +62,7 @@ type Props = {
 };
 
 /** The right column's Profile tab (profile spec, section 11): the fields, the preferences, and the memory, every item editable in place. */
-export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange, onSectionOpen }: Props) {
+export function ProfilePanel({ profile, memoryWrites, onProfileChange, onSectionOpen }: Props) {
   const t = useTexts().profile.tab.sections;
   const [open, setOpen] = useState({ profile: true, preferences: false, memory: true });
   const toggle = (section: keyof typeof open) => (next: boolean) => {
@@ -57,7 +72,7 @@ export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange,
   return (
     <div className="text-sm">
       <Section id="panel-profile-fields" title={t.profile} open={open.profile} onToggle={toggle("profile")}>
-        <ProfileForm profile={profile} diseases={diseases} onProfileChange={onProfileChange} />
+        <ProfileForm profile={profile} onProfileChange={onProfileChange} />
       </Section>
       <Section id="panel-preferences" title={t.preferences} open={open.preferences} onToggle={toggle("preferences")}>
         <Preferences profile={profile} onProfileChange={onProfileChange} />
@@ -69,11 +84,10 @@ export function ProfilePanel({ profile, diseases, memoryWrites, onProfileChange,
   );
 }
 
-/** Why a save did not happen: EpiChat's own sentence in the page's language, or a route's message as it came, marked English. */
+/** Why a save did not happen: EpiChat's own sentence or a route's message, each in the page's language. */
 export function ProblemLine({ problem }: { problem: Problem }) {
-  const english = useEnglish();
   return (
-    <p role="alert" {...(problem.english ? english : {})} className={WARN}>
+    <p role="alert" className={WARN}>
       {problem.text}
     </p>
   );
@@ -83,27 +97,35 @@ export function ProblemLine({ problem }: { problem: Problem }) {
 
 export type Draft = { role: Role | ""; experience: Experience | ""; goals: Goal[]; disease: string; country: string; decisions: string; affiliation: string; homeCountry: string; language: string };
 
-export function draftOf(profile: ProfileFields, diseases: DiseaseOption[]): Draft {
+/** The form's values for a saved profile: a saved code by its name on the page (`t`). */
+export function draftOf(t: Catalogue, profile: ProfileFields): Draft {
   return {
     role: profile.role ?? "",
     experience: profile.experience ?? "",
     goals: profile.goals,
-    disease: diseaseLabel(profile.diseaseInterest, diseases),
-    country: countryLabel(profile.countryInterest),
+    disease: diseaseLabel(t, profile.diseaseInterest),
+    country: countryLabel(t, profile.countryInterest),
     decisions: profile.decisions ?? "",
     affiliation: profile.affiliation ?? "",
-    homeCountry: countryLabel(profile.homeCountry),
+    homeCountry: countryLabel(t, profile.homeCountry),
     language: languageLabel(profile.preferredLanguage),
   };
 }
 
-/** The patch a draft implies against the saved profile; empty when nothing changed. */
-export function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[], iso3: string | null, homeIso3: string | null): ProfilePatchArgs {
+/**
+ * The patch a draft implies against the saved profile; empty when nothing changed. A disease the list knows by its name on the
+ * page (`t`) or in English is sent by its key, another as typed; the countries come as codes.
+ */
+export function patchOf(t: Catalogue, draft: Draft, profile: ProfileFields, iso3: string | null, homeIso3: string | null): ProfilePatchArgs {
   const patch: ProfilePatchArgs = {};
   if (draft.role && draft.role !== profile.role) patch.role = draft.role;
   if (draft.experience && draft.experience !== profile.experience) patch.experience = draft.experience;
   if (draft.goals.join(",") !== profile.goals.join(",")) patch.goals = draft.goals;
-  if (draft.disease.trim() !== diseaseLabel(profile.diseaseInterest, diseases)) patch.diseaseInterest = draft.disease.trim() || null;
+  const disease = draft.disease.trim();
+  if (disease !== diseaseLabel(t, profile.diseaseInterest)) {
+    const value = disease ? (diseaseKeyFor(t, disease) ?? disease) : null;
+    if (value !== profile.diseaseInterest) patch.diseaseInterest = value;
+  }
   if (iso3 !== profile.countryInterest) patch.countryInterest = iso3;
   if ((draft.decisions.trim() || null) !== profile.decisions) patch.decisions = draft.decisions.trim() || null;
   if ((draft.affiliation.trim() || null) !== profile.affiliation) patch.affiliation = draft.affiliation.trim() || null;
@@ -113,25 +135,25 @@ export function patchOf(draft: Draft, profile: ProfileFields, diseases: DiseaseO
 }
 
 /** The form holds what a reload would lose: a change a save would keep, a country the save does not know yet, or a save on its way. */
-export function unsavedForm(draft: Draft, profile: ProfileFields, diseases: DiseaseOption[], saving: boolean): boolean {
+export function unsavedForm(t: Catalogue, draft: Draft, profile: ProfileFields, saving: boolean): boolean {
   if (saving) return true;
-  const iso3 = countryIso3For(draft.country);
-  const homeIso3 = homeCountryIso3For(draft.homeCountry);
+  const iso3 = countryIso3For(t, draft.country);
+  const homeIso3 = homeCountryIso3For(t, draft.homeCountry);
   if ((draft.country.trim() && !iso3) || (draft.homeCountry.trim() && !homeIso3)) return true;
-  return Object.keys(patchOf(draft, profile, diseases, iso3, homeIso3)).length > 0;
+  return Object.keys(patchOf(t, draft, profile, iso3, homeIso3)).length > 0;
 }
 
-function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileFields; diseases: DiseaseOption[]; onProfileChange: (profile: ProfileFields) => void }) {
+function ProfileForm({ profile, onProfileChange }: { profile: ProfileFields; onProfileChange: (profile: ProfileFields) => void }) {
   const texts = useTexts();
   const t = texts.profile;
-  // The lists suggest names that are kept and sent in English, whatever the page's language.
+  // The languages' list suggests names that are kept and sent in English, whatever the page's language.
   const english = useEnglish();
-  const [draft, setDraft] = useState<Draft>(() => draftOf(profile, diseases));
+  const [draft, setDraft] = useState<Draft>(() => draftOf(texts, profile));
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const timer = useRef<number | null>(null);
-  useHoldReload(unsavedForm(draft, profile, diseases, busy));
+  useHoldReload(unsavedForm(texts, draft, profile, busy));
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
@@ -151,7 +173,7 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
   async function save(event: FormEvent) {
     event.preventDefault();
     setProblem(null);
-    const iso3 = countryIso3For(draft.country);
+    const iso3 = countryIso3For(texts, draft.country);
     if (draft.goals.length === 0) {
       setProblem(ownProblem(t.problems.goals));
       return;
@@ -160,12 +182,12 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       setProblem(ownProblem(t.problems.country));
       return;
     }
-    const homeIso3 = homeCountryIso3For(draft.homeCountry);
+    const homeIso3 = homeCountryIso3For(texts, draft.homeCountry);
     if (draft.homeCountry.trim() && !homeIso3) {
       setProblem(ownProblem(t.problems.homeCountry));
       return;
     }
-    const patch = patchOf(draft, profile, diseases, iso3, homeIso3);
+    const patch = patchOf(texts, draft, profile, iso3, homeIso3);
     if (Object.keys(patch).length === 0) {
       flash();
       return;
@@ -178,12 +200,12 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       return;
     }
     onProfileChange(result.profile);
-    setDraft(draftOf(result.profile, diseases));
+    setDraft(draftOf(texts, result.profile));
     flash();
   }
 
   function cancel() {
-    setDraft(draftOf(profile, diseases));
+    setDraft(draftOf(texts, profile));
     setProblem(null);
   }
 
@@ -224,8 +246,8 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       <label className="block">
         <span className={LABEL}>{t.fields.disease}</span>
         <input list="panel-disease-options" value={draft.disease} onChange={(e) => set("disease", e.target.value)} maxLength={60} autoComplete="off" className={`${INPUT} mt-1`} />
-        <datalist id="panel-disease-options" {...english}>
-          {diseases.map((option) => (
+        <datalist id="panel-disease-options">
+          {diseaseOptions(texts).map((option) => (
             <option key={option.key} value={option.name} />
           ))}
         </datalist>
@@ -233,8 +255,8 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
       <label className="block">
         <span className={LABEL}>{t.fields.country}</span>
         <input list="panel-country-options" value={draft.country} onChange={(e) => set("country", e.target.value)} autoComplete="off" className={`${INPUT} mt-1`} />
-        <datalist id="panel-country-options" {...english}>
-          {COUNTRY_OPTIONS.map((option) => (
+        <datalist id="panel-country-options">
+          {countryOptions(texts).map((option) => (
             <option key={option.iso3} value={option.name} />
           ))}
         </datalist>
@@ -257,8 +279,8 @@ function ProfileForm({ profile, diseases, onProfileChange }: { profile: ProfileF
           <span className={LABEL}>{t.fields.homeCountry}</span>
           <input list="panel-home-country-options" value={draft.homeCountry} onChange={(e) => set("homeCountry", e.target.value)} autoComplete="off" aria-describedby="panel-where-note" className={`${INPUT} mt-1`} />
         </label>
-        <datalist id="panel-home-country-options" {...english}>
-          {HOME_COUNTRY_OPTIONS.map((option) => (
+        <datalist id="panel-home-country-options">
+          {homeCountryOptions(texts).map((option) => (
             <option key={option.iso3} value={option.name} />
           ))}
         </datalist>

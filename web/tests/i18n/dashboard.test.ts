@@ -6,15 +6,16 @@ import { OwnRunsProvider, RunCodeView } from "@/components/RunCode";
 import { SharedConversation } from "@/components/SharedConversation";
 import { ToolLine } from "@/components/ToolLine";
 import { Turn } from "@/components/Turn";
+import { TurnBlocks } from "@/components/TurnBlocks";
 import { ActivitySection } from "@/components/panel/ActivitySection";
 import { DetailsPanel, type DetailsSection } from "@/components/panel/DetailsPanel";
 import { PanelTabs } from "@/components/panel/PanelTabs";
 import { DownloadProblem, ReportDownloads, ReportSection } from "@/components/panel/ReportSection";
 import { Section } from "@/components/panel/Section";
 import { ShowAll, ShowAllButton } from "@/components/panel/ShowAll";
-import { STOPPED_NOTICE, type Block } from "@/lib/chat/events";
+import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts, emptyArtifacts } from "@/lib/client/artifacts";
-import { ownProblem, problemAsItCame } from "@/lib/client/problem";
+import { ownProblem } from "@/lib/client/problem";
 import { toolLine } from "@/lib/client/toolLine";
 import { statusText } from "@/lib/client/turn";
 import { catalogueFor } from "@/lib/i18n/catalogue";
@@ -26,6 +27,8 @@ import { loadRecording } from "@/lib/tutorial/recording";
 import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 const OTHERS = ["es", "fr", "zh"] as const;
+/** A notice as turns stored before notices had codes, or a language, hold it: in English. */
+const STOPPED_NOTICE = en.problems.notices.stopped;
 const NOTHING = () => {};
 const SECTIONS: DetailsSection[] = ["scenario", "data", "parameters", "runs", "report", "activity"];
 const ALL_OPEN: Record<DetailsSection, boolean> = { scenario: true, data: true, parameters: true, runs: true, report: true, activity: true };
@@ -87,7 +90,7 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["the report section", h(ReportSection, { report: REPORT, onExport: NOTHING, preferredFormat: "docx" })],
     ["the report's downloads", h(ReportDownloads, { reportId: "rep-1", onExport: NOTHING })],
     ["a download that failed, EpiChat's reason", h(DownloadProblem, { problem: ownProblem(t.dashboard.downloads.failed) })],
-    ["a download that failed, the server's reason", h(DownloadProblem, { problem: problemAsItCame("Word and PDF exports are temporarily unavailable.") })],
+    ["a download that failed, the server's reason", h(DownloadProblem, { problem: ownProblem(t.problems.routes.exportsUnavailable) })],
     ["the report line", h(ReportLine, { payload: REPORT })],
     ["the report line in practice", h(ReportLine, { payload: REPORT, practice: true })],
     ["a run's Starsim code", h(RunCodeView, { busy: false, problem: null, onDownload: NOTHING })],
@@ -102,16 +105,14 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["a reply while it runs", h(Turn, { turn: { id: "live", userText: "Measles in Nairobi, please", blocks: STEPS.slice(0, 2), notice: null }, status: statusText(t, { tool: "run_simulation" }) })],
     ["a reply that was stopped", h(Turn, { turn: { id: "t-2", userText: "Measles in Nairobi, please", blocks: [result("write_report", REPORT)], notice: STOPPED_NOTICE }, status: null })],
     ["a shared conversation, every kind of step, no report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: null }], null)],
-    ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: STOPPED_NOTICE }], RECORDING.report)],
+    ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: en.problems.cutOff }], RECORDING.report)],
   ];
 }
 
 const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results, share: { page: en.share.page } };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
-  Measles: "the disease's name in the Scenario section, as the disease database writes it (its own names are Task 8's)",
   SIR: "the model's name in the Scenario section: the letters of its compartments, the same in every language",
-  Kenya: "the country's name in the Scenario section, as the UN writes it in English (UN country names are not translated yet)",
   something_new: "a tool the catalogue has no word for is named by its own name: after the wrench, and alone in the line that sums up the steps",
   "Show all (12)": "the label of the rest of a list, given by the section that has the list (Data and Parameters, translated in Tasks 7 and 8)",
   ABOUT: "what the list is of, for a screen reader, a stand-in: given by the same section",
@@ -172,12 +173,11 @@ describe("the Dashboard's frame in every language", () => {
     expect(html).toContain(`<p class="text-sm">${escaped(t.ready(`\u0000`, `\u0001`, 2)).replace("\u0000", `<span class="font-medium">${escaped(t.readyLabel)}</span>`).replace("\u0001", title)}</p>`);
   });
 
-  it.each(LOCALES)("in %s, says why a download failed: EpiChat's own reason in the page's language, the server's in English and marked so", (locale) => {
+  it.each(LOCALES)("in %s, says why a download failed: EpiChat's own reason and the server's, each in the page's language", (locale) => {
     const t = catalogueFor(locale).dashboard.downloads;
     expect(renderIn(locale, h(DownloadProblem, { problem: ownProblem(t.failed) }))).toBe(`<p role="status" class="mt-2 text-xs text-warn-ink">${escaped(t.failed)}</p>`);
-    expect(renderIn(locale, h(DownloadProblem, { problem: problemAsItCame("Word and PDF exports are temporarily unavailable.") }))).toBe(
-      `<p role="status"${locale === "en" ? "" : ' lang="en"'} class="mt-2 text-xs text-warn-ink">Word and PDF exports are temporarily unavailable.</p>`,
-    );
+    const server = catalogueFor(locale).problems.routes.exportsUnavailable;
+    expect(renderIn(locale, h(DownloadProblem, { problem: ownProblem(server) }))).toBe(`<p role="status" class="mt-2 text-xs text-warn-ink">${escaped(server)}</p>`);
   });
 
   it.each(LOCALES)("in %s, closes a long list with its own words", (locale) => {
@@ -209,15 +209,55 @@ describe("the steps of a reply in every language", () => {
   it.each(LOCALES)("in %s, sums the steps up in one line, and words the status while a reply runs", (locale) => {
     const t = catalogueFor(locale);
     const line = renderIn(locale, h(ActivityLine, { blocks: STEPS, status: null }));
-    expect(plain(line)).toContain(`${escaped(t.activity.summary.lookedUp("Measles"))} · ${escaped(t.activity.summary.newScenario)} · `);
+    expect(plain(line)).toContain(`${escaped(t.activity.summary.lookedUp(t.names.diseasesInText.measles))} · ${escaped(t.activity.summary.newScenario)} · `);
     expect(plain(line)).toContain(`⚠ ${escaped(t.activity.summary.failed("something_new"))}`);
     expect(plain(renderIn(locale, h(ActivityLine, { blocks: [], status: statusText(t, "thinking") })))).toContain(`>${escaped(t.activity.status.thinking)}</button>`);
   });
 
-  it.each(LOCALES)("in %s, marks a reply's stored notice as English and the person's message as theirs", (locale) => {
+  it.each(LOCALES)("in %s, heads a technical detail (CONFIG, FETCH or SIMULATION ERROR) \"Technical detail\" in the Activity section, outside English only", (locale) => {
+    const t = catalogueFor(locale);
+    const failure = (name: string, message: string, language?: Locale) => result(name, { kind: "tool_error", message, ...(language ? { language } : {}) }, false);
+    const activity = (block: Block) => renderIn(locale, h(ActivitySection, { items: deriveArtifacts([{ id: "t-1", blocks: [block] }]).activity }));
+    const heading = `<p class="text-xs text-ink-faint">${escaped(t.problems.technicalDetail)}</p>`;
+    for (const [name, message] of [["configure_simulation", "CONFIG ERROR: an area needs its name."], ["fetch_demographics", "FETCH ERROR: no data returned for KEN"], ["run_simulation", "SIMULATION ERROR: the run failed."]]) {
+      const detail = `<p${locale === "en" ? "" : ' lang="en"'} class="text-xs break-words text-ink-soft">message: ${message}</p>`;
+      expect(activity(failure(name, message))).toContain(locale === "en" ? `</span>${detail}` : `</span>${heading}${detail}`);
+    }
+    // plain words have no such heading: a held run's message in English (stored before, or written on an English page) or in
+    // the page's language, a failure that is not a technical one, and a step that went well
+    const plainWords = [
+      failure("run_simulation", en.notes.heldForChoice),
+      failure("run_simulation", t.notes.heldForChoice, locale === "en" ? undefined : locale),
+      failure("write_report", "The report could not be saved. Please try again."),
+      result("lookup_disease", { kind: "disease", canonical_name: "measles", display_name: "Measles", parameters: {} }),
+    ];
+    for (const block of plainWords) expect(activity(block)).not.toContain(escaped(t.problems.technicalDetail));
+    expect(deriveArtifacts([{ id: "t-1", blocks: plainWords }]).activity.map((item) => item.technical)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it.each(LOCALES)("in %s, marks a reply's notice stored in English as English, and the person's message as theirs", (locale) => {
     const html = renderIn(locale, h(Turn, { turn: { id: "t-2", userText: "Measles in Nairobi, please", blocks: [], notice: STOPPED_NOTICE }, status: null }));
     const other = locale !== "en";
     expect(html).toContain(`<p${other ? ' lang=""' : ""} class="ml-auto w-fit`);
     expect(html).toContain(`<p role="status"${other ? ' lang="en"' : ""} class="my-2 rounded-r-lg`);
+  });
+
+  it.each(LOCALES)("in %s, shows a reply's notice in the language it was written in, marked when that is not the page's", (locale) => {
+    const notice = (written: Locale) => renderIn(locale, h(Turn, { turn: { id: "t-2", userText: "Measles", blocks: [], notice: catalogueFor(written).problems.cutOff, ...(written === "en" ? {} : { noticeLanguage: written }) }, status: null }));
+    expect(notice(locale)).toContain(`<p role="status" class="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">${escaped(catalogueFor(locale).problems.cutOff)}</p>`);
+    const other = locale === "es" ? "fr" : "es";
+    expect(notice(other)).toContain(`<p role="status" lang="${other}" class="my-2 rounded-r-lg`);
+  });
+
+  it.each(LOCALES)("in %s, words a stopped reply's notice by its code in the page's language, whatever language it was stored in", (locale) => {
+    const t = catalogueFor(locale);
+    const shown = (block: Block) => renderIn(locale, h(TurnBlocks, { blocks: [block] }));
+    const plainNotice = (text: string, lang = "") => `<p role="status"${lang} class="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">${escaped(text)}</p>`;
+    expect(shown({ kind: "notice", message: STOPPED_NOTICE, code: "stopped" })).toBe(plainNotice(t.problems.notices.stopped));
+    expect(shown({ kind: "notice", message: catalogueFor("zh").problems.notices.time_limit, code: "time_limit", language: "zh" })).toBe(plainNotice(t.problems.notices.time_limit));
+    // a notice without a code: as it was stored, and marked when not in the page's language (English, for one stored before)
+    expect(shown({ kind: "notice", message: STOPPED_NOTICE })).toBe(plainNotice(STOPPED_NOTICE, locale === "en" ? "" : ' lang="en"'));
+    const webError = catalogueFor("es").problems.webError("max_uses_exceeded");
+    expect(shown({ kind: "notice", message: webError, language: "es" })).toBe(plainNotice(webError, locale === "es" ? "" : ' lang="es"'));
   });
 });

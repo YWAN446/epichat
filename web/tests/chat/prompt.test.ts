@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
-import { DRAFTS } from "@/lib/client/drafts";
-import { INTRO_QUESTIONS } from "@/lib/client/welcome";
-import { catalogueFor } from "@/lib/i18n/catalogue";
+import { draftsOf } from "@/lib/client/drafts";
+import { parameterLabel } from "@/lib/client/format";
+import { introQuestions } from "@/lib/client/welcome";
+import { PARAMETERS } from "@/lib/disease/db";
+import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { fr } from "@/lib/i18n/catalogue/fr";
 import { zh } from "@/lib/i18n/catalogue/zh";
-import { ENGLISH_NAMES, LOCALES } from "@/lib/i18n/locales";
+import { ENGLISH_NAMES, LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 import { TOOLS } from "@/lib/tools";
 import promptFile from "@/data/system_prompt.json";
 
@@ -152,7 +154,7 @@ describe("system prompt", () => {
   it("is deterministic, dateless, and long enough to cache", () => {
     expect(SYSTEM_PROMPT).not.toMatch(/\b20\d\d-\d\d-\d\d\b/);
     expect(SYSTEM_PROMPT.length).toBeGreaterThan(5000);
-    expect(systemBlocks()).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);   // round-1 spec 9
+    expect(systemBlocks("en", ["en"])).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);   // round-1 spec 9
   });
 
   it("puts the date on the first line of the first user message, and the About block between the date and the text", () => {
@@ -264,31 +266,32 @@ describe("disease scope (2026-12-04)", () => {
 });
 
 const OTHERS = LOCALES.filter((locale) => locale !== "en");
+/** The block in a language, as a researcher gets it: every language offered. */
+const told = (locale: Locale) => languageBlock(locale, LOCALES)!;
 
 describe("the interface language block", () => {
-  it("leaves the instructions untouched in English", () => {
-    expect(systemBlocks("en")).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);
-    expect(systemBlocks()).toEqual(systemBlocks("en"));
-    expect(languageBlock("en")).toBeNull();
+  it("leaves the instructions untouched in English, to an account offered English only", () => {
+    expect(systemBlocks("en", ["en"])).toEqual([{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);
+    expect(languageBlock("en", ["en"])).toBeNull();
     // the recording of what English said before the other languages (tests/i18n/englishUnchanged.test.ts): the prompt cache depends on every byte
     const recording = readFileSync(new URL("../fixtures/english/system.txt", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-    expect(systemBlocks("en").map((block) => block.text).join("\n\n")).toBe(recording);
+    expect(systemBlocks("en", ["en"]).map((block) => block.text).join("\n\n")).toBe(recording);
   });
 
   it("adds the language after the cached instructions, never inside them", () => {
-    const blocks = systemBlocks("es");
+    const blocks = systemBlocks("es", LOCALES);
     expect(blocks).toHaveLength(2);
-    expect(blocks[0]).toEqual(systemBlocks("en")[0]);
-    expect(blocks[1]).toEqual({ type: "text", text: languageBlock("es") });
-    expect(languageBlock("es")).toContain("shown in Spanish (Español)");
-    expect(languageBlock("zh")).toContain("shown in Simplified Chinese (简体中文)");
-    expect(languageBlock("fr")).toContain("12,345.6");
-    for (const locale of OTHERS) expect(languageBlock(locale)).not.toMatch(/[{}\r]|undefined/);
+    expect(blocks[0]).toEqual(systemBlocks("en", ["en"])[0]);
+    expect(blocks[1]).toEqual({ type: "text", text: told("es") });
+    expect(told("es")).toContain("shown in Spanish (Español)");
+    expect(told("zh")).toContain("shown in Simplified Chinese (简体中文)");
+    expect(told("fr")).toContain("12,345.6");
+    for (const locale of LOCALES) expect(told(locale)).not.toMatch(/[{}\r]|undefined/);
   });
 
   it.each(OTHERS)("names the parts of the screen as the person sees them, from the catalogue (%s)", (locale) => {
     const t = catalogueFor(locale);
-    const block = languageBlock(locale)!;
+    const block = told(locale);
     const is = (english: string, shown: string) => `"${english}" is "${shown}"`;
     const pairs = <K extends string>(english: Record<K, string>, shown: Record<K, string>) => (Object.keys(english) as K[]).map((key) => is(english[key], shown[key]));
     expect(block).toContain("These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.");
@@ -308,40 +311,90 @@ describe("the interface language block", () => {
     ]) expect(block).toContain(name);
   });
 
-  it.each(OTHERS)("answers a message the app wrote in English in the conversation's language, and recognises it in its English form (%s)", (locale) => {
-    const block = languageBlock(locale)!;
-    // review: a Spanish person who starts from an example draft sends a full English sentence
-    expect(block).toContain(`A message that is one of them word for word (in a first message, the text after the date and the About block) is the app's, and so are a lever's label from under a run and the messages of "${en.data.references.use}" and of attached counts, in the forms these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`);
+  it.each(OTHERS)("answers a message the app wrote in the conversation's language, and knows it in the page's language and in English (%s)", (locale) => {
+    const block = told(locale);
+    // review: a Spanish person who starts from an example draft sends the app's sentence, not their own
+    expect(block).toContain(`A message that is one of these word for word, in either language (in a first message, the text after the date and the About block), is the app's, and so are a lever's label from under a run and the messages of "${en.data.references.use}" and of attached counts, in the forms below and in those these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`);
     expect(block).toContain(`A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${ENGLISH_NAMES[locale]} when it opens the conversation.`);
   });
 
-  it.each(OTHERS)("quotes, word for word, every message the welcome and the stage drafts send, and only those (%s)", (locale) => {
-    const opening = "- The app's buttons send these messages in English: ";
-    const line = languageBlock(locale)!.split("\n").find((text) => text.startsWith(opening)) ?? "";
-    const quoted = [...line.slice(opening.length, line.indexOf(". A message that is one of them")).matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  it.each(OTHERS)("quotes, word for word, every message the welcome and the stage drafts send in the language, and their English (%s)", (locale) => {
+    const t = catalogueFor(locale);
+    const opening = `- The app's buttons send these messages in ${ENGLISH_NAMES[locale]}: `;
+    const between = ". A conversation may hold them in English, from a page in English or from before: ";
+    const line = told(locale).split("\n").find((text) => text.startsWith(opening)) ?? "";
+    const quoted = (text: string) => [...text.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
     // the welcome's questions and examples, and the drafts chipsFor shows above the box when the assistant suggested nothing
-    expect(quoted).toEqual([...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()]);
-    for (const text of [...INTRO_QUESTIONS, ...Object.values(DRAFTS).flat()]) expect(line).toContain(`"${text}"`);
+    const messages = (c: Catalogue) => [...introQuestions(c), ...Object.values(draftsOf(c)).flat()];
+    expect(line).toContain(between);
+    expect(quoted(line.slice(opening.length, line.indexOf(between)))).toEqual(messages(t));
+    expect(quoted(line.slice(line.indexOf(between) + between.length, line.indexOf(". A message that is one of these")))).toEqual(messages(en));
   });
 
-  it.each(OTHERS)("quotes what is still English as it reads on the screen, and relays it in the language of the reply (%s)", (locale) => {
-    const block = languageBlock(locale)!;
-    expect(block).toContain("- Still in English on the screen: the welcome's suggestions, the options under a run, the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.");
-    expect(block).not.toContain("Name or quote those in English");
+  it.each(OTHERS)("gives each other message the app writes in the language beside its English form, both made by the catalogue (%s)", (locale) => {
+    const t = catalogueFor(locale);
+    const block = told(locale);
+    // the numbers are examples, the same in both; a word in angle brackets is what the message holds there
+    const forms = (c: Catalogue) => {
+      const { reference: r, counts: n, options: o } = c.suggestions;
+      return [
+        r.use("<disease>", 3, "<parameter>", "<value>", "<paper>"), r.useWithoutDisease(3, "<parameter>", "<value>", "<paper>"),
+        n.fromFile("<name>", 12), n.fromPicture("<name>", 12), n.column(2), n.span("<first>", "<last>"), n.line(n.column(2), "4, 9"), n.gaps, n.odd,
+        o.campaign(70, 23, 53), o.closeSchools(23), o.cutContacts(30, 23), o.cutCommunityContacts(30, 23), o.masks(20, 23), o.careful,
+      ];
+    };
+    expect(block).toContain(`- The app writes these messages in ${ENGLISH_NAMES[locale]} where these instructions give their English form, which follows each in brackets; a number is an example, and a word in angle brackets stands for what the message holds there:`);
+    const english = forms(en);
+    forms(t).forEach((shown, index) => expect(block).toContain(`\n  - ${shown} [in English: ${english[index]}]`));
+    expect(english[0]).toBe("Use <disease> reference 3 for <parameter>: <value> (<paper>).");
+    expect(english.at(-1)).toBe("Let people become careful as cases rise and rerun");
+    // a column's line, as the message holds it: in French with a no-break space before its colon
+    expect(english).toContain("column 2: 4, 9");
+    if (locale === "fr") expect(block).toContain("\n  - colonne 2\u00a0: 4, 9 [in English: column 2: 4, 9]");
+    // a lever's label in the language is the lever with the same numbers; one the page cannot write comes as the tool result has it
+    expect(block).toContain(`Each means what its English form means: an option under a run in ${ENGLISH_NAMES[locale]} is the what_if lever of the latest run with the same kind and numbers, whose English label the tool result gives. An option the page cannot write in ${ENGLISH_NAMES[locale]} comes as that English label.`);
+  });
+
+  it.each(OTHERS)("passes use_reference the database's names, whatever the language of the message (%s)", (locale) => {
+    const t = catalogueFor(locale);
+    const block = told(locale);
+    expect(block).toContain(`- For a message of "${t.data.references.use}" in ${ENGLISH_NAMES[locale]}, call configure_simulation with use_reference as these instructions say, with the database's names: the disease's key (measles), and the parameter's name, which the message gives as the page does: `);
+    for (const parameter of PARAMETERS) expect(block).toContain(`"${parameterLabel(t, parameter)}" is ${parameter}`);
+  });
+
+  it.each(OTHERS)("says what is still English on the screen, and quotes it as it reads there (%s)", (locale) => {
+    const block = told(locale);
+    // review: the Data section heads each source in the page's language; only its citation is English
+    expect(block).toContain("- Still in English on the screen: the tutorial; the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.");
+    // stage 3 translated the welcome's suggestions, the options under a run, a fit's notes and the warnings: no line calls them English
+    for (const translated of ["the welcome's suggestions", "Name or quote those in English", "a fit's notes, the warnings", "fit's notes, the warnings and the sources", "the sources, with"]) expect(block).not.toContain(translated);
     // review: the English instructions forbid pointing to the options under a run; the line must not invite it
     expect(block).not.toContain("To point to one");
   });
 
+  it.each(OTHERS)("tells what a note or a warning says in the language of the reply, without quoting its English as the screen's words (%s)", (locale) => {
+    // Task 4 and Task 5: the person reads the same warning in their language, with the same numbers; the assistant reads its English
+    expect(told(locale)).toContain(`- The app's notes and warnings are shown in ${ENGLISH_NAMES[locale]}, with the numbers of the tool result. You read them in English: say what one says in your own words, in the language of your reply, and never quote its English as the words on the screen.`);
+    // review: a fit's notes follow the page, and the model cannot act on the language a stored note was written in
+    expect(told(locale)).not.toContain("keeps that language");
+  });
+
+  it.each(OTHERS)("writes the names of diseases and countries in the language of the reply, and gives the tools the key, the name or the ISO3 code (%s)", (locale) => {
+    // configureSimulation keeps a disease outside the database as it was passed, and the Dashboard shows it so
+    expect(told(locale)).toContain(`- The database's diseases and the countries are named in ${ENGLISH_NAMES[locale]} on the Dashboard: write names in the language of your reply, and pass the tools a database disease's key (measles), a disease outside the database as the person named it, and the country's ISO3 code (KEN).`);
+  });
+
   it.each(OTHERS)("names the Dashboard button's short form where a phone shows it (%s)", (locale) => {
     const t = catalogueFor(locale);
-    const block = languageBlock(locale)!;
+    // the Dashboard's line (the menu's line has its globe on a phone too)
+    const line = told(locale).split("\n").find((text) => text.startsWith("- The Dashboard: ")) ?? "";
     const dashboard = `"${en.header.dashboard}" is "${t.header.dashboard}"`;
-    if (t.header.dashboardShort === t.header.dashboard) expect(block).not.toContain("on a phone");
-    else expect(block).toContain(`${dashboard}, "${t.header.dashboardShort}" on a phone.`);
+    if (t.header.dashboardShort === t.header.dashboard) expect(line.startsWith(`- The Dashboard: ${dashboard}. Its tabs: `)).toBe(true);
+    else expect(line).toContain(`${dashboard}, "${t.header.dashboardShort}" on a phone.`);
   });
 
   it.each(OTHERS)("writes a report in English for now, and names a run by the language's word in a reply only (%s)", (locale) => {
-    const block = languageBlock(locale)!;
+    const block = told(locale);
     expect(block).not.toContain(`Write a report in ${ENGLISH_NAMES[locale]}, every section of it`);
     // review: it takes the place of the Report rules' own line, and is said once, not after every run
     expect(block).toContain(`- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`);
@@ -361,7 +414,7 @@ describe("the interface language block", () => {
         ...named("a run's view", en.charts.views, t.charts.views),
         ...named("the comparison's view", en.charts.compareViews, t.charts.compareViews),
       ];
-      const line = languageBlock(locale)!.split("\n").find((text) => text.startsWith("- One name for two parts: ")) ?? "";
+      const line = told(locale).split("\n").find((text) => text.startsWith("- One name for two parts: ")) ?? "";
       for (const { part, shown } of parts) {
         if (parts.filter((other) => other.shown === shown).length < 2) continue;
         found++;
@@ -372,11 +425,57 @@ describe("the interface language block", () => {
     }
     // today: "Currently infected" in every language, and Chinese "报告" for the Report stage and section
     expect(found).toBeGreaterThan(0);
-    expect(languageBlock("zh")).toContain(`"${zh.dashboard.sections.report}" is the Dashboard's section "Report" and the stage "Report"`);
+    expect(told("zh")).toContain(`"${zh.dashboard.sections.report}" is the Dashboard's section "Report" and the stage "Report"`);
   });
 
   it("names the French Dashboard button's short form, which differs from its name", () => {
     expect(fr.header.dashboardShort).not.toBe(fr.header.dashboard);
-    expect(languageBlock("fr")).toContain(`"${fr.header.dashboardShort}" on a phone`);
+    expect(told("fr")).toContain(`"${fr.header.dashboardShort}" on a phone`);
+  });
+});
+
+describe("the language menu, told to the assistant where the person has one", () => {
+  /** What the block says of the menu: where it is, what it shows and lists, and what a choice does. */
+  const menu = (shown: string, name: string, listed: string) =>
+    `The language menu is in the top bar: it shows the pages' language, "${shown}" (a globe on a phone); its name, for a screen reader, is "${name}". It lists ${listed}. Choosing one reloads the page and keeps the message being written.`;
+  /** Said on an English page only, which has no line of its own on the language of the answers. */
+  const answers = "It changes the pages, not the language of your answers, which follow the language the person writes in.";
+  const ALL = "English, Español, Français, 简体中文";
+
+  it("tells an English page where the menu is and what it lists, that it does not change the answers' language, and nothing else", () => {
+    const block = languageBlock("en", LOCALES);
+    expect(block).toBe(["# Interface language", `${menu("English", "Language", ALL)} ${answers}`].join("\n"));
+    const blocks = systemBlocks("en", LOCALES);
+    expect(blocks).toEqual([systemBlocks("en", ["en"])[0], { type: "text", text: block }]);
+    expect(blocks[1].cache_control).toBeUndefined();
+  });
+
+  it.each(OTHERS)("tells a page in %s too, with the menu's own name in it, after the page's language", (locale) => {
+    const t = catalogueFor(locale);
+    const block = told(locale);
+    expect(block.split("\n").slice(0, 3)).toEqual([
+      "# Interface language",
+      `The person's EpiChat pages are shown in ${ENGLISH_NAMES[locale]} (${LOCALE_NAMES[locale]}).`,
+      menu(LOCALE_NAMES[locale], t.languageMenu.label, ALL),
+    ]);
+    expect(t.languageMenu.label).not.toBe(en.languageMenu.label);
+    // review: the block's own answer line says it; the menu's line does not repeat it
+    expect(block).not.toContain(answers);
+    expect(block).toContain("- Answer in the language the person writes in, as always;");
+  });
+
+  it("lists only the languages offered, by their own names", () => {
+    expect(languageBlock("en", ["en", "fr"])).toContain("It lists English, Français. ");
+    expect(told("zh")).toContain(`It lists ${ALL}. `);
+    expect(languageBlock("zh", ["en", "zh"])).toContain("It lists English, 简体中文. ");
+  });
+
+  it("says nothing of a menu where there is none: one language", () => {
+    expect(languageBlock("en", ["en"])).toBeNull();
+    for (const locale of OTHERS) {
+      const block = languageBlock(locale, [locale])!;
+      expect(block).not.toContain("The language menu");
+      expect(block).toBe(told(locale).replace(`\n${menu(LOCALE_NAMES[locale], catalogueFor(locale).languageMenu.label, ALL)}`, ""));
+    }
   });
 });

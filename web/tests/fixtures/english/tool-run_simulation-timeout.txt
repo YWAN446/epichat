@@ -1,0 +1,1 @@
+SIMULATION ERROR: The simulation timed out after 270 seconds. Fewer agents or a shorter duration usually fixes this.

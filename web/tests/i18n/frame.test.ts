@@ -1,6 +1,7 @@
 import { createElement as h, createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { englishOf, englishShown, escaped, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
+import { elementsOf, treeOf } from "../helpers/elements";
+import { englishOf, englishShown, escaped, inLanguage, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: {} }) }));
@@ -19,9 +20,9 @@ const { Suggestions } = await import("@/components/Suggestions");
 const { Welcome } = await import("@/components/Welcome");
 const { WorkspaceShell } = await import("@/components/WorkspaceShell");
 const { useTexts } = await import("@/components/i18n/TextsContext");
-const { DRAFTS } = await import("@/lib/client/drafts");
+const { draftsOf } = await import("@/lib/client/drafts");
 const { DEFAULT_LAYOUT } = await import("@/lib/client/layout");
-const { INTRO_QUESTIONS } = await import("@/lib/client/welcome");
+const { introQuestions } = await import("@/lib/client/welcome");
 const { STAGES } = await import("@/lib/enums");
 const { catalogueFor } = await import("@/lib/i18n/catalogue");
 const { en } = await import("@/lib/i18n/catalogue/en");
@@ -67,7 +68,7 @@ const shell = (over: Partial<Parameters<typeof WorkspaceShell>[0]> = {}) =>
 const chat = (over: Partial<Parameters<typeof Chat>[0]> = {}) =>
   h(Chat, {
     email: "student@emory.edu", accountId: "u-1", conversations: ITEMS, initial: null, maxMessageChars: 6000, contactEmail: "team@example.org", websiteUrl: "https://example.org/", initialShare: null,
-    initialProfile: EMPTY_PROFILE, diseases: [], tutorialOffer: false, researcher: true, languages: LANGUAGES, ...over,
+    initialProfile: EMPTY_PROFILE, tutorialOffer: false, researcher: true, languages: LANGUAGES, ...over,
   });
 
 /**
@@ -95,9 +96,9 @@ function frame(locale: Locale): [string, ReactNode][] {
     ["decisions, three", h(RecapBar, { items: ["Measles", "Nairobi", "Agents"] })],
     ...STAGES.map((stage): [string, ReactNode] => [`stages at ${stage}`, h(StageStrip, { stage })]),
     ["the assistant's suggestions", h(Suggestions, { items: ["Fetch the data"], source: "model", disabled: false, onPick: NOTHING })],
-    ["EpiChat's drafts", h(Suggestions, { items: DRAFTS.configure, source: "draft", disabled: false, onPick: NOTHING })],
-    ["welcome with the offer and EpiChat's own problem", welcome({ offer: { onTake: NOTHING, onDecline: NOTHING }, error: { text: t.chat.reply.interrupted, english: false } })],
-    ["welcome with a route's message", welcome({ contactEmail: "", error: { text: "The model is busy.", english: true } })],
+    ["EpiChat's drafts", h(Suggestions, { items: draftsOf(t).configure, source: "draft", disabled: false, onPick: NOTHING })],
+    ["welcome with the offer and EpiChat's own problem", welcome({ offer: { onTake: NOTHING, onDecline: NOTHING }, error: { text: t.chat.reply.interrupted } })],
+    ["welcome with a route's message", welcome({ contactEmail: "", error: { text: t.problems.chat.unavailable } })],
     ["copy, pressed", h(CopyButton, { copied: true, onCopy: NOTHING })],
     ["shell with the list open", shell({ drawerOpen: true })],
     ["shell with the Dashboard open", shell({ sheetOpen: true })],
@@ -136,23 +137,41 @@ describe("the frame of the workspace in another language", () => {
     });
   });
 
-  it.each(OTHERS)("in %s, EpiChat's own buttons stay English and say so; the assistant's words are marked as of no known language", (locale) => {
-    const drafts = renderIn(locale, h(Suggestions, { items: DRAFTS.configure, source: "draft", disabled: false, onPick: NOTHING }));
-    expect(drafts.match(/<button [^>]*lang="en"[^>]*>/g)).toHaveLength(DRAFTS.configure.length);
+  it.each(OTHERS)("in %s, EpiChat's own buttons are in the language, unmarked; the assistant's words are marked as of no known language", (locale) => {
+    const t = catalogueFor(locale);
+    const drafts = renderIn(locale, h(Suggestions, { items: draftsOf(t).configure, source: "draft", disabled: false, onPick: NOTHING }));
+    expect(drafts).not.toContain("lang=");
+    for (const draft of draftsOf(t).configure) expect(drafts).toContain(`>${escaped(draft)}</button>`);
     const model = renderIn(locale, h(Suggestions, { items: ["Fetch the data", "Use agents"], source: "model", disabled: false, onPick: NOTHING }));
     expect(model.match(/<button [^>]*lang=""[^>]*>/g)).toHaveLength(2);
     const start = renderIn(locale, welcome());
-    for (const chip of [...INTRO_QUESTIONS, ...DRAFTS.understand]) expect(start).toMatch(new RegExp(`<button [^>]*lang="en"[^>]*>${chip.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</button>`));
-    // the route's message is English as it came; EpiChat's own is in the page's language
-    expect(renderIn(locale, welcome({ error: { text: "The model is busy.", english: true } }))).toContain('<p role="alert" lang="en"');
-    expect(renderIn(locale, welcome({ error: { text: catalogueFor(locale).chat.reply.interrupted, english: false } }))).not.toContain('<p role="alert" lang=');
+    for (const chip of [...introQuestions(t), ...draftsOf(t).understand]) expect(start).toContain(`>${escaped(chip)}</button>`);
+    expect(start).not.toMatch(/<button [^>]*lang=/);
+    // the route's message and EpiChat's own are each in the page's language (the route answers in the person's): unmarked
+    const route = catalogueFor(locale).problems.chat.unavailable;
+    expect(renderIn(locale, welcome({ error: { text: route } }))).toContain(`<p role="alert" class="mb-3 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">${escaped(route)}</p>`);
+    expect(renderIn(locale, welcome({ error: { text: catalogueFor(locale).chat.reply.interrupted } }))).not.toContain('<p role="alert" lang=');
     // the decisions are the assistant's, the titles the person's
     expect(renderIn(locale, h(RecapBar, { items: ["Measles", "Nairobi"] }))).toContain('<span lang="">Measles</span>');
     expect(renderIn(locale, listView())).toContain('<span lang="" class="truncate">Measles in Nairobi</span>');
   });
 
+  it.each(LANGUAGES)("in %s, the welcome's questions and examples and the drafts above the box send the very text they read (multi-language stage 3)", (locale) => {
+    const t = catalogueFor(locale);
+    const sent: [string, string][] = [];
+    const start = elementsOf(treeOf(welcome({ onPick: (text: string, source: string) => sent.push([text, source]) }), inLanguage(locale)), (shape) => shape.type === "button");
+    for (const button of start) (button.props.onClick as () => void)();
+    expect(sent).toEqual([...introQuestions(t).map((text) => [text, "intro"]), ...draftsOf(t).understand.map((text) => [text, "draft"])]);
+    expect(start.map((button) => button.children)).toEqual(sent.map(([text]) => text));
+    const replies: string[] = [];
+    const above = elementsOf(treeOf(h(Suggestions, { items: draftsOf(t).configure, source: "draft", disabled: false, onPick: (reply: string) => replies.push(reply) }), inLanguage(locale)), (shape) => shape.type === "button");
+    for (const button of above) (button.props.onClick as () => void)();
+    expect(replies).toEqual(draftsOf(t).configure);
+    expect(above.map((button) => button.children)).toEqual(replies);
+  });
+
   it("marks nothing on an English page, so English markup does not change", () => {
-    const pages = [h(Suggestions, { items: DRAFTS.configure, source: "draft", disabled: false, onPick: NOTHING }), h(Suggestions, { items: ["Fetch the data"], source: "model", disabled: false, onPick: NOTHING }), welcome({ error: { text: "The model is busy.", english: true } }), h(RecapBar, { items: ["Measles"] }), listView()];
+    const pages = [h(Suggestions, { items: draftsOf(en).configure, source: "draft", disabled: false, onPick: NOTHING }), h(Suggestions, { items: ["Fetch the data"], source: "model", disabled: false, onPick: NOTHING }), welcome({ error: { text: en.problems.chat.unavailable } }), h(RecapBar, { items: ["Measles"] }), listView()];
     for (const node of pages) expect(renderIn("en", node)).not.toContain("lang=");
   });
 

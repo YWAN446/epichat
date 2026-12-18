@@ -3,7 +3,6 @@
  * notes a reader needs beside the numbers, and the short form the assistant reads. Pure, so the chat, the panel and the report agree.
  */
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
-import { fmtValue } from "@/lib/sim/pyformat";
 
 export type CalibrationResult = {
   r0: number;
@@ -107,8 +106,6 @@ export const POOR_FIT = 0.5;
 const RATE_FLOOR = 0.001;
 
 const rounded = (v: number, digits = 2) => Number(v.toFixed(digits));
-const num = (v: number, digits = 2) => fmtValue(rounded(v, digits));
-const pct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
 
 /** The period of a calibration's counts: a day, a week or a period of so many days; `plural` after a number of counts. */
 export function periodWord(t: Catalogue, days: number, plural: boolean): string {
@@ -159,128 +156,112 @@ export function calibrationText(t: Catalogue, c: CalibrationResult): string {
   return also.length > 0 ? words.textAlso(r0, c.days.length, period, series, also) : words.text(r0, c.days.length, period, series);
 }
 
-/** "8 days", or "on average 8 days (sd 3)" for a delay with a spread. */
-const delayWords = (days: number, sd?: number | null): string => (sd ? `on average ${num(days, 1)} days (sd ${num(sd, 1)})` : `${num(days, 1)} days`);
+/** A delay in days set or fitted: its mean, and its standard deviation when it has one, each to one decimal. */
+function inDays(words: { mean: (days: number) => string; spread: (days: number, sd: number) => string }, days: number, sd?: number | null): string {
+  return sd ? words.spread(rounded(days, 1), rounded(sd, 1)) : words.mean(rounded(days, 1));
+}
 
-/** What a reader needs beside the fitted numbers, most important first. */
-export function calibrationNotes(c: CalibrationResult): string[] {
+/** What a reader needs beside the fitted numbers, most important first, in the language of `t` (notes.fit). */
+export function calibrationNotes(t: Catalogue, c: CalibrationResult): string[] {
+  const words = t.notes.fit;
+  const sentences = t.notes.sentences;
+  const pct = (v: number) => t.quantities.units.percentage(Number((v * 100).toPrecision(2)));
   const notes: string[] = [];
-  const series = fittedSeries(en, c);
+  const series = fittedSeries(t, c);
   const deaths = series.some((s) => s.name === "deaths");
   const both = series.length > 1;
-  const intervalOfNoFit = c.interval_note === "no_fit" ? " No interval was made for it." : c.r0_low !== undefined ? " Its interval says nothing, however narrow." : "";
+  // a series' counts, named by the series beside the other's
+  const countsOf = (name: "cases" | "deaths") => (!both ? "counts" : name === "cases" ? "caseCounts" : "deathCounts");
+  const intervalOfNoFit = c.interval_note === "no_fit" ? [words.noInterval] : c.r0_low !== undefined ? [words.intervalSaysNothing] : [];
   for (const s of series) {
     if (s.error === null || s.error <= POOR_FIT) continue;
     const options = [
       // a shift in time moves the cases and the deaths together, so it cannot mend the deaths beside cases that fit
-      !c.fitted.includes("seed") && !c.fitted.includes("start_day") && !(both && s.name === "deaths") ? "fitting the seed or the start day" : null,
-      s.name === "cases" && !c.fitted.includes("reporting_rate") ? "checking the reporting rate" : null,
-      s.name === "deaths" ? "checking the share of infections that die and the share of deaths reported" : null,
-    ].filter(Boolean);
-    const counts = both ? `${s.name === "cases" ? "case" : "death"} counts` : "counts";
+      !c.fitted.includes("seed") && !c.fitted.includes("start_day") && !(both && s.name === "deaths") ? words.options.seedOrStart : null,
+      s.name === "cases" && !c.fitted.includes("reporting_rate") ? words.options.reportingRate : null,
+      s.name === "deaths" ? words.options.deathShares : null,
+    ].filter((option) => option !== null);
     // not fitted by its distance alone (retest on production, 2026-12-12: a curve 21 times the mean count away with the
     // dispersion just above its smallest); with the dispersion at its smallest the note below says so
     const lost = (c.no_fit ?? []).includes(s.name) && !c.at_bound.includes(s.name === "cases" ? "dispersion" : "deaths_dispersion");
     notes.push(lost
-      ? `The fitted curve is on average ${pct(s.error)} of the mean count away from the ${counts}: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted.${intervalOfNoFit}${options.length > 0 ? ` Consider ${options.join(", or ")}.` : ""}`
-      : `The fitted curve is far from the ${counts} (on average ${pct(s.error)} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`);
+      ? sentences([words.away[countsOf(s.name)](pct(s.error)), ...intervalOfNoFit, ...(options.length > 0 ? [words.consider(options)] : [])])
+      : words.far[countsOf(s.name)](pct(s.error), options));
   }
   // test on real counts, 2026-12-12: two failed fits ended with the dispersion at its smallest and nothing said so
   for (const [name, flag] of [["cases", "dispersion"], ["deaths", "deaths_dispersion"]] as const) {
     if (!c.at_bound.includes(flag) || !series.some((s) => s.name === name)) continue;
-    notes.push(`The fit gave the ${both ? `${name === "cases" ? "case" : "death"} counts` : "counts"} the most scatter around its curve that the search allows, which is what a fit does when its curve does not follow the counts: take the R₀ as not fitted.${intervalOfNoFit}`);
+    notes.push(sentences([words.scatter[countsOf(name)], ...intervalOfNoFit]));
   }
   // a fit that says its own values are not to be read: the notes that explain what the R0 means are left out beside it
   const unread = c.at_bound.includes("dispersion") || c.at_bound.includes("deaths_dispersion") || (c.no_fit ?? []).length > 0;
   for (const [name, skipped] of [["cases", c.skipped], ["deaths", c.deaths_skipped]] as const) {
     if (!skipped) continue;
-    notes.push(`The first ${skipped === 1 ? periodWord(en, c.period_days, false) : `${skipped} ${periodWord(en, c.period_days, true)}`} of the ${name} ${skipped === 1 ? "was" : "were"} left out of the fit: with the delay, a ${name === "cases" ? "case" : "death"} reported then comes from an infection before the run starts, which the model does not have. To use ${skipped === 1 ? "it" : "them"}, fit the start day.`);
+    const first = words.leftOut[name];
+    const days = c.period_days;
+    if (skipped === 1) notes.push(days === 1 ? first.day : days === 7 ? first.week : first.ofDays(days));
+    else notes.push(days === 1 ? first.days(skipped) : days === 7 ? first.weeks(skipped) : first.ofDaysPlural(skipped, days));
   }
-  if (c.case_delay_days !== undefined && c.case_delay_days > 0) {
-    notes.push(`A reported case was taken to come ${delayWords(c.case_delay_days, c.case_delay_sd_days)} after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.`);
-  }
+  if (c.case_delay_days !== undefined && c.case_delay_days > 0) notes.push(inDays(words.caseDelay, c.case_delay_days, c.case_delay_sd_days));
   if (deaths) {
-    const reported = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? `, and ${pct(c.death_reporting_rate)} of deaths as reported` : "";
-    const share = c.deaths_of_symptomatic ? "the share of symptomatic infections that die" : "the share of infections that die";
+    const d = words.deaths;
+    const share = c.deaths_of_symptomatic ? "symptomatic" : "infections";
+    const taken = c.death_reporting_rate !== undefined && c.death_reporting_rate < 1 ? d.takenReported[share](pct(c.death_reporting_rate)) : d.taken[share];
     const delay = c.fitted.includes("death_delay") && c.death_delay_days !== undefined
-      ? `and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: ${delayWords(c.death_delay_days, c.death_delay_sd_days)}, a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval${c.r0_low !== undefined ? "; the R₀'s interval is made at that delay" : ""}.${c.fitted.includes("start_day") ? "" : " It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short."} The run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
+      ? [inDays(d.delayFitted, c.death_delay_days, c.death_delay_sd_days), c.r0_low !== undefined ? d.bestR0Interval : d.best, ...(c.fitted.includes("start_day") ? [] : [d.firstDeaths]), d.noSuchDelay]
       : c.death_delay_days !== undefined && c.death_delay_days > 0
-      ? `and a reported death was taken to come ${delayWords(c.death_delay_days, c.death_delay_sd_days)} after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one`
-      : both
-      ? "so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay)"
-      : c.fitted.includes("seed") ? "where real deaths come later, the fitted seed absorbs the delay (it is then smaller than the true one)" : "where real deaths come later, the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too, which absorbs it";
-    notes.push(`The deaths are fitted with ${share} taken as set${reported}: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, ${delay}.`);
+      ? [inDays(d.delaySet, c.death_delay_days, c.death_delay_sd_days)]
+      : [both ? d.gapFixed : c.fitted.includes("seed") ? d.seedAbsorbs : d.r0TooLow];
+    notes.push(sentences([taken, ...delay]));
   }
-  if (c.at_bound.includes("death_delay")) {
-    notes.push(c.death_delay_days !== undefined && c.death_delay_days < 2
-      ? "The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end."
-      : "The fitted delay of the reported deaths is the longest the search allows: the reported deaths come later than the model can place them, so check that the cases and the deaths are of the same periods.");
-  }
+  if (c.at_bound.includes("death_delay")) notes.push(c.death_delay_days !== undefined && c.death_delay_days < 2 ? words.deathDelayEdge.shortest : words.deathDelayEdge.longest);
   // each of these edges has its own cause and remedy (test on real counts, 2026-12-12): a reporting rate at its floor, where
   // the fit made the outbreak as large as it can (Liberia's Ebola weeks of 2014: 0.1%, with 88% of the country infected), and
   // the R0 at the top of the search beside an immune share (Consett's measles of 1948 with 95% immune: 30)
   const rateAtFloor = c.at_bound.includes("reporting_rate") && c.reporting_rate <= RATE_FLOOR * 2;
   const r0AtTop = c.at_bound.includes("r0") && c.r0 > 1 && c.r_start !== undefined;
-  if (rateAtFloor) notes.push(deaths
-    // beside deaths the size of the outbreak is theirs, so a rate at its floor is not the levelling-off (review)
-    ? `The fitted reporting rate is the lowest the search allows (${pct(c.reporting_rate)}): beside the deaths, which set the size of the outbreak through the share of infections that die, the cases come out as a far smaller part of it than is plausible. Do not read the reporting rate from this fit; check the share of infections that die (set too low, it makes the outbreak too large) and that the cases and the deaths are of the same outbreak and periods.`
-    : `The fitted reporting rate is the lowest the search allows (${pct(c.reporting_rate)}): the fit made the outbreak as large as it can. That is this model's only way to bend a curve that levels off, by susceptible people running short, so do not read the reporting rate, the size of the outbreak or the R₀ from this fit. Give a reporting rate, or leave out the periods where the counts level off.`);
-  if (r0AtTop) notes.push(`The fitted R₀ is the highest the search allows (${num(c.r0)}). With the share immune at the start as set, that is an R at the start of ${num(c.r_start!)}, and the counts ask for at least that much, so with this immune share the R₀ would be higher still. Check the share immune at the start: a lower share gives the same R at the start with a lower R₀.`);
+  // beside deaths the size of the outbreak is theirs, so a rate at its floor is not the levelling-off (review)
+  if (rateAtFloor) notes.push(deaths ? words.rateFloor.besideDeaths(pct(c.reporting_rate)) : words.rateFloor.alone(pct(c.reporting_rate)));
+  if (r0AtTop) notes.push(words.r0Top(rounded(c.r0), rounded(c.r_start!)));
+  // the deaths' delay, the start day and the scatter at an edge have notes of their own, and so have the two edges above
   const edges = c.at_bound.filter((name) => !["death_delay", "start_day", "dispersion", "deaths_dispersion"].includes(name) && !(name === "reporting_rate" && rateAtFloor) && !(name === "r0" && r0AtTop));
-  if (edges.length > 0) {
-    const names = edges.map((name) => ({ r0: "R₀", reporting_rate: "reporting rate", seed: "seed", start_day: "start day" })[name] ?? name);
-    notes.push(`The fitted ${names.join(" and ")} ${names.length > 1 ? "are" : "is"} at the edge of the range searched: the counts do not pin ${names.length > 1 ? "them" : "it"} down with the other settings as they are.`);
-  }
+  if (edges.length > 0) notes.push(words.edge.text(edges.map((name) => (Object.hasOwn(words.edge.names, name) ? words.edge.names[name as keyof typeof words.edge.names] : name))));
   if (c.at_bound.includes("start_day")) {
     // test on real counts, 2026-12-12: each edge of the start day has its own cause, and the remedy is the seed or the run's length
     // (one person and Liberia's counts from their 8th week: a 91-day run ended on day 28, its last, with an R0 of 2.63; half a year gave day 114 and 1.54)
-    notes.push(c.start_day === 0
-      ? "The fitted start day is day 0, the earliest there is: the model starts where the counts begin. Either the counts begin with the outbreak itself, or the seed is more than the outbreak had by then: a smaller seed (the outbreak's first cases) lets the fit place the counts later."
-      : c.r0 < 1
-        ? "The fitted start day is the latest the run's length allows, and the fitted R₀ is below 1: the model can only fall from its seed towards the counts, so the seed is more than the outbreak had when the counts began. Set the seed to the outbreak's first cases and fit again."
-        : "The fitted start day is the latest the run's length allows: by then the model has not grown from its seed to the first counts, so the fitted R₀ is pushed up. A longer run gives the fit the days it needs.");
+    notes.push(c.start_day === 0 ? words.startDay.earliest : c.r0 < 1 ? words.startDay.latestFalling : words.startDay.latest);
   }
-  if (!c.converged) notes.push("The search did not settle on one best value, so the fitted numbers may not be the best fit.");
-  if (c.start_search_cut) notes.push(`The search for the start day was stopped for time after ${c.start_searches ?? "some"} tries, so day ${c.start_day} may be a few days off.`);
-  if (c.interval_note === "skipped") notes.push("No interval: each run of this scenario's model is slow, and the interval needs thousands of runs.");
-  if (c.interval_note === "at_bound") notes.push("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
-  if (c.interval_note === "too_few") notes.push("No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by.");
-  if (c.interval_note === "flat") notes.push("No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit.");
+  if (!c.converged) notes.push(words.unsettled);
+  if (c.start_search_cut) notes.push(typeof c.start_searches === "number" ? words.startSearchCut.counted(c.start_searches, c.start_day) : words.startSearchCut.uncounted(c.start_day));
+  if (c.interval_note === "skipped" || c.interval_note === "at_bound" || c.interval_note === "too_few" || c.interval_note === "flat") notes.push(words.withoutInterval[c.interval_note]);
   if (c.fitted.includes("reporting_rate")) {
-    const range = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? ` (95% interval ${pct(c.reporting_rate_low)} to ${pct(c.reporting_rate_high)})` : "";
-    notes.push(both
-      ? `The reporting rate was fitted with the R₀${range}. The deaths set the size of the epidemic, so it is as good as the share of infections that die: if that share is half the true one, the fitted reporting rate is half too.`
-      : `The reporting rate was fitted with the R₀${range}. The counts of one wave say little about it, so read it as weakly determined; a known reporting rate gives a firmer R₀.`);
+    const fitted = c.reporting_rate_low !== undefined && c.reporting_rate_high !== undefined ? words.rateFitted.withInterval(pct(c.reporting_rate_low), pct(c.reporting_rate_high)) : words.rateFitted.plain;
+    notes.push(sentences([fitted, both ? words.rateFitted.besideDeaths : words.rateFitted.alone]));
   }
   if (c.r_start !== undefined && !r0AtTop && !unread && !rateAtFloor) {
-    const range = c.r_start_low !== undefined && c.r_start_high !== undefined ? ` (95% interval ${num(c.r_start_low)} to ${num(c.r_start_high)})` : "";
-    notes.push(`With the share immune at the start as set, the fitted R₀ of ${num(c.r0)} is an R at the start of ${num(c.r_start)}${range}: the R₀ times the share still susceptible. The counts fix that R far more firmly than the R₀ itself, since the same counts with another immune share give another R₀, so the R₀ is only as good as the immune share.`);
+    notes.push(c.r_start_low !== undefined && c.r_start_high !== undefined
+      ? words.immune.withInterval(rounded(c.r0), rounded(c.r_start), rounded(c.r_start_low), rounded(c.r_start_high))
+      : words.immune.plain(rounded(c.r0), rounded(c.r_start)));
   }
-  if (c.seed_raised_to !== undefined && c.seed !== undefined) {
-    notes.push(`The fitted share infected on day 0 (${pct(c.seed)}) is less than one agent, so the run started with one agent (${pct(c.seed_raised_to)}): more agents, or a compartmental run, would start with the fitted share.`);
-  }
-  if (c.stand_in === "well_mixed") {
-    notes.push(`The fit was made on a compartmental model with well-mixed contact at the same R₀, because a fit needs thousands of runs; the run itself is as agents on the scenario's own network at the fitted R₀, so its curve can differ somewhat from the fitted one.${c.lasting_contacts ? " With contacts that last for days a run spreads less than its R₀ says, so expect the run below the counts." : ""}`);
-  }
-  else if (c.stand_in === "compartmental") notes.push("The fit was made on the scenario as a compartmental model, because a fit needs thousands of runs; the run itself is as agents at the fitted R₀.");
-  if (c.generation_days !== undefined && !unread && !rateAtFloor) {
-    notes.push(`The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about ${num(c.generation_days, 1)} days. Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.`);
-  }
+  if (c.seed_raised_to !== undefined && c.seed !== undefined) notes.push(words.seedRaised(pct(c.seed), pct(c.seed_raised_to)));
+  if (c.stand_in === "well_mixed") notes.push(sentences([words.standIn.wellMixed, ...(c.lasting_contacts ? [words.standIn.lasting] : [])]));
+  else if (c.stand_in === "compartmental") notes.push(words.standIn.compartmental);
+  if (c.generation_days !== undefined && !unread && !rateAtFloor) notes.push(words.generation(rounded(c.generation_days, 1)));
   if (c.r0_low !== undefined) {
-    const settings = `the infectious period${c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? "" : ", the reporting rate"}${deaths ? ", the share of infections that die" : ""} or the other settings`;
+    const settings = [
+      words.settings.infectiousPeriod,
+      ...(c.fitted.includes("reporting_rate") || !series.some((s) => s.name === "cases") ? [] : [words.settings.reportingRate]),
+      ...(deaths ? [words.settings.deathShare] : []),
+    ];
     if (c.interval_method === "curvature") {
       // study of 2026-12-13: counts from runs as agents with every infection counted lie on a curve, and their intervals held the true R0 in 45 to 57% of series
       const near = series.filter((s) => (c.near_curve ?? []).includes(s.name));
-      if (near.length > 0) {
-        const counts = both && near.length === 1 ? `${near[0].name === "cases" ? "case" : "death"} counts` : "counts";
-        notes.push(`The ${counts} lie almost on the fitted curve, so the interval is narrow. Its only uncertainty is the distance of the counts from the curve: chance in the epidemic itself (who happens to infect whom) is not in it, and for counts this smooth that is the larger part. In tests on counts from simulated outbreaks, such an interval held the true R₀ about half the time, so take the R₀ as less certain than the interval says.`);
-      }
-      const widened = c.interval_df !== undefined ? `, widened as Student's t does for ${c.interval_df} ${c.interval_df === 1 ? "count" : "counts"} beyond the values fitted to them` : "";
-      notes.push(`The interval is a normal approximation around the best fit${widened}. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, ${settings}.`);
+      if (near.length > 0) notes.push(words.near[near.length === 1 ? countsOf(near[0].name) : "counts"]);
+      notes.push(sentences([c.interval_df !== undefined ? words.normal.widened(c.interval_df) : words.normal.plain, words.normal.notCovered(settings)]));
     } else {
       // a run stored before 2026-12-13, whose interval was a sampler's
-      const rough = c.interval_note === "fewer_draws" ? " and is approximate (made with fewer draws, because each run of this scenario's model is slow)" : c.interval_converged === false ? " and is approximate (its sampler had not fully settled)" : "";
-      notes.push(`The interval covers the scatter of the counts around this model${c.interval_at_dispersion ? `, with the amount of scatter taken as fitted${rough ? "," : ""}` : ""}${rough}. It does not cover doubt about the model itself, ${settings}.`);
+      const rough = c.interval_note === "fewer_draws" ? "fewerDraws" : c.interval_converged === false ? "unsettled" : "plain";
+      notes.push(sentences([(c.interval_at_dispersion ? words.sampler.coversHeld : words.sampler.covers)[rough], words.sampler.notCovered(settings)]));
     }
   }
   return notes;
@@ -290,5 +271,5 @@ export function calibrationNotes(c: CalibrationResult): string[] {
 export function calibrationTold(c: CalibrationResult) {
   const { days, observed: _o, expected: _e, expected_low: _l, expected_high: _h, deaths_observed: _do, deaths_expected: _de, deaths_expected_low: _dl, deaths_expected_high: _dh, seconds: _s, interval_draws: _n, ...rest } = c;
   void _o; void _e; void _l; void _h; void _do; void _de; void _dl; void _dh; void _s; void _n;
-  return { ...rest, periods: days.length, summary: calibrationText(en, c), notes: calibrationNotes(c) };
+  return { ...rest, periods: days.length, summary: calibrationText(en, c), notes: calibrationNotes(en, c) };
 }

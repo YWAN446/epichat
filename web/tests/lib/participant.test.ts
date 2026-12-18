@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadSettings } from "@/lib/config";
 import { apiRefusal, consentOf, firstSteps, isStudyMember, participantStatus, redirectFor } from "@/lib/participant";
+import { en } from "@/lib/i18n/catalogue/en";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { TERMS_VERSION } from "@/lib/terms";
 
@@ -127,10 +128,10 @@ describe("redirectFor", () => {
 
 describe("apiRefusal", () => {
   it("answers each status with the spec's code and leaves someone who finished signing up alone", () => {
-    expect(apiRefusal("sign_in")).toEqual({ status: 401, code: "not_signed_in", message: "Please sign in." });
-    expect(apiRefusal("forbidden")).toEqual({ status: 403, code: "email_not_allowed", message: "This account cannot use EpiChat." });
-    expect(apiRefusal("consent")).toEqual({ status: 403, code: "consent_required", message: "Please finish the first steps before continuing." });
-    expect(apiRefusal("profile")).toEqual({ status: 403, code: "profile_required", message: "Please tell us about yourself before continuing." });
-    expect(apiRefusal("ok")).toBeNull();
+    expect(apiRefusal(en, "sign_in")).toEqual({ status: 401, code: "not_signed_in", message: "Please sign in." });
+    expect(apiRefusal(en, "forbidden")).toEqual({ status: 403, code: "email_not_allowed", message: "This account cannot use EpiChat." });
+    expect(apiRefusal(en, "consent")).toEqual({ status: 403, code: "consent_required", message: "Please finish the first steps before continuing." });
+    expect(apiRefusal(en, "profile")).toEqual({ status: 403, code: "profile_required", message: "Please tell us about yourself before continuing." });
+    expect(apiRefusal(en, "ok")).toBeNull();
   });
 });

@@ -274,8 +274,8 @@ describe("a run's numbers in every language", () => {
 
   it("counts a fit's band in simulations, not replicates, in the words of each language", () => {
     const band = { ...posterior, of: ["r0", "seed"], held: ["start_day"] };
-    expect(posteriorNote(catalogueFor("es"), band)).toBe("Los rangos y la banda del gráfico contienen el 95\u00A0% de 100 simulaciones con valores de R₀ y de las infecciones iniciales que el ajuste admite. Todos los demás valores se mantienen fijos, también el día de inicio ajustado, así que la incertidumbre real es mayor.");
+    expect(posteriorNote(catalogueFor("es"), band)).toBe("Los rangos y la banda del gráfico contienen el 95\u00A0% de 100 simulaciones con valores de R₀ y de las infecciones iniciales que el ajuste admite. Todos los demás valores se mantienen fijos, también el día ajustado en que empiezan los recuentos, así que la incertidumbre real es mayor.");
     expect(posteriorNote(catalogueFor("fr"), band)).toContain("95\u00A0% de 100 simulations à des valeurs de R₀ et des infections initiales");
-    expect(posteriorNote(catalogueFor("zh"), band)).toBe("各范围和图中的带状区域涵盖 100 次模拟中的 95%，这些模拟采用拟合所允许的 R₀ 和初始感染的值。其他各值均保持不变（包括拟合得到的起始日），因此实际的不确定性更大。");
+    expect(posteriorNote(catalogueFor("zh"), band)).toBe("各范围和图中的带状区域涵盖 100 次模拟中的 95%，这些模拟采用拟合所允许的 R₀ 和初始感染的值。其他各值均保持不变（包括拟合得到的计数起始日），因此实际的不确定性更大。");
   });
 });

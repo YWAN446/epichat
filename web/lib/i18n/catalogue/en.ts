@@ -18,6 +18,7 @@ import { results } from "./en/results";
 import { profile } from "./en/profile";
 import { firstSteps } from "./en/firstSteps";
 import { chat } from "./en/chat";
+import { suggestions } from "./en/suggestions";
 import { data } from "./en/data";
 import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
@@ -26,6 +27,9 @@ import { parameters } from "./en/parameters";
 import { quantities } from "./en/quantities";
 import { share } from "./en/share";
 import { sidebar } from "./en/sidebar";
+import { names } from "./en/names";
+import { notes } from "./en/notes";
+import { problems } from "./en/problems";
 
 export const en = {
   locale: "en" as Locale,
@@ -45,6 +49,7 @@ export const en = {
     dashboardShort: "Dashboard",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,
@@ -55,6 +60,8 @@ export const en = {
   data,
   charts,
   results,
+  notes,
+  problems,
   profile,
   firstSteps,
   signIn: {
@@ -173,6 +180,7 @@ export const en = {
     /** Above a part that stays in English (the consent and the terms), from stage 2 on. */
     englishOnly: "This part is in English.",
   },
+  names,
 };
 
 export type Catalogue = typeof en;

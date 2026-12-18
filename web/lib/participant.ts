@@ -1,6 +1,7 @@
 import { isAllowedEmail } from "./auth";
 import type { Settings } from "./config";
 import type { StudyChoice } from "./enums";
+import type { Catalogue } from "./i18n/catalogue/en";
 import { TERMS_VERSION } from "./terms";
 
 export type ParticipantStatus = "sign_in" | "forbidden" | "consent" | "profile" | "ok";
@@ -93,11 +94,12 @@ export function redirectFor(status: ParticipantStatus): string | null {
 
 export type ApiRefusal = { status: 401 | 403; code: "not_signed_in" | "email_not_allowed" | "consent_required" | "profile_required"; message: string };
 
-/** How an API route answers a visitor who has not finished signing up, or null when they may proceed (spec 3.1). */
-export function apiRefusal(status: ParticipantStatus): ApiRefusal | null {
-  if (status === "sign_in") return { status: 401, code: "not_signed_in", message: "Please sign in." };
-  if (status === "forbidden") return { status: 403, code: "email_not_allowed", message: "This account cannot use EpiChat." };
-  if (status === "consent") return { status: 403, code: "consent_required", message: "Please finish the first steps before continuing." };
-  if (status === "profile") return { status: 403, code: "profile_required", message: "Please tell us about yourself before continuing." };
+/** How an API route answers a visitor who has not finished signing up, or null when they may proceed (spec 3.1); in `t`'s language. */
+export function apiRefusal(t: Catalogue, status: ParticipantStatus): ApiRefusal | null {
+  const said = t.problems.refusals;
+  if (status === "sign_in") return { status: 401, code: "not_signed_in", message: said.sign_in };
+  if (status === "forbidden") return { status: 403, code: "email_not_allowed", message: said.forbidden };
+  if (status === "consent") return { status: 403, code: "consent_required", message: said.consent };
+  if (status === "profile") return { status: 403, code: "profile_required", message: said.profile };
   return null;
 }

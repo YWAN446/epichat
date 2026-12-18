@@ -136,7 +136,7 @@ describe("the reply in the middle column", () => {
 
   it("lets the participant apply a literature estimate from the reference list, not on the share page (follow-up spec 9.2)", () => {
     const list = read("components/panel/ReferenceList.tsx");
-    for (const piece of ["{r.use}", "referenceUsable(", "referenceMessage(parameter, index + 1, ref, unit, disease)", "disabled={busy}"]) expect(list).toContain(piece);
+    for (const piece of ["{r.use}", "referenceUsable(", "referenceMessage(texts, parameter, index + 1, ref, unit, disease)", "diseaseNameInText(texts, diseaseKey, refs.display_name)", "disabled={busy}"]) expect(list).toContain(piece);
     expect(en.data.references.use).toBe("Use this value");
     expect(read("components/panel/DetailsPanel.tsx")).toContain("canUseReferences(");
     for (const file of ["components/panel/LiteratureTable.tsx", "components/panel/DataSection.tsx", "components/panel/DetailsPanel.tsx"]) expect(read(file)).toContain("onUseReference");
@@ -215,7 +215,7 @@ describe("the details panel", () => {
     const scenario = read("components/panel/ScenarioSection.tsx");
     for (const piece of ["in the literature", "<ReferenceList", "<table"]) expect(scenario).not.toContain(piece);
     const literature = read("components/panel/LiteratureTable.tsx");
-    for (const piece of ["t.heading(disease.display_name)", "<ReferenceList", "referenceButtonLabel(", "references = true"]) expect(literature).toContain(piece);
+    for (const piece of ["t.heading(diseaseName(texts, disease.canonical_name, disease.display_name))", "<ReferenceList", "referenceButtonLabel(", "references = true"]) expect(literature).toContain(piece);
     expect(en.data.literature.heading("Measles")).toBe("Measles in the literature");
     const data = read("components/panel/DataSection.tsx");
     expect(data).toContain("<LiteratureTable");
@@ -266,7 +266,7 @@ describe("the shell", () => {
     for (const piece of ["<WorkspaceShell", "<DetailsPanel", "<AccountMenu", "<StageStrip", "<RecapBar", "<Suggestions", "deriveArtifacts(", "chipsFor(", "lastRecap(", "summaryFor(", 'kind: "scenario_panel_opened"', 'kind: "chart_view_changed"', 'card: "activity"', 'card: "recap"', "source"]) expect(chat).toContain(piece);
     expect(chat).not.toContain("window.scrollTo");
     expect(chat).not.toContain("EXAMPLES");
-    expect(chat).not.toContain("DRAFTS.understand");
+    expect(chat).not.toContain("draftsOf(");
   });
 });
 
@@ -357,7 +357,7 @@ describe("the welcome", () => {
   it("centers the heading, the composer, the four introduction questions, and the examples while the conversation is empty", () => {
     const welcome = read("components/Welcome.tsx");
     expect(en.chat.welcome.tryAnExample).toBe("Or try an example");
-    for (const piece of ["{t.heading}", "INTRO_QUESTIONS", "DRAFTS.understand", "{t.tryAnExample}", "justify-center"]) {
+    for (const piece of ["{t.heading}", "introQuestions(texts)", "draftsOf(texts).understand", "{t.tryAnExample}", "justify-center"]) {
       expect(welcome).toContain(piece);
     }
     expect(welcome).toContain('"intro"');

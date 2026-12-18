@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { SYSTEM_PROMPT } from "@/lib/chat/prompt";
 import { parameterTable } from "@/lib/client/parameters";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { approxR0, getVaccine, type SimParams } from "@/lib/sim/params";
 import { NO_DISEASE_NOTE, configureSimulation } from "@/lib/tools/configureSimulation";
+import { paramWarnings, scenarioDisease } from "@/lib/tools/shared";
 import type { PreviousRun } from "@/lib/db/runs";
 import { emptyScenario, isUntouched, type Scenario } from "@/lib/tools/types";
 import { makeDeps, params } from "./helpers";
@@ -190,6 +192,31 @@ describe("configure_simulation", () => {
     const deps = makeDeps({ contextText: "please model whooping cough in Kenya" });
     const out = JSON.parse((await run(deps, { r0: 25, dur_inf_days: 8 })).content);
     expect(out.warnings[0]).toContain("for pertussis");
+  });
+
+  it("reads the conversation in the page's language: \"gripe\" is influenza on a Spanish page, and no disease on an English one", async () => {
+    const said = (locale: "en" | "es") => ({ contextText: "modela una ola de gripe en Kenia", texts: catalogueFor(locale) });
+    expect(scenarioDisease(emptyScenario(), said("es"))).toBe("influenza");
+    expect(scenarioDisease(emptyScenario(), said("en"))).toBeNull();
+    const far = { ...emptyScenario(), params: params({ r0: 25, dur_inf_days: 8 }) };
+    expect(paramWarnings(en, far, far.params!, said("es")).join(" ")).toContain("for influenza");
+    expect(paramWarnings(en, far, far.params!, said("en"))).toEqual([]);
+    // and through the tool, with the page's catalogue in its deps
+    const spanish = makeDeps(said("es"));
+    spanish.texts = catalogueFor("es");
+    const out = JSON.parse((await run(spanish, { r0: 25, dur_inf_days: 8 })).content);
+    expect(out.warnings[0]).toContain("for influenza");
+    expect(out.disease_note).toBeUndefined();
+    expect(JSON.parse((await run(makeDeps(said("en")), { r0: 25, dur_inf_days: 8 })).content).disease_note).toBe(NO_DISEASE_NOTE);
+  });
+
+  it("takes the disease named in the call in the page's language: \"rubeola\" is rubella on a Spanish page, measles on an English one", async () => {
+    const spanish = makeDeps({ texts: catalogueFor("es") });
+    await run(spanish, { disease: "rubeola", model: "sir" });
+    expect(spanish.scenario.disease).toBe("rubella");
+    const english = makeDeps();
+    await run(english, { disease: "rubeola", model: "sir" });
+    expect(english.scenario.disease).toBe("measles");
   });
 
   it("a new scenario with no disease named is not read against the earlier scenario's disease", async () => {

@@ -23,8 +23,12 @@ export async function decideLocale(input: {
   return resolveLocale({ cookie, acceptLanguage, offered });
 }
 
-/** The interface language of this request. Reads no profile; never throws. Works with nobody signed in. */
-export const requestLocale = cache(async (): Promise<Locale> => {
+/**
+ * The interface language of this request. Reads no profile; never throws. Works with nobody signed in. A caller that knows
+ * who is signed in (a route past its gate) says so in `known`, and nobody is looked up again: `{ email: null }` is nobody.
+ * A route that streams reads it before the stream begins, while the request's cookies can be read.
+ */
+export const requestLocale = cache(async (known?: { email: string | null }): Promise<Locale> => {
   try {
     const settings = loadSettings();
     const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
@@ -33,6 +37,7 @@ export const requestLocale = cache(async (): Promise<Locale> => {
       acceptLanguage: headerList.get("accept-language"),
       offeredSetting: settings.offeredLanguages,
       isResearcher: async () => {
+        if (known) return isResearcher(settings, known.email);
         const supabase = await createClient();
         const {
           data: { user },

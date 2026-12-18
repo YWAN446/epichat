@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import { ToolLine } from "@/components/ToolLine";
-import { toolLine, toolName } from "@/lib/client/toolLine";
+import { toolDetail, toolLine, toolName } from "@/lib/client/toolLine";
 import { statusText } from "@/lib/client/turn";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
@@ -79,6 +79,14 @@ describe("tool lines in every language", () => {
     expect(line).toEqual({ ...toolLine(en, "configure_simulation", CONFIG, true), name: t.activity.tools.configure_simulation });
     expect(toolName(t, "web_search")).toEqual({ icon: "🔎", name: t.activity.tools.web_search });
     if (locale !== "en") expect(t.activity.tools.configure_simulation).not.toBe(en.activity.tools.configure_simulation);
+  });
+
+  it.each(LOCALES)("in %s, show a held run's note whole as a step's detail, within the 160 characters a detail keeps", (locale) => {
+    // the held run's failure is its note alone (lib/tools/runSimulation.ts): "message: " and the note must not be cut
+    const note = catalogueFor(locale).notes.heldForChoice;
+    const detail = toolDetail({ kind: "tool_error", message: note, ...(locale === "en" ? {} : { language: locale }) });
+    expect(detail).toBe(`message: ${note}`);
+    expect(detail.length).toBeLessThanOrEqual(160);
   });
 
   it.each(LOCALES)("in %s, name a tool the catalogue has no word for by its own name, in a line and as a status", (locale) => {

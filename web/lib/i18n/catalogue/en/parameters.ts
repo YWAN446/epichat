@@ -2,6 +2,7 @@ import type { ViewRowId } from "../../../client/format";
 import type { GroupId, SourceTag, SpecRowId } from "../../../client/parameters";
 import type { INTERVENTION_TYPES } from "../../../sim/params";
 import { commaInt, fmtValue } from "../../../sim/pyformat";
+import { plural } from "../../plural";
 
 // The Dashboard's Scenario and Parameters sections (lib/client/format.ts configurationRows, scenarioRows, populationRow;
 // lib/client/parameters.ts), a run's "Effective parameters" in the Runs section, and a calibration as it is set
@@ -189,9 +190,9 @@ export const parameters = {
       both: (cases: number, deaths: number) => `${commaInt(cases)} cases and ${commaInt(deaths)} deaths`,
     },
     infectionsReported: (share: string) => `${share} of infections reported`,
-    caseDelay: (days: number) => `cases ${fmtValue(days)} days after infection`,
+    caseDelay: (days: number) => `cases ${fmtValue(days)} ${plural("en", days, { one: "day", other: "days" })} after infection`,
     deathsReported: (share: string) => `${share} of deaths reported`,
-    deathDelay: (days: number) => `deaths ${fmtValue(days)} days after the infectious period`,
+    deathDelay: (days: number) => `deaths ${fmtValue(days)} ${plural("en", days, { one: "day", other: "days" })} after the infectious period`,
     /** `setting` is the calibration as it is set, its parts joined by quantities.phrases; `fitted` are items of fitted. */
     alsoFitted: (setting: string, fitted: string[]) => `${setting}; also fitted: ${fitted.join(", ")}`,
     fitted: { reporting_rate: "the reporting rate", seed: "the seed", start: "the day the counts start on", death_delay: "the delay of the reported deaths" },

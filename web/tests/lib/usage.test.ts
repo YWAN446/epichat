@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadSettings } from "@/lib/config";
+import { en } from "@/lib/i18n/catalogue/en";
 import { capMessage, supabaseUsageStore } from "@/lib/usage";
 import { fakeAdmin } from "../helpers/fakeAdmin";
 
@@ -30,7 +31,7 @@ describe("supabaseUsageStore", () => {
 describe("capMessage", () => {
   it("explains each cap in the participant's terms", () => {
     const settings = loadSettings({});
-    expect(capMessage("monthly_budget", settings)).toMatch(/budget for this month/);
-    expect(capMessage("daily_turns", settings)).toMatch(/40 messages/);
+    expect(capMessage(en, "monthly_budget", settings)).toMatch(/budget for this month/);
+    expect(capMessage(en, "daily_turns", settings)).toMatch(/40 messages/);
   });
 });

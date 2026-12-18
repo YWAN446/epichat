@@ -6,7 +6,10 @@
 import { z } from "zod";
 import names from "@/data/country_names.json";
 import { isHomeCountry } from "./homeCountry";
-import { knownDiseases, lookup } from "@/lib/disease/db";
+import { diseaseKeyFor } from "./options";
+import { lookup } from "@/lib/disease/db";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { LOCALES } from "@/lib/i18n/locales";
 import { LANGUAGE_MAX } from "@/lib/languages";
 import { AFFILIATION_MAX, EXPERIENCES, EXPORT_FORMATS, GOALS, RESULTS_PREFS, ROLES, type Experience, type ExportFormat, type Goal, type ParticipantType, type ResultsPref, type Role } from "@/lib/enums";
 
@@ -55,14 +58,19 @@ export function isCountry(iso3: string): boolean {
   return Object.hasOwn(COUNTRIES, iso3);
 }
 
-/** The database's key when the text names a disease (key, alias, or display name, case-insensitive), else the text as typed. */
+/**
+ * The database's key when the text names a disease (key, alias, or its name in any of the interface's languages, whatever the
+ * capitals and accents), else the text as typed. The forms send the key already; a name comes from a page older than that.
+ */
 export function diseaseKeyOrText(text: string): string {
   const trimmed = text.trim();
   const direct = lookup(trimmed);
   if (direct) return direct.key;
-  const wanted = trimmed.toLowerCase();
-  const byName = knownDiseases().find((key) => lookup(key)?.display_name.toLowerCase() === wanted);
-  return byName ?? trimmed;
+  for (const locale of LOCALES) {
+    const key = diseaseKeyFor(catalogueFor(locale), trimmed);
+    if (key) return key;
+  }
+  return trimmed;
 }
 
 const country = z.string().refine(isCountry, "Not a country in the list");

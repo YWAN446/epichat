@@ -7,9 +7,14 @@
  */
 import { withoutHidden } from "@/lib/chat/next";
 import type { Stage } from "@/lib/enums";
+import type { Locale } from "@/lib/i18n/locales";
 import type { CardPayload } from "@/lib/tools/types";
 
-/** What a notice is, apart from its wording: code decides what to do with a notice, the sentence is only for people to read. A notice without a code was stored before codes existed, or never has one (the web-error notices made in lib/chat/runTurn.ts). */
+/**
+ * What a notice is, apart from its wording: code decides what to do with a notice, and a page words a coded notice in its own
+ * language (t.problems.notices); the sentence stored beside it is only for people to read. A notice without a code was stored
+ * before codes existed, or never has one (the web-error notices made in lib/chat/runTurn.ts): it is shown as it was stored.
+ */
 export type NoticeCode = "stopped" | "time_limit";
 /** The codes of the notices that mark a stopped reply as kept. */
 export const KEPT_CODES: readonly NoticeCode[] = ["stopped", "time_limit"];
@@ -22,21 +27,11 @@ export type Block =
   | { kind: "tool_result"; id: string; name: string; ok: boolean; payload: CardPayload }
   | { kind: "web_search"; query: string }
   | { kind: "web_fetch"; url: string; title: string }
-  | { kind: "notice"; message: string; code?: NoticeCode }
+  /** `language`: the language the sentence is written in, when not English; one stored without it is English. */
+  | { kind: "notice"; message: string; code?: NoticeCode; language?: Locale }
   | { kind: "stage"; stage: Stage }
   | { kind: "suggestions"; items: string[] }
   | { kind: "recap"; items: string[] };
-
-/** Under a reply the participant stopped (the Stop button) with something done: the reply so far is kept. */
-export const STOPPED_NOTICE = "This reply was stopped before it finished. What it had done up to here is kept.";
-/** Under a reply cut off by the time one reply can take, with something done. */
-export const TIME_LIMIT_NOTICE = "This reply ran out of time and was cut off: one reply can take five minutes at most. What it had done up to here is kept. Ask me to continue.";
-/** Said to the participant when the reply they stopped had not done anything yet. */
-export const STOPPED_NOTHING = "Stopped before anything was done.";
-/** The sentences of the notices that mark a stopped reply as kept: only for turns stored before notices had codes (KEPT_CODES is the rule now). */
-export const KEPT_NOTICES: readonly string[] = [STOPPED_NOTICE, TIME_LIMIT_NOTICE];
-/** A reply cut off by the time limit with nothing done. */
-export const TIME_LIMIT_NOTHING = "That took longer than one reply can (five minutes), and nothing of it could be kept. Try a smaller step, such as a shorter or smaller run.";
 
 export type ThinkingBlock = { kind: "thinking"; summary: string };
 export type SinkBlock = Block | ThinkingBlock;
@@ -52,7 +47,7 @@ export type TurnEvent =
   | { type: "tool_result"; id: string; name: string; ok: boolean; payload: CardPayload }
   | { type: "web_search"; query: string }
   | { type: "web_fetch"; url: string; title: string }
-  | { type: "notice"; message: string; code?: NoticeCode };
+  | { type: "notice"; message: string; code?: NoticeCode; language?: Locale };
 
 /** What the browser receives (spec 3.1). Thinking is never streamed. */
 export type ChatStreamEvent =
@@ -62,7 +57,8 @@ export type ChatStreamEvent =
   | { type: "stage"; stage: Stage }
   | { type: "suggestions"; items: string[] }
   | { type: "recap"; items: string[] }
-  | { type: "done"; turnId: string; conversationId: string; notice: string | null }
+  /** `notice`: under the reply, in `noticeLanguage` when not English (the length limit's). */
+  | { type: "done"; turnId: string; conversationId: string; notice: string | null; noticeLanguage?: Locale }
   | { type: "discard"; message: string; code?: DiscardCode }
   | { type: "error"; code: string; message: string };
 
@@ -91,7 +87,7 @@ export function blockOf(event: Exclude<TurnEvent, { type: "text" }>): SinkBlock 
     case "web_fetch":
       return { kind: "web_fetch", url: event.url, title: event.title };
     case "notice":
-      return { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}) };
+      return { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}), ...(event.language ? { language: event.language } : {}) };
   }
 }
 

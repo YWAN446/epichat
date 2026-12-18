@@ -1,14 +1,18 @@
 "use client";
 
-import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import { useStoredIn, useWritten } from "@/components/i18n/useEnglish";
 import type { Block } from "@/lib/chat/events";
+import type { Locale } from "@/lib/i18n/locales";
 import { ActivityLine } from "./ActivityLine";
 import type { TryNext } from "@/lib/client/tryNext";
 import type { ExportFormat } from "@/lib/enums";
 import { TurnBlocks } from "./TurnBlocks";
 
-/** A turn as the page shows it: the participant's text and the assistant's blocks; `notice` is the stored one, in English. */
-export type DisplayTurn = { id: string; userText: string; blocks: Block[]; notice: string | null };
+/**
+ * A turn as the page shows it: the participant's text and the assistant's blocks; `notice`, under the reply, is written in
+ * `noticeLanguage`, or in English without one.
+ */
+export type DisplayTurn = { id: string; userText: string; blocks: Block[]; notice: string | null; noticeLanguage?: Locale };
 
 type Props = {
   turn: DisplayTurn;
@@ -26,7 +30,7 @@ type Props = {
 };
 
 export function Turn({ turn, status, onActivityExpand, onExport, tryNext, optionTarget, practice, answerTarget }: Props) {
-  const english = useEnglish();
+  const stored = useStoredIn();
   const written = useWritten();
   return (
     <article className="py-4">
@@ -35,7 +39,7 @@ export function Turn({ turn, status, onActivityExpand, onExport, tryNext, option
         <ActivityLine blocks={turn.blocks} status={status} onExpand={onActivityExpand} />
         <TurnBlocks blocks={turn.blocks} onExport={onExport} turnId={turn.id} tryNext={tryNext} optionTarget={optionTarget} practice={practice} />
         {turn.notice && (
-          <p role="status" {...english} className="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">
+          <p role="status" {...stored(turn.noticeLanguage)} className="my-2 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2 text-sm text-warn-ink">
             {turn.notice}
           </p>
         )}

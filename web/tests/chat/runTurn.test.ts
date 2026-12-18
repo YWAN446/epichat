@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { TurnEvent } from "@/lib/chat/events";
 import { TOOL_LIMIT_RESULT, WEB_TOOLS, eventOfBlock, runTurn, type TurnArgs } from "@/lib/chat/runTurn";
 import type { ApiCall } from "@/lib/db/turns";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { ToolOutcome } from "@/lib/tools/types";
 import { fakeClient, fetchError, fetchResult, message, searchError, searchResult, serverSearch, textBlock, thinkingBlock, toolUse, type Step } from "./helpers";
 
@@ -32,7 +33,7 @@ function setup(script: Step[], options: Partial<TurnArgs> & { outcome?: ToolOutc
         toolCalls.push({ name, input });
         return outcome ?? { content: "RESULT", payload: CONFIG };
       },
-      onEvent: (event) => events.push(event),
+      onEvent: (event) => events.push(event), texts: en,
       apiCalls, now: clock(), ...overrides,
     });
   return { run, requests, requestOptions, events, toolCalls, apiCalls };
@@ -211,7 +212,7 @@ describe("runTurn", () => {
       { type: "notice", message: "WEB ERROR: max_uses_exceeded" },
       { type: "notice", message: "WEB ERROR: url_not_accessible" },
     ]);
-    expect(eventOfBlock({ type: "redacted_thinking", data: "x" } as Anthropic.Beta.BetaContentBlock)).toBeNull();
+    expect(eventOfBlock(en, { type: "redacted_thinking", data: "x" } as Anthropic.Beta.BetaContentBlock)).toBeNull();
   });
 
   it("sends the exact request object, with the fallback only when enabled, and the abort signal to every call", async () => {

@@ -308,6 +308,32 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (
   });
 });
 
+describe("the French catalogue", () => {
+  // French spaces : ; ! ? and the percent sign from the word or number before, and « » from their words, with a no-break space,
+  // so a line never starts with one; the names of countries and areas too (scripts/countryNames.mjs writes the groups' by hand)
+  it("has a no-break space, never a plain one, before : ; ! ? %, and inside « »", () => {
+    const texts = [
+      ...leaves(catalogueFor("fr")).flatMap(([key, value]): [string, string][] => (typeof value === "string" ? [[key, value]] : [])),
+      ...callsIn("fr").flatMap(({ key, entry, examples }) => examples.map((args): [string, string] => [shown(key, args), entry(...args)])),
+    ];
+    expect(texts.length).toBeGreaterThan(1000);
+    const plain = texts.filter(([, text]) => / [:;!?%]|« | »/.test(text));
+    expect(plain.map(([key, text]) => `${key}: ${text}`)).toEqual([]);
+  });
+});
+
+describe("the Spanish catalogue", () => {
+  // "15 %" as quantities.units.percentage writes it: a no-break space, so the sign never starts a line
+  it("has a no-break space, never a plain one, before %", () => {
+    const texts = [
+      ...leaves(catalogueFor("es")).flatMap(([key, value]): [string, string][] => (typeof value === "string" ? [[key, value]] : [])),
+      ...callsIn("es").flatMap(({ key, entry, examples }) => examples.map((args): [string, string] => [shown(key, args), entry(...args)])),
+    ];
+    expect(texts.filter(([, text]) => text.includes("%")).length).toBeGreaterThan(10);
+    expect(texts.filter(([, text]) => / %/.test(text)).map(([key, text]) => `${key}: ${text}`)).toEqual([]);
+  });
+});
+
 describe("the texts in the browser", () => {
   function Probe() {
     return `${useLocale()}:${useTexts().languageMenu.label}`;

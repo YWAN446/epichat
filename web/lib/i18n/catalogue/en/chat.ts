@@ -50,7 +50,7 @@ export const chat = {
     stopping: "Stopping…",
     stopReply: "Stop the reply",
     stoppingReply: "Stopping the reply",
-    tooLong: (max: number) => `That message is too long. Keep it under ${max} ${plural("en", max, { one: "character", other: "characters" })}.`,
+    tooLong: (max: number) => `That message is too long. Keep it under ${commaInt(max)} ${plural("en", max, { one: "character", other: "characters" })}.`,
   },
 
   /** What is said when a reply fails or will not stop. */
@@ -63,7 +63,7 @@ export const chat = {
     backInTheBox: (stopped: string) => `${stopped} Your message is back in the box.`,
   },
 
-  /** Counts attached from a file or a picture: the button, the note under the box, and why nothing was added. The lines added to the message stay English. */
+  /** Counts attached from a file or a picture: the button, the note under the box, and why nothing was added. The lines added to the message are suggestions.counts. */
   attach: {
     label: "Attach counts: a CSV or text file, or a picture of a table",
     reading: "Reading what was attached",

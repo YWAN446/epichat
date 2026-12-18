@@ -12,8 +12,8 @@ import { flattenParams } from "@/lib/sim/paths";
 import { PARAM_REGISTRY, appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { REFERENCE_TARGETS } from "./chosenReference";
 import { illustrativeSd } from "./durations";
-import { scenarioDisease } from "./shared";
-import type { ChosenSource, Scenario } from "./types";
+import { scenarioDisease, type Said } from "./shared";
+import { isChosenReference, type ChosenSource, type Scenario } from "./types";
 
 /** run: a value the run itself changed from what was configured (a fitted lever, demographics the service filled); only a run's payload carries it. */
 export type ParamSource = "user" | "database" | "fetch" | "default" | "illustrative" | "run" | "reference";
@@ -123,13 +123,7 @@ export function referenceNotes(p: SimParams, scenario: Sourced): Record<string, 
   return notes;
 }
 
-/**
- * A data source that is a chosen literature reference (ref:<parameter>) or, for a disease outside the database, a web value the
- * user confirmed (web:<parameter>), not fetched data: it does not ground a scenario in real data. Both prefixes are four characters.
- */
-export function isChosenReference(field: string): boolean {
-  return field.startsWith("ref:") || field.startsWith("web:");
-}
+export { isChosenReference };
 
 /**
  * Review of the follow-up's phase D: a chosen reference stays among the data sources only while its value stands. One the user
@@ -197,9 +191,9 @@ export function scenarioReferences(scenario: Scenario): Record<string, string> |
  * with where its value came from. Only what is not a default is sent, a tenth of the whole map; with sources present, a path
  * that is not among them is a default. Empty before a scenario is configured.
  */
-export function scenarioSources(scenario: Scenario, contextText: string): Record<string, ParamSource> {
+export function scenarioSources(scenario: Scenario, said: Said): Record<string, ParamSource> {
   if (!scenario.params) return {};
-  const all = valueSources(scenario.params, scenario, scenarioDisease(scenario, contextText));
+  const all = valueSources(scenario.params, scenario, scenarioDisease(scenario, said));
   return Object.fromEntries(Object.entries(all).filter(([, source]) => source !== "default"));
 }
 

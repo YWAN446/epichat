@@ -15,7 +15,7 @@ import { calibrationSetting } from "@/lib/sim/calibration";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { libraryLabel, libraryModel, libraryValueText } from "@/lib/sim/library";
 import { entryOf } from "@/lib/records";
-import { ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, importsText, interventionLines, libraryModelName, networkLabel, seedText } from "./format";
+import { ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, importsText, interventionLines, libraryModelName, networkLabel, runDuration, seedText } from "./format";
 
 /**
  * Where a value came from (spec 8.4), as a code the section shows in plain words (t.parameters.sourceTags). chat ("set in chat")
@@ -202,7 +202,7 @@ const DEMOGRAPHICS: RowSpec[] = [
       return g.age_pct_under18 !== null && g.age_pct_18_64 !== null && g.age_pct_over65 !== null ? ageStructure(t, { "0-17": g.age_pct_under18, "18-64": g.age_pct_18_64, "65+": g.age_pct_over65 }) : t.parameters.ageSources.default;
     },
   },
-  { id: "country", paths: ["demographics.country"], text: (t, p) => (p.demographics.country ? countryName(p.demographics.country) : t.parameters.values.notSet) },
+  { id: "country", paths: ["demographics.country"], text: (t, p) => (p.demographics.country ? countryName(t, p.demographics.country) : t.parameters.values.notSet) },
   { id: "auto_demographics", paths: ["demographics.auto_demographics"], text: (t, p) => yesNo(t, at(p, "demographics.auto_demographics")) },
   { id: "demographics_year", paths: ["demographics.demographics_year"], text: (_t, p) => String(at(p, "demographics.demographics_year")) },
   { id: "demographics_source", paths: ["demographics.demographics_source"], text: (t, p) => String(at(p, "demographics.demographics_source") ?? t.parameters.values.none) },
@@ -211,7 +211,7 @@ const DEMOGRAPHICS: RowSpec[] = [
 
 const RUN: RowSpec[] = [
   { id: "agents", paths: ["run.n_agents"], text: (t, p) => (p.run.solver === "ode" && !agentsRequired(p) ? t.parameters.values.noAgents : commaInt(p.run.n_agents)) },
-  { id: "duration", paths: ["run.sim_dur_years"], text: (t, p) => formatQuantity(t, p.run.sim_dur_years, "years") },
+  { id: "duration", paths: ["run.sim_dur_years"], text: (t, p) => runDuration(t, p.run.sim_dur_years) },
   {
     id: "replicates", paths: ["run.n_replicates"],
     text: (t, p) => (p.run.n_replicates > 1 && p.run.solver === "ode" && !agentsRequired(p) ? t.parameters.values.replicatesUnused(p.run.n_replicates) : fmtValue(p.run.n_replicates)),

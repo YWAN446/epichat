@@ -8,7 +8,6 @@ import { HTML_LANG } from "@/lib/i18n/locales";
 import { requestLocale } from "@/lib/i18n/server";
 import { englishIn } from "@/lib/i18n/textLanguage";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
-import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { supabaseProfileStore } from "@/lib/profiles";
 import { loadRecording } from "@/lib/tutorial/recording";
@@ -52,7 +51,6 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
     <TutorialWorkspace
       recording={recording}
       profile={participant.profile?.fields ?? EMPTY_PROFILE}
-      diseases={diseaseOptions()}
       replay={replay}
       entry={entry}
       contactEmail={participant.settings.contactEmail}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { COUNTRY_OPTIONS, addMemory, countryIso3For, countryLabel, diseaseLabel, forgetAll, loadMemories, loadProfile, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
+import { addMemory, countryIso3For, countryLabel, countryOptions, diseaseLabel, forgetAll, loadMemories, loadProfile, memoryAddedLine, patchProfile, removeMemory, updateMemory } from "@/lib/client/profile";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { longDate } from "@/lib/i18n/dates";
@@ -9,29 +9,31 @@ import { EMPTY_PROFILE } from "@/lib/profile/schema";
 
 describe("the country suggestion input", () => {
   it("resolves a typed name or code to the ISO3, whatever the case, and nothing else", () => {
-    expect(countryIso3For("Kenya")).toBe("KEN");
-    expect(countryIso3For("kenya")).toBe("KEN");
-    expect(countryIso3For("KEN")).toBe("KEN");
-    expect(countryIso3For("ken")).toBe("KEN");
-    expect(countryIso3For("  Kenya ")).toBe("KEN");
-    expect(countryIso3For("Narnia")).toBeNull();
-    expect(countryIso3For("")).toBeNull();
+    expect(countryIso3For(en, "Kenya")).toBe("KEN");
+    expect(countryIso3For(en, "kenya")).toBe("KEN");
+    expect(countryIso3For(en, "KEN")).toBe("KEN");
+    expect(countryIso3For(en, "ken")).toBe("KEN");
+    expect(countryIso3For(en, "  Kenya ")).toBe("KEN");
+    expect(countryIso3For(en, "Narnia")).toBeNull();
+    expect(countryIso3For(en, "")).toBeNull();
   });
 
   it("shows the name for a code and lists the countries by name", () => {
-    expect(countryLabel("KEN")).toBe("Kenya");
-    expect(countryLabel(null)).toBe("");
-    expect(COUNTRY_OPTIONS.length).toBeGreaterThan(150);
-    const names = COUNTRY_OPTIONS.map((c) => c.name);
+    expect(countryLabel(en, "KEN")).toBe("Kenya");
+    expect(countryLabel(en, null)).toBe("");
+    // a code no country has, as typed, even one an object holds
+    for (const typed of ["constructor", "__proto__", "toString"]) expect(countryLabel(en, typed)).toBe(typed);
+    const options = countryOptions(en);
+    expect(options.length).toBeGreaterThan(150);
+    const names = options.map((c) => c.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-    expect(COUNTRY_OPTIONS.find((c) => c.iso3 === "KEN")).toEqual({ iso3: "KEN", name: "Kenya" });
+    expect(options.find((c) => c.iso3 === "KEN")).toEqual({ iso3: "KEN", name: "Kenya" });
   });
 
   it("shows a stored disease key by its name and unknown text as typed", () => {
-    const diseases = [{ key: "measles", name: "Measles" }];
-    expect(diseaseLabel("measles", diseases)).toBe("Measles");
-    expect(diseaseLabel("Unicorn pox", diseases)).toBe("Unicorn pox");
-    expect(diseaseLabel(null, diseases)).toBe("");
+    expect(diseaseLabel(en, "measles")).toBe("Measles");
+    expect(diseaseLabel(en, "Unicorn pox")).toBe("Unicorn pox");
+    expect(diseaseLabel(en, null)).toBe("");
   });
 });
 
@@ -43,8 +45,8 @@ describe("the Profile tab's requests", () => {
     vi.fn(async () => {
       throw new Error("offline");
     }) as unknown as typeof fetch;
-  // EpiChat's own failure is in the page's language; a route's message is shown as it came, in English, and marked so.
-  const SAVE_FAILED = { text: "Could not save. Please try again.", english: false };
+  // EpiChat's own failure is in the page's language; a route's message is passed on, worded by the route in the person's language.
+  const SAVE_FAILED = { text: "Could not save. Please try again." };
   const fr = catalogueFor("fr");
 
   it("reads and patches the profile", async () => {
@@ -58,7 +60,7 @@ describe("the Profile tab's requests", () => {
     expect(send).toHaveBeenCalledWith("/api/profile", expect.objectContaining({ method: "PATCH", body: JSON.stringify({ goals: ["exploring"] }) }));
     expect(await patchProfile(en, { goals: ["exploring"] }, answering(500, { code: "service_unavailable" }))).toEqual({ ok: false, problem: SAVE_FAILED });
     expect(await patchProfile(en, { goals: ["exploring"] }, offline())).toEqual({ ok: false, problem: SAVE_FAILED });
-    expect(await patchProfile(fr, { goals: ["exploring"] }, offline())).toEqual({ ok: false, problem: { text: "Impossible d'enregistrer. Veuillez réessayer.", english: false } });
+    expect(await patchProfile(fr, { goals: ["exploring"] }, offline())).toEqual({ ok: false, problem: { text: "Impossible d'enregistrer. Veuillez réessayer." } });
     // what is sent is the same in every language
     const sendFr = answering(200, { profile: EMPTY_PROFILE });
     await patchProfile(fr, { goals: ["exploring"] }, sendFr);
@@ -74,11 +76,12 @@ describe("the Profile tab's requests", () => {
     expect(await addMemory(en, "preference", "Prefers tables", add)).toEqual({ ok: true, memory: MEMORY });
     expect(add).toHaveBeenCalledWith("/api/memories", expect.objectContaining({ method: "POST", body: JSON.stringify({ kind: "preference", text: "Prefers tables" }) }));
     const FULL = "Your memory list is full (30). Remove one to add another.";
-    expect(await addMemory(en, "preference", "Prefers tables", answering(409, { code: "memory_full", message: FULL }))).toEqual({ ok: false, problem: { text: FULL, english: true } });
-    expect(await addMemory(fr, "preference", "Prefers tables", answering(409, { code: "memory_full", message: FULL }))).toEqual({ ok: false, problem: { text: FULL, english: true } });
+    expect(await addMemory(en, "preference", "Prefers tables", answering(409, { code: "memory_full", message: FULL }))).toEqual({ ok: false, problem: { text: FULL } });
+    const FULL_FR = fr.problems.routes.memoryFull(30);
+    expect(await addMemory(fr, "preference", "Prefers tables", answering(409, { code: "memory_full", message: FULL_FR }))).toEqual({ ok: false, problem: { text: FULL_FR } });
     expect(await addMemory(en, "preference", "Prefers tables", answering(409))).toEqual({ ok: false, problem: SAVE_FAILED });
     expect(await addMemory(en, "preference", "Prefers tables", answering(500))).toEqual({ ok: false, problem: SAVE_FAILED });
-    expect(await addMemory(fr, "preference", "Prefers tables", answering(500))).toEqual({ ok: false, problem: { text: fr.profile.saveFailed, english: false } });
+    expect(await addMemory(fr, "preference", "Prefers tables", answering(500))).toEqual({ ok: false, problem: { text: fr.profile.saveFailed } });
     const addFr = answering(201, { memory: MEMORY });
     await addMemory(fr, "preference", "Prefers tables", addFr);
     expect(addFr).toHaveBeenCalledWith("/api/memories", expect.objectContaining({ method: "POST", body: JSON.stringify({ kind: "preference", text: "Prefers tables" }) }));
@@ -86,8 +89,8 @@ describe("the Profile tab's requests", () => {
     expect(await updateMemory(en, "m1", { text: "Prefers charts" }, edit)).toEqual({ ok: true });
     expect(edit).toHaveBeenCalledWith("/api/memories/m1", expect.objectContaining({ method: "PATCH", body: JSON.stringify({ text: "Prefers charts" }) }));
     const GONE = "That memory is no longer there.";
-    expect(await updateMemory(fr, "m1", { text: "Prefers charts" }, answering(404, { code: "not_found", message: GONE }))).toEqual({ ok: false, problem: { text: GONE, english: true } });
-    expect(await updateMemory(fr, "m1", { text: "Prefers charts" }, offline())).toEqual({ ok: false, problem: { text: fr.profile.saveFailed, english: false } });
+    expect(await updateMemory(fr, "m1", { text: "Prefers charts" }, answering(404, { code: "not_found", message: fr.problems.routes.memoryGone }))).toEqual({ ok: false, problem: { text: fr.problems.routes.memoryGone } });
+    expect(await updateMemory(fr, "m1", { text: "Prefers charts" }, offline())).toEqual({ ok: false, problem: { text: fr.profile.saveFailed } });
     const remove = answering(204);
     expect(await removeMemory(en, "m1", remove)).toEqual({ ok: true });
     expect(remove).toHaveBeenCalledWith("/api/memories/m1", expect.objectContaining({ method: "DELETE" }));
@@ -97,7 +100,7 @@ describe("the Profile tab's requests", () => {
     expect(await forgetAll(en, forget)).toEqual({ ok: true });
     expect(forget).toHaveBeenCalledWith("/api/memories", expect.objectContaining({ method: "DELETE" }));
     expect(await forgetAll(en, answering(500))).toEqual({ ok: false, problem: SAVE_FAILED });
-    expect(await forgetAll(fr, answering(500))).toEqual({ ok: false, problem: { text: fr.profile.saveFailed, english: false } });
+    expect(await forgetAll(fr, answering(500))).toEqual({ ok: false, problem: { text: fr.profile.saveFailed } });
   });
 
   it("says who added a memory and when, in the page's language", () => {

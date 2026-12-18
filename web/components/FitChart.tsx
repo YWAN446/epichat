@@ -1,5 +1,4 @@
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish } from "@/components/i18n/useEnglish";
 import { bandPath, compact, linePath, niceTicks } from "@/lib/client/chart";
 import { calibrationNotes, calibrationText, fittedSeries, periodWord, type CalibrationResult, type FittedSeries } from "@/lib/sim/calibration";
 
@@ -68,7 +67,6 @@ function Panel({ c, series: s, height, width }: { c: CalibrationResult; series: 
 /** A calibration's counts against the fitted model, one chart per series fitted (cases, deaths); under them, what was fitted and what to keep in mind. */
 export function FitChart({ calibration: c, height = 200, width = 640 }: { calibration: CalibrationResult; height?: number; width?: number }) {
   const texts = useTexts();
-  const english = useEnglish();
   return (
     <figure className="mt-3 space-y-2">
       {fittedSeries(texts, c).map((series) => (
@@ -76,9 +74,9 @@ export function FitChart({ calibration: c, height = 200, width = 640 }: { calibr
       ))}
       <figcaption className="text-xs text-ink-soft">
         <span className="block text-ink">{texts.results.fit.sentence(calibrationText(texts, c))}</span>
-        {/* the fit's notes stay English until stage 3 takes them */}
-        {calibrationNotes(c).map((note) => (
-          <span key={note} className="mt-1 block" {...english}>
+        {/* made from the stored result in the page's language, so a run stored before the notes were translated has them too */}
+        {calibrationNotes(texts, c).map((note) => (
+          <span key={note} className="mt-1 block">
             {note}
           </span>
         ))}

@@ -4,14 +4,14 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { Chat, type DisplayTurn } from "@/components/Chat";
 import { SessionProvider } from "@/components/SessionProvider";
-import { CUT_OFF_NOTICE } from "@/lib/chat/handleChat";
 import { numberRuns } from "@/lib/client/artifacts";
 import { listConversations, supabaseConversationStore } from "@/lib/db/conversations";
 import { supabaseRunStore } from "@/lib/db/runs";
 import { supabaseShareStore } from "@/lib/db/shares";
 import { supabaseTurnStore } from "@/lib/db/turns";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { requestLocale } from "@/lib/i18n/server";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
-import { diseaseOptions } from "@/lib/profile/options";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -40,7 +40,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     }) ?? new Map<string, number>(),
   ]);
   const replay = numberRuns(stored, numbers);
-  const turns: DisplayTurn[] = replay.map((turn) => ({ id: turn.id, userText: turn.userText, blocks: turn.blocks, notice: turn.stop === "max_tokens" ? CUT_OFF_NOTICE : null }));
+  // a reply cut off by the length limit is told so in the page's language, written here
+  const locale = await requestLocale({ email: participant.user.email });
+  const cutOff = { notice: catalogueFor(locale).problems.cutOff, ...(locale === "en" ? {} : { noticeLanguage: locale }) };
+  const turns: DisplayTurn[] = replay.map((turn) => ({ id: turn.id, userText: turn.userText, blocks: turn.blocks, ...(turn.stop === "max_tokens" ? cutOff : { notice: null }) }));
 
   return (
     <SessionProvider>
@@ -54,7 +57,6 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         websiteUrl={participant.settings.websiteUrl}
         initialShare={share ? { token: share.token, url: `/s/${share.token}`, takenAt: share.taken_at, turnCount: share.turn_count } : null}
         initialProfile={participant.profile?.fields ?? EMPTY_PROFILE}
-        diseases={diseaseOptions()}
         tutorialOffer={false}
         researcher={isResearcher(participant.settings, participant.user.email)}
         languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { placed } from "@/components/i18n/placed";
 import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish } from "@/components/i18n/useEnglish";
+import { diseaseNameInText } from "@/lib/client/format";
 import { loadReferences, referenceDetail, referenceHref, referenceMessage, referenceUsable, type DetailPart, type DiseaseReferences, type ParameterReferences } from "@/lib/client/references";
 
 type Use = {
@@ -54,9 +55,9 @@ function detailLine(parts: DetailPart[], english: { lang?: string }): ReactNode 
 /**
  * The loaded references of one parameter: the consensus source, then the numbered estimates, each with a "Use this value" button
  * when it is one number and something can be applied. A study's title and notes stay as published; the message a button sends
- * stays English, the assistant's to read (referenceMessage).
+ * is in the page's language, the study's title in it as published (referenceMessage).
  */
-export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }: { param: ParameterReferences; parameter: string; unit?: string; /** The display name of the disease whose list this is. */ disease?: string } & Use) {
+export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }: { param: ParameterReferences; parameter: string; unit?: string; /** The name of the disease whose list this is, as a sentence of the page writes it. */ disease?: string } & Use) {
   const texts = useTexts();
   const english = useEnglish();
   const r = texts.data.references;
@@ -91,7 +92,7 @@ export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }:
                 {parts.length > 0 && <span className="block text-ink-faint">{detailLine(parts, english)}</span>}
                 {ref.notes && <span {...english} className="block text-ink-faint">{ref.notes}</span>}
                 {onUse && referenceUsable(ref) && (
-                  <button type="button" disabled={busy} onClick={() => onUse(referenceMessage(parameter, index + 1, ref, unit, disease))} className={USE}>
+                  <button type="button" disabled={busy} onClick={() => onUse(referenceMessage(texts, parameter, index + 1, ref, unit, disease))} className={USE}>
                     {r.use}
                   </button>
                 )}
@@ -106,7 +107,8 @@ export function ReferenceItems({ param, parameter, unit, disease, onUse, busy }:
 
 /** The consensus source first, then every literature estimate behind one parameter, each linked to its paper. Mount with a key per disease. */
 export function ReferenceList({ diseaseKey, parameter, unit, onUse, busy }: Props) {
-  const r = useTexts().data.references;
+  const texts = useTexts();
+  const r = texts.data.references;
   const [refs, setRefs] = useState<DiseaseReferences | null | "loading">("loading");
 
   useEffect(() => {
@@ -124,5 +126,5 @@ export function ReferenceList({ diseaseKey, parameter, unit, onUse, busy }: Prop
   const param = refs.parameters[parameter];
   if (!param || (param.estimates.length === 0 && !param.source)) return <p className="text-ink-faint">{r.none}</p>;
 
-  return <ReferenceItems param={param} parameter={parameter} unit={unit} disease={refs.display_name} onUse={onUse} busy={busy} />;
+  return <ReferenceItems param={param} parameter={parameter} unit={unit} disease={diseaseNameInText(texts, diseaseKey, refs.display_name)} onUse={onUse} busy={busy} />;
 }

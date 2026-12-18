@@ -7,7 +7,7 @@ import { useTexts } from "@/components/i18n/TextsContext";
 import { useEnglish } from "@/components/i18n/useEnglish";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import { dropAnswers, keepAnswers, restoreAnswers, type Answers } from "@/lib/client/keptAnswers";
-import { COUNTRY_OPTIONS, HOME_COUNTRY_OPTIONS, countryIso3For, countryLabel, diseaseLabel, homeCountryIso3For } from "@/lib/client/profile";
+import { countryIso3For, countryLabel, countryOptions, diseaseKeyFor, diseaseLabel, diseaseOptions, homeCountryIso3For, homeCountryOptions } from "@/lib/client/profile";
 import { reloadLeaving } from "@/lib/client/staleTab";
 import {
   AFFILIATION_MAX,
@@ -22,9 +22,9 @@ import {
   type ResultsPref,
   type Role,
 } from "@/lib/enums";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { LANGUAGES, LANGUAGE_MAX, languageLabel, languageOption } from "@/lib/languages";
-import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 
 const INPUT = "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 focus-visible:border-accent";
@@ -41,24 +41,23 @@ type Props = {
   initial: ProfileFields;
   /** The role the study category implies, when the profile has none yet. */
   prefillRole: Role | null;
-  diseases: DiseaseOption[];
   /** True when the questionnaire was saved before: the participant came back to edit. */
   completed: boolean;
   /** The account's opaque id (participant.user.id, never the email): answers kept across a reload come back to it only. */
   accountId: string;
 };
 
-/** The form's first values: what is saved, else the role the study category implies; a saved code by its list's English name. */
-function startOf(initial: ProfileFields, prefillRole: Role | null, diseases: DiseaseOption[]): Answers {
+/** The form's first values: what is saved, else the role the study category implies; a saved code by its name on the page. */
+function startOf(t: Catalogue, initial: ProfileFields, prefillRole: Role | null): Answers {
   return {
     role: initial.role ?? prefillRole ?? "",
     experience: initial.experience ?? "",
     goals: initial.goals,
-    disease: diseaseLabel(initial.diseaseInterest, diseases),
-    country: countryLabel(initial.countryInterest),
+    disease: diseaseLabel(t, initial.diseaseInterest),
+    country: countryLabel(t, initial.countryInterest),
     decisions: initial.decisions ?? "",
     affiliation: initial.affiliation ?? "",
-    homeCountry: countryLabel(initial.homeCountry),
+    homeCountry: countryLabel(t, initial.homeCountry),
     language: languageLabel(initial.preferredLanguage),
     resultsPref: initial.resultsPref,
     reportFormat: initial.reportFormat,
@@ -88,15 +87,15 @@ export function QuestionnaireLanguages({ languages, children }: { languages: Loc
 }
 
 /** The questionnaire after consent (profile spec, section 3): role, experience, and goals required; the rest optional. */
-export function ProfileSetup({ initial, prefillRole, diseases, completed, accountId }: Props) {
+export function ProfileSetup({ initial, prefillRole, completed, accountId }: Props) {
   const router = useRouter();
   const texts = useTexts();
   const t = texts.profile;
-  // The lists suggest names that are kept and sent in English, whatever the page's language.
+  // The languages' list suggests names that are kept and sent in English, whatever the page's language.
   const english = useEnglish();
   const problems: Record<Field, string> = { role: t.problems.role, experience: t.problems.experience, goals: t.problems.goals, countryInterest: t.problems.country, homeCountry: t.problems.country };
   const optional = <span className="font-normal text-ink-faint">{t.optional}</span>;
-  const [start] = useState(() => startOf(initial, prefillRole, diseases));
+  const [start] = useState(() => startOf(texts, initial, prefillRole));
   const [role, setRole] = useState<Role | "">(start.role);
   const [experience, setExperience] = useState<Experience | "">(start.experience);
   const [goals, setGoals] = useState<Goal[]>(start.goals);
@@ -114,7 +113,7 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed, accoun
 
   // After mounting, so the server's markup matches: the answers a change of language kept (lib/client/keptAnswers.ts).
   useEffect(() => {
-    restoreAnswers(accountId, start, (kept) => {
+    restoreAnswers(texts, accountId, start, (kept) => {
       setRole(kept.role);
       setExperience(kept.experience);
       setGoals(kept.goals);
@@ -127,12 +126,12 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed, accoun
       setResultsPref(kept.resultsPref);
       setReportFormat(kept.reportFormat);
     });
-  }, [accountId, start]);
+  }, [texts, accountId, start]);
 
   // The page's language menu: the answers are kept when the page goes for its reload, as the form holds them then.
   const tellMenu = useContext(MenuContext);
   const leaving = useRef<ReturnType<typeof reloadLeaving> | null>(null);
-  const keepAtExit = useEffectEvent(() => keepAnswers(accountId, { role, experience, goals, disease, country, decisions, affiliation, homeCountry, language, resultsPref, reportFormat }));
+  const keepAtExit = useEffectEvent(() => keepAnswers(texts, accountId, { role, experience, goals, disease, country, decisions, affiliation, homeCountry, language, resultsPref, reportFormat }));
   useEffect(() => {
     const page = reloadLeaving(window, { keep: () => keepAtExit(), drop: () => dropAnswers(), stay: () => {} });
     leaving.current = page;
@@ -150,13 +149,13 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed, accoun
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    const iso3 = countryIso3For(country);
-    const homeIso3 = homeCountryIso3For(homeCountry);
+    const iso3 = countryIso3For(texts, country);
+    const homeIso3 = homeCountryIso3For(texts, homeCountry);
     const missing: Field | null = !role ? "role" : !experience ? "experience" : goals.length === 0 ? "goals" : country.trim() && !iso3 ? "countryInterest" : homeCountry.trim() && !homeIso3 ? "homeCountry" : null;
     setProblem(missing);
     if (missing) return;
     setBusy(true);
-    const body = { role, experience, goals, diseaseInterest: disease.trim() || null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, homeCountry: homeIso3, preferredLanguage: language.trim() || null, resultsPref, reportFormat };
+    const body = { role, experience, goals, diseaseInterest: disease.trim() ? (diseaseKeyFor(texts, disease) ?? disease.trim()) : null, countryInterest: iso3, decisions: decisions.trim() || null, affiliation: affiliation.trim() || null, homeCountry: homeIso3, preferredLanguage: language.trim() || null, resultsPref, reportFormat };
     const response = await fetch("/api/profile/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
     if (response?.status === 204) {
@@ -231,8 +230,8 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed, accoun
             {t.fields.disease} {optional}
           </label>
           <input id="disease" list="disease-options" value={disease} onChange={(e) => setDisease(e.target.value)} maxLength={60} autoComplete="off" className={`${INPUT} mt-1`} />
-          <datalist id="disease-options" {...english}>
-            {diseases.map((option) => (
+          <datalist id="disease-options">
+            {diseaseOptions(texts).map((option) => (
               <option key={option.key} value={option.name} />
             ))}
           </datalist>
@@ -242,8 +241,8 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed, accoun
             {t.fields.country} {optional}
           </label>
           <input id="country" list="country-options" value={country} onChange={(e) => setCountry(e.target.value)} aria-invalid={problem === "countryInterest"} autoComplete="off" className={`${INPUT} mt-1`} />
-          <datalist id="country-options" {...english}>
-            {COUNTRY_OPTIONS.map((option) => (
+          <datalist id="country-options">
+            {countryOptions(texts).map((option) => (
               <option key={option.iso3} value={option.name} />
             ))}
           </datalist>
@@ -275,8 +274,8 @@ export function ProfileSetup({ initial, prefillRole, diseases, completed, accoun
               {t.fields.homeCountry} {optional}
             </label>
             <input id="home-country" list="home-country-options" value={homeCountry} onChange={(e) => setHomeCountry(e.target.value)} aria-invalid={problem === "homeCountry"} autoComplete="off" aria-describedby="where-note" className={`${INPUT} mt-1`} />
-            <datalist id="home-country-options" {...english}>
-              {HOME_COUNTRY_OPTIONS.map((option) => (
+            <datalist id="home-country-options">
+              {homeCountryOptions(texts).map((option) => (
                 <option key={option.iso3} value={option.name} />
               ))}
             </datalist>

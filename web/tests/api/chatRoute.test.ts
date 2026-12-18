@@ -56,9 +56,22 @@ describe("POST /api/chat", () => {
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(deps.settings).toBe(SETTINGS);
     expect(deps.locale).toBe("fr");
+    expect(deps.offered).toEqual(["en"]);
     expect(deps.newId()).toMatch(/^[0-9a-f-]{36}$/);
     expect(deps.now()).toBeInstanceOf(Date);
     for (const key of ["usage", "conversations", "messages", "scenarios", "turns", "runs", "sim", "adapters", "client"] as const) expect(deps[key]).toBeTruthy();
+  });
+
+  it("gives the handler the languages the person's menu offers, as the chat page does: the setting's, and every one to a researcher", async () => {
+    const offeredTo = async (settings: ReturnType<typeof loadSettings>) => {
+      vi.mocked(handleChat).mockReset();
+      vi.mocked(requireParticipant).mockResolvedValue({ ok: true, user: USER, settings });
+      await (await post()).text();
+      return (vi.mocked(handleChat).mock.calls[0][0] as ChatDeps).offered;
+    };
+    expect(await offeredTo(loadSettings({ OFFERED_LANGUAGES: "fr,en" }))).toEqual(["en", "fr"]);
+    expect(await offeredTo(loadSettings({ OFFERED_LANGUAGES: "en", RESEARCHER_EMAILS: USER.email }))).toEqual(["en", "es", "fr", "zh"]);
+    expect(await offeredTo(loadSettings({ OFFERED_LANGUAGES: "en,es", RESEARCHER_EMAILS: "lead@emory.edu" }))).toEqual(["en", "es"]);
   });
 
   it("goes on when the page stops listening, and keeps the function alive until the turn is stored", async () => {

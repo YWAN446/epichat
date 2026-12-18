@@ -64,6 +64,15 @@ describe("the catalogue in the browser", () => {
     expect(clients.flatMap((file) => follow(file, readWeb).problems)).toEqual([]);
   });
 
+  it("keeps the disease database and the diseases' names for matching, which only the server reads, out of the browser", () => {
+    const clients = [...sources("components"), ...sources("app")].filter((file) => isClient(readWeb(file) ?? ""));
+    const reached = new Set(clients.flatMap((file) => follow(file, readWeb).reached));
+    // the forms' lists of names are the catalogue's
+    expect(reached).toContain("lib/profile/options.ts");
+    expect(reached).not.toContain("lib/disease/otherNames.ts");
+    expect(reached).not.toContain("lib/disease/db.ts");
+  });
+
   it("tells a value import from a type import, and a client file after a comment", () => {
     const source = [
       "/**",

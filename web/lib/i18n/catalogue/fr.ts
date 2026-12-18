@@ -8,6 +8,7 @@ import { results } from "./fr/results";
 import { profile } from "./fr/profile";
 import { firstSteps } from "./fr/firstSteps";
 import { chat } from "./fr/chat";
+import { suggestions } from "./fr/suggestions";
 import { data } from "./fr/data";
 import { common } from "./fr/common";
 import { dashboard } from "./fr/dashboard";
@@ -16,6 +17,9 @@ import { parameters } from "./fr/parameters";
 import { quantities } from "./fr/quantities";
 import { share } from "./fr/share";
 import { sidebar } from "./fr/sidebar";
+import { names } from "./fr/names";
+import { notes } from "./fr/notes";
+import { problems } from "./fr/problems";
 
 export const fr: Catalogue = {
   locale: "fr",
@@ -32,6 +36,7 @@ export const fr: Catalogue = {
     dashboardShort: "Tableau",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,
@@ -42,6 +47,8 @@ export const fr: Catalogue = {
   data,
   charts,
   results,
+  notes,
+  problems,
   profile,
   firstSteps,
   signIn: {
@@ -108,7 +115,7 @@ export const fr: Catalogue = {
       length: (min: number) => `Au moins ${commaInt(min)} ${plural("fr", min, { one: "caractère", many: "de caractères", other: "caractères" })}`,
       letter: "Une lettre (de a à z)",
       digit: "Un chiffre",
-      special: "Un caractère spécial, par exemple ! @ # -",
+      special: "Un caractère spécial, par exemple ! @ # -",
       met: "(respectée)",
       notMet: "(pas encore respectée)",
     },
@@ -147,4 +154,5 @@ export const fr: Catalogue = {
   legal: {
     englishOnly: "Cette partie est en anglais.",
   },
+  names,
 };

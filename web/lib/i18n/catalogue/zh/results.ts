@@ -34,9 +34,9 @@ export const results: Catalogue["results"] = {
   posterior: {
     of: { r0: "R₀ 值", r0AndSeed: "R₀ 和初始感染的值" },
     held: {
-      start_day: "包括拟合得到的起始日",
+      start_day: "包括拟合得到的计数起始日",
       death_delay: "包括拟合得到的死亡延迟",
-      both: "包括拟合得到的起始日和死亡延迟",
+      both: "包括拟合得到的计数起始日和死亡延迟",
     },
     note: {
       plain: (level: number, runs: number, of: string) =>

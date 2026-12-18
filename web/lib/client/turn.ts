@@ -1,9 +1,11 @@
 import type { Block, ChatStreamEvent, DiscardCode } from "@/lib/chat/events";
 import type { Stage } from "@/lib/enums";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Locale } from "@/lib/i18n/locales";
 import { isNamedTool } from "./toolLine";
 
-export type TurnOutcome = { ok: true; turnId: string; conversationId: string; notice: string | null } | { ok: false; message: string; code?: DiscardCode };
+/** A reply's end: kept, with the notice under it (in `noticeLanguage` when not English), or not, with what the person is told, in their language. */
+export type TurnOutcome = { ok: true; turnId: string; conversationId: string; notice: string | null; noticeLanguage?: Locale } | { ok: false; message: string; code?: DiscardCode };
 
 /** What the reply is doing while the page waits: thinking, or running a tool, by the tool's name. The page words it (statusText). */
 export type TurnStatus = "thinking" | { tool: string };
@@ -59,7 +61,7 @@ export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): Turn
     case "web_fetch":
       return withBlock(progress, { kind: "web_fetch", url: event.url, title: event.title }, { tool: "web_fetch" });
     case "notice":
-      return withBlock(progress, { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}) }, progress.status);
+      return withBlock(progress, { kind: "notice", message: event.message, ...(event.code ? { code: event.code } : {}), ...(event.language ? { language: event.language } : {}) }, progress.status);
     case "stage":
       return { ...withBlock(progress, { kind: "stage", stage: event.stage }, progress.status), stage: event.stage };
     case "suggestions":
@@ -67,7 +69,7 @@ export function applyEvent(progress: TurnProgress, event: ChatStreamEvent): Turn
     case "recap":
       return { ...withBlock(progress, { kind: "recap", items: event.items }, progress.status), recap: event.items };
     case "done":
-      return { ...progress, status: null, result: { ok: true, turnId: event.turnId, conversationId: event.conversationId, notice: event.notice } };
+      return { ...progress, status: null, result: { ok: true, turnId: event.turnId, conversationId: event.conversationId, notice: event.notice, ...(event.noticeLanguage ? { noticeLanguage: event.noticeLanguage } : {}) } };
     case "discard":
       return { ...progress, status: null, result: { ok: false, message: event.message, ...(event.code ? { code: event.code } : {}) } };
     case "error":

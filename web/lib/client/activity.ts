@@ -1,6 +1,7 @@
 /** The one-line summary of a reply's tool and web steps (workspace spec, section 5). */
 import type { Block } from "@/lib/chat/events";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { diseaseNameInText } from "./format";
 import { toolName } from "./toolLine";
 
 /** "42 s" under a minute, "1.8 min" above, whole minutes without the decimal; each language's units. */
@@ -35,7 +36,7 @@ export function summarizeActivity(t: Catalogue, blocks: Block[]): string {
     else if (block.kind === "tool_result") {
       const payload = block.payload;
       if (!block.ok) pieces.push({ text: `⚠ ${s.failed(toolName(t, block.name).name)}` });
-      else if (block.name === "lookup_disease") pieces.push({ text: payload.kind === "disease" ? s.lookedUp(payload.display_name) : s.lookedUpDisease });
+      else if (block.name === "lookup_disease") pieces.push({ text: payload.kind === "disease" ? s.lookedUp(diseaseNameInText(t, payload.canonical_name, payload.display_name)) : s.lookedUpDisease });
       else if (block.name === "configure_simulation") pieces.push({ text: payload.kind === "config" && payload.new_scenario ? s.newScenario : s.configured });
       else if (block.name.startsWith("fetch_")) bump("fetch");
       else if (block.name === "run_simulation" && payload.kind !== "run") pieces.push({ text: s.askedBeforeRunning });      // held for the user's choice (initial cases below one agent)

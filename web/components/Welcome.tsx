@@ -2,10 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish } from "@/components/i18n/useEnglish";
-import { DRAFTS, type ChipSource } from "@/lib/client/drafts";
+import { draftsOf, type ChipSource } from "@/lib/client/drafts";
 import type { Problem } from "@/lib/client/problem";
-import { INTRO_QUESTIONS } from "@/lib/client/welcome";
+import { introQuestions } from "@/lib/client/welcome";
 
 const CHIP = "rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50";
 
@@ -24,9 +23,9 @@ type Props = {
 
 /** The empty conversation: the heading, the composer, four introduction questions, and the examples. */
 export function Welcome({ disabled, contactEmail, error, onPick, target, offer, children }: Props) {
-  const t = useTexts().chat.welcome;
-  // the questions and the examples are EpiChat's messages to the assistant, English for now
-  const english = useEnglish();
+  const texts = useTexts();
+  const t = texts.chat.welcome;
+  // the questions and the examples are EpiChat's messages to the assistant, in the page's language: each button reads what it sends
   return (
     <section aria-labelledby="welcome-heading" className="flex flex-1 flex-col justify-center">
       {offer && (
@@ -42,24 +41,24 @@ export function Welcome({ disabled, contactEmail, error, onPick, target, offer, 
           </div>
         </div>
       )}
-      <h1 id="welcome-heading" className="mb-6 text-center text-2xl font-semibold text-ink sm:text-3xl">{t.heading}</h1>
+      <h1 id="welcome-heading" className="mb-6 text-center text-2xl font-semibold text-balance text-ink sm:text-3xl">{t.heading}</h1>
       {error && (
-        <p role="alert" {...(error.english ? english : {})} className="mb-3 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
+        <p role="alert" className="mb-3 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
           {error.text}
         </p>
       )}
       {children}
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {INTRO_QUESTIONS.map((question) => (
-          <button key={question} {...english} type="button" data-tutorial={question === target ? "example" : undefined} disabled={disabled} onClick={() => onPick(question, "intro")} className={CHIP}>
+        {introQuestions(texts).map((question) => (
+          <button key={question} type="button" data-tutorial={question === target ? "example" : undefined} disabled={disabled} onClick={() => onPick(question, "intro")} className={CHIP}>
             {question}
           </button>
         ))}
       </div>
       <p className="mt-6 text-center text-xs font-semibold tracking-wide text-ink-faint uppercase">{t.tryAnExample}</p>
       <div className="mt-2 flex flex-wrap justify-center gap-2">
-        {DRAFTS.understand.map((draft) => (
-          <button key={draft} {...english} type="button" data-tutorial={draft === target ? "example" : undefined} disabled={disabled} onClick={() => onPick(draft, "draft")} className={CHIP}>
+        {draftsOf(texts).understand.map((draft) => (
+          <button key={draft} type="button" data-tutorial={draft === target ? "example" : undefined} disabled={disabled} onClick={() => onPick(draft, "draft")} className={CHIP}>
             {draft}
           </button>
         ))}

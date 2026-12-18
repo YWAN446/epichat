@@ -16,17 +16,15 @@ import { readEvents } from "@/lib/client/sse";
 import { pageOpenedIn, reloadHolds, reloadIfStale, reloadLeaving, watchReturns } from "@/lib/client/staleTab";
 import { track } from "@/lib/client/track";
 import { tryNextKey } from "@/lib/client/tryNext";
-import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
+import { ownProblem, type Problem } from "@/lib/client/problem";
 import { STOP_WAIT_MS, applyEvent, lastRecap, lastStage, lastSuggestions, startTurn, statusText, type TurnProgress } from "@/lib/client/turn";
 import type { ConversationSummary } from "@/lib/db/conversations";
 import { attachCounts, attachedNote, kindOf } from "@/lib/client/attachCounts";
 import { withCounts } from "@/lib/counts/table";
 import type { ExportFormat, PanelSection } from "@/lib/enums";
-import type { DiseaseOption } from "@/lib/profile/options";
 import type { ProfileFields } from "@/lib/profile/schema";
 import { AccountMenu } from "./AccountMenu";
 import { useLocale, useTexts } from "./i18n/TextsContext";
-import { useEnglish } from "./i18n/useEnglish";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { ConversationList } from "./ConversationList";
@@ -62,8 +60,6 @@ type Props = {
   initialShare: ShareState | null;
   /** The participant's profile, read by the server; the Profile tab edits it. */
   initialProfile: ProfileFields;
-  /** The database's diseases for the tab's suggestion list. */
-  diseases: DiseaseOption[];
   /** The one-time offer of the first-use tutorial on the start page, for a participant who has conversations but has never seen it. */
   tutorialOffer: boolean;
   /** A researcher's account: the account menu links to the researcher view. */
@@ -76,13 +72,12 @@ type Props = {
 type BoxNote = { kind: "stop_failed" | "stopped" | "attached"; text: string };
 
 /** The workspace: the list and the account menu on the left, the conversation and its bottom stack in the middle, the dashboard on the right. Owns the conversation state. */
-export function Chat({ email, accountId, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, diseases, tutorialOffer, researcher, languages }: Props) {
+export function Chat({ email, accountId, conversations: initialConversations, initial, maxMessageChars, contactEmail, websiteUrl, initialShare, initialProfile, tutorialOffer, researcher, languages }: Props) {
   const [offered, setOffered] = useState(tutorialOffer);
   const router = useRouter();
   const texts = useTexts();
   const t = texts.chat;
   const page = useLocale();
-  const english = useEnglish();
   const sessionId = useSessionId();
   const [conversationId, setConversationId] = useState<string | null>(initial?.id ?? null);
   const [conversations, setConversations] = useState(initialConversations);
@@ -221,7 +216,7 @@ export function Chat({ email, accountId, conversations: initialConversations, in
 
   const stage = live?.progress.stage ?? lastStage(turns);
   const empty = turns.length === 0 && !live;
-  const chips = live || empty ? { items: [], source: "draft" as ChipSource } : chipsFor(stage, lastSuggestions(turns));
+  const chips = live || empty ? { items: [], source: "draft" as ChipSource } : chipsFor(texts, stage, lastSuggestions(turns));
   const recap = lastRecap(turns);
   // Follow-up spec 7.4: what_if's replies as buttons under the latest run; none while a reply streams or the page is leaving.
   const tryNext = { key: tryNextKey(turns, locked), onPick: (label: string) => void send(label, "option") };
@@ -346,7 +341,8 @@ export function Chat({ email, accountId, conversations: initialConversations, in
           router.replace("/profile");
           return;
         }
-        fail(problem?.message ? problemAsItCame(problem.message) : ownProblem(t.reply.interrupted));
+        // the route answers in the person's language, which is the page's
+        fail(ownProblem(problem?.message || t.reply.interrupted));
         return;
       }
       for await (const event of readEvents<ChatStreamEvent>(response.body)) {
@@ -363,15 +359,15 @@ export function Chat({ email, accountId, conversations: initialConversations, in
         return;
       }
       if (progress.result?.ok) {
-        const { turnId, conversationId: id, notice } = progress.result;
-        setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice }]);
+        const { turnId, conversationId: id, notice, noticeLanguage } = progress.result;
+        setTurns((list) => [...list, { id: turnId, userText, blocks: progress.blocks, notice, ...(noticeLanguage ? { noticeLanguage } : {}) }]);
         if (!startedWith) opened(id, turnId);
       } else if (progress.result?.code === "stopped_nothing") {
         // stopped before anything was done: not a failure; a typed message goes back into the box
         if (!suggested) setInput(text);
         setAttachNote({ kind: "stopped", text: suggested ? t.reply.stoppedNothing : t.reply.backInTheBox(t.reply.stoppedNothing) });
       } else {
-        fail(progress.result?.message ? problemAsItCame(progress.result.message) : ownProblem(t.reply.interrupted));
+        fail(ownProblem(progress.result?.message || t.reply.interrupted));
       }
     } catch {
       if (!request.signal.aborted) fail(ownProblem(t.reply.interrupted));
@@ -542,7 +538,7 @@ export function Chat({ email, accountId, conversations: initialConversations, in
           details={<DetailsPanel artifacts={artifacts} onSectionOpen={onSectionOpen} onChartView={onChartView} onReferencesOpen={onReferencesOpen} onUseReference={(message) => void send(message, "reference")} busy={locked} onExport={onExport} preferredFormat={profile.reportFormat} />}
           profile={
             <HoldReloadContext value={holds.hold}>
-              <ProfilePanel profile={profile} diseases={diseases} memoryWrites={artifacts.memoryWrites} onProfileChange={setProfile} onSectionOpen={onSectionOpen} />
+              <ProfilePanel profile={profile} memoryWrites={artifacts.memoryWrites} onProfileChange={setProfile} onSectionOpen={onSectionOpen} />
             </HoldReloadContext>
           }
         />
@@ -592,7 +588,7 @@ export function Chat({ email, accountId, conversations: initialConversations, in
         <footer className="sticky bottom-0 border-t border-line bg-paper/95 backdrop-blur-sm">
           <div className="mx-auto max-w-[46rem] px-4 pt-2.5">
             {error && (
-              <p role="alert" {...(error.english ? english : {})} className="mb-2.5 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
+              <p role="alert" className="mb-2.5 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
                 {error.text}
               </p>
             )}

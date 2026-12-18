@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Settings } from "./config";
+import type { Catalogue } from "./i18n/catalogue/en";
 
 export type UsageDelta = { turns: number; inputTokens: number; outputTokens: number; costUsd: number };
 export type TurnReservation = "ok" | "monthly_budget" | "daily_turns";
@@ -18,11 +19,9 @@ export interface UsageStore {
   record(userId: string, day: string, delta: UsageDelta): Promise<void>;
 }
 
-export function capMessage(cap: CapName, settings: Pick<Settings, "dailyTurnsPerUser">): string {
-  if (cap === "monthly_budget") {
-    return "EpiChat has used its budget for this month. It will be available again on the 1st.";
-  }
-  return `You have reached today's limit of ${settings.dailyTurnsPerUser} messages. It resets at midnight Eastern time.`;
+/** What the person is told when a limit is reached, in `t`'s language. */
+export function capMessage(t: Catalogue, cap: CapName, settings: Pick<Settings, "dailyTurnsPerUser">): string {
+  return cap === "monthly_budget" ? t.problems.limits.monthlyBudget : t.problems.limits.daily(settings.dailyTurnsPerUser);
 }
 
 export function supabaseUsageStore(admin: SupabaseClient): UsageStore {

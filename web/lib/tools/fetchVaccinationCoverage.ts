@@ -66,7 +66,7 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
   if (!scenario.params) return errorOutcome(NEEDS_CONFIG);
   const iso3 = input.country_iso3.trim().toUpperCase();
   try {
-    const canonical = detectDisease(input.disease) ?? input.disease.toLowerCase();
+    const canonical = detectDisease(input.disease, deps.texts.locale) ?? input.disease.toLowerCase();
     const codes = VACCINE_CODES[canonical];
     if (!codes) return { content: `NO VACCINE INDICATOR: no routine-immunization coverage indicator is available for ${canonical}.` };
     const own = stateCoverageField(scenario, iso3, canonical);
@@ -120,7 +120,7 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
     }
     const citations = recordSources(scenario, fields);
     pruneReferences(scenario);                                        // a fetch can change what a chosen reference stood on (the network, say)
-    return { content: JSON.stringify({ applied, citations }), payload: { kind: "data", source, iso3, applied, citations, params: scenario.params, sources: scenarioSources(scenario, deps.contextText), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}) } };
+    return { content: JSON.stringify({ applied, citations }), payload: { kind: "data", source, iso3, applied, citations, params: scenario.params, sources: scenarioSources(scenario, deps), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}) } };
   } catch (error) {
     return errorOutcome(`FETCH ERROR: ${errorMessage(error)}`);
   }

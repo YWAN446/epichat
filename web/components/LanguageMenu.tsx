@@ -1,7 +1,10 @@
 "use client";
 
 import { useLocale, useTexts } from "@/components/i18n/TextsContext";
-import { HTML_LANG, LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAMES, isLocale, type Locale } from "@/lib/i18n/locales";
+import { HTML_LANG, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAMES, isLocale, menuChoices, type Locale } from "@/lib/i18n/locales";
+
+// the rule lives in lib/i18n/locales.ts, where the assistant's instructions read it too; the chat's components take it from here
+export { menuChoices };
 
 // The header's quiet links, as a select. At most as wide as the longest name needs ("Français"), so a narrow window's top bar keeps its buttons.
 const LOOK = "max-w-32 rounded-full bg-transparent px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-2 hover:text-ink disabled:opacity-50";
@@ -25,12 +28,6 @@ export function chooseLanguage(locale: Locale, beforeReload?: () => void, mayRel
   beforeReload?.();
   document.cookie = languageCookie(locale);
   window.location.reload();
-}
-
-/** The languages the menu offers (those offered, and the page's own), or null when it does not show: one language only. */
-export function menuChoices(offered: Locale[], current: Locale): Locale[] | null {
-  const options = LOCALES.filter((code) => offered.includes(code) || code === current);
-  return options.length < 2 ? null : options;
 }
 
 /**

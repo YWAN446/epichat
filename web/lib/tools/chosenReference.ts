@@ -5,6 +5,7 @@
  */
 import { referenceValue, type Reference } from "@/lib/client/references";
 import { en } from "@/lib/i18n/catalogue/en";
+import type { Locale } from "@/lib/i18n/locales";
 import { PARAMETERS, detectDisease, lookup, type ParameterName } from "@/lib/disease/db";
 import { estimateAt, references } from "@/lib/disease/refs";
 
@@ -61,16 +62,17 @@ export type ChosenReference = { parameter: ParameterName; index: number; estimat
  * The estimate to apply, or the sentence that says why it cannot be applied and what to do. Nothing is written here.
  * `use` is {parameter, index} and, as checks, the disease whose list the number came from and the value that list shows:
  * the panel lists the last disease looked up, which need not be the scenario's, and a list cached before a data update
- * may number its estimates differently. The value applied is always the data's own.
+ * may number its estimates differently. The value applied is always the data's own. The disease's name is read in the language
+ * of the request (`locale`), which the button's message is written in.
  */
-export function chosenReference(use: unknown, disease: string | null, model: string, network: string): ChosenReference | string {
+export function chosenReference(use: unknown, disease: string | null, model: string, network: string, locale: Locale): ChosenReference | string {
   const names = PARAMETERS.join(", ");
   if (typeof use !== "object" || use === null) return `use_reference takes {parameter, index}: the parameter's database name (${names}) and the number shown in the reference list`;
   const { parameter, index, disease: listed, value: shown } = use as { parameter?: unknown; index?: unknown; disease?: unknown; value?: unknown };
   if (!isParameter(parameter)) return `use_reference: unknown parameter ${JSON.stringify(parameter)}; it is one of ${names}`;
   if (!disease) return "use_reference needs a disease from the database; none is set";
   if (typeof listed === "string" && listed.trim() !== "") {
-    const key = detectDisease(listed) ?? listed.trim().toLowerCase();
+    const key = detectDisease(listed, locale) ?? listed.trim().toLowerCase();
     if (key !== disease) return `use_reference: that reference is from the list of ${key}, and this scenario is ${disease}; choose from ${disease}'s list (look ${disease} up to show it), or start a scenario for ${key}`;
   }
   const entry = references(disease);

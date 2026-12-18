@@ -27,24 +27,24 @@ describe("fetchReport", () => {
     expect(result).toMatchObject({ ok: true, filename: "report.docx" });
   });
 
-  it("surfaces the server's message on a failure, as it came, and EpiChat's own when there is none", async () => {
+  it("surfaces the server's message on a failure, and EpiChat's own when there is none", async () => {
     const down = answering(503, JSON.stringify({ code: "export_unavailable", message: "Word and PDF exports are temporarily unavailable. Markdown and HTML still work." }), { "content-type": "application/json" });
-    expect(await fetchReport(en, "/api/reports/r1?format=pdf", down)).toEqual({ ok: false, problem: { text: "Word and PDF exports are temporarily unavailable. Markdown and HTML still work.", english: true } });
+    expect(await fetchReport(en, "/api/reports/r1?format=pdf", down)).toEqual({ ok: false, problem: { text: "Word and PDF exports are temporarily unavailable. Markdown and HTML still work." } });
     const html = answering(500, "<html>oops</html>", { "content-type": "text/html" });
-    expect(await fetchReport(en, "/api/reports/r1?format=pdf", html)).toEqual({ ok: false, problem: { text: "The download failed. Please try again.", english: false } });
+    expect(await fetchReport(en, "/api/reports/r1?format=pdf", html)).toEqual({ ok: false, problem: { text: "The download failed. Please try again." } });
     const offline = vi.fn(async () => {
       throw new Error("offline");
     }) as unknown as typeof fetch;
-    expect(await fetchReport(en, "/api/reports/r1?format=pdf", offline)).toEqual({ ok: false, problem: { text: "The download failed. Please try again.", english: false } });
+    expect(await fetchReport(en, "/api/reports/r1?format=pdf", offline)).toEqual({ ok: false, problem: { text: "The download failed. Please try again." } });
   });
 
-  it.each(LOCALES)("in %s, says a download failed in the page's language, and gives the server's own message in English, as it came", async (locale) => {
+  it.each(LOCALES)("in %s, says a download failed in the page's language, and passes on the server's message, which the server words in the person's language", async (locale) => {
     const t = catalogueFor(locale);
     const html = answering(500, "<html>oops</html>", { "content-type": "text/html" });
-    expect(await fetchReport(t, "/api/runs/r1/script", html)).toEqual({ ok: false, problem: { text: t.dashboard.downloads.failed, english: false } });
+    expect(await fetchReport(t, "/api/runs/r1/script", html)).toEqual({ ok: false, problem: { text: t.dashboard.downloads.failed } });
     if (locale !== "en") expect(t.dashboard.downloads.failed).not.toBe(en.dashboard.downloads.failed);
-    const refused = answering(404, JSON.stringify({ message: "This run's code is no longer available." }), { "content-type": "application/json" });
-    expect(await fetchReport(t, "/api/runs/r1/script", refused)).toEqual({ ok: false, problem: { text: "This run's code is no longer available.", english: true } });
+    const refused = answering(404, JSON.stringify({ message: t.problems.routes.runGone }), { "content-type": "application/json" });
+    expect(await fetchReport(t, "/api/runs/r1/script", refused)).toEqual({ ok: false, problem: { text: t.problems.routes.runGone } });
   });
 });
 

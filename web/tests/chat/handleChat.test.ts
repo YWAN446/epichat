@@ -1,9 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, type ChatStreamEvent } from "@/lib/chat/events";
+import type { ChatStreamEvent } from "@/lib/chat/events";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TIME_LIMIT } from "@/lib/chat/runTurn";
-import { CONVERSATION_INVALID, CUT_OFF_NOTICE, DISCARD_MESSAGES, UNAVAILABLE, handleChat, type ChatDeps } from "@/lib/chat/handleChat";
+import { handleChat, type ChatDeps } from "@/lib/chat/handleChat";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { ReportStore } from "@/lib/db/reports";
 import { firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
 import { loadSettings } from "@/lib/config";
@@ -15,12 +16,15 @@ import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import type { ProfileStore } from "@/lib/profiles";
 import type { PreviousRun, RunInsert, RunStore } from "@/lib/db/runs";
 import { scenarioFromRow, type ScenarioStore } from "@/lib/db/scenarios";
+import { NO_DISEASE_NOTE } from "@/lib/tools/configureSimulation";
 import type { FinishTurnPayload, TurnStore } from "@/lib/db/turns";
 import type { SimClient, SimResult } from "@/lib/sim/client";
 import { emptyScenario, type RunPayload, type Scenario } from "@/lib/tools/types";
 import type { TurnReservation, UsageDelta, UsageStore } from "@/lib/usage";
 import { makeDeps, params } from "../tools/helpers";
-import { fakeClient, fetchResult, message, searchResult, serverSearch, textBlock, toolUse, type Step } from "./helpers";
+import { fakeClient, fetchResult, message, searchError, searchResult, serverSearch, textBlock, toolUse, type Step } from "./helpers";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
 
 const USER = { id: "11111111-1111-1111-1111-111111111111" };
 const CONVERSATION = "33333333-3333-4333-8333-333333333333";
@@ -126,7 +130,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
   };
   const deps: ChatDeps = {
     settings: loadSettings(env), client, usage, conversations, messages, scenarios, turns, runs, reports, sim, profiles, memories,
-    adapters: makeDeps().adapters, now: clock(), newId: () => TURN, locale: "en",
+    adapters: makeDeps().adapters, now: clock(), newId: () => TURN, locale: "en", offered: ["en"],
   };
   const emitted: ChatStreamEvent[] = [];
   /** The stream's first event (the turn's id and its conversation's), kept apart from what follows. */
@@ -231,20 +235,39 @@ describe("handleChat", () => {
     expect(records[0][2].costUsd).toBeCloseTo(0.0308, 10);
   });
 
-  it("tells the assistant the interface language in a second block, and says nothing in English", async () => {
+  it("tells the assistant the interface language and the menu the person has in a second block, and says nothing in English with one language", async () => {
     const english = setup([{ message: ANSWER }]);
     await english.run({ ...HELLO, sessionId: SESSION });
-    expect(english.requests[0].system).toEqual(systemBlocks());
+    expect(english.requests[0].system).toEqual(systemBlocks("en", ["en"]));
     expect(english.requests[0].system).toHaveLength(1);
+    // the menu, on an English page of an account offered more than English
+    const offered = setup([{ message: ANSWER }]);
+    offered.deps.offered = ["en", "es"];
+    await offered.run({ ...HELLO, sessionId: SESSION });
+    expect(offered.requests[0].system).toEqual([systemBlocks("en", ["en"])[0], { type: "text", text: languageBlock("en", ["en", "es"]) }]);
+    expect(languageBlock("en", ["en", "es"])).toContain("It lists English, Español.");
     const french = setup([{ message: ANSWER }]);
     french.deps.locale = "fr";
+    french.deps.offered = ["en", "fr"];
     await french.run({ ...HELLO, sessionId: SESSION });
     const system = french.requests[0].system as { text: string; cache_control?: unknown }[];
     expect(system).toHaveLength(2);
-    expect(system[0]).toEqual(systemBlocks()[0]);
-    expect(system[1]).toEqual({ type: "text", text: languageBlock("fr") });
+    expect(system[0]).toEqual(systemBlocks("en", ["en"])[0]);
+    expect(system[1]).toEqual({ type: "text", text: languageBlock("fr", ["en", "fr"]) });
     expect(system[1].cache_control).toBeUndefined();
     expect(JSON.stringify(french.requests[0].messages)).not.toContain("Interface language");
+  });
+
+  it("gives the tools the catalogue of the request's language: on a Spanish page, \"gripe\" in the conversation is influenza", async () => {
+    const UNNAMED = message([toolUse("tu_1", "configure_simulation", { model: "sir", r0: 12 })], "tool_use");
+    const toolResult = async (locale: "en" | "es") => {
+      const turn = setup([{ message: UNNAMED }, { message: message([textBlock("Configurada.")]) }]);
+      turn.deps.locale = locale;
+      await turn.run({ text: "Modela una ola de gripe en Kenia", sessionId: SESSION });
+      return JSON.stringify((turn.requests[1].messages as unknown[]).at(-1));
+    };
+    expect(await toolResult("es")).not.toContain(NO_DISEASE_NOTE);
+    expect(await toolResult("en")).toContain(NO_DISEASE_NOTE);
   });
 
   it("answers a first message: creates the conversation, dates the first message, streams, stores the turn, and records usage", async () => {
@@ -255,7 +278,7 @@ describe("handleChat", () => {
     expect(created).toEqual([[USER.id, "Model measles in Kenya"]]);
     const userMessage = { role: "user", content: "Today's date: 2026-10-05.\n\nModel measles in Kenya" };
     expect(requests[0].messages).toEqual([userMessage]);
-    expect(requests[0].system).toEqual(systemBlocks());
+    expect(requests[0].system).toEqual(systemBlocks("en", ["en"]));
     expect((requests[0].tools as { name: string }[]).map((tool) => tool.name)).toEqual([
       "configure_simulation", "lookup_disease", "fetch_demographics", "fetch_health_system", "fetch_vaccination_coverage", "run_simulation", "write_report", "remember", "describe_parameters", "web_search", "web_fetch",
     ]);
@@ -335,12 +358,12 @@ describe("handleChat", () => {
     const noReserve = setup([{ message: ANSWER }]);
     noReserve.deps.usage.reserveTurn = async () => { throw new Error("database down"); };
     await noReserve.run(HELLO);
-    expect(noReserve.emitted).toEqual([{ type: "error", code: "service_unavailable", message: UNAVAILABLE }]);
+    expect(noReserve.emitted).toEqual([{ type: "error", code: "service_unavailable", message: en.problems.chat.unavailable }]);
 
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const noLoad = setup([{ message: ANSWER }], { loadError: new Error("database down") });
     await noLoad.run({ conversationId: CONVERSATION, text: "Run it" });
-    expect(noLoad.emitted).toEqual([{ type: "error", code: "service_unavailable", message: UNAVAILABLE }]);
+    expect(noLoad.emitted).toEqual([{ type: "error", code: "service_unavailable", message: en.problems.chat.unavailable }]);
     expect(noLoad.requests).toEqual([]);
     expect(logged).toHaveBeenCalled();
   });
@@ -431,8 +454,8 @@ describe("handleChat", () => {
     const refusal = message([], "refusal", { stop_details: { type: "refusal", category: "bio", explanation: null } });
     const { run, emitted, finished, records } = setup([{ message: refusal }]);
     await run(HELLO);
-    expect(emitted).toEqual([{ type: "discard", message: DISCARD_MESSAGES.refusal }]);
-    expect(DISCARD_MESSAGES.refusal).toBe("I'm unable to help with that request. Let's get back to epidemic simulations — what would you like to model?");
+    expect(emitted).toEqual([{ type: "discard", message: en.problems.discards.refusal }]);
+    expect(en.problems.discards.refusal).toBe("I'm unable to help with that request. Let's get back to epidemic simulations — what would you like to model?");
     expect(finished[0].turn).toMatchObject({ stop: "refusal", refusal_category: "bio" });
     expect(finished[0].messages).toBeNull();
     expect(finished[0].step_events).toContainEqual(expect.objectContaining({ kind: "refusal", meta: { category: "bio" } }));
@@ -463,7 +486,7 @@ describe("handleChat", () => {
   it("marks a reply that hit the length limit", async () => {
     const { run, emitted } = setup([{ message: message([textBlock("Cut")], "max_tokens") }]);
     await run(HELLO);
-    expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: CUT_OFF_NOTICE });
+    expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: en.problems.cutOff });
   });
 
   it("keeps what a stopped reply had done: the run, the messages up to there, and a notice under it; and still records usage", async () => {
@@ -484,7 +507,7 @@ describe("handleChat", () => {
       { role: "assistant", content: [{ type: "text", text: `The run peaked\n\n${STOPPED_MARK}` }] },
     ]);
     expect(finished[0].events.map((e) => e.kind)).toEqual(["tool_use", "stage", "tool_result", "stage", "text", "notice"]);
-    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE, code: "stopped" });
+    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: en.problems.notices.stopped, code: "stopped" });
     expect(finished[0].scenario).not.toBeNull();
     expect(finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ stop: "aborted", kept: true, why: "stopped" });
     expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null });
@@ -499,7 +522,7 @@ describe("handleChat", () => {
     expect(early.finished[0].turn.stop).toBe("aborted");
     expect(early.finished[0].messages).toBeNull();
     expect(early.finished[0].events).toEqual([]);
-    expect(early.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING, code: "stopped_nothing" }]);
+    expect(early.emitted).toEqual([{ type: "discard", message: en.chat.reply.stoppedNothing, code: "stopped_nothing" }]);
     expect(early.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: false });
     expect(early.removed).toEqual([]);                                  // the conversation was there before: it stays
     // stopped before the turn began: no model call at all
@@ -509,7 +532,7 @@ describe("handleChat", () => {
     await before.run({ conversationId: CONVERSATION, text: "Hello" }, gone.signal);
     expect(before.requests).toHaveLength(0);
     expect(before.finished[0].messages).toBeNull();
-    expect(before.emitted).toEqual([{ type: "discard", message: STOPPED_NOTHING, code: "stopped_nothing" }]);
+    expect(before.emitted).toEqual([{ type: "discard", message: en.chat.reply.stoppedNothing, code: "stopped_nothing" }]);
   });
 
   it("takes a conversation off the list when its first reply was stopped before anything was done, and only then", async () => {
@@ -547,7 +570,7 @@ describe("handleChat", () => {
     const stored = finished[0].messages as Anthropic.Beta.BetaMessageParam[];
     expect(stored[2]).toEqual({ role: "user", content: [{ type: "tool_result", tool_use_id: "tu_2", content: STOPPED_TOOL, is_error: true }] });
     expect(stored[3]).toEqual({ role: "assistant", content: [{ type: "text", text: STOPPED_MARK }] });
-    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: STOPPED_NOTICE, code: "stopped" });
+    expect(finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: en.problems.notices.stopped, code: "stopped" });
     expect(finished[0].step_events.some((e) => e.kind === "run_failed" || e.kind === "tool_failed")).toBe(false);
   });
 
@@ -560,20 +583,20 @@ describe("handleChat", () => {
     await cut.run({ conversationId: CONVERSATION, text: "Run it" }, controller.signal);
     expect(cut.runs).toHaveLength(1);
     expect((cut.finished[0].messages as Anthropic.Beta.BetaMessageParam[]).at(-1)).toEqual({ role: "assistant", content: [{ type: "text", text: `Run 1\n\n${TIMED_OUT_MARK}` }] });
-    expect(cut.emitted.slice(-2)).toEqual([{ type: "notice", message: TIME_LIMIT_NOTICE, code: "time_limit" }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
+    expect(cut.emitted.slice(-2)).toEqual([{ type: "notice", message: en.problems.notices.time_limit, code: "time_limit" }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
     expect(cut.finished[0].step_events.find((e) => e.kind === "turn")?.meta).toMatchObject({ kept: true, why: "time" });
     // nothing done when the time ran out: the page is told so, and nothing is kept
     const late = new AbortController();
     const nothing = setup([{ before: () => late.abort(TIME_LIMIT), error: new Anthropic.APIUserAbortError() }], { history: HISTORY });
     await nothing.run({ conversationId: CONVERSATION, text: "Hello" }, late.signal);
-    expect(nothing.emitted).toEqual([{ type: "discard", message: TIME_LIMIT_NOTHING, code: "time_limit_nothing" }]);
+    expect(nothing.emitted).toEqual([{ type: "discard", message: en.problems.timeLimitNothing, code: "time_limit_nothing" }]);
     expect(nothing.finished[0].messages).toBeNull();
   });
 
   it("asks for a new conversation when the API rejects the history, and reports other failures as unavailable, keeping the turn as an error", async () => {
     const rejected = setup([{ error: new Anthropic.BadRequestError(400, undefined, "invalid history", new Headers()) }], { history: HISTORY });
     await rejected.run({ conversationId: CONVERSATION, text: "Run it" });
-    expect(rejected.emitted).toEqual([{ type: "error", code: "conversation_invalid", message: CONVERSATION_INVALID }]);
+    expect(rejected.emitted).toEqual([{ type: "error", code: "conversation_invalid", message: en.problems.chat.conversationInvalid }]);
     expect(rejected.finished[0].turn).toMatchObject({ stop: "error", input_tokens: 0 });
     expect(rejected.finished[0].messages).toBeNull();
     expect(rejected.records).toHaveLength(1);
@@ -581,7 +604,7 @@ describe("handleChat", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const down = setup([{ message: CONFIGURE }, { error: new Anthropic.APIError(529, undefined, "overloaded", new Headers()) }]);
     await down.run(HELLO);
-    expect(down.emitted.at(-1)).toEqual({ type: "error", code: "service_unavailable", message: UNAVAILABLE });
+    expect(down.emitted.at(-1)).toEqual({ type: "error", code: "service_unavailable", message: en.problems.chat.unavailable });
     expect(down.finished[0].turn).toMatchObject({ stop: "error", input_tokens: 100 });
     expect(down.finished[0].events.map((e) => e.kind)).toEqual(["tool_use", "tool_result", "stage"]);
     expect(down.finished[0].scenario).toMatchObject({ disease: "measles" });
@@ -593,7 +616,7 @@ describe("handleChat", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { run, emitted, records } = setup([{ message: ANSWER }], { finishError: new Error("db down") });
     await run(HELLO);
-    expect(emitted.at(-1)).toEqual({ type: "error", code: "service_unavailable", message: UNAVAILABLE });
+    expect(emitted.at(-1)).toEqual({ type: "error", code: "service_unavailable", message: en.problems.chat.unavailable });
     expect(records).toHaveLength(1);
   });
 
@@ -738,5 +761,107 @@ describe("golden flows: the sim-parameters cases of spec section 1 (evals/golden
     await h.run({ conversationId: CONVERSATION, text: label });
     expect(h.finished[0].step_events.find((e) => e.kind === "option_chosen")).toMatchObject({ meta: { run_id: "run-1", diagnostic_id: "what_if", patch: "{}", interventions: JSON.stringify([masks]) } });
     expect(h.finished[0].scenario).toMatchObject({ params: { interventions: [{ type: "transmission_reduction", scale: 0.2, start_day: 20, end_day: 110 }] } });
+  });
+});
+
+describe("handleChat in the person's language", () => {
+  // What the person is told when a reply fails or is cut short is in their language (deps.locale, read by the route);
+  // what the model reads back stays English (the marks of tests above). A notice says which language it is in, when not English.
+  const language = (locale: Locale) => (locale === "en" ? {} : { language: locale });
+  const inLanguage = (locale: Locale, script: Step[], over: Over = {}, env: Record<string, string> = {}) => {
+    const h = setup(script, over, env);
+    h.deps.locale = locale;
+    return h;
+  };
+
+  it.each(LOCALES)("in %s, refuses a request it cannot take: unreadable, empty, too long, over a limit, a conversation gone", async (locale) => {
+    const t = catalogueFor(locale);
+    const told = async (body: unknown, over: Over = {}, env: Record<string, string> = {}) => {
+      const h = inLanguage(locale, [{ message: ANSWER }], over, env);
+      await h.run(body);
+      return h.emitted;
+    };
+    expect(await told("not json")).toEqual([{ type: "error", code: "bad_request", message: t.problems.chat.unreadable }]);
+    expect(await told({ text: "   " })).toEqual([{ type: "error", code: "bad_request", message: t.problems.chat.empty }]);
+    const long = await told({ text: "x".repeat(12_346) }, {}, { MAX_MESSAGE_CHARS: "12345" });
+    expect(long).toEqual([{ type: "error", code: "message_too_long", message: t.chat.composer.tooLong(12_345) }]);
+    expect(long[0]).toMatchObject({ message: expect.stringContaining("12,345") });
+    const daily = await told(HELLO, { reservation: "daily_turns" }, { DAILY_TURNS_PER_USER: "12345" });
+    expect(daily).toEqual([{ type: "error", code: "daily_turns", message: t.problems.limits.daily(12_345) }]);
+    expect(daily[0]).toMatchObject({ message: expect.stringContaining("12,345") });
+    expect(await told(HELLO, { reservation: "monthly_budget" })).toEqual([{ type: "error", code: "monthly_budget", message: t.problems.limits.monthlyBudget }]);
+    expect(await told({ conversationId: CONVERSATION, text: "Run it" }, { conversation: null })).toEqual([{ type: "error", code: "conversation_not_found", message: t.problems.chat.conversationNotFound }]);
+  });
+
+  it.each(LOCALES)("in %s, says when the service failed or refused the history", async (locale) => {
+    const t = catalogueFor(locale);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const noReserve = inLanguage(locale, [{ message: ANSWER }]);
+    noReserve.deps.usage.reserveTurn = async () => {
+      throw new Error("database down");
+    };
+    await noReserve.run(HELLO);
+    expect(noReserve.emitted).toEqual([{ type: "error", code: "service_unavailable", message: t.problems.chat.unavailable }]);
+    const noStore = inLanguage(locale, [{ message: ANSWER }], { finishError: new Error("db down") });
+    await noStore.run(HELLO);
+    expect(noStore.emitted.at(-1)).toEqual({ type: "error", code: "service_unavailable", message: t.problems.chat.unavailable });
+    const rejected = inLanguage(locale, [{ error: new Anthropic.BadRequestError(400, undefined, "invalid history", new Headers()) }], { history: HISTORY });
+    await rejected.run({ conversationId: CONVERSATION, text: "Run it" });
+    expect(rejected.emitted).toEqual([{ type: "error", code: "conversation_invalid", message: t.problems.chat.conversationInvalid }]);
+  });
+
+  it.each(LOCALES)("in %s, says why a reply was dropped", async (locale) => {
+    const t = catalogueFor(locale).problems.discards;
+    const dropped = async (script: Step[], env: Record<string, string> = {}) => {
+      const h = inLanguage(locale, script, {}, env);
+      await h.run(HELLO);
+      return h.emitted.at(-1);
+    };
+    expect(await dropped([{ message: message([], "refusal", { stop_details: { type: "refusal", category: "bio", explanation: null } }) }])).toEqual({ type: "discard", message: t.refusal });
+    expect(await dropped([{ message: message([serverSearch("st_1", "q"), searchResult("st_1", 1)], "pause_turn") }], { MAX_PAUSE_CONTINUATIONS: "0" })).toEqual({ type: "discard", message: t.paused });
+    expect(await dropped([{ message: message([]) }])).toEqual({ type: "discard", message: t.empty });
+    expect(await dropped([{ message: CONFIGURE }], { MAX_TOOL_ROUNDS: "1" })).toEqual({ type: "discard", message: t.tool_limit });
+    expect(await dropped([{ message: message([toolUse("tu_1", "configure_simulation", { disease: "mea" })], "max_tokens") }])).toEqual({ type: "discard", message: t.max_tokens });
+  });
+
+  it.each(LOCALES)("in %s, marks a reply cut off by the length limit, the notice saying its language", async (locale) => {
+    const { run, emitted } = inLanguage(locale, [{ message: message([textBlock("Cut")], "max_tokens") }]);
+    await run(HELLO);
+    const { problems } = catalogueFor(locale);
+    expect(emitted.at(-1)).toEqual({ type: "done", turnId: TURN, conversationId: CONVERSATION, notice: problems.cutOff, ...(locale === "en" ? {} : { noticeLanguage: locale }) });
+  });
+
+  it.each(LOCALES)("in %s, keeps a stopped reply with a notice coded and in the person's language, and drops one with nothing done", async (locale) => {
+    const t = catalogueFor(locale);
+    const stopped = new AbortController();
+    const kept = inLanguage(locale, [{ message: RUN }, { partial: ["The run peaked "], before: () => stopped.abort(), error: new Anthropic.APIUserAbortError() }], { history: HISTORY, scenario: configured() });
+    await kept.run({ conversationId: CONVERSATION, text: "Run it" }, stopped.signal);
+    expect(kept.finished[0].events.at(-1)).toMatchObject({ kind: "notice", message: t.problems.notices.stopped, code: "stopped", ...language(locale) });
+    expect(kept.emitted.slice(-2)).toEqual([{ type: "notice", message: t.problems.notices.stopped, code: "stopped", ...language(locale) }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
+    // the model reads the mark in English
+    expect((kept.finished[0].messages as Anthropic.Beta.BetaMessageParam[]).at(-1)).toEqual({ role: "assistant", content: [{ type: "text", text: `The run peaked\n\n${STOPPED_MARK}` }] });
+
+    const late = new AbortController();
+    const cut = inLanguage(locale, [{ message: RUN }, { partial: ["Run 1 "], before: () => late.abort(TIME_LIMIT), error: new Anthropic.APIUserAbortError() }], { history: HISTORY, scenario: configured() });
+    await cut.run({ conversationId: CONVERSATION, text: "Run it" }, late.signal);
+    expect(cut.emitted.slice(-2)).toEqual([{ type: "notice", message: t.problems.notices.time_limit, code: "time_limit", ...language(locale) }, { type: "done", turnId: TURN, conversationId: CONVERSATION, notice: null }]);
+
+    const early = new AbortController();
+    const nothing = inLanguage(locale, [{ before: () => early.abort(), error: new Anthropic.APIUserAbortError() }], { history: HISTORY });
+    await nothing.run({ conversationId: CONVERSATION, text: "Hello" }, early.signal);
+    expect(nothing.emitted).toEqual([{ type: "discard", message: t.chat.reply.stoppedNothing, code: "stopped_nothing" }]);
+    const timed = new AbortController();
+    const timedOut = inLanguage(locale, [{ before: () => timed.abort(TIME_LIMIT), error: new Anthropic.APIUserAbortError() }], { history: HISTORY });
+    await timedOut.run({ conversationId: CONVERSATION, text: "Hello" }, timed.signal);
+    expect(timedOut.emitted).toEqual([{ type: "discard", message: t.problems.timeLimitNothing, code: "time_limit_nothing" }]);
+  });
+
+  it.each(LOCALES)("in %s, words a failed web search in the person's language, its code as it came", async (locale) => {
+    const { run, emitted, finished } = inLanguage(locale, [{ message: message([searchError("st_1", "max_uses_exceeded"), textBlock("Here.")]), text: ["Here."] }]);
+    await run(HELLO);
+    const notice = { message: catalogueFor(locale).problems.webError("max_uses_exceeded"), ...language(locale) };
+    expect(notice.message).toContain("max_uses_exceeded");
+    expect(emitted).toContainEqual({ type: "notice", ...notice });
+    expect(finished[0].events).toContainEqual(expect.objectContaining({ kind: "notice", ...notice }));
   });
 });

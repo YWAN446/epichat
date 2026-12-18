@@ -44,7 +44,7 @@ export const chat: Catalogue["chat"] = {
     stopping: "正在停止……",
     stopReply: "停止回复",
     stoppingReply: "正在停止回复",
-    tooLong: (max: number) => `消息过长。请保持在 ${max} 个字符以内。`,
+    tooLong: (max: number) => `消息过长。请保持在 ${commaInt(max)} 个字符以内。`,
   },
 
   reply: {

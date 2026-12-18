@@ -64,7 +64,9 @@ export function SharedConversation({ snapshot, token, takenAt, languages = [] }:
             {snapshot.title}
           </h1>
           {snapshot.turns.map((turn) => (
-            <Turn key={turn.id} turn={turn} status={null} />
+            // a snapshot's notice is only ever the length limit's (lib/share/snapshot.ts), stored in English: worded here, in the
+            // page's language, so that every snapshot, old or new, reads as the page does
+            <Turn key={turn.id} turn={turn.notice === null ? turn : { ...turn, notice: texts.problems.cutOff, noticeLanguage: locale }} status={null} />
           ))}
         </main>
         <aside aria-label={texts.header.dashboard} className="text-sm">

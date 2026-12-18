@@ -1,5 +1,6 @@
 import { countryDemographics } from "@/lib/data/countryDemographics";
 import { countryName } from "@/lib/client/format";
+import { en } from "@/lib/i18n/catalogue/en";
 import { CONTACT_PAIRS, type SimParams } from "@/lib/sim/params";
 
 /**
@@ -16,9 +17,9 @@ export function layerProblem(p: SimParams): string | null {
   if (!tag) return `a reduction of ${reduction.layer} contacts needs the country's own contact matrix, and this scenario's is ${p.network.contacts_source === "user" ? "one set by hand" : "the illustrative default"}. ${fix}`;
   const [, study, iso3] = tag;
   const bundled = countryDemographics(iso3);
-  if (!bundled?.contacts || bundled.contacts_study !== study) return `a reduction of ${reduction.layer} contacts needs the country's own contact matrix, and none exists for ${countryName(iso3)}. Use layer all, or the hybrid network.`;
+  if (!bundled?.contacts || bundled.contacts_study !== study) return `a reduction of ${reduction.layer} contacts needs the country's own contact matrix, and none exists for ${countryName(en, iso3)}. Use layer all, or the hybrid network.`;
   const country = p.demographics.country?.toUpperCase();
-  if (country && country !== iso3) return `a reduction of ${reduction.layer} contacts needs the country's own contact matrix, and this scenario's is still ${countryName(iso3)}'s while its country is ${countryName(country)}. ${fix}`;
+  if (country && country !== iso3) return `a reduction of ${reduction.layer} contacts needs the country's own contact matrix, and this scenario's is still ${countryName(en, iso3)}'s while its country is ${countryName(en, country)}. ${fix}`;
   const cells = p.network.contacts as Record<string, number>;
   if (CONTACT_PAIRS.some((pair, i) => Math.abs(cells[pair] - bundled.contacts![i]) > 1e-3)) return `a reduction of ${reduction.layer} contacts needs the country's own contact matrix unchanged, and this scenario's cells were changed. ${fix}`;
   return null;

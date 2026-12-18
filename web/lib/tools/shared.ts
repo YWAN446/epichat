@@ -1,9 +1,10 @@
 import type { ResolvedField } from "@/lib/data/types";
 import { checkParams } from "@/lib/disease/checkParams";
 import { detectDisease } from "@/lib/disease/db";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Locale } from "@/lib/i18n/locales";
 import { approxR0, exposedDays, immuneAtStart, weightedCfr, type SimParams } from "@/lib/sim/params";
-import { commaInt, fmtValue } from "@/lib/sim/pyformat";
-import type { Scenario, ToolOutcome } from "./types";
+import type { Scenario, ToolDeps, ToolOutcome } from "./types";
 
 export const NEEDS_CONFIG = "Call configure_simulation first to establish the simulation before fetching data.";
 
@@ -23,18 +24,35 @@ export function upsertIntervention(list: Record<string, unknown>[], kind: string
  * only, the one the conversation names. A later scenario has the whole conversation behind it, earlier scenarios' diseases
  * included (found in testing, 2026-12-11: a new scenario with no disease named was warned against the earlier disease's
  * literature ranges), so there the text decides nothing; a scenario carried over to another place keeps its disease
- * (carryOverScenario).
+ * (carryOverScenario). The conversation is read in the request's language: a word two languages share is read as the page's.
  */
-export function scenarioDisease(scenario: Pick<Scenario, "disease" | "seq">, contextText: string): string | null {
-  return scenario.disease ?? (scenario.seq === 1 ? detectDisease(contextText || "") : null);
+export function scenarioDisease(scenario: Pick<Scenario, "disease" | "seq">, said: Said): string | null {
+  return scenario.disease ?? (scenario.seq === 1 ? detectDisease(said.contextText || "", said.texts.locale) : null);
 }
 
-/** epichat/agent.py _param_warnings, on schema v2 */
-export function paramWarnings(scenario: Scenario, params: SimParams, contextText: string): string[] {
-  const disease = scenarioDisease(scenario, contextText);
+/** What the conversation says, and the language of its page. */
+export type Said = Pick<ToolDeps, "contextText" | "texts">;
+
+/**
+ * What a tool tells the assistant, in English, and what it shows the person, in the page's language: the same notes, written
+ * once for each (a payload and a stored run keep the person's; `told` is reused on an English page).
+ */
+export function inBoth<T>(deps: Pick<ToolDeps, "texts">, write: (t: Catalogue) => T): { told: T; shown: T } {
+  const told = write(en);
+  return { told, shown: deps.texts.locale === "en" ? told : write(deps.texts) };
+}
+
+/** A payload's mark of the language its notes are written in: none for English, as on every payload stored before. */
+export function notesLanguage(deps: Pick<ToolDeps, "texts">): { language?: Locale } {
+  return deps.texts.locale === "en" ? {} : { language: deps.texts.locale };
+}
+
+/** epichat/agent.py _param_warnings, on schema v2, in `t`'s language */
+export function paramWarnings(t: Catalogue, scenario: Scenario, params: SimParams, said: Said): string[] {
+  const disease = scenarioDisease(scenario, said);
   if (!disease) return [];
   const d = params.disease;
-  return checkParams(disease, approxR0(params), d.dur_inf.mean_days, d.dur_exp?.mean_days ?? null, {
+  return checkParams(t, disease, approxR0(params), d.dur_inf.mean_days, d.dur_exp?.mean_days ?? null, {
     pDeath: weightedCfr(params) || null,
     nContacts: params.network.n_contacts,
     durImmune: d.dur_immune?.mean_days ?? null,
@@ -64,7 +82,7 @@ export function firstInfections(params: SimParams): number | null {
  * when each case infects one other: one each over the infectious period, so its share of a shorter period. With deaths alone
  * there is no count of infections to hold it against, so nothing is said.
  */
-export function seedAboveFirstCount(params: SimParams, people: number): string | null {
+export function seedAboveFirstCount(t: Catalogue, params: SimParams, people: number): string | null {
   const c = params.run.calibration;
   const behind = firstInfections(params);
   if (!c || !c.fit_start || c.cases === null || behind === null) return null;
@@ -73,17 +91,20 @@ export function seedAboveFirstCount(params: SimParams, people: number): string |
   const made = seeded * Math.min(1, c.period_days / params.disease.dur_inf.mean_days);
   if (Math.round(made) <= Math.max(1, Math.ceil(behind))) return null;
   const count = c.cases.find((v) => v > 0) ?? 0;
-  const first = `the first count${c.cases[0] > 0 ? "" : " above zero"} is ${fmtValue(count)}${!c.fit_reporting_rate && c.reporting_rate < 1 ? `, about ${commaInt(Math.round(behind))} infections at the reporting rate given` : ""}`;
-  const period = c.period_days === 1 ? "day" : c.period_days === 7 ? "week" : `${c.period_days} days`;
-  return `The start day is fitted, so the run starts with its seed (${commaInt(Math.round(seeded))} people) and the fit places the counts on a later day. That seed makes about ${commaInt(Math.round(made))} infections in its first ${period} even before the outbreak grows, and ${first}, so the model starts above the counts: the fit may then hold the start at day 0, or give too low an R0${c.fit_reporting_rate ? " or too low a reporting rate" : ""}. Set the seed to the outbreak's first cases with seed_count (1 unless the user knows them).`;
+  const s = t.notes.seedAbove;
+  const inFirst = c.period_days === 1 ? s.inFirst.day : c.period_days === 7 ? s.inFirst.week : s.inFirst.days(c.period_days);
+  const first = c.cases[0] > 0 ? "first" : "aboveZero";
+  const makes = c.fit_reporting_rate
+    ? s.makes.rateFitted[first](Math.round(made), inFirst, count)
+    : c.reporting_rate < 1
+      ? s.makes.atRate[first](Math.round(made), inFirst, count, Math.round(behind))
+      : s.makes.allReported[first](Math.round(made), inFirst, count);
+  return t.notes.sentences([s.fitted(Math.round(seeded)), makes, s.setSeed]);
 }
 
-const sharePct = (v: number) => `${fmtValue(Number((v * 100).toPrecision(2)))}%`;
+/** A share in percent, to two significant figures, in `t`'s language: "0.16%". */
+const sharePct = (t: Catalogue, v: number) => t.quantities.units.percentage(Number((v * 100).toPrecision(2)));
 const total = (counts: number[]) => counts.reduce((a, b) => a + b, 0);
-/** "a week", "per 14 days", "per 9 days (3 counts added up)": the step a wave is read in, after a count of it. */
-const perStep = (days: number, periodDays: number) => (days === 7 ? "a week" : `per ${days} days${days === periodDays ? "" : ` (${days / periodDays} counts added up)`}`);
-/** "weeks", "spans of 9 days": two or more of the steps that shorter periods are added up to. */
-const stepsWord = (days: number) => (days === 7 ? "weeks" : `spans of ${days} days`);
 
 /** Below this peak (a week's counts, or a longer period's) the counts are too few to say they have come down from it. */
 const WAVE_PEAK_MIN = 10;
@@ -143,7 +164,7 @@ export const TURN_SHARE = 0.1;
  * the mean count away. Not said when the reporting rate is fitted (the fit can then make the outbreak large enough to turn),
  * with an intervention that acts within the counts, or for deaths alone.
  */
-export function turnWithoutCause(params: SimParams, people: number): string | null {
+export function turnWithoutCause(t: Catalogue, params: SimParams, people: number): string | null {
   const c = params.run.calibration;
   if (!c || c.cases === null || c.fit_reporting_rate) return null;
   // a measure that starts after the counts end cannot have turned them; with the start day fitted, where they end is not known
@@ -160,10 +181,24 @@ export function turnWithoutCause(params: SimParams, people: number): string | nu
   const r = 1 / (1 - share);
   const doubling = (Math.LN2 * between) / (r - 1);
   if (!(wave.rise.days < doubling)) return null;
-  const of = open < 0.999 ? `the ${commaInt(Math.round(people * open))} people who start susceptible` : `the ${commaInt(Math.round(people))} people, who all start susceptible`;
-  const step = perStep(wave.stepDays, c.period_days);
-  const rate = c.reporting_rate < 1 ? "a lower reporting rate than the one given (calibration.reporting_rate)" : "a reporting rate below 1 (calibration.reporting_rate)";
-  return `The counts rise to a peak and come down again, and up to the peak they add up to ${commaInt(Math.round(infected))} infections${c.reporting_rate < 1 ? " at the reporting rate given" : " with every infection taken as reported"}: ${sharePct(share)} of ${of}. Nothing in this scenario changes while the counts run, so the model's outbreak turns down only when susceptible people run short, and one that turns with ${sharePct(share)} of them infected has an R at the start of about ${r.toFixed(2)}, which takes ${commaInt(Math.round(doubling))} days or more to double. The counts went from ${fmtValue(wave.rise.from)} to ${fmtValue(wave.peak)} ${step} in ${wave.rise.days} days, so the fit can follow the rise or the fall but not both, and it will be poor. What can be missing: people immune at the start (past_infection, vaccine_coverage), ${rate}, or the measure that turned the outbreak down (an intervention with its start day). For the R0 of the rise alone, pass only the counts up to the peak.`;
+  const w = t.notes.turn;
+  const atRate = c.reporting_rate < 1;
+  const rise = w.rise[atRate ? "atRate" : "allReported"];
+  const inPercent = sharePct(t, share);
+  const { from, days } = wave.rise;
+  // the step the wave is read in: a week, a longer period, or shorter periods added up to it
+  const climb = wave.stepDays === 7
+    ? w.climb.week(from, wave.peak, days)
+    : wave.stepDays === c.period_days
+      ? w.climb.perDays(from, wave.peak, wave.stepDays, days)
+      : w.climb.addedUp(from, wave.peak, wave.stepDays, wave.stepDays / c.period_days, days);
+  return t.notes.sentences([
+    open < 0.999 ? rise.someImmune(Math.round(infected), inPercent, Math.round(people * open)) : rise.noneImmune(Math.round(infected), inPercent, Math.round(people)),
+    w.turnsDown(inPercent, r.toFixed(2), Math.round(doubling)),
+    climb,
+    w.missing[atRate ? "atRate" : "allReported"],
+    w.riseAlone,
+  ]);
 }
 
 /**
@@ -175,27 +210,31 @@ export function turnWithoutCause(params: SimParams, people: number): string | nu
  * set the size of the outbreak through the share of infections that die, nor with the seed and the start day both given,
  * where the height of the counts tells the rate.
  */
-export function rateNotInCounts(params: SimParams): string | null {
+export function rateNotInCounts(t: Catalogue, params: SimParams): string | null {
   const c = params.run.calibration;
   if (!c || c.cases === null || !c.fit_reporting_rate || c.deaths !== null || !(c.fit_seed || c.fit_start)) return null;
   const wave = waveOf(c.cases, c.period_days);
   if (wave.down) return null;
-  const free = c.fit_seed ? "the seed" : "the start day";
+  const w = t.notes.rate;
+  // shorter periods are added up to weeks, or to spans of their own days: how the counts end is said in those steps
   const summed = wave.stepDays !== c.period_days;
-  const last = wave.late === null ? (summed ? `they cover less than two ${stepsWord(wave.stepDays)}` : "there are fewer than two") : `${summed ? `the last two ${stepsWord(wave.stepDays)}` : "the last two"} average ${sharePct(wave.late)} of it`;
-  return `The reporting rate is fitted, but the counts do not end well below their peak (${last}). Counts tell the share reported only where the outbreak turns for lack of susceptible people: before that, a large outbreak reported at a low rate and a small one reported at a high rate give the same counts, with ${free} fitted to match. The fitted rate can then end anywhere, also at the lowest value the search allows with most of the population infected. Give a reporting rate (calibration.reporting_rate; 1 takes every infection as reported) with fit_reporting_rate false, and fit the rate only on counts that cover the fall.`;
+  const weeks = wave.stepDays === 7;
+  const end = wave.late === null
+    ? (summed ? (weeks ? w.end.underTwoWeeks : w.end.underTwoSpans(wave.stepDays)) : w.end.underTwo)
+    : summed
+      ? (weeks ? w.end.lastTwoWeeks(sharePct(t, wave.late)) : w.end.lastTwoSpans(wave.stepDays, sharePct(t, wave.late)))
+      : w.end.lastTwo(sharePct(t, wave.late));
+  return t.notes.sentences([end, w.matched[c.fit_seed ? "seed" : "start"], w.anywhere, w.giveRate]);
 }
 
 /** The warnings a calibration's counts and settings call for before its fit, for configure_simulation and again with the run (the population can be fetched after the last configure call). */
-export function calibrationWarnings(params: SimParams, people: number): string[] {
-  return [seedAboveFirstCount(params, people), turnWithoutCause(params, people), rateNotInCounts(params)].filter((w): w is string => w !== null);
+export function calibrationWarnings(t: Catalogue, params: SimParams, people: number): string[] {
+  return [seedAboveFirstCount(t, params, people), turnWithoutCause(t, params, people), rateNotInCounts(t, params)].filter((w): w is string => w !== null);
 }
 
 /** Notes about how a run is read, beside the literature warnings (spec 8.6: deaths are disease deaths only). */
-export function runNotes(params: SimParams): string[] {
-  return params.demographics.use_demographics
-    ? ["Deaths in this run count disease deaths only; cum_deaths_all is deaths from every cause, the disease included, and no chart shows it."]
-    : [];
+export function runNotes(t: Catalogue, params: SimParams): string[] {
+  return params.demographics.use_demographics ? [t.notes.diseaseDeathsOnly] : [];
 }
 
 export function errorOutcome(message: string): ToolOutcome {

@@ -4,9 +4,10 @@ import type { DisplayTurn } from "@/components/Turn";
 import recordingFile from "@/data/tutorial/recording.json";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
-import { DRAFTS } from "@/lib/client/drafts";
+import { draftsOf } from "@/lib/client/drafts";
 import { tryNextLabels } from "@/lib/client/tryNext";
 import { lastSuggestions } from "@/lib/client/turn";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { ReportDocument } from "@/lib/report/document";
 
 export type Recording = {
@@ -33,7 +34,10 @@ function lastRun(turn: DisplayTurn) {
   return payload && payload.kind === "run" ? payload : null;
 }
 
-/** The recording, or null when it is not one the tutorial's steps can play from start to finish. */
+/**
+ * The recording, or null when it is not one the tutorial's steps can play from start to finish. The tutorial is English on a
+ * page in any language (app/tutorial/page.tsx gives it the English texts), so its buttons are compared with the English ones.
+ */
 export function readRecording(raw: unknown): Recording | null {
   const parsed = Shape.safeParse(raw);
   if (!parsed.success) return null;
@@ -41,11 +45,11 @@ export function readRecording(raw: unknown): Recording | null {
   const { press, turns } = recording;
   const messages = [press.example, press.dataReply, press.runReply, press.option, press.reportReply];
   if (turns.some((turn, index) => turn.userText !== messages[index])) return null;
-  if (!DRAFTS.understand.includes(press.example)) return null;
+  if (!draftsOf(en).understand.includes(press.example)) return null;
   if (!lastSuggestions(turns.slice(0, 1)).includes(press.dataReply)) return null;
   if (!lastSuggestions(turns.slice(0, 2)).includes(press.runReply)) return null;
   const firstRun = lastRun(turns[2]);
-  if (!firstRun || !tryNextLabels(firstRun).includes(press.option)) return null;
+  if (!firstRun || !tryNextLabels(en, firstRun).some((option) => option.label === press.option)) return null;
   if (!lastSuggestions(turns.slice(0, 4)).includes(press.reportReply)) return null;
 
   const artifacts = deriveArtifacts(turns);

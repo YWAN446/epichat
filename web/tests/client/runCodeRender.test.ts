@@ -7,7 +7,7 @@ import { OwnRunsProvider, RunCode, RunCodeView } from "@/components/RunCode";
 import { RunSummary } from "@/components/RunSummary";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
-import { ownProblem, problemAsItCame } from "@/lib/client/problem";
+import { ownProblem } from "@/lib/client/problem";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES } from "@/lib/i18n/locales";
@@ -57,10 +57,10 @@ describe("the download of a run's Starsim code in every language", () => {
     expect(renderIn(locale, createElement(OwnRunsProvider, { value: true }, createElement(RunCode, { runId: "run-1" })))).toContain(`>${escaped(t.starsimCode)}</button>`);
   });
 
-  it.each(LOCALES)("in %s, says why a download failed: EpiChat's own reason in the page's language, the server's in English and marked so", (locale) => {
+  it.each(LOCALES)("in %s, says why a download failed: EpiChat's own reason and the server's, each in the page's language", (locale) => {
     const t = catalogueFor(locale).dashboard.downloads;
     expect(view(locale, { problem: ownProblem(t.failed) })).toContain(`<p role="status" class="mt-2 text-xs text-warn-ink">${escaped(t.failed)}</p>`);
-    const theirs = view(locale, { problem: problemAsItCame("This run's code is no longer available.") });
-    expect(theirs).toContain(`<p role="status"${locale === "en" ? "" : ' lang="en"'} class="mt-2 text-xs text-warn-ink">${escaped("This run's code is no longer available.")}</p>`);
+    const gone = catalogueFor(locale).problems.routes.runGone;
+    expect(view(locale, { problem: ownProblem(gone) })).toContain(`<p role="status" class="mt-2 text-xs text-warn-ink">${escaped(gone)}</p>`);
   });
 });

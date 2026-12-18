@@ -23,11 +23,10 @@ const labelOf = (format: ExportFormat) => FORMATS.find((entry) => entry.format =
 /** How long the route's message stays under the buttons. */
 const MESSAGE_MS = 60_000;
 
-/** Why a download failed, under its button: EpiChat's own sentence, or the route's message, in English as it came. */
+/** Why a download failed, under its button: EpiChat's own sentence or the route's message, each in the page's language. */
 export function DownloadProblem({ problem }: { problem: Problem }) {
-  const english = useEnglish();
   return (
-    <p role="status" {...(problem.english ? english : {})} className="mt-2 text-xs text-warn-ink">
+    <p role="status" className="mt-2 text-xs text-warn-ink">
       {problem.text}
     </p>
   );

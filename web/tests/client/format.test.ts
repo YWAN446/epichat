@@ -9,7 +9,7 @@ import { WB_INDICATOR_MAP } from "@/lib/data/wbData360";
 import { HEALTH_CODES } from "@/lib/tools/fetchHealthSystem";
 import {
   FIELD_KEYS, ageStructure, configurationRows, contactsSourceLabel, countryName, describeField, durationText, fitText, fitValueText, formatQuantity, formatRange, importsText, interventionLines, nationalNote,
-  networkLabel, populationText, parameterLabel, populationRow, scenarioRows, seedText, sourceLabel, sourceOfCitation, type ViewRow,
+  networkLabel, populationText, parameterLabel, populationRow, runDuration, scenarioRows, seedText, sourceLabel, sourceOfCitation, type ViewRow,
 } from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
 import { catalogueFor } from "@/lib/i18n/catalogue";
@@ -20,11 +20,11 @@ import { params } from "../tools/helpers";
 
 describe("country names", () => {
   it("turns ISO3 codes into names and leaves unknown codes alone", () => {
-    expect(countryName("KEN")).toBe("Kenya");
-    expect(countryName("bra")).toBe("Brazil");
-    expect(countryName("COD")).toBe("Democratic Republic of the Congo");
-    expect(countryName("XXX")).toBe("XXX");
-    expect(countryName("")).toBe("");
+    expect(countryName(en, "KEN")).toBe("Kenya");
+    expect(countryName(en, "bra")).toBe("Brazil");
+    expect(countryName(en, "COD")).toBe("Democratic Republic of the Congo");
+    expect(countryName(en, "XXX")).toBe("XXX");
+    expect(countryName(en, "")).toBe("");
   });
 });
 
@@ -167,7 +167,7 @@ describe("configuration rows", () => {
     expect(scenarioRows(en, config, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "duration", "interventions"]);
     expect(configurationRows(en, config, 12, "Measles").map((r) => r.id)).toEqual(["disease", "model", "country", "agents", "duration", "r0", "infectious_period", "exposed_period", "interventions"]);
     expect(configurationRows(en, config, 12, "Measles").find((r) => r.id === "r0")).toEqual({ id: "r0", label: "R₀ (approx.)", value: "12.0" });
-    expect(populationRow(en, { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }).id).toBe("population");
+    expect(populationRow(en, { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false }, "KEN").id).toBe("population");
   });
 });
 
@@ -313,13 +313,13 @@ describe("the population line (round-1 spec 1)", () => {
   const area = { value: 2_000_000, place: "Example County, Kenya", origin: "you set it", url: null, national: false };
   const country = { value: 55_100_000, place: "Kenya", origin: "UN World Population Prospects", url: null, national: true };
   it("populationRow", () => {
-    expect(populationRow(en, area)).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
-    expect(populationRow(en, country)).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
+    expect(populationRow(en, area, "KEN")).toEqual({ id: "population", label: "Population", value: "2,000,000, Example County, Kenya (you set it)" });
+    expect(populationRow(en, country, "KEN")).toEqual({ id: "population", label: "Population", value: "55,100,000, Kenya (UN World Population Prospects)" });
   });
   it("writes the population without nesting brackets (round-1 UI cleanup)", () => {
     expect(populationText(en, 2000000, "Example County, Kenya", "you set it")).toBe("2,000,000, Example County, Kenya (you set it)");
     expect(populationText(en, 3271616, "Utah", "Census Bureau QuickFacts (2020 census)")).toBe("3,271,616, Utah; source: Census Bureau QuickFacts (2020 census)");
-    expect(populationRow(en, { value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }).value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
+    expect(populationRow(en, { value: 3271616, place: "Utah, United States", origin: "QuickFacts (2020)", url: "https://example.org", national: false }, "USA").value).toBe("3,271,616, Utah, United States; source: QuickFacts (2020)");
   });
   it("nationalNote", () => {
     expect(nationalNote(en, area, "KEN")).toBe("Ages, contact patterns and vaccination coverage are Kenya's national figures.");
@@ -440,6 +440,40 @@ describe("quantities and periods in each language", () => {
     expect(formatRange(catalogueFor("fr"), 7, 21, "days")).toBe("7\u201321\u00a0jours");
     expect(formatRange(catalogueFor("zh"), 0.1, 0.3, "fraction")).toBe("10%\u201330%");
     expect(formatRange(catalogueFor("fr"), 0.1, 0.3, "fraction")).toBe("10\u201330\u00a0%");
+  });
+});
+
+describe("a run's duration (multi-language stage 3)", () => {
+  // the run's days, a year, a year and a half, and 1,000 days, which two decimals of a year do not hold
+  const YEARS = [0.4932, 0.0027, 1, 1.5, 2.7397];
+  const written: Record<"en" | Other, string[]> = {
+    en: ["180 days", "1 day", "1 year", "1.5 years", "1,000 days"],
+    es: ["180 días", "1 día", "1 año", "1.5 años", "1,000 días"],
+    fr: ["180\u00a0jours", "1\u00a0jour", "1\u00a0an", "1.5\u00a0an", "1,000\u00a0jours"],
+    zh: ["180 天", "1 天", "1 年", "1.5 年", "1,000 天"],
+  };
+
+  it.each(["en", ...OTHERS] as const)("%s: days below a year, years from a year up when two decimals hold them, else days", (locale) => {
+    expect(YEARS.map((years) => runDuration(catalogueFor(locale), years))).toEqual(written[locale]);
+  });
+
+  it("counts the days as the simulation does (half a day to the even day), and a round quarter below a year is days too", () => {
+    expect([0.5, 0.25, 1.1, 2, 1.005].map((years) => runDuration(en, years))).toEqual(["182 days", "91 days", "1.1 years", "2 years", "367 days"]);
+  });
+
+  it("reads a stored value through a float's noise: years that two decimals hold, and the simulation's days below a year", () => {
+    // 365 × 0.30000000000000004 is 109.50000000000001, which the simulation rounds to 110 days (round(365 * years))
+    expect([1.2000000000000002, 0.30000000000000004, 1.1999999999999997].map((years) => runDuration(en, years))).toEqual(["1.2 years", "110 days", "1.2 years"]);
+  });
+
+  it("is what the Scenario and Parameters sections show, in the page's language", () => {
+    const config = { disease: "measles", disease_type: "sir", country: "KEN", n_agents: 10000, sim_dur_years: 0.4932, dur_inf: 8, dur_exp: null, interventions: [] as string[] };
+    const p = params({ sim_dur_years: 0.4932 });
+    for (const locale of ["en", ...OTHERS] as const) {
+      const t = catalogueFor(locale);
+      const duration = (rows: { id: string; value: string }[]) => rows.find((row) => row.id === "duration")?.value;
+      expect([duration(scenarioRows(t, config, "Measles")), duration(configurationRows(t, config, 12, "Measles")), duration(defaultRows(t, p))]).toEqual(Array(3).fill(written[locale][0]));
+    }
   });
 });
 
@@ -599,10 +633,10 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     }
   });
 
-  it.each(["en", ...OTHERS] as const)("in %s, says which values are kept in English: a tool's note alone", (locale) => {
+  it.each(["en", ...OTHERS] as const)("in %s, says which values are shown in the language they were stored in: a tool's note alone", (locale) => {
     const t = locale === "en" ? en : catalogueFor(locale);
-    for (const key of FIELD_KEYS) expect(describeField(t, key, SAMPLE[key]).english, key).toBe(KEPT.includes(key) ? true : undefined);
-    expect(describeField(t, "contact_matrix_note", NOTE)).toEqual({ label: t.data.fields.contact_matrix_note, value: NOTE, english: true });
+    for (const key of FIELD_KEYS) expect(describeField(t, key, SAMPLE[key]).stored, key).toBe(KEPT.includes(key) ? true : undefined);
+    expect(describeField(t, "contact_matrix_note", NOTE)).toEqual({ label: t.data.fields.contact_matrix_note, value: NOTE, stored: true });
   });
 
   it.each(OTHERS)("in %s, names every field and writes its value in the language, with no English word and nothing undefined", (locale) => {

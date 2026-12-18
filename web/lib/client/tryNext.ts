@@ -1,4 +1,7 @@
 import type { Block } from "@/lib/chat/events";
+import { optionLabel } from "@/lib/client/optionLabel";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Lever } from "@/lib/sim/client";
 import type { RunPayload } from "@/lib/tools/types";
 
 /** Follow-up spec 7.4: the latest run shows up to three of what_if's ready replies as buttons. */
@@ -9,20 +12,36 @@ const LABEL_MAX = 80;
 export type TryNext = { key: string | null; onPick: (label: string) => void };
 
 /**
- * The labels of the run's what_if levers, in the service's order: non-empty, at most 80 characters, no duplicates, three at most.
- * None when the run raised a warning: the agent then offers the warning's options and no intervention (spec 7.3), and the card
- * must not say otherwise.
+ * A button under a run: what it reads and sends, in the page's language where the option can be rebuilt (optionLabel), and
+ * otherwise the service's English, which english marks for the page.
  */
-export function tryNextLabels(payload: RunPayload): string[] {
+export type TryNextOption = { label: string; english: boolean };
+
+/** The option in the page's language when its English rebuilt is the service's label, else that label as it came. */
+function shownOption(t: Catalogue, lever: Lever, label: string): TryNextOption {
+  if (t.locale === "en") return { label, english: false };
+  const own = optionLabel(en, lever) === label ? optionLabel(t, lever) : null;
+  return own ? { label: own, english: false } : { label, english: true };
+}
+
+/**
+ * The run's what_if levers as buttons, in the service's order: a label that is non-empty and at most 80 characters, no two
+ * the same, three at most. None when the run raised a warning: the agent then offers the warning's options and no intervention
+ * (spec 7.3), and the card must not say otherwise.
+ */
+export function tryNextLabels(t: Catalogue, payload: RunPayload): TryNextOption[] {
   const diagnostics = payload.diagnostics ?? [];
   if (diagnostics.some((d) => d.severity === "warning")) return [];
   const whatIf = diagnostics.find((d) => d.id === "what_if");
   const labels: string[] = [];
+  const options: TryNextOption[] = [];
   for (const lever of whatIf?.levers ?? []) {
     const label = typeof lever.label === "string" ? lever.label.trim() : "";
-    if (label && label.length <= LABEL_MAX && !labels.includes(label)) labels.push(label);
+    if (!label || label.length > LABEL_MAX || labels.includes(label)) continue;
+    labels.push(label);
+    options.push(shownOption(t, lever, label));
   }
-  return labels.slice(0, TRY_NEXT_MAX);
+  return options.slice(0, TRY_NEXT_MAX);
 }
 
 /** "<turn id>:<block index>" of the last successful run of the last turn; null when the last turn ran nothing (the conversation has moved on). */

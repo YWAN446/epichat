@@ -8,6 +8,7 @@ import { results } from "./zh/results";
 import { profile } from "./zh/profile";
 import { firstSteps } from "./zh/firstSteps";
 import { chat } from "./zh/chat";
+import { suggestions } from "./zh/suggestions";
 import { data } from "./zh/data";
 import { common } from "./zh/common";
 import { dashboard } from "./zh/dashboard";
@@ -16,6 +17,9 @@ import { parameters } from "./zh/parameters";
 import { quantities } from "./zh/quantities";
 import { share } from "./zh/share";
 import { sidebar } from "./zh/sidebar";
+import { names } from "./zh/names";
+import { notes } from "./zh/notes";
+import { problems } from "./zh/problems";
 
 export const zh: Catalogue = {
   locale: "zh",
@@ -32,6 +36,7 @@ export const zh: Catalogue = {
     dashboardShort: "仪表板",
   },
   chat,
+  suggestions,
   sidebar,
   share,
   dashboard,
@@ -42,6 +47,8 @@ export const zh: Catalogue = {
   data,
   charts,
   results,
+  notes,
+  problems,
   profile,
   firstSteps,
   signIn: {
@@ -144,4 +151,5 @@ export const zh: Catalogue = {
   legal: {
     englishOnly: "此部分为英文。",
   },
+  names,
 };

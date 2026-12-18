@@ -22,6 +22,15 @@ export function offeredLocales(setting: readonly string[], researcher: boolean):
   return LOCALES.filter((locale) => locale === DEFAULT_LOCALE || setting.includes(locale));
 }
 
+/**
+ * The languages the menu offers (those offered, and the page's own), or null when it does not show: one language only. The
+ * menu (components/LanguageMenu.tsx) and what the assistant is told of it (lib/chat/prompt.ts) both read it here.
+ */
+export function menuChoices(offered: readonly Locale[], current: Locale): Locale[] | null {
+  const options = LOCALES.filter((code) => offered.includes(code) || code === current);
+  return options.length < 2 ? null : options;
+}
+
 // Traditional Chinese is not offered: a zh tag with the Hant script, or for Taiwan, Hong Kong or Macau without the Hans
 // script, is no match for zh.
 function isTraditional(subtags: string[]): boolean {
