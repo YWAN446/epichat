@@ -7,7 +7,7 @@ export const problems: Catalogue["problems"] = {
     time_limit: "此回复超时，已被截断：一次回复最多可用五分钟。到此为止已完成的内容已保留。请让我继续。",
   },
   cutOff: "此回复已达到长度上限，已被截断。请让我继续。",
-  webError: (code: string) => `网络错误：${code}`,
+  webError: (code: string) => `网络搜索出错：${code}`,
   discards: {
     refusal: "我无法协助处理该请求。我们回到疫情模拟上来吧：您想模拟什么？",
     paused: "该搜索耗时过长，超出了我在一轮中能继续的范围。请再问我一次，我会接着进行。",

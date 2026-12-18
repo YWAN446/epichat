@@ -105,7 +105,7 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["a reply while it runs", h(Turn, { turn: { id: "live", userText: "Measles in Nairobi, please", blocks: STEPS.slice(0, 2), notice: null }, status: statusText(t, { tool: "run_simulation" }) })],
     ["a reply that was stopped", h(Turn, { turn: { id: "t-2", userText: "Measles in Nairobi, please", blocks: [result("write_report", REPORT)], notice: STOPPED_NOTICE }, status: null })],
     ["a shared conversation, every kind of step, no report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: null }], null)],
-    ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: STOPPED_NOTICE }], RECORDING.report)],
+    ["a shared conversation with its report", shared([{ id: "t-1", userText: "Measles in Nairobi, please", blocks: STEPS, notice: en.problems.cutOff }], RECORDING.report)],
   ];
 }
 
@@ -216,16 +216,25 @@ describe("the steps of a reply in every language", () => {
     expect(plain(renderIn(locale, h(ActivityLine, { blocks: [], status: statusText(t, "thinking") })))).toContain(`>${escaped(t.activity.status.thinking)}</button>`);
   });
 
-  it.each(LOCALES)("in %s, heads a failed step's English detail \"Technical detail\" in the Activity section, outside English only", (locale) => {
+  it.each(LOCALES)("in %s, heads a technical detail (CONFIG, FETCH or SIMULATION ERROR) \"Technical detail\" in the Activity section, outside English only", (locale) => {
     const t = catalogueFor(locale);
-    const failed = { turnId: "t-1", kind: "tool" as const, name: "configure_simulation", ok: false, detail: "message: CONFIG ERROR: an area needs its name.", durationMs: null };
-    const html = renderIn(locale, h(ActivitySection, { items: [failed] }));
-    const detail = `<p${locale === "en" ? "" : ' lang="en"'} class="text-xs break-words text-ink-soft">message: CONFIG ERROR: an area needs its name.</p>`;
-    expect(html).toContain(locale === "en" ? `</span>${detail}` : `</span><p class="text-xs text-ink-faint">${escaped(t.problems.technicalDetail)}</p>${detail}`);
-    // a held run's message, written in the page's language, and a step that went well, have no such heading
-    const held = renderIn(locale, h(ActivitySection, { items: [{ ...failed, name: "run_simulation", detail: "message: HELD", ...(locale === "en" ? {} : { language: locale }) }] }));
-    const fine = renderIn(locale, h(ActivitySection, { items: [{ ...failed, ok: true, detail: "model: sir" }] }));
-    for (const shown of [held, fine]) expect(shown).not.toContain(escaped(t.problems.technicalDetail));
+    const failure = (name: string, message: string, language?: Locale) => result(name, { kind: "tool_error", message, ...(language ? { language } : {}) }, false);
+    const activity = (block: Block) => renderIn(locale, h(ActivitySection, { items: deriveArtifacts([{ id: "t-1", blocks: [block] }]).activity }));
+    const heading = `<p class="text-xs text-ink-faint">${escaped(t.problems.technicalDetail)}</p>`;
+    for (const [name, message] of [["configure_simulation", "CONFIG ERROR: an area needs its name."], ["fetch_demographics", "FETCH ERROR: no data returned for KEN"], ["run_simulation", "SIMULATION ERROR: the run failed."]]) {
+      const detail = `<p${locale === "en" ? "" : ' lang="en"'} class="text-xs break-words text-ink-soft">message: ${message}</p>`;
+      expect(activity(failure(name, message))).toContain(locale === "en" ? `</span>${detail}` : `</span>${heading}${detail}`);
+    }
+    // plain words have no such heading: a held run's message in English (stored before, or written on an English page) or in
+    // the page's language, a failure that is not a technical one, and a step that went well
+    const plainWords = [
+      failure("run_simulation", en.notes.heldForChoice),
+      failure("run_simulation", t.notes.heldForChoice, locale === "en" ? undefined : locale),
+      failure("write_report", "The report could not be saved. Please try again."),
+      result("lookup_disease", { kind: "disease", canonical_name: "measles", display_name: "Measles", parameters: {} }),
+    ];
+    for (const block of plainWords) expect(activity(block)).not.toContain(escaped(t.problems.technicalDetail));
+    expect(deriveArtifacts([{ id: "t-1", blocks: plainWords }]).activity.map((item) => item.technical)).toEqual([undefined, undefined, undefined, undefined]);
   });
 
   it.each(LOCALES)("in %s, marks a reply's notice stored in English as English, and the person's message as theirs", (locale) => {

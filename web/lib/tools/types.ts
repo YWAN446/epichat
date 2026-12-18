@@ -184,6 +184,17 @@ export type RunPayload = {
 };
 /** A tool's failure, or a run held back; `language` as on ConfigPayload: set only for a message written in another language than English (the held run's). */
 export type ToolErrorPayload = { kind: "tool_error"; message: string; language?: Locale };
+/**
+ * The words that open a tool's technical failure, as the tools write it for the model: configure_simulation's CONFIG ERROR, the
+ * fetch tools' FETCH ERROR, run_simulation's SIMULATION ERROR (tests/tools/technicalErrors.test.ts checks that lib/tools writes
+ * no other). Here, with the types, so that the browser takes it without the tools.
+ */
+export const TECHNICAL_ERRORS = ["CONFIG ERROR", "FETCH ERROR", "SIMULATION ERROR"] as const;
+
+/** Whether a tool's failure message is a technical one (it opens with one of TECHNICAL_ERRORS), not plain words such as a held run's. */
+export function isTechnicalError(message: string): boolean {
+  return TECHNICAL_ERRORS.some((words) => message.startsWith(`${words}:`));
+}
 /** A remember call (profile spec, section 9). */
 export type MemoryPayload = { kind: "memory"; memory_id: string; memory_kind: MemoryKind; text: string; replaced: boolean };
 /** A describe_parameters call (sim-parameters spec 9.2): the list itself is the tool's content for the model. */

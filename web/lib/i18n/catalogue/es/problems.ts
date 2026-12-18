@@ -15,7 +15,7 @@ export const problems: Catalogue["problems"] = {
     refusal: "No puedo ayudarte con esa solicitud. Volvamos a las simulaciones de epidemias: ¿qué te gustaría modelar?",
     paused: "Esa búsqueda duró más de lo que puedo continuar en un turno. Vuelve a preguntarme y la retomaré.",
     tool_limit: "Eso necesitaba más pasos de los que permite un mensaje. Prueba con una pregunta más concreta.",
-    max_tokens: "Esa respuesta superó el límite de longitud antes de terminar. Prueba a pedir menos de una vez.",
+    max_tokens: "Esa respuesta superó el límite de longitud antes de terminar. Prueba a pedir menos cosas a la vez.",
     empty: "No llegó ninguna respuesta. Vuelve a intentarlo.",
   },
   timeLimitNothing: "Eso tardó más de lo que puede durar una respuesta (cinco minutos), y no se pudo conservar nada. Prueba con un paso más pequeño, como una simulación más corta o más pequeña.",

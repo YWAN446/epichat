@@ -13,12 +13,12 @@ export const problems: Catalogue["problems"] = {
   webError: (code: string) => `ERREUR WEB : ${code}`,
   discards: {
     refusal: "Je ne peux pas vous aider avec cette demande. Revenons aux simulations d'épidémies : que souhaitez-vous modéliser ?",
-    paused: "Cette recherche a duré plus longtemps que je ne peux le faire en un seul tour. Reposez-moi la question et je la reprendrai.",
+    paused: "Cette recherche a duré plus longtemps que je ne peux continuer en un seul tour. Reposez-moi la question et je la reprendrai.",
     tool_limit: "Cela demandait plus d'étapes qu'un seul message ne le permet. Essayez une question plus précise.",
     max_tokens: "Cette réponse a dépassé la limite de longueur avant d'être terminée. Essayez d'en demander moins à la fois.",
     empty: "Aucune réponse n'est arrivée. Veuillez réessayer.",
   },
-  timeLimitNothing: "Cela a pris plus de temps qu'une réponse ne le peut (cinq minutes), et rien n'a pu en être conservé. Essayez une étape plus petite, comme une simulation plus courte ou plus petite.",
+  timeLimitNothing: "Cela a pris plus de temps que ne peut en prendre une réponse (cinq minutes), et rien n'a pu en être conservé. Essayez une étape plus petite, comme une simulation plus courte ou plus petite.",
   chat: {
     unreadable: "La requête n'a pas pu être lue. Veuillez recharger la page.",
     empty: "Tapez d'abord un message.",

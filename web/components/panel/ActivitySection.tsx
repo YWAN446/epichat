@@ -9,7 +9,7 @@ import { toolName } from "@/lib/client/toolLine";
 /**
  * Every tool and web step of the conversation, in order: a tool's detail is its payload's fields, in English (a held run's
  * message, in the language it was written in); a search's or a page's, the assistant's or the page's words. On a page in
- * another language, a failed step's English detail (its CONFIG ERROR, FETCH ERROR or SIMULATION ERROR) is headed as technical.
+ * another language, a technical detail (a CONFIG ERROR, FETCH ERROR or SIMULATION ERROR) is headed as such; plain words are not.
  */
 export function ActivitySection({ items }: { items: ActivityItem[] }) {
   const texts = useTexts();
@@ -21,7 +21,7 @@ export function ActivitySection({ items }: { items: ActivityItem[] }) {
     <ol className="space-y-1.5">
       {items.map((item, index) => {
         const tool = toolName(texts, item.name);
-        const technical = page !== "en" && item.kind === "tool" && !item.ok && (item.language ?? "en") === "en";
+        const technical = page !== "en" && item.technical === true;
         return (
           <li key={index} className={item.ok ? "" : "text-warn-ink"}>
             <span className="font-medium">

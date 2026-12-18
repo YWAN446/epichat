@@ -10,7 +10,7 @@ import { TurnBlocks } from "./TurnBlocks";
 
 /**
  * A turn as the page shows it: the participant's text and the assistant's blocks; `notice`, under the reply, is written in
- * `noticeLanguage`, or in English without one (as a shared conversation's snapshot keeps it).
+ * `noticeLanguage`, or in English without one.
  */
 export type DisplayTurn = { id: string; userText: string; blocks: Block[]; notice: string | null; noticeLanguage?: Locale };
 

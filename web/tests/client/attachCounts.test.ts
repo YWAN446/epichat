@@ -52,7 +52,7 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
 
   it("passes on why a picture gave nothing, and says what it reads when the file is another kind", async () => {
     const readPicture = vi.fn(async () => ({ ok: false as const, problem: { text: "No table of counts was found in the picture." } }));
-    // the route's own message, shown as it came: English, and marked so
+    // the route's own message, passed on: the route answers in the person's language, which is the page's
     expect(await attachCounts(en, file("…", "chart.png", "image/png"), { readPicture })).toEqual({ ok: false, problem: { text: "No table of counts was found in the picture." } });
     const refused = await attachCounts(en, file("PK", "book.xlsx"), { readPicture });
     expect(refused).toEqual({ ok: false, problem: { text: "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first." } });
