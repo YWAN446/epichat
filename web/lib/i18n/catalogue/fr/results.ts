@@ -55,13 +55,13 @@ export const results: Catalogue["results"] = {
     },
     brackets: {
       plain: (level: number, runs: number, of: string) =>
-        `les crochets et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet, toutes les autres valeurs étant maintenues fixes, donc l'incertitude réelle est plus grande`,
+        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet, toutes les autres valeurs étant maintenues fixes, donc l'incertitude réelle est plus grande`,
       approximate: (level: number, runs: number, of: string) =>
-        `les crochets et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet (approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs étant maintenues fixes, donc l'incertitude réelle est plus grande`,
+        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet (approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs étant maintenues fixes, donc l'incertitude réelle est plus grande`,
       held: (level: number, runs: number, of: string, held: string) =>
-        `les crochets et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet, toutes les autres valeurs étant maintenues fixes (${held}), donc l'incertitude réelle est plus grande`,
+        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet, toutes les autres valeurs étant maintenues fixes (${held}), donc l'incertitude réelle est plus grande`,
       approximateHeld: (level: number, runs: number, of: string, held: string) =>
-        `les crochets et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet (approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs étant maintenues fixes (${held}), donc l'incertitude réelle est plus grande`,
+        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet (approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs étant maintenues fixes (${held}), donc l'incertitude réelle est plus grande`,
     },
   },
   fit: {

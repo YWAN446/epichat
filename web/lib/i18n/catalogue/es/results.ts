@@ -55,13 +55,13 @@ export const results: Catalogue["results"] = {
     },
     brackets: {
       plain: (level: number, runs: number, of: string) =>
-        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos, así que la incertidumbre real es mayor`,
+        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos, así que la incertidumbre real es mayor`,
       approximate: (level: number, runs: number, of: string) =>
-        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos, así que la incertidumbre real es mayor`,
+        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos, así que la incertidumbre real es mayor`,
       held: (level: number, runs: number, of: string, held: string) =>
-        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
+        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
       approximateHeld: (level: number, runs: number, of: string, held: string) =>
-        `los corchetes y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
+        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
     },
   },
   fit: {

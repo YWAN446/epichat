@@ -68,7 +68,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "names.diseases.tuberculosis", // "Tuberculosis" is also the Spanish name
     "names.diseases.mpox", // "Mpox": the name WHO gives in Spanish too
     "report.results.withRange", // "Día 42 (38 a 47)": a report's number and its range in brackets, no word of its own
-    "report.results.posterior", // "Simulación 1: los corchetes …": a run's name and a sentence after a colon, no word of its own
+    "report.results.posterior", // "Simulación 1: los paréntesis …": a run's name and a sentence after a colon, no word of its own
     "report.results.rt.level", // "Rt = 1": the figure's dashed level, a symbol and its value, no word of its own
     ...countriesAsInEnglish("es"), // the Unicode list's Spanish name, as it is (scripts/countryNames.mjs)
   ],
