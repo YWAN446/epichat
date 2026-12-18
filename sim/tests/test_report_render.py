@@ -95,8 +95,8 @@ def test_export_route_contract(client):
 
 def test_pdf_keeps_non_latin1_text_in_a_unicode_font():
     """A Polish or Vietnamese narrative must not become question marks; R₀ still reads R0 on both paths."""
-    assert render.pdf_text("R₀ Łódź Việt Nam Ελλάδα Москва", cjk=False) == "R0 Łódź Việt Nam Ελλάδα Москва"
-    assert render.pdf_text("R₀ 麻疹", cjk=True) == "R0 麻疹"
+    assert render.pdf_text("R₀ Łódź Việt Nam Ελλάδα Москва", "dejavu") == "R0 Łódź Việt Nam Ελλάδα Москва"
+    assert render.pdf_text("R₀ 麻疹", "stsong") == render.pdf_text("R₀ 麻疹", "noto") == "R0 麻疹"
     polish = {**SAMPLE, "sections": [{"id": "summary", "heading": "Podsumowanie", "blocks": [{"kind": "paragraph", "text": "Odra rozprzestrzeniałaby się szybko w Łodzi."}]}]}
     data = render.render_pdf(polish)
     assert data.startswith(b"%PDF")
@@ -153,9 +153,10 @@ def test_bold_runs_reach_the_word_file():
 
 def test_bold_runs_become_pdf_markup_in_the_bold_face_and_stay_escaped():
     runs = [{"text": "R₀ <high>:", "bold": True}, {"text": " 15 & rising"}]
-    assert render.pdf_markup("R₀ <high>: 15 & rising", runs, cjk=False, bold_font="DejaVuSans-Bold") == \
+    latin = render.PdfFonts("dejavu", "DejaVuSans", "DejaVuSans-Bold")
+    assert render.pdf_markup("R₀ <high>: 15 & rising", runs, latin) == \
         '<font name="DejaVuSans-Bold">R0 &lt;high&gt;:</font> 15 &amp; rising'
-    assert render.pdf_markup("a ** b & c", None, cjk=False, bold_font="DejaVuSans-Bold") == "a ** b &amp; c"
+    assert render.pdf_markup("a ** b & c", None, latin) == "a ** b &amp; c"
     assert render.validate_document(_with_blocks(BOLD_BLOCKS)) == []
     assert render.render_pdf(_with_blocks(BOLD_BLOCKS)).startswith(b"%PDF")
     cjk = _with_blocks([{"kind": "paragraph", "text": "峰值：第40天", "runs": [{"text": "峰值：", "bold": True}, {"text": "第40天"}]}])
@@ -416,7 +417,7 @@ def test_an_english_report_renders_the_same_text_as_before(name, monkeypatch):
 
 # --- Chinese in the figures and the diagram: sim/fonts (2026-12-18) ---
 
-CATALOGUE_ZH = Path(__file__).resolve().parents[2] / "web" / "lib" / "i18n" / "catalogue" / "zh"
+CATALOGUE = Path(__file__).resolve().parents[2] / "web" / "lib" / "i18n" / "catalogue"
 MISSING_GLYPH = r"Glyph \d+ .* missing from font"
 
 CHINESE_FIGURE = {
@@ -480,7 +481,8 @@ def test_the_font_holds_gb2312_and_every_han_character_and_punctuation_mark_of_t
             except UnicodeDecodeError:
                 pass
     assert len(gb2312) == 6763 and gb2312 <= font
-    written = {char for path in CATALOGUE_ZH.rglob("*.ts") for char in path.read_text(encoding="utf-8")}
+    written = {char for path in [CATALOGUE / "zh.ts", *(CATALOGUE / "zh").rglob("*.ts")]
+               for char in path.read_text(encoding="utf-8")}                    # zh.ts holds Chinese text too
     han = {c for c in written if "CJK" in unicodedata.name(c, "") and "IDEOGRAPH" in unicodedata.name(c, "")}
     punctuation = {c for c in written if ord(c) > 0x7F and unicodedata.category(c).startswith("P")}
     assert len(han) > 900 and len(punctuation) > 10
@@ -490,27 +492,34 @@ def test_the_font_holds_gb2312_and_every_han_character_and_punctuation_mark_of_t
     assert sorted(c for c in written if c.isprintable() and ord(c) not in font | dejavu) == []
 
 
-# The PNG bytes of an English figure and diagram of the recordings at b973011, before this font (sha256), on matplotlib 3.11.2
-# with FreeType 2.14.3, where they were recorded; another matplotlib or FreeType draws other bytes.
-PNG_BEFORE = {
-    ("differences", "rt"): "23f95fce342a72a5a31d686d2ed65c15343ee7599a87759766713ed35199de50",
-    ("calibration", "calibration"): "8eece0434ad728d82395dbbe43ab45e7b4dd493bff07188508fddad4e513e71d",
-    ("diagram", "model-diagram"): "86a8db914e70a5825797437148ae4c3aabc481ec701553c83fb2c50d5541ea28",
+# The pixels of an English figure and diagram of the recordings at b973011, before this font: (mode, size, sha256 of the decoded
+# pixels), recorded on matplotlib 3.11.2 with FreeType 2.14.3. The pixels and not the PNG's bytes, which depend on the zlib build
+# too; another matplotlib or FreeType may draw other pixels, so the check runs only on those two.
+PIXELS_BEFORE = {
+    ("differences", "rt"): ("RGBA", (1600, 700), "a87915987d9bd0725ad5827a173310a36b99012071bca4a2c57e0a687cc8b3b5"),
+    ("calibration", "calibration"): ("RGBA", (1600, 700), "c2817d131a2c4ee58b8e9ca16c8be05551937adc3a4cf10126b5b836be6a204d"),
+    ("diagram", "model-diagram"): ("RGBA", (580, 585), "daa170dd0ecc9acc789a3b68110739dd26ac6561f7baf9264af375377b956cab"),
 }
-PNG_RECORDED_WITH = ("3.11.2", "2.14.3")
+PIXELS_RECORDED_WITH = ("3.11.2", "2.14.3")
 
 
-@pytest.mark.parametrize("name, block_id", sorted(PNG_BEFORE))
-def test_an_english_picture_is_drawn_byte_for_byte_as_before(name, block_id, monkeypatch):
+def _pixels(png: bytes) -> tuple:
+    from PIL import Image
+    image = Image.open(io.BytesIO(png))
+    return image.mode, image.size, hashlib.sha256(image.tobytes()).hexdigest()
+
+
+@pytest.mark.parametrize("name, block_id", sorted(PIXELS_BEFORE))
+def test_an_english_picture_is_drawn_as_before(name, block_id, monkeypatch):
     import matplotlib
     from matplotlib import ft2font
     block = next(b for s in _recording(name)["sections"] for b in s["blocks"] if b.get("id") == block_id)
     draw = render.diagram_png if block["kind"] == "diagram" else render.figure_png
     png = draw(block)
-    if (matplotlib.__version__, ft2font.__freetype_version__) == PNG_RECORDED_WITH:
-        assert hashlib.sha256(png).hexdigest() == PNG_BEFORE[(name, block_id)]
+    if (matplotlib.__version__, ft2font.__freetype_version__) == PIXELS_RECORDED_WITH:
+        assert _pixels(png) == PIXELS_BEFORE[(name, block_id)]
     _without_the_font(monkeypatch)
-    assert draw(block) == png                                  # on any matplotlib: what it draws without the font
+    assert draw(block) == png                                  # on any matplotlib: byte for byte what it draws without the font
 
 
 def test_a_chinese_name_is_set_smaller_so_that_it_stays_in_its_box(monkeypatch):
@@ -529,3 +538,180 @@ def test_a_chinese_name_is_set_smaller_so_that_it_stays_in_its_box(monkeypatch):
         assert box.x0 < label.x0 and label.x1 < box.x1, name
     sizes = [text.get_fontsize() for text in ax.texts[:4]]
     assert sizes[0] < sizes[1] and sizes[2] == sizes[3] == pytest.approx(10.5 * 72 / 80)    # an English name: as before
+
+
+def test_two_pictures_drawn_at_once_keep_their_fonts(monkeypatch):
+    """The export route runs in a thread pool, so two exports can draw at once. rc_context restores a snapshot of the process's
+    rcParams on exit: without a lock, an English picture that ends while a Chinese one is being drawn takes the Chinese one's
+    font family away (its text is drawn as boxes), and the family list stays set for the whole process afterwards."""
+    import threading
+    import warnings
+    import matplotlib
+    import matplotlib.pyplot as plt
+    before = list(matplotlib.rcParams["font.family"])
+    a_inside, b_inside, a_done = threading.Event(), threading.Event(), threading.Event()
+    subplots = plt.subplots
+
+    def paused_subplots(*args, **kwargs):
+        if threading.current_thread().name == "english":
+            a_inside.set()
+            b_inside.wait(1)                                 # drawn one at a time, the Chinese one cannot start: go on
+        else:
+            b_inside.set()
+            a_done.wait(5)
+        return subplots(*args, **kwargs)
+
+    monkeypatch.setattr(plt, "subplots", paused_subplots)
+    errors = []
+
+    def draw(figure, done=None):
+        try:
+            render.figure_png(figure)
+        except Exception as error:                           # noqa: BLE001 (reported below)
+            errors.append(error)
+        if done:
+            done.set()
+
+    english = threading.Thread(target=draw, args=(SAMPLE["sections"][1]["blocks"][1], a_done), name="english")
+    chinese = threading.Thread(target=lambda: a_inside.wait(5) and draw(CHINESE_FIGURE), name="chinese")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        english.start()
+        chinese.start()
+        english.join(20)
+        chinese.join(20)
+    assert errors == []
+    assert [str(w.message) for w in caught if "missing from font" in str(w.message)] == []
+    assert matplotlib.rcParams["font.family"] == before
+
+
+# --- a Chinese report's PDF is set in the embedded Noto Sans SC (ruling R10, 2026-12-18) ---
+
+# composeReport, in Spanish, French and Chinese, of three inputs of namedBranches() (web/tests/report/fixture.ts, at b973011)
+DOCUMENTS = json.loads((Path(__file__).resolve().parent / "report_documents.json").read_text(encoding="utf-8"))
+# What the PDF printed of the Spanish and French ones before (sha256 of _pdf_text, at b57538a)
+SET_BEFORE = {
+    "es-one-run": "2e30286e5e2666a27aee2d0cc47b8e3889a5fa977654a90912dd45036327b680",
+    "fr-warnings": "1abfd4a92ae4f03bd76a2f1f2adbafaa481da73a6c41c755e7c33fd34ae5e23d",
+}
+WRAPPED = '<font name="DejaVuSans">'
+
+
+def _chinese(*blocks) -> dict:
+    return {**SAMPLE, "title": "肯尼亚的麻疹", "subtitle": "EpiChat 报告 · 第 3 版 · 2026年10月9日", "language": "zh",
+            "sections": [{"id": "summary", "heading": "摘要", "blocks": list(blocks)}]}
+
+
+def _texts(flow) -> list[str]:
+    """Every paragraph's markup in a flowable's text (_flow), in order."""
+    if isinstance(flow, list) and flow and flow[0] == "p":
+        return [flow[2]]
+    return [text for item in flow for text in _texts(item)] if isinstance(flow, list) else []
+
+
+def _fonts_named(doc, monkeypatch) -> set[str]:
+    """The fonts the PDF's text is set in: each paragraph style's, and each named in a paragraph's markup."""
+    import re
+    from reportlab.platypus import Paragraph
+    _, story = _story(doc, monkeypatch)
+    names = set()
+
+    def visit(item):
+        if isinstance(item, Paragraph):
+            names.add(item.style.fontName)
+            names.update(re.findall(r'<font name="([^"]+)">', item.text))
+        for attr in ("_content", "_flowables"):
+            for sub in getattr(item, attr, []):
+                visit(sub)
+        for row in getattr(item, "_cellvalues", []):
+            for cell in row:
+                visit(cell)
+    for item in story:
+        visit(item)
+    return names
+
+
+@pytest.mark.parametrize("name", ["en:differences", *sorted(SET_BEFORE)])
+def test_an_english_spanish_or_french_report_is_set_as_before(name, monkeypatch):
+    """DejaVu Sans, and the same text: the 19 English recordings hold the text (BEFORE); these hold the font, and a real Spanish
+    and French report their text too."""
+    _without_pictures(monkeypatch)
+    doc = _recording(name.removeprefix("en:")) if name.startswith("en:") else DOCUMENTS[name]
+    if name in SET_BEFORE:
+        assert _digest(_pdf_text(doc, monkeypatch)) == SET_BEFORE[name]
+    assert _fonts_named(doc, monkeypatch) == {"DejaVuSans", "DejaVuSans-Bold"}
+    pdf = render.render_pdf(doc)
+    assert b"DejaVuSans" in pdf and b"NotoSansSC" not in pdf and b"STSong" not in pdf
+
+
+def test_a_chinese_report_is_set_in_the_embedded_font_and_keeps_its_signs_and_marks(monkeypatch):
+    _without_pictures(monkeypatch)
+    doc = DOCUMENTS["zh-differences"]
+    pdf = render.render_pdf(doc)
+    assert b"/FontFile2" in pdf and b"NotoSansSC" in pdf and b"STSong" not in pdf
+    title, flow = _pdf_text(doc, monkeypatch)
+    printed = "\n".join(_texts(flow))
+    assert "−1,000（−33.3%）" in printed and "−3,000（罹患率 −15.0 个百分点）" in printed          # the minus signs
+    assert "EpiChat 报告 · 第 3 版 · 2026年10月9日" in printed                                    # the subtitle's ·
+    quoted = _chinese({"kind": "paragraph", "text": "“无干预措施”——Starsim 的 R₀ ≈ 2.4 × 0.5，‘基线’"})
+    assert _texts(_pdf_text(quoted, monkeypatch)[1])[-1] == "“无干预措施”——Starsim 的 R0 ≈ 2.4 × 0.5，‘基线’"
+    assert _fonts_named(quoted, monkeypatch) == {"NotoSansSC"}
+
+
+@pytest.mark.parametrize("rare", ["镕", "あ", "한"])
+def test_a_character_neither_font_has_sets_the_report_in_stsong_and_keeps_its_signs(rare, monkeypatch):
+    """A Han character outside GB 2312, a kana, a Hangul syllable: today's STSong-Light path, but a minus sign prints as -."""
+    _without_pictures(monkeypatch)
+    doc = _chinese({"kind": "paragraph", "text": f"差异 −1,000（−33.3%）{rare}"}, {"kind": "note", "text": "罗兹 · “基线”"})
+    pdf = render.render_pdf(doc)
+    assert b"STSong-Light" in pdf and b"/FontFile2" not in pdf
+    assert _texts(_pdf_text(doc, monkeypatch)[1])[-2:] == [f"差异 -1,000（-33.3%）{rare}", '罗兹 - "基线"']
+
+
+def test_without_the_font_file_a_chinese_report_is_set_in_stsong(monkeypatch):
+    _without_pictures(monkeypatch)
+    monkeypatch.setattr(render, "CJK_FONT", Path(__file__).resolve().parent / "no-such-font.ttf")
+    monkeypatch.setattr(render, "_NOTO_PDF", {})
+    doc = _chinese({"kind": "paragraph", "text": "差异 −1,000"})
+    assert b"STSong-Light" in render.render_pdf(doc)
+    assert _texts(_pdf_text(doc, monkeypatch)[1])[-1] == "差异 -1,000"
+
+
+def test_a_latin_letter_noto_lacks_is_set_in_dejavu_in_every_text_of_a_chinese_report(monkeypatch):
+    """Ł and ź are not in the subset; DejaVu Sans has them. Every text the PDF prints goes through the one helper."""
+    import re
+    _without_pictures(monkeypatch)
+    lodz = "罗兹（Łódź）"
+    doc = {**_chinese(), "title": f"{lodz}的麻疹", "subtitle": f"EpiChat 报告 · {lodz}", "sections": [{"id": "s", "heading": lodz, "blocks": [
+        {"kind": "paragraph", "text": lodz, "runs": [{"text": lodz, "bold": True}, {"text": " 之后"}]},
+        {"kind": "bullets", "items": [lodz, lodz], "itemRuns": [[{"text": lodz}], [{"text": lodz, "bold": True}]]},
+        {"kind": "table", "caption": lodz, "columns": [lodz, "人数"], "rows": [[lodz, "1,000"]]},
+        {"kind": "keyValues", "items": [[lodz, lodz]], "columns": ["项目", lodz]},
+        {"kind": "note", "text": lodz},
+        {"kind": "figure", "id": "f", "caption": lodz, "xLabel": "天", "yLabel": "人", "lines": [{"label": "第 1 次运行", "x": [0, 1], "y": [0, 1]}]},
+        {"kind": "diagram", **{k: v for k, v in CHINESE_DIAGRAM.items() if k != "kind"}, "caption": lodz},
+    ]}]}
+    assert render.validate_document(doc) == []
+    texts = _texts(_pdf_text(doc, monkeypatch)[1])
+    assert len([t for t in texts if "ód" in t]) == 15                                          # every text of the document
+    assert all(re.findall(r"(?<!" + WRAPPED + r")[Łź]", t) == [] for t in texts)
+    assert texts[0] == f'罗兹（{WRAPPED}Ł</font>ód{WRAPPED}ź</font>）的麻疹'
+    pdf = render.render_pdf(doc)
+    assert b"NotoSansSC" in pdf and b"DejaVuSans" in pdf and b"STSong" not in pdf
+
+
+def test_the_markup_that_sets_a_letter_in_dejavu_is_escaped(monkeypatch):
+    _without_pictures(monkeypatch)
+    fonts = render.pdf_fonts(_chinese())
+    assert fonts.mode == "noto"
+    hostile = 'a<b & Ł>c</font><font name="x">'
+    assert fonts.markup(hostile) == f'a&lt;b &amp; {WRAPPED}Ł</font>&gt;c&lt;/font&gt;&lt;font name="x"&gt;'
+    doc = _chinese({"kind": "paragraph", "text": hostile, "runs": [{"text": hostile, "bold": True}]}, {"kind": "note", "text": hostile})
+    assert render.render_pdf(doc).startswith(b"%PDF")
+
+
+def test_an_apostrophe_in_a_latin_word_is_not_a_chinese_quotation_mark(monkeypatch):
+    """Noto Sans SC draws U+2019 full-width, a Chinese quotation mark: between two Latin letters it is an apostrophe."""
+    fonts = render.pdf_fonts(_chinese())
+    assert fonts.markup("科特迪瓦（Côte d’Ivoire）") == f"科特迪瓦（Côte d{WRAPPED}’</font>Ivoire）"
+    assert fonts.markup("‘基线’与 l’été") == f"‘基线’与 l{WRAPPED}’</font>été"
