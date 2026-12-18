@@ -364,16 +364,26 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   1. Its fluent reader has read and approved the readers' page of that
      language (in the Researcher view, `/admin/texts?lang=es` and so on),
      and their corrections are in the catalogue.
-  2. Stages 3 to 5 of the design are done, or the owner has decided not to
-     wait for them. Until stage 3 the app's own sentences (the notes and
-     warnings with a run, the suggestion buttons, the messages of a
-     failure) and the names of diseases and countries are in English; until
-     stage 4 the report's headings and tables are, and the assistant writes
-     a report in English unless the person asks for another language; until
-     stage 5 the tutorial is.
+  2. Stages 4 and 5 of the design are done, or the owner has decided not to
+     wait for them. Since stage 3 the names of diseases and countries and
+     the app's own sentences are in the language too: the suggestion
+     buttons and the options under a run, the messages of "Use this value"
+     and of attached counts, the notes and warnings of a scenario, of data,
+     of a run and of a fit, and the messages of a failure, a limit or a
+     notice. In English stay the sources (citations, and the literature's
+     titles, notes and populations), the technical detail of a failure
+     (`CONFIG ERROR`, `FETCH ERROR`, `SIMULATION ERROR`) and of a run's
+     repairs, the terms, the privacy notice and the sign-in emails; until
+     stage 4 the report's headings and tables, and the assistant writes a
+     report in English unless the person asks for another language; until
+     stage 5 the tutorial.
   3. The language was tried on production with a researcher account: the
-     menu, the Dashboard's tabs and sections, a conversation with a run, its
-     charts and a report, and a change of language in the middle of it.
+     menu, the Dashboard's tabs and sections, a conversation with a run (its
+     warnings, the options under it and its charts), a fit to counts (the
+     notes under its chart), a failure (its heading in the language, its
+     detail in English), a report, asking the assistant how to change the
+     language (it names the menu in the top bar), and a change of language
+     in the middle of it.
      A change of language loses nothing being written; try each of these:
      text in the message box (it is back in the box after the reload); a
      second tab left in the old language (it follows when it comes back,

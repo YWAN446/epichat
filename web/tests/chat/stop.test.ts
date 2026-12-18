@@ -146,7 +146,7 @@ describe("a turn that is stopped", () => {
   });
 
   it("is explained to the assistant in the words the conversation carries", () => {
-    const prompt = systemBlocks().map((block) => block.text).join("\n");
+    const prompt = systemBlocks("en", ["en"]).map((block) => block.text).join("\n");
     for (const mark of [STOPPED_MARK, TIMED_OUT_MARK]) expect(prompt).toContain(mark);
     expect(prompt).toContain("Do not take up a stopped reply again unless the participant asks");
   });

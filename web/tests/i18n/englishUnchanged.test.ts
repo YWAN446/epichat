@@ -193,7 +193,7 @@ describe("what English says today, word for word", () => {
   });
 
   it("the assistant's instructions and the About block", () => {
-    recorded("system.txt", systemBlocks("en").map((block) => block.text).join("\n\n"));
+    recorded("system.txt", systemBlocks("en", ["en"]).map((block) => block.text).join("\n\n"));
     recorded("about.txt", aboutBlock(FULL_PROFILE, MEMORIES)!);
   });
 

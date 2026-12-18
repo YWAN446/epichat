@@ -56,6 +56,8 @@ export type ChatDeps = {
    * reply fails or is cut short is in it too (t.problems). What the model reads back stays English (lib/chat/runTurn.ts).
    */
   locale: Locale;
+  /** The languages the person's language menu offers (offeredLocales, as the chat page gives it): the assistant is told where the menu is when there is one. */
+  offered: readonly Locale[];
 };
 
 type Message = Anthropic.Beta.BetaMessageParam;
@@ -322,7 +324,7 @@ export async function handleChat(
       effort: deps.settings.effort,
       thinkingDisplay: deps.settings.thinkingDisplay,
       refusalFallback: deps.settings.refusalFallback,
-      system: systemBlocks(deps.locale),
+      system: systemBlocks(deps.locale, deps.offered),
       tools: [...(memoryOn ? TOOLS : TOOLS.filter((tool) => tool.name !== "remember")), ...WEB_TOOLS],
       messages: [...history, userMessage],
       maxOutputTokens: deps.settings.maxOutputTokens,

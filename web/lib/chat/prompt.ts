@@ -12,7 +12,7 @@ import { parameterLabel } from "@/lib/client/format";
 import { introQuestions } from "@/lib/client/welcome";
 import { PARAMETERS, knownDiseases } from "@/lib/disease/db";
 import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
-import { ENGLISH_NAMES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
+import { ENGLISH_NAMES, LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 
 const PYTHON_SYSTEM = (promptFile as { system: string }).system;
 
@@ -235,9 +235,30 @@ function screenNames(t: Catalogue): string[] {
     `- The views of the comparison of runs: ${listed(compare)}.`,
     `- The buttons: ${named(code)}; ${named(share)}; ${named(use)}; the account menu's ${named(study)}.`,
     ...(shared.length > 0 ? [`- One name for two parts: ${shared.join("; ")}. Say which one you mean.`] : []),
-    // what the page still shows in English (the buttons' messages are in its language: quotedMessages and appForms below)
-    "- Still in English on the screen: the tutorial, a fit's notes, the warnings and the sources. Where you name one, quote its English words exactly; tell what it says, and write your suggested replies, in the language of your reply.",
   ];
+}
+
+/**
+ * The tool results give these in English, and the screen shows the names and the notes in the person's language (a stored note
+ * in the language it was written in) and the rest in English: keep these lines in step with what the pages translate.
+ */
+const translatedOnScreen = (language: string) => [
+  `- Disease and country names are shown in ${language} on every screen: write them in the language of your reply, and pass the tools the disease's key (measles) and the country's ISO3 code (KEN).`,
+  `- The notes and warnings of a scenario, of data, of a run and of a fit are shown in ${language}, with the numbers of the tool result; one written while the pages were in another language keeps that language. You read them in English: say what one says in your own words, in the language of your reply, and never quote its English as the words on the screen.`,
+  // the tutorial until stage 5; a report has its own line below
+  "- Still in English on the screen: the tutorial; the sources, with the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.",
+];
+
+/** What the language menu lists: the rule of components/LanguageMenu.tsx menuChoices (a client module), held to it by a test. */
+function menuLanguages(locale: Locale, offered: readonly Locale[]): Locale[] | null {
+  const options = LOCALES.filter((code) => offered.includes(code) || code === locale);
+  return options.length < 2 ? null : options;
+}
+
+/** Where the menu is and what it does, as components/LanguageMenu.tsx and the chat's top bar (ChatHeader) draw it. */
+function menuLine(t: Catalogue, locale: Locale, options: Locale[]): string {
+  const listed = options.map((code) => LOCALE_NAMES[code]).join(", ");
+  return `The language menu is in the top bar: it shows the pages' language, "${LOCALE_NAMES[locale]}" (a globe on a phone); its name, for a screen reader, is "${t.languageMenu.label}". It lists ${listed}. Choosing one reloads the page and keeps the message being written. It changes the pages, not the language of your answers, which follow the language the person writes in.`;
 }
 
 /** The messages the welcome's buttons and the stage drafts above the box (chipsFor) send in a language, quoted: read from the catalogue so the block cannot drift from them. */
@@ -264,16 +285,24 @@ function appForms(t: Catalogue): string[] {
 /** The parameters a reference can set, as the page names them in the message of "Use this value", with the database's name. */
 const referenceParameters = (t: Catalogue) => PARAMETERS.map((parameter) => `"${parameterLabel(t, parameter)}" is ${parameter}`).join(", ");
 
-/** What the assistant is told about the person's interface language; English says nothing, so its request is as it was. No trailing newline, like the blocks above. */
-export function languageBlock(locale: Locale): string | null {
-  if (locale === "en") return null;
+/**
+ * What the assistant is told about the person's interface language and, where they have one, the language menu (`offered`: what
+ * offeredLocales gives the page's menu). English with no menu says nothing, so its request is as it was; English with a menu
+ * says only where the menu is. No trailing newline, like the blocks above.
+ */
+export function languageBlock(locale: Locale, offered: readonly Locale[]): string | null {
   const t = catalogueFor(locale);
+  const options = menuLanguages(locale, offered);
+  const menu = options ? [menuLine(t, locale, options)] : [];
+  if (locale === "en") return options ? ["# Interface language", ...menu].join("\n") : null;
   const language = ENGLISH_NAMES[locale];
   return [
     "# Interface language",
     `The person's EpiChat pages are shown in ${language} (${LOCALE_NAMES[locale]}).`,
+    ...menu,
     "These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.",
     ...screenNames(t),
+    ...translatedOnScreen(language),
     `- The app's buttons send these messages in ${language}: ${quotedMessages(t)}. A conversation may hold them in English, from a page in English or from before: ${quotedMessages(EN)}. A message that is one of these word for word, in either language (in a first message, the text after the date and the About block), is the app's, and so are a lever's label from under a run and the messages of "${EN.data.references.use}" and of attached counts, in the forms below and in those these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`,
     `- The app writes these messages in ${language} where these instructions give their English form, which follows each in brackets; a number is an example, and a word in angle brackets stands for what the message holds there:`,
     ...appForms(t),
@@ -293,9 +322,9 @@ export function languageBlock(locale: Locale): string | null {
  * it without a breakpoint of its own: the request's breakpoint on its last block (lib/chat/runTurn.ts) caches it with each
  * conversation: written by a conversation's first model call and read by the calls after it.
  */
-export function systemBlocks(locale: Locale = "en"): Anthropic.Beta.BetaTextBlockParam[] {
+export function systemBlocks(locale: Locale, offered: readonly Locale[]): Anthropic.Beta.BetaTextBlockParam[] {
   const blocks: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }];
-  const language = languageBlock(locale);
+  const language = languageBlock(locale, offered);
   if (language) blocks.push({ type: "text", text: language });
   return blocks;
 }

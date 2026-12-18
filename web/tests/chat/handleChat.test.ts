@@ -130,7 +130,7 @@ function setup(script: Step[], over: Over = {}, env: Record<string, string> = {}
   };
   const deps: ChatDeps = {
     settings: loadSettings(env), client, usage, conversations, messages, scenarios, turns, runs, reports, sim, profiles, memories,
-    adapters: makeDeps().adapters, now: clock(), newId: () => TURN, locale: "en",
+    adapters: makeDeps().adapters, now: clock(), newId: () => TURN, locale: "en", offered: ["en"],
   };
   const emitted: ChatStreamEvent[] = [];
   /** The stream's first event (the turn's id and its conversation's), kept apart from what follows. */
@@ -235,18 +235,25 @@ describe("handleChat", () => {
     expect(records[0][2].costUsd).toBeCloseTo(0.0308, 10);
   });
 
-  it("tells the assistant the interface language in a second block, and says nothing in English", async () => {
+  it("tells the assistant the interface language and the menu the person has in a second block, and says nothing in English with one language", async () => {
     const english = setup([{ message: ANSWER }]);
     await english.run({ ...HELLO, sessionId: SESSION });
-    expect(english.requests[0].system).toEqual(systemBlocks());
+    expect(english.requests[0].system).toEqual(systemBlocks("en", ["en"]));
     expect(english.requests[0].system).toHaveLength(1);
+    // the menu, on an English page of an account offered more than English
+    const offered = setup([{ message: ANSWER }]);
+    offered.deps.offered = ["en", "es"];
+    await offered.run({ ...HELLO, sessionId: SESSION });
+    expect(offered.requests[0].system).toEqual([systemBlocks("en", ["en"])[0], { type: "text", text: languageBlock("en", ["en", "es"]) }]);
+    expect(languageBlock("en", ["en", "es"])).toContain("It lists English, Español.");
     const french = setup([{ message: ANSWER }]);
     french.deps.locale = "fr";
+    french.deps.offered = ["en", "fr"];
     await french.run({ ...HELLO, sessionId: SESSION });
     const system = french.requests[0].system as { text: string; cache_control?: unknown }[];
     expect(system).toHaveLength(2);
-    expect(system[0]).toEqual(systemBlocks()[0]);
-    expect(system[1]).toEqual({ type: "text", text: languageBlock("fr") });
+    expect(system[0]).toEqual(systemBlocks("en", ["en"])[0]);
+    expect(system[1]).toEqual({ type: "text", text: languageBlock("fr", ["en", "fr"]) });
     expect(system[1].cache_control).toBeUndefined();
     expect(JSON.stringify(french.requests[0].messages)).not.toContain("Interface language");
   });
@@ -271,7 +278,7 @@ describe("handleChat", () => {
     expect(created).toEqual([[USER.id, "Model measles in Kenya"]]);
     const userMessage = { role: "user", content: "Today's date: 2026-10-05.\n\nModel measles in Kenya" };
     expect(requests[0].messages).toEqual([userMessage]);
-    expect(requests[0].system).toEqual(systemBlocks());
+    expect(requests[0].system).toEqual(systemBlocks("en", ["en"]));
     expect((requests[0].tools as { name: string }[]).map((tool) => tool.name)).toEqual([
       "configure_simulation", "lookup_disease", "fetch_demographics", "fetch_health_system", "fetch_vaccination_coverage", "run_simulation", "write_report", "remember", "describe_parameters", "web_search", "web_fetch",
     ]);

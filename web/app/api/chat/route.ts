@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { handleChat, type ChatDeps } from "@/lib/chat/handleChat";
 import { TIME_LIMIT } from "@/lib/chat/runTurn";
 import { encodeEvent } from "@/lib/chat/sse";
+import { isResearcher } from "@/lib/config";
 import { fetchUnWpp } from "@/lib/data/unWpp";
 import { fetchWbData360 } from "@/lib/data/wbData360";
 import { fetchUnicef } from "@/lib/data/unicef";
@@ -13,6 +14,7 @@ import { supabaseReportStore } from "@/lib/db/reports";
 import { supabaseRunStore } from "@/lib/db/runs";
 import { supabaseScenarioStore } from "@/lib/db/scenarios";
 import { supabaseTurnStore } from "@/lib/db/turns";
+import { offeredLocales } from "@/lib/i18n/locales";
 import { requestLocale } from "@/lib/i18n/server";
 import { requireParticipant } from "@/lib/participant.server";
 import { supabaseProfileStore } from "@/lib/profiles";
@@ -66,6 +68,8 @@ export async function POST(request: Request): Promise<Response> {
     now: () => new Date(),
     newId: () => turnId,
     locale,
+    // the chat page's menu offers these (app/chat/page.tsx): from the gate's settings and person, so nobody is looked up again
+    offered: offeredLocales(settings.offeredLanguages, isResearcher(settings, user.email)),
   };
 
   // Stop is a request the page makes to another function (POST /api/turns/[id]/stop): on Vercel this one is not told when
