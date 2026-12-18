@@ -18,6 +18,7 @@ import { quantities } from "./fr/quantities";
 import { share } from "./fr/share";
 import { sidebar } from "./fr/sidebar";
 import { names } from "./fr/names";
+import { notes } from "./fr/notes";
 
 export const fr: Catalogue = {
   locale: "fr",
@@ -45,6 +46,7 @@ export const fr: Catalogue = {
   data,
   charts,
   results,
+  notes,
   profile,
   firstSteps,
   signIn: {

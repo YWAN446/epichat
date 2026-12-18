@@ -43,6 +43,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "quantities.names", // names joined by a comma and a space, as in English
     "quantities.phrases", // phrases joined by a comma and a space, as in English
     "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
+    "notes.sentences", // the sentences of a warning joined by a space, as in English
     "parameters.values.perGroup", // "niños ×1.5": an age group and its value side by side, no word of its own
     "parameters.values.parts", // the parts of a line that are lists of their own, joined by a semicolon and a space, as in English
     "parameters.values.no", // "no" is also the Spanish word
@@ -74,6 +75,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "quantities.names", // names joined by a comma and a space, as in English
     "quantities.phrases", // phrases joined by a comma and a space, as in English
     "quantities.population.inBrackets", // "2,000,000, Example County, Kenya (you set it)": a number, a place and a source in brackets, no word of its own
+    "notes.sentences", // the sentences of a warning joined by a space, as in English
     "interventions.spans.names.vaccine", // "vaccination" is also the French word, the one the glossary gives
     "parameters.values.perGroup", // "enfants ×1.5": an age group and its value side by side, no word of its own
     "parameters.inUnit", // "0-4 : 7, 5-14 : 7.1 (jours)": values and their unit in brackets, no word of its own
@@ -123,6 +125,11 @@ type EntryAt<T, K extends string> = K extends `${infer Head}.${infer Rest}` ? (H
 type NumberPlace<F> = F extends (...args: infer A) => string ? { [I in keyof A]: number extends A[I] ? I : never }[number] : never;
 /** By entry and by the place of a number among its arguments; a key or a place that is no number does not compile. */
 type ByPlace<V> = { [K in CountEntry]?: { [I in NumberPlace<EntryAt<Catalogue, K>>]?: V } };
+
+const CLIMB_DAYS = "the days of the climb to the peak, bare as English writes them today: in 12345 days";
+const DELAY_DAYS = "a measure's delay in days, bare as English writes it today: starts 12345 days after";
+const INFECTIOUS_DAYS = "the mean infectious period in days, bare as English writes it today: is 12345 days on average";
+const ROUNDED_R0 = "an R0 rounded to two decimals, bare as English writes it today: R0 moved from 12345 to 9.6";
 
 /**
  * Numbers an entry writes bare, as English does today: a run, a day, a version, a year. Every other number is written
@@ -176,6 +183,13 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "suggestions.reference.use": { 1: "an estimate is named by its number in the reference list, bare as English writes it today: reference 12345" },
   "suggestions.reference.useWithoutDisease": { 0: "an estimate is named by its number in the reference list, bare as English writes it today: reference 12345" },
   "suggestions.counts.column": { 0: "a column is named by its place in the table, bare as English writes it today: column 12345" },
+  "notes.turn.climb.week": { 2: CLIMB_DAYS },
+  "notes.turn.climb.perDays": { 3: CLIMB_DAYS },
+  "notes.turn.climb.addedUp": { 4: CLIMB_DAYS },
+  "notes.late.treatment": { 0: DELAY_DAYS, 1: INFECTIOUS_DAYS },
+  "notes.late.isolation": { 0: DELAY_DAYS, 1: INFECTIOUS_DAYS },
+  "notes.keptBeta.reference": { 0: ROUNDED_R0, 1: ROUNDED_R0 },
+  "notes.keptBeta.web": { 0: ROUNDED_R0, 1: ROUNDED_R0 },
 };
 
 /**
@@ -192,6 +206,7 @@ export const WRITTEN_TWICE: ByPlace<string> = {
  */
 export const SPELLED_OUT: ByPlace<Partial<Record<Locale, string>>> = {};
 
+const SUMMED_DAYS = "the days of the step periods of 2 to 6 days are added up to, 8, 9, 10 or 12 (a week is said as a week): never one, never a million";
 const REPLICATES = "a run's replicates, two to a hundred (n_replicates; a summary needs two): never one, never a million";
 const FIT_LEVEL = "the share of a fit's simulations the band holds, 95 (POSTERIOR_LEVEL): no other value";
 const FIT_DRAWS = "the simulations behind a fit's band, 50 to 200 (POSTERIOR_LEAST, POSTERIOR_RUNS): never one, never a million";
@@ -262,6 +277,14 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "results.fit.text": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "results.fit.textAlso": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "profile.memory.forgetAll": { 0: "the memories in a person's list, one to 30 (MEMORY_CAP), asked only when there is one: never none, never a million" },
+  "notes.seedAbove.inFirst.days": { 0: "the days of a calibration's period, 2 to 31 but 7, which is a week (CALIBRATION_PERIOD_DAYS): never one, never a million" },
+  "notes.turn.climb.perDays": { 2: "the days of a calibration's period read as it is, 8 to 31 (CALIBRATION_PERIOD_DAYS; a week is climb.week): never one, never a million" },
+  "notes.turn.climb.addedUp": {
+    2: SUMMED_DAYS,
+    3: "the periods of 2 to 6 days added up to a step of about a week, 2 to 4 of them: never one, never a million",
+  },
+  "notes.rate.end.underTwoSpans": { 0: SUMMED_DAYS },
+  "notes.rate.end.lastTwoSpans": { 0: SUMMED_DAYS },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -318,6 +341,9 @@ const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
     "sources", // "11 sources": the French word, the glossary's, which English writes after the count of a parameter's studies (data.references.count)
     "Version", // "Version 2 · 8 sections · …": the French word for a report's version (dashboard.report.facts)
     "1 agent =", // "1 agent = 5,864 personnes": "agent" is also the French word, the glossary's (results.scale)
+    // "environ 70 infections au cours de la première semaine": the French word, the glossary's ("infections initiales"), which
+    // English writes alone between a count and the period it falls in (notes.seedAbove.makes)
+    "infections",
   ],
   zh: ["DTP3", "Hib3"], // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
 };

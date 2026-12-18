@@ -48,6 +48,8 @@ import type { CountsSource } from "@/lib/counts/table";
 import { unLocationId } from "@/lib/data/unWpp";
 import type { ReportRun } from "@/lib/db/runs";
 import { CHART_VIEWS, MEMORY_KINDS } from "@/lib/enums";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import type { Participant } from "@/lib/participant.server";
 import type { Memory } from "@/lib/profile/about";
@@ -277,8 +279,8 @@ function withService(deps: FakeDeps, title: string) {
   return service;
 }
 
-async function measlesInNairobi(steps: Step[]) {
-  const deps = makeDeps({ unWpp: KENYA_UN, wbData360: KENYA_WB, unicef: KENYA_UNICEF, contextText: "measles in Nairobi, Kenya" });
+async function measlesInNairobi(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, unWpp: KENYA_UN, wbData360: KENYA_WB, unicef: KENYA_UNICEF, contextText: "measles in Nairobi, Kenya" });
   const service = withService(deps, "Measles in Nairobi");
   const chat = recorder(steps);
 
@@ -369,8 +371,8 @@ function replicatesOf(peak: number, day: number, total: number, deaths: number, 
  * COVID-19 in Lombardy: a run of Starsim's library model, then (as a library model takes no calibration) the standard model fitted
  * for the start day and the deaths' delay, then for the seed and the reporting rate on a run that ends before its epidemic.
  */
-async function covidInLombardy(steps: Step[]) {
-  const deps = makeDeps({ contextText: "COVID-19 in Lombardy, Italy" });
+async function covidInLombardy(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, contextText: "COVID-19 in Lombardy, Italy" });
   const service = withService(deps, "COVID-19 in Lombardy");
   const chat = recorder(steps);
   chat.say("Is dragon pox in your database? If not, COVID-19 in Lombardy with Starsim's own model, fitted to the weekly counts.");
@@ -415,8 +417,8 @@ async function covidInLombardy(steps: Step[]) {
 }
 
 /** A US state: nothing from the UN service (the built-in fallback) and the state's own vaccination coverage. */
-async function measlesInGeorgia(steps: Step[]) {
-  const deps = makeDeps({ unWpp: [], fallback: { birth_rate: 11, death_rate: 9.2, source: "Starsim's bundled demographics" }, contextText: "measles in Georgia" });
+async function measlesInGeorgia(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, unWpp: [], fallback: { birth_rate: 11, death_rate: 9.2, source: "Starsim's bundled demographics" }, contextText: "measles in Georgia" });
   const chat = recorder(steps);
   chat.say("Measles in Georgia, in the US.");
   await chat.step("configure_simulation", "configure_simulation-state", { disease: "measles", country_iso3: "USA", dur_exp_days: 12, area: { name: "Georgia", population: 11_000_000, source_title: "US Census Bureau, 2024 estimates", source_url: "https://example.org/census" } } as never, configureSimulation, deps);
@@ -431,8 +433,8 @@ async function measlesInGeorgia(steps: Step[]) {
  * Pertussis with every value outside the literature's ranges, and a treatment and an isolation that start once most people have
  * recovered; then the asymptomatic share, against a range in percent (COVID-19) and one in fractions (mumps).
  */
-async function outsideTheLiterature(steps: Step[]) {
-  const deps = makeDeps({ contextText: "pertussis in a city" });
+async function outsideTheLiterature(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, contextText: "pertussis in a city" });
   const chat = recorder(steps);
   chat.say("Pertussis with an R0 of 30, treated and isolated some days after people become infectious.");
   await chat.step("configure_simulation", "configure_simulation-literature", {
@@ -444,8 +446,8 @@ async function outsideTheLiterature(steps: Step[]) {
 }
 
 /** Measles: a reference for the infectious period keeps beta, so R0 moves; then, after an R0 reference, one for the contacts moves it off that reference. */
-async function referencesKeepBeta(steps: Step[]) {
-  const deps = makeDeps({ contextText: "measles" });
+async function referencesKeepBeta(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, contextText: "measles" });
   const chat = recorder(steps);
   chat.say("Measles with an R0 of 12, then the literature's infectious period and contacts.");
   await configureSimulation({ disease: "measles", r0: 12, dur_exp_days: 11 }, deps);
@@ -456,8 +458,8 @@ async function referencesKeepBeta(steps: Step[]) {
 
 const NIPAH = { title: "Nipah virus outbreaks in Kerala: a review", url: "https://example.org/nipah-review" };
 /** Nipah, which the database does not cover: values found on the web keep beta, before and after an R0 from the same page. */
-async function webValuesKeepBeta(steps: Step[]) {
-  const deps = makeDeps({ contextText: "Nipah virus in Kerala" });
+async function webValuesKeepBeta(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, contextText: "Nipah virus in Kerala" });
   deps.scenario.webSources.push(NIPAH);
   const chat = recorder(steps);
   const cited = { source_title: NIPAH.title, source_url: NIPAH.url };
@@ -475,8 +477,8 @@ const TIMED_OUT: SimFailure = { ok: false, status: 504, kind: "timeout", detail:
  * An outbreak in a city of 2,000,000 fitted to 40% infected, whose fit a change of interventions ends; then five initial cases as
  * agents of 100 people each, held for the person's choice; a run as agents that times out, and one as compartments.
  */
-async function runsCutShort(steps: Step[]) {
-  const deps = makeDeps({ contextText: "an outbreak in Example City" });
+async function runsCutShort(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, contextText: "an outbreak in Example City" });
   const service = withService(deps, "An outbreak in Example City");
   const chat = recorder(steps);
   chat.say("An outbreak that infects 40% of Example City; then masks from day 30.");
@@ -496,8 +498,8 @@ const UN_SOMALIA = "UN WPP 2024, Somalia (SOM), 2024. https://population.un.org/
 const SOMALIA_UN = [rf("total_population", 19_000_000, UN_SOMALIA), rf("birth_rate", 41.3, UN_SOMALIA), rf("death_rate", 9.6, UN_SOMALIA)];
 
 /** Somalia, one of the places without a synthetic contact matrix: after Kenya's matrix, for an area larger than the country, and with contacts set by hand. */
-async function placesWithoutMatrix(steps: Step[]) {
-  const deps = makeDeps({ contextText: "cholera in Kenya and Somalia" });
+async function placesWithoutMatrix(steps: Step[], t: Catalogue) {
+  const deps = makeDeps({ texts: t, contextText: "cholera in Kenya and Somalia" });
   const somalia = unLocationId("SOM");
   deps.adapters = { ...deps.adapters, unWpp: async (query) => (query.locationId === somalia ? SOMALIA_UN : KENYA_UN) };
   const chat = recorder(steps);
@@ -577,9 +579,9 @@ export const TOOL_STEPS = [
   "run_simulation-fit-sampler-unsettled", "run_simulation-fit-sampler-held", "run_simulation-fit-sampler",
 ] as const;
 
-async function countsThatMislead(steps: Step[]) {
+async function countsThatMislead(steps: Step[], t: Catalogue) {
   for (const [label, input] of COUNTS_CALLS) {
-    const deps = makeDeps({ contextText: "an outbreak in Example City" });
+    const deps = makeDeps({ texts: t, contextText: "an outbreak in Example City" });
     const chat = recorder(steps);
     chat.say("Here are the counts.");
     await chat.step("configure_simulation", label, { model: "seir", dur_exp_days: 4, dur_inf_days: 10, area: CITY, n_agents: 20000, ...input } as never, configureSimulation, deps);
@@ -734,9 +736,9 @@ export const FIT_RUNS: [label: string, branches: (keyof typeof FIT)[]][] = [
 ];
 
 /** Each run of FIT_RUNS, the first of a scenario of its own: the fit as the service answers it, told to the assistant. */
-async function fitsNoted(steps: Step[]) {
+async function fitsNoted(steps: Step[], t: Catalogue) {
   for (const [label, branches] of FIT_RUNS) {
-    const deps = makeDeps();
+    const deps = makeDeps({ texts: t });
     const service = withService(deps, "A fitted outbreak");
     const chat = recorder(steps);
     chat.say("Fit it to the counts.");
@@ -773,25 +775,32 @@ export const COUNTS_CASES: { name: string; raw: string; from: { name: string; so
 
 export { WHAT_IF_PAYLOADS } from "./whatIf";
 
-let built: Promise<Conversation> | null = null;
+const built = new Map<Locale, Promise<Conversation>>();
 
-/** The conversations, made once: what every tool told the assistant, and the turns the pages show. */
-export function conversation(): Promise<Conversation> {
-  built ??= (async () => {
+/**
+ * The conversations, made once for each language of the page they are held in (English unless said): what every tool told
+ * the assistant, and the turns the pages show.
+ */
+export function conversation(locale: Locale = "en"): Promise<Conversation> {
+  const made = built.get(locale);
+  if (made) return made;
+  const t = catalogueFor(locale);
+  const making = (async () => {
     const steps: Step[] = [];
-    const nairobi = await measlesInNairobi(steps);
-    const georgia = await measlesInGeorgia(steps);
-    const lombardy = await covidInLombardy(steps);
-    await outsideTheLiterature(steps);
-    await referencesKeepBeta(steps);
-    await webValuesKeepBeta(steps);
-    await runsCutShort(steps);
-    await placesWithoutMatrix(steps);
-    await countsThatMislead(steps);
-    await fitsNoted(steps);
+    const nairobi = await measlesInNairobi(steps, t);
+    const georgia = await measlesInGeorgia(steps, t);
+    const lombardy = await covidInLombardy(steps, t);
+    await outsideTheLiterature(steps, t);
+    await referencesKeepBeta(steps, t);
+    await webValuesKeepBeta(steps, t);
+    await runsCutShort(steps, t);
+    await placesWithoutMatrix(steps, t);
+    await countsThatMislead(steps, t);
+    await fitsNoted(steps, t);
     return { steps, ...nairobi, state: georgia.turns, library: lombardy.turns, libraryReport: lombardy.report };
   })();
-  return built;
+  built.set(locale, making);
+  return making;
 }
 
 /* The screens */

@@ -2,13 +2,14 @@
 
 import { FitChart } from "@/components/FitChart";
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish } from "@/components/i18n/useEnglish";
+import { useEnglish, useStoredIn } from "@/components/i18n/useEnglish";
 import { useState } from "react";
 import { formatDuration } from "@/lib/client/activity";
 import { bandRuns } from "@/lib/sim/headline";
 import { defaultRows } from "@/lib/client/parameters";
 import { runNumbersSkip, type RunArtifact } from "@/lib/client/artifacts";
 import { viewsFor, type ChartView } from "@/lib/client/chart";
+import { storedSentences } from "@/lib/client/format";
 import { CHART_VIEWS } from "@/lib/enums";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import { entryOf } from "@/lib/records";
@@ -48,6 +49,7 @@ type Props = { runs: RunArtifact[]; onChartView: (view: ChartView, turnId: strin
 function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run: RunArtifact; open: boolean; onChartView: Props["onChartView"]; view?: ChartView }) {
   const texts = useTexts();
   const english = useEnglish();
+  const stored = useStoredIn();
   const c = texts.charts;
   const [open, setOpen] = useState(initiallyOpen);
   const [own, setView] = useState<ChartView>("infected");
@@ -169,8 +171,9 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             </details>
           )}
           {p.warnings.length > 0 && (
-            <p className="text-xs text-warn-ink" {...english}>
-              {p.warnings.join(" ")}
+            // stored with the run, in the language of the page it was made on (English before stage 3)
+            <p className="text-xs text-warn-ink" {...stored(p.language)}>
+              {storedSentences(texts, p.warnings, p.language)}
             </p>
           )}
         </div>

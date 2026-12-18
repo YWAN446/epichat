@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkParams } from "@/lib/disease/checkParams";
+import { en } from "@/lib/i18n/catalogue/en";
 import { approxR0, calibrateBeta, calibrationSkipped, clampBeta, maxR0, r0IsApproximate, R0UnreachableError, recalibrateBeta, validateParams, weightedCfr } from "@/lib/sim/params";
 import { recommendSolver } from "@/lib/sim/solver";
 import parity from "../fixtures/parity.json";
@@ -89,7 +90,7 @@ describe("parity with the Python package", () => {
 
   it("check_params warnings are identical strings", () => {
     for (const w of parity.warnings) {
-      expect(checkParams(w.disease, w.r0, w.dur_inf, w.dur_exp, { pDeath: w.p_death, nContacts: w.n_contacts, durImmune: w.dur_immune, pAsymp: w.p_asymp }), JSON.stringify(w)).toEqual(w.warnings);
+      expect(checkParams(en, w.disease, w.r0, w.dur_inf, w.dur_exp, { pDeath: w.p_death, nContacts: w.n_contacts, durImmune: w.dur_immune, pAsymp: w.p_asymp }), JSON.stringify(w)).toEqual(w.warnings);
     }
   });
 });

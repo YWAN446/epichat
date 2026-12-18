@@ -14,7 +14,7 @@ import { calibrationTold } from "@/lib/sim/calibration";
 import { headlineStats, middle, summarizeReplicates } from "@/lib/sim/headline";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { mergeBands } from "@/lib/sim/bands";
-import { calibrationWarnings, errorOutcome, paramWarnings, runNotes, scenarioDisease } from "./shared";
+import { calibrationWarnings, errorOutcome, inBoth, notesLanguage, paramWarnings, runNotes, scenarioDisease } from "./shared";
 import { scenarioReferences, scenarioSources } from "./sources";
 import type { RunCompare, RunPayload, ToolDeps, ToolOutcome } from "./types";
 
@@ -28,8 +28,8 @@ export const RunSimulationInput = z.strictObject({
 /** What run_simulation answers instead of running, until the user has chosen how to run initial cases below one agent. */
 export const SMALL_SEED_ASK =
   "Not run. The initial cases are fewer than one agent stands for, so a run as agents would start with one agent (one_agent_people people), not the cases asked. Ask the user which they want, offering as suggested replies only the ways small_seed allows: a compartmental model that starts with exactly the cases asked (compartmental_exact), more agents so that one agent is the cases asked (agents_for_exact, when not null), or keeping agents and starting with one agent. Run only after they choose: for the last, call run_simulation with accept_one_agent_seed true.";
-/** What the activity log shows for it. */
-export const SMALL_SEED_HELD = "Not run yet: the initial cases are fewer than one agent stands for, so EpiChat asks how to run them.";
+/** What the activity log shows for it, in English (t.notes.heldForChoice in the page's language). */
+export const SMALL_SEED_HELD = en.notes.heldForChoice;
 
 /** The small seed that holds a run_simulation call back until the user has chosen, or null when the call runs. */
 export function seedHold(scenario: ToolDeps["scenario"], input: unknown, maxAgentYears: number): SmallSeed | null {
@@ -182,7 +182,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
   // owner's test 2026-12-04: initial cases below one agent are the user's call before anything runs
   const small = seedHold(scenario, input, deps.limits.maxAgentYears);
-  if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: SMALL_SEED_HELD } };
+  if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: deps.texts.notes.heldForChoice } };
   if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(ruleView(scenario.params, popScale)).recommended } };
   // The owner's decision of 2026-12-05: a compartmental run uses the real population itself. It is sent the population as its
   // size and its counts in people, so nothing is rounded to agents and nothing is scaled back; the scenario keeps its agents for
@@ -199,11 +199,12 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   // Read before this run is inserted, so it is never its own previous run; the first run has none to read.
   const previous = scenario.hasRun ? await deps.previousRun() : null;
   const result = inPeople(await deps.sim.simulate(toAgentUnits(params, scale), scale, deps.contextText, disease), scale, params);
-  const warnings = [...paramWarnings(scenario, params, deps), ...runNotes(params)];
-  // what the counts and the calibration's settings call for, said with the run too: the population can be fetched after the last configure call
-  warnings.push(...calibrationWarnings(scenario.params, population ?? scenario.params.run.n_agents));
+  // what the counts and the calibration's settings call for is said with the run too: the population can be fetched after the
+  // last configure call. The assistant reads the warnings in English; the run is stored with the person's, which its card shows.
+  const counted = scenario.params;
+  const { told: warnings, shown } = inBoth(deps, (t) => [...paramWarnings(t, scenario, params, deps), ...runNotes(t, params), ...calibrationWarnings(t, counted, population ?? counted.run.n_agents)]);
   const dataSources = [...scenario.dataSources];
-  const runId = await deps.onRun({ params, popScale: scale, result, warnings, dataSources });
+  const runId = await deps.onRun({ params, popScale: scale, result, warnings: shown, dataSources });
 
   if (!result.ok) {
     const detail = result.kind === "timeout" ? `${result.detail} ${whole ? "A shorter duration" : "Fewer agents or a shorter duration"} usually fixes this.` : result.detail;
@@ -286,7 +287,8 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
     pop_scale,
     population: result.population,
     effective_params: result.effective_params,
-    warnings,
+    warnings: shown,
+    ...notesLanguage(deps),
     repairs: result.repairs,
     data_sources: dataSources,
     duration_ms: result.duration_ms,

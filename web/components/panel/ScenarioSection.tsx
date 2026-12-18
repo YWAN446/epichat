@@ -1,5 +1,5 @@
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish } from "@/components/i18n/useEnglish";
+import { useStoredIn } from "@/components/i18n/useEnglish";
 import { diseaseName, populationRow, scenarioRows } from "@/lib/client/format";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { ConfigPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
@@ -21,7 +21,7 @@ function scenarioDisease(t: Catalogue, key: string | null, disease: DiseasePaylo
 /** What is being modelled, in words, and the configuration's warnings. The literature lives in Data, the values in Parameters. */
 export function ScenarioSection({ config, disease, population }: Props) {
   const texts = useTexts();
-  const english = useEnglish();
+  const stored = useStoredIn();
   if (!config) return <p className="text-ink-faint">{texts.parameters.scenarioEmpty}</p>;
   const rows = scenarioRows(texts, config.config, scenarioDisease(texts, config.config.disease, disease));
   if (population) rows.splice(rows.findIndex((row) => row.id === "country") + 1, 0, populationRow(texts, population, config.config.country));
@@ -36,8 +36,8 @@ export function ScenarioSection({ config, disease, population }: Props) {
         ))}
       </dl>
       {config.warnings.length > 0 && (
-        // stored with the configuration, in English
-        <ul {...english} className="rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3 py-2 text-warn-ink">
+        // stored with the configuration, in the language of the page it was made on (English before stage 3)
+        <ul {...stored(config.language)} className="rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3 py-2 text-warn-ink">
           {config.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}

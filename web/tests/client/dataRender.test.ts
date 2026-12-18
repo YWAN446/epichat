@@ -92,7 +92,8 @@ describe("the Data section in every language (multi-language stage 2)", () => {
     for (const entry of DATA) {
       for (const [key, value] of Object.entries(entry.applied)) {
         const field = describeField(t, key, value);
-        expect(full).toContain(`<dt class="text-ink-faint">${field.label}</dt><dd${field.english ? ' lang="en"' : ""} class="font-mono">${field.value}</dd>`);
+        // stored before stage 3 (no language): a note is English
+        expect(full).toContain(`<dt class="text-ink-faint">${field.label}</dt><dd${field.stored ? ' lang="en"' : ""} class="font-mono">${field.value}</dd>`);
       }
     }
     const disease = await measles();

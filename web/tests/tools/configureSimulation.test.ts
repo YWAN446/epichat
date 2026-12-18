@@ -199,8 +199,8 @@ describe("configure_simulation", () => {
     expect(scenarioDisease(emptyScenario(), said("es"))).toBe("influenza");
     expect(scenarioDisease(emptyScenario(), said("en"))).toBeNull();
     const far = { ...emptyScenario(), params: params({ r0: 25, dur_inf_days: 8 }) };
-    expect(paramWarnings(far, far.params!, said("es")).join(" ")).toContain("for influenza");
-    expect(paramWarnings(far, far.params!, said("en"))).toEqual([]);
+    expect(paramWarnings(en, far, far.params!, said("es")).join(" ")).toContain("for influenza");
+    expect(paramWarnings(en, far, far.params!, said("en"))).toEqual([]);
     // and through the tool, with the page's catalogue in its deps
     const spanish = makeDeps(said("es"));
     spanish.texts = catalogueFor("es");

@@ -319,6 +319,36 @@ export const NOTES: Record<string, string> = {
   "results.fit.textAlso": "The same, with the other values the fit found (also), joined by the language's \"and\".",
   "results.fit.also": "Each a value the fit found besides the R₀, in a list of them.",
 
+  notes:
+    "The warnings and notes the tools write about a scenario, its data and its runs: in the Dashboard's Scenario section (a box of warnings under the scenario), its Data section (a note in a data step's values, a line of warnings under it) and its Runs section (a line of warnings at the foot of an opened run). The assistant reads them in English and tells the person in its own words; these are what the person reads. Each sentence is an entry, and a warning of several is read as one paragraph. The parameters are named as the Parameters section names them, never by the assistant's names (seed_count, calibration.reporting_rate, delay_days), which only the English keeps. A number is written as the tool wrote it, and a source's address stays as the database gives it.",
+  "notes.sentences": "Joins the sentences of one warning, in order: by a space, or as the language runs sentences on.",
+  "notes.literature":
+    "A value of the scenario outside the range the literature gives for the disease, with the range and the study's address (a source, not a sentence to translate). The parameter is named as the Parameters section names it (quantities.parameterLabels), and the disease as a sentence writes it. Python wrote the value and the range: keep them as they are, \"1460–7300\" and \"0.15–0.66\" included.",
+  "notes.literature.asymptomaticPercent": "The value is a share of one (0.1), the range is in percent (20–44), as the literature file gives them: the English says the same.",
+  "notes.seedAbove":
+    "Three sentences, when the day the counts start on is fitted and the initial infections are more than the first count stands for: the run starts with those infections, the fit can then hold the start at day 0 or give too low an R₀, and the initial infections should be the outbreak's first cases. \"Seed\" is the initial infections (the Parameters section's row).",
+  "notes.seedAbove.inFirst": "The first period of the counts, a day, a week or a number of days, placed in makes: \"about 70 infections in its first week\".",
+  "notes.seedAbove.makes": "By the reporting rate: given below one (atRate, with the infections the first count stands for at that rate), every infection reported (allReported), or fitted (rateFitted, which may then also come out too low); and whether the counts start with a count above zero (first) or with zeros (aboveZero).",
+  "notes.turn":
+    "Five sentences, when counts rise and come down with nothing in the scenario that could turn them, and with few people infected: the model's outbreak turns only when the susceptible people run short, so the fit will be poor; then what may be missing, and how to read the rise alone. The share is in percent; the R at the start, to two decimals, is the number of infections each infection causes when the counts start.",
+  "notes.turn.rise": "By the reporting rate (given below one, or every infection reported) and whether some people start immune (someImmune: the people who start susceptible) or none (noneImmune: all the people).",
+  "notes.turn.climb": "The climb to the peak, by the step the counts are read in: a week, a longer period of their own, or periods shorter than a week added up (so that days without reports are not read as a fall); the last number is the days the climb took.",
+  "notes.turn.missing": "What the scenario may lack: people immune at the start (from past infection or from vaccination), a lower reporting rate (atRate: than the one given; allReported: below 1), or the measure that turned the outbreak down.",
+  "notes.rate":
+    "Four sentences, when the reporting rate is fitted to counts that do not end well below their peak: such counts cannot tell a large outbreak reported at a low rate from a small one reported at a high rate, so the rate should be given, and fitted only on counts that cover the fall.",
+  "notes.rate.end": "How the counts end: covering fewer than two steps (weeks, spans of a number of days, or counts), or the last two steps' average as a share of the peak.",
+  "notes.rate.matched": "What is fitted with the rate, which lets the two outbreaks give the same counts: the initial infections (seed) or the day the counts start on (start).",
+  "notes.diseaseDeathsOnly": "Under a run with births and deaths from every cause: its deaths are the disease's only; deaths from every cause are not charted.",
+  "notes.late": "A treatment or an isolation that starts, after a person becomes infectious, once most people have recovered: the delay and the mean infectious period, in days.",
+  "notes.keptBeta":
+    "Two or three sentences, when a chosen study's value or a value found on the web changed the infectious period or the contacts and kept the transmission rate (β), so R₀ moved: from and to are R₀s; an R₀ chosen or confirmed earlier no longer stands; how to set R₀ again.",
+  "notes.fitEnded":
+    "Two sentences, when the interventions change after a run that was fitted to a result (fit) or to counts (calibration): the fit ends and keeps what it found, so the next run shows the change against it; and how to fit again with the change in place.",
+  "notes.fitEnded.levers": "What the fit moved, inside brackets with the value it found: lower case, as a phrase, with no article.",
+  "notes.areaLarger": "Under a data step, when the area set by the person counts more people than its country.",
+  "notes.noMatrix": "A note among a data step's values (Contact matrix note), when the place has no contact matrix of its own: the contacts by age go back to the illustrative default (they were another country's, named), or stay as set in the conversation or as the default.",
+  "notes.heldForChoice": "In the Activity section, for a run held back until the person chooses how to run initial infections fewer than one agent stands for: the assistant asks the question.",
+
   profile: "The questionnaire a person answers after the first steps (/profile), and the Dashboard's Profile tab, which asks the same questions and adds the preferences and the list of what the assistant remembers. The lists of diseases and countries that suggest an answer are in the page's language (names); the list of languages stays in English.",
   "profile.roles": "The choices of \"Role or position\", in a drop-down list: a role or a job, short, named so that it fits a person of any gender: a word that is the same for all where the language has one (\"Especialista en epidemiología\", \"Spécialiste de la modélisation\", \"Responsable de politiques publiques\"), else both forms (\"Étudiant ou étudiante\").",
   "profile.experiences": "The choices of \"Experience with epidemic models\": three small buttons in a row, a word or two each, agreeing with the word for experience where the language makes them agree.",

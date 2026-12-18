@@ -51,7 +51,7 @@ vi.mock("@/lib/counts/readImage", async (importOriginal) => ({ ...(await importO
 
 // The builders the catalogue will take over, each called in one place only.
 const notesOf = (c: CalibrationResult) => calibrationNotes(c);
-const rateWarning = (p: SimParams) => rateNotInCounts(p);
+const rateWarning = (p: SimParams) => rateNotInCounts(en, p);
 const referenceOf = (r: (typeof REFERENCE_CASES)[number]) => referenceMessage(en, r.parameter, r.index, r.ref, r.unit, r.disease);
 const countsOf = (raw: string, from: { name: string; source: CountsSource }) => countsBlock(en, parseTable(raw)!, from);
 

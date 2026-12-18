@@ -463,6 +463,79 @@ export function examplesFor(t: Catalogue): Examples {
         },
       };
     })(),
+    notes: (() => {
+      const n = t.notes;
+      const percentage = t.quantities.units.percentage;
+      const disease = t.names.diseasesInText;
+      // the sources the database gives for these ranges (data/disease_db.json), as the warnings cite them
+      const pubmed = "https://pubmed.ncbi.nlm.nih.gov/28757186/";
+      const cdc = "https://www.cdc.gov/pertussis/hcp/clinical-overview/index.html";
+      const pmc = "https://pmc.ncbi.nlm.nih.gov/articles/PMC8403749/";
+      // a count in each plural class, then a run's own numbers; each sentence of a warning is an entry of its own
+      const makes4 = (inFirst: string): [[number, string, number, number], ...[number, string, number, number][]] => [[70, inFirst, 1, 2], ...eachCount((c): [number, string, number, number] => [c, inFirst, c, c])];
+      const makes3 = (inFirst: string): [[number, string, number], ...[number, string, number][]] => [[30, inFirst, 1], ...eachCount((c): [number, string, number] => [c, inFirst, c])];
+      const rise: [[number, string, number], ...[number, string, number][]] = [[15_900, percentage(0.16), 10_000_000], ...eachCount((c): [number, string, number] => [c, percentage(0.021), c])];
+      return {
+        sentences: [[[n.keptBeta.reference(9, 6.75), n.keptBeta.referenceLost("9"), n.keptBeta.setByReference]], [[n.fitEnded.calibration(t.results.fit.r0(2.4)), n.fitEnded.calibrationAgain]]],
+        literature: {
+          r0: [["2.5", disease.measles, "12–18", pubmed]],
+          infectiousPeriod: [["10", disease.pertussis, "21–35", cdc]],
+          incubationPeriod: [["30", disease.pertussis, "4–21", cdc]],
+          fatalityPercent: [["5", disease.pertussis, "0.67–0.8", cdc]],
+          fatalityShare: [["0.2", disease.measles, "0.005–0.06", pubmed]],
+          contacts: [["25", disease.pertussis, "1–19", cdc]],
+          immunityDuration: [["100", disease.pertussis, "1460–7300", cdc]],
+          asymptomaticPercent: [["0.1", disease.covid19, "20–44", pmc]],
+          asymptomaticFraction: [["0.9", disease.mumps, "0.15–0.66", pmc]],
+          asymptomaticInUnit: [["0.9", disease.mumps, "15–66", "per 100 infections", pmc]],
+        },
+        seedAbove: {
+          fitted: [[100], ...COUNTS],
+          // a period of 2 to 31 days other than a week (CALIBRATION_PERIOD_DAYS)
+          inFirst: { days: [[3], [2], [14], [31]] },
+          makes: {
+            atRate: { first: makes4(n.seedAbove.inFirst.week), aboveZero: makes4(n.seedAbove.inFirst.days(3)) },
+            allReported: { first: makes3(n.seedAbove.inFirst.day), aboveZero: makes3(n.seedAbove.inFirst.week) },
+            rateFitted: { first: makes3(n.seedAbove.inFirst.days(3)), aboveZero: makes3(n.seedAbove.inFirst.day) },
+          },
+        },
+        turn: {
+          rise: { atRate: { someImmune: rise, noneImmune: rise }, allReported: { someImmune: rise, noneImmune: rise } },
+          turnsDown: [[percentage(0.16), "1.00", 437], ...eachCount((c): [string, string, number] => [percentage(0.021), "1.00", c])],
+          climb: {
+            week: [[10, 160, 14], ...eachCount((c): [number, number, number] => [c, c, c])],
+            // a period of 8 to 31 days read as it is
+            perDays: [[10, 160, 14, 28], ...eachCount((c): [number, number, number, number] => [c, c, 14, c])],
+            // 2 to 4 shorter periods added up to 8 to 12 days
+            addedUp: [[12, 60, 9, 3, 18], [5, 45, 8, 4, 16], ...eachCount((c): [number, number, number, number, number] => [c, c, 10, 2, c])],
+          },
+        },
+        rate: {
+          end: {
+            underTwoSpans: [[8], [9], [10], [12]],
+            lastTwoWeeks: [[percentage(63)]],
+            lastTwoSpans: [[8, percentage(64)], [9, percentage(61)], [12, percentage(0.5)]],
+            lastTwo: [[percentage(73)]],
+          },
+        },
+        late: {
+          treatment: [[12, 10], [1, 1], [2, 1.5], [365, 180]],
+          isolation: [[10, 10], [1, 1], [2, 1.5], [365, 180]],
+        },
+        keptBeta: {
+          reference: [[12, 9.6], [1, 2]],
+          web: [[3, 4.29], [2, 1]],
+          referenceLost: [["9"]],
+          webLost: [["2"]],
+        },
+        fitEnded: {
+          fit: [[t.quantities.fit.attack_rate(percentage(40)), n.fitEnded.levers.beta, 30.2], ...eachCount((c): [string, string, number] => [t.quantities.fit.attack_rate(percentage(25)), n.fitEnded.levers.behavior_response, c])],
+          calibration: [[t.results.fit.r0Interval(14.2, 13.6, 14.8)], [t.results.fit.r0(2.4)]],
+        },
+        areaLarger: [["Banadir and Lower Shabelle", 30_000_000, t.names.countries.SOM, 19_000_000], ...eachCount((c): [string, number, string, number] => ["Example County", c, t.names.countries.KEN, c])],
+        noMatrix: { backToDefault: COUNTRIES },
+      };
+    })(),
     profile: {
       memory: {
         // the memories in the list, one to 30 (MEMORY_CAP): the question shows only when there is one

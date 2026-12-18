@@ -1,6 +1,6 @@
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish } from "@/components/i18n/useEnglish";
-import { countryName, describeField, nationalNote, sourceLabel } from "@/lib/client/format";
+import { useEnglish, useStoredIn } from "@/components/i18n/useEnglish";
+import { countryName, describeField, nationalNote, sourceLabel, storedSentences } from "@/lib/client/format";
 import type { ChosenSource, DataPayload, DiseasePayload, PopulationView } from "@/lib/tools/types";
 import { LiteratureTable } from "./LiteratureTable";
 
@@ -38,11 +38,13 @@ function Citation({ text }: { text: string }) {
 
 /**
  * The literature behind the disease, then every data fetch applied to the current scenario, each field in words with its unit.
- * A citation, a tool's warning and a tool's note (describeField's `english`) are stored in English and stay so.
+ * A citation is stored in English and stays so; a tool's warnings and its note (describeField's `stored`) are shown in the
+ * language they were stored in: the page's of the conversation then, English before stage 3 of the languages.
  */
 export function DataSection({ data, disease, onReferencesOpen, references, onUseReference, busy, population, countryIso3, chosen = [] }: Props) {
   const texts = useTexts();
   const english = useEnglish();
+  const stored = useStoredIn();
   const note = population && countryIso3 ? nationalNote(texts, population, countryIso3) : null;
   return (
     <div className="space-y-4">
@@ -81,14 +83,14 @@ export function DataSection({ data, disease, onReferencesOpen, references, onUse
                   return (
                     <div key={key} className="contents">
                       <dt className="text-ink-faint">{field.label}</dt>
-                      <dd {...(field.english ? english : {})} className="font-mono">
+                      <dd {...(field.stored ? stored(entry.language) : {})} className="font-mono">
                         {field.value}
                       </dd>
                     </div>
                   );
                 })}
               </dl>
-              {entry.warnings && entry.warnings.length > 0 && <p {...english} className="mt-1 text-xs text-warn-ink">{entry.warnings.join(" ")}</p>}
+              {entry.warnings && entry.warnings.length > 0 && <p {...stored(entry.language)} className="mt-1 text-xs text-warn-ink">{storedSentences(texts, entry.warnings, entry.language)}</p>}
               {entry.citations.length > 0 && (
                 <ul {...english} className="mt-1 text-xs text-ink-soft">
                   {entry.citations.map((citation) => (

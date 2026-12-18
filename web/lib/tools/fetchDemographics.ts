@@ -6,13 +6,13 @@ import { countryDemographics, sharesFor } from "@/lib/data/countryDemographics";
 import { layerProblem } from "./contactSettings";
 import { CONTACT_PAIRS, approxR0, recalibrateBeta, validateParams } from "@/lib/sim/params";
 import { commaInt, pyRound } from "@/lib/sim/pyformat";
-import { NEEDS_CONFIG, errorMessage, errorOutcome, paramWarnings, recordSources, scenarioDisease } from "./shared";
+import { NEEDS_CONFIG, errorMessage, errorOutcome, inBoth, notesLanguage, paramWarnings, recordSources, scenarioDisease } from "./shared";
 import { defaultStartView, scalingPopulation } from "@/lib/sim/units";
 import { populationView } from "./population";
 import { chosenSources, pruneReferences, scenarioReferences, scenarioSources, valueSources } from "./sources";
 import { carryOverScenario, type ToolDeps, type ToolOutcome } from "./types";
 import { countryName } from "@/lib/client/format";
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 
 export const FetchDemographicsInput = z.strictObject({ country_iso3: z.string() });
 export type FetchDemographicsArgs = z.infer<typeof FetchDemographicsInput>;
@@ -54,6 +54,8 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     const network = base.network as Record<string, unknown>;
     const demographics = base.demographics as Record<string, unknown>;
     const applied: Record<string, unknown> = {};
+    // the note on the contact matrix, written in the language it is given: English in `applied`, the person's in the payload
+    let matrixNote: ((t: Catalogue) => string) | null = null;
     // a library disease mixes with no network and takes the country's ages from its people, so the network stays random
     const library = before.disease.library !== null;
     for (const f of fields) {
@@ -105,10 +107,14 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
         if (other && other[1] !== iso3) {
           delete network.contacts;
           network.contacts_source = "polymod_default";
-          applied.contact_matrix_note = `No contact matrix exists for this place, so the contacts by age are back to the illustrative default (they were ${other[1]}'s), with the place's own ages.`;
+          // English names the other country by its code, as it always has
+          const was = other[1];
+          matrixNote = (t) => t.notes.noMatrix.backToDefault(t.locale === "en" ? was : countryName(t, was));
         } else {
-          applied.contact_matrix_note = `No contact matrix exists for this place: the contacts by age stay ${network.contacts_source === "user" ? "as set by hand" : "the illustrative default"}, with the place's own ages.`;
+          const byHand = network.contacts_source === "user";
+          matrixNote = (t) => (byHand ? t.notes.noMatrix.keptByHand : t.notes.noMatrix.keptDefault);
         }
+        applied.contact_matrix_note = matrixNote(en);
       }
     }
     // Place data: a US state keeps its own ages (the Census's) when its country's data is fetched; the contacts stay national
@@ -151,10 +157,14 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     }
     scenario.params = params;
     scenario.countryIso3 = iso3;
-    const warnings = paramWarnings(scenario, params, deps);
-    if (scenario.area && scenario.totalPopulation && scenario.area.population > scenario.totalPopulation) {
-      warnings.push(`${scenario.area.name}'s population (${commaInt(scenario.area.population)}) is larger than ${countryName(en, iso3)}'s (${commaInt(scenario.totalPopulation)}); check the figure.`);
-    }
+    const larger = scenario.area && scenario.totalPopulation && scenario.area.population > scenario.totalPopulation ? { area: scenario.area, country: scenario.totalPopulation } : null;
+    // the assistant reads these in English; the payload keeps the person's
+    const { told: warnings, shown } = inBoth(deps, (t) => [
+      ...paramWarnings(t, scenario, params, deps),
+      ...(larger ? [t.notes.areaLarger(larger.area.name, larger.area.population, countryName(t, iso3), larger.country)] : []),
+    ]);
+    const note = matrixNote;
+    const shownApplied = note && deps.texts.locale !== "en" ? { ...applied, contact_matrix_note: note(deps.texts) } : applied;
     // review of the place data: the ages have one source, the one this fetch applied (a state's entry does not outlive a fetch for another country)
     if (fields.some((f) => f.field === "age_distribution_pct")) scenario.dataSources = scenario.dataSources.filter((f) => f.field !== "age_distribution_pct");
     const citations = recordSources(scenario, fields);
@@ -165,7 +175,7 @@ export async function fetchDemographics(input: FetchDemographicsArgs, deps: Tool
     return {
       // review, 2026-12-15: the population set here is what makes the default share too many people for a compartmental run
       content: JSON.stringify({ applied, approx_r0, warnings, citations, ...(area ? { area } : {}), ...defaultStartView(params, scalingPopulation(scenario)) }),
-      payload: { kind: "data", source, iso3, applied, citations, warnings, approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}), chosen: chosenSources(scenario) },
+      payload: { kind: "data", source, iso3, applied: shownApplied, citations, warnings: shown, ...notesLanguage(deps), approx_r0, params, population: populationView(scenario), sources: scenarioSources(scenario, deps), ...(scenarioReferences(scenario) ? { references: scenarioReferences(scenario) } : {}), chosen: chosenSources(scenario) },
     };
   } catch (error) {
     return errorOutcome(`FETCH ERROR: ${errorMessage(error)}`);

@@ -5,6 +5,7 @@
  * The builders take the catalogue first: the screen passes the page's, the tools, the report and the script pass `en`.
  */
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Locale } from "@/lib/i18n/locales";
 import { libraryModel } from "@/lib/sim/library";
 import type { Duration, Seed, SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
@@ -426,11 +427,22 @@ function calibrationFieldText(t: Catalogue, value: unknown): string {
   return parts.length > 0 ? t.quantities.phrases(parts) : w.set;
 }
 
+/**
+ * A tool's warnings as one paragraph: joined as the page's language joins sentences when they were stored in it, else by a space
+ * (English, the language of everything stored before stage 3, joins so; the stored language's own catalogue is not at hand).
+ */
+export function storedSentences(t: Catalogue, warnings: string[], written: Locale | undefined): string {
+  return (written ?? "en") === t.locale ? t.notes.sentences(warnings) : warnings.join(" ");
+}
+
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */
 const REFERENCE_UNITS: Record<string, string> = { incubation_days: "days", infectious_days: "days", immunity_duration: "days", fatality_rate: "fraction", asymptomatic_fraction: "fraction", past_infection: "fraction" };
 
-/** A field in words: `english` is set when the value is shown as a tool stored it, in English, whatever the page's language. */
-export type DescribedField = { label: string; value: string; english?: true };
+/**
+ * A field in words: `stored` is set when the value is a tool's note, shown as the tool stored it, in the language of its payload
+ * (DataPayload.language; English when it names none), whatever the page's language.
+ */
+export type DescribedField = { label: string; value: string; stored?: true };
 
 /**
  * A label and a readable value for a field a data tool applied, in the catalogue's language; an unknown field is shown as its
@@ -470,7 +482,7 @@ export function describeField(t: Catalogue, key: string, value: unknown): Descri
   if (spec.kind === "age_source") return { label, value: entryOf<string>(t.parameters.ageSources, String(value)) ?? String(value) };
   if (spec.kind === "percent_of_one") return { label, value: percentage(Number(value) * 100) };
   if (spec.kind === "flag") return { label, value: typeof value === "boolean" ? d.flags[value ? "true" : "false"] : fmtValue(value) };
-  if (spec.kind === "note") return { label, value: fmtValue(value), english: true };
+  if (spec.kind === "note") return { label, value: fmtValue(value), stored: true };
   if (spec.kind === "reduction") return { label, value: percentage(Math.round((1 - Number(value)) * 1000) / 10) };          // a factor of 0.53 is a reduction of 47%
   if (spec.unit === "own") return { label, value: inUnit(value, entryOf<(n: number) => string>(d.values, key)) };
   return { label, value: spec.unit ? inUnit(value, t.quantities.units[spec.unit]) : fmtValue(value) };

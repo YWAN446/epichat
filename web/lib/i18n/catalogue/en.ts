@@ -28,6 +28,7 @@ import { quantities } from "./en/quantities";
 import { share } from "./en/share";
 import { sidebar } from "./en/sidebar";
 import { names } from "./en/names";
+import { notes } from "./en/notes";
 
 export const en = {
   locale: "en" as Locale,
@@ -58,6 +59,7 @@ export const en = {
   data,
   charts,
   results,
+  notes,
   profile,
   firstSteps,
   signIn: {

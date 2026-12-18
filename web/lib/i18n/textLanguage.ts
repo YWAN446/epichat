@@ -1,4 +1,4 @@
-import type { Locale } from "./locales";
+import { HTML_LANG, type Locale } from "./locales";
 
 // <html lang> claims the whole page for its language. A part in another language says so with its own lang, spread on
 // its element; on an English page nothing is added, so English markup does not change. Client components use the hooks
@@ -12,4 +12,14 @@ export function englishIn(locale: Locale): { lang?: "en" } {
 /** For text a person or the assistant wrote, whose language is not known: lang="", HTML's "unknown", outside English. */
 export function writtenIn(locale: Locale): { lang?: "" } {
   return locale === "en" ? {} : { lang: "" };
+}
+
+/**
+ * For text stored in the language `written` names, such as a tool's notes in its payload: nothing on a page of that language,
+ * else its lang. Text stored without a language was written in English, as everything stored before the stored texts were
+ * written in the person's language (stage 3 of the languages).
+ */
+export function storedIn(page: Locale, written: Locale | undefined): { lang?: string } {
+  const language = written ?? "en";
+  return language === page ? {} : { lang: HTML_LANG[language] };
 }

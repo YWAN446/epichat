@@ -1,7 +1,7 @@
 import type { Adapters, ResolvedField } from "@/lib/data/types";
 import type { PreviousRun, ReportRun } from "@/lib/db/runs";
 import { lookup, type ParameterSummary } from "@/lib/disease/db";
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Memory } from "@/lib/profile/about";
 import type { ReportDocument, ReportNarrative } from "@/lib/report/document";
 import type { SimClient, SimResult } from "@/lib/sim/client";
@@ -31,6 +31,8 @@ export function makeDeps(over: Partial<{
   reportRuns: ReportRun[]; recap: string[]; nextVersion: number; reportId: string | null;
   memoryEnabled: boolean; memories: Memory[]; memoryAdd: "full" | "not_found" | Error; previousRun: PreviousRun | null;
   lookup: Record<string, Record<string, ParameterSummary>>;
+  /** The page's language: what the conversation is read in, and what the person's notes are written in. */
+  texts: Catalogue;
 }> = {}): FakeDeps {
   const answer = (v: ResolvedField[] | Error | undefined) => async (q: unknown) => { deps.queries.push(q); if (v instanceof Error) throw v; return v ?? []; };
   const sim: SimClient = {
@@ -50,7 +52,7 @@ export function makeDeps(over: Partial<{
     sim,
     adapters: { unWpp: answer(over.unWpp), unicef: answer(over.unicef), wbData360: answer(over.wbData360) } as Adapters,
     contextText: over.contextText ?? "",
-    texts: en,
+    texts: over.texts ?? en,
     turnId: "turn-1",
     runs: [],
     starts: 0,

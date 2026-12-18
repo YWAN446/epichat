@@ -599,10 +599,10 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     }
   });
 
-  it.each(["en", ...OTHERS] as const)("in %s, says which values are kept in English: a tool's note alone", (locale) => {
+  it.each(["en", ...OTHERS] as const)("in %s, says which values are shown in the language they were stored in: a tool's note alone", (locale) => {
     const t = locale === "en" ? en : catalogueFor(locale);
-    for (const key of FIELD_KEYS) expect(describeField(t, key, SAMPLE[key]).english, key).toBe(KEPT.includes(key) ? true : undefined);
-    expect(describeField(t, "contact_matrix_note", NOTE)).toEqual({ label: t.data.fields.contact_matrix_note, value: NOTE, english: true });
+    for (const key of FIELD_KEYS) expect(describeField(t, key, SAMPLE[key]).stored, key).toBe(KEPT.includes(key) ? true : undefined);
+    expect(describeField(t, "contact_matrix_note", NOTE)).toEqual({ label: t.data.fields.contact_matrix_note, value: NOTE, stored: true });
   });
 
   it.each(OTHERS)("in %s, names every field and writes its value in the language, with no English word and nothing undefined", (locale) => {
