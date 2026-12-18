@@ -13,9 +13,9 @@ import type { TutorialEntry } from "@/lib/enums";
 import type { ProfileFields } from "@/lib/profile/schema";
 import { INITIAL, advance, completedStep, currentPart, skip, skipPart, type TutorialState } from "@/lib/tutorial/machine";
 import type { Recording } from "@/lib/tutorial/recording";
-import { clearProgress, loadProgress, saveProgress } from "@/lib/tutorial/session";
+import { clearProgress, loadProgress, progressShape, saveProgress } from "@/lib/tutorial/session";
 import { dashboardWidth } from "@/lib/tutorial/spotlight";
-import { DASHBOARD_TARGETS, cardText, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
+import { DASHBOARD_TARGETS, cardText, isLook, pressText, shownPart, stepsFor, type TutorialAction } from "@/lib/tutorial/steps";
 import { ChatHeader } from "../ChatHeader";
 import { Composer } from "../Composer";
 import { DetailsPanel } from "../panel/DetailsPanel";
@@ -64,6 +64,10 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
   const leftColumn = useColumn("left");
   const rightColumn = useColumn("right");
   const narrow = !rightColumn;
+  // The steps of this recording: one more card in step 4 for each question it holds before the run.
+  const steps = useMemo(() => stepsFor(recording.press.questions?.length ?? 0), [recording]);
+  // The page and its recording are English until each language has its own; the progress names the recording it was made with.
+  const shape = progressShape("en", recording);
 
   const [state, setState] = useState<TutorialState>(INITIAL);
   /** Turns whose answer has appeared; the newest shown turn waits a moment for its answer. */
@@ -81,11 +85,11 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
-    const saved = loadProgress();
+    const saved = loadProgress(steps, shape);
     if (!saved) {
       track({ kind: "tutorial_started", sessionId, replay: isReplay.current, entry });
       // Saved from the first card on, so a reload there is not counted as a second start.
-      saveProgress(INITIAL, isReplay.current);
+      saveProgress(INITIAL, isReplay.current, shape);
       return;
     }
     isReplay.current = saved.replay;
@@ -93,7 +97,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
       setState(saved.state);
       setAnswered(saved.state.turnsShown);
     });
-  }, [entry, sessionId]);
+  }, [entry, sessionId, steps, shape]);
 
   // The recorded answer follows the message after a moment, or at once when the browser asks for less motion.
   useEffect(() => {
@@ -113,8 +117,9 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
   const settled = useMemo(() => recording.turns.slice(0, Math.min(answered, state.turnsShown)), [recording, answered, state.turnsShown]);
   const artifacts = useMemo(() => deriveArtifacts(settled), [settled]);
   // A tour card whose column is folded behind its button points at the button.
-  const part = shownPart(currentPart(state, narrow), { listFolded: !(leftColumn && layout.left.open) && !drawer, dashboardFolded: narrow && !state.sheetOpen });
-  const pressText = part.press ? recording.press[part.press] : undefined;
+  const part = shownPart(currentPart(steps, state, narrow), { listFolded: !(leftColumn && layout.left.open) && !drawer, dashboardFolded: narrow && !state.sheetOpen });
+  /** The chip the card asks for: a press on any other does nothing. */
+  const pressing = part.press !== undefined ? pressText(recording, part.press) : undefined;
 
   function leave() {
     clearProgress();
@@ -125,7 +130,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
   function settle(next: TutorialState, how: "done" | "skipped") {
     if (next === state) return;
     if (how === "skipped") skippedInStep.current = true;
-    const step = completedStep(state, next);
+    const step = completedStep(steps, state, next);
     if (step !== null) {
       track({ kind: "tutorial_step", sessionId, replay: isReplay.current, step, how: skippedInStep.current ? "skipped" : "done" });
       skippedInStep.current = false;
@@ -136,19 +141,19 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
     if (next.finished) {
       track({ kind: "tutorial_finished", sessionId, replay: isReplay.current });
       leave();
-    } else saveProgress(next, isReplay.current);
+    } else saveProgress(next, isReplay.current, shape);
   }
 
   /** Something the participant pressed; ignored unless it is what the current card asks for, or while an answer is appearing. */
   function did(action: TutorialAction) {
-    if (!appearing) settle(advance(state, action, narrow), "done");
+    if (!appearing) settle(advance(steps, state, action, narrow), "done");
   }
   function skipStep() {
-    if (!appearing) settle(skip(state, narrow), "skipped");
+    if (!appearing) settle(skip(steps, state, narrow), "skipped");
   }
   /** A card whose target is not on the screen gives way to the next card. */
   function skipCard() {
-    if (!appearing) settle(skipPart(state, narrow), "skipped");
+    if (!appearing) settle(skipPart(steps, state, narrow), "skipped");
   }
   function end() {
     track({ kind: "tutorial_ended", sessionId, replay: isReplay.current, step: state.step });
@@ -256,7 +261,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
             <div className="mx-auto max-w-[46rem] px-4 pt-2.5">
               <RecapBar items={lastRecap(settled)} />
               <StageStrip stage={stage} />
-              <Suggestions items={chips.items} source={chips.source} disabled={false} target={part.target === "reply" ? pressText : undefined} onPick={(reply) => reply === pressText && did({ type: "reply" })} />
+              <Suggestions items={chips.items} source={chips.source} disabled={false} target={part.target === "reply" ? pressing : undefined} onPick={(reply) => reply === pressing && did({ type: "reply" })} />
             </div>
             {composer}
           </footer>

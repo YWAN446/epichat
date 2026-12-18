@@ -12,14 +12,32 @@ function mapStrings(value, fn) {
 }
 
 /**
- * From rows to a recording: turn ids become "practice-N", each run carries its chart series and no run id (so nothing
- * is fetched), every other database id becomes "practice", and the report document is attached. Throws when one of
- * the forbidden strings (the owner's email, its local part) is left anywhere in the text.
+ * The chip texts the tutorial presses, read from the conversation's own messages by position: the first is the example,
+ * the second the reply that fetches the data, the last three the reply that runs, the Try next option and the reply
+ * that asks for the report, and every one in between a reply to a question the assistant asked before the run. The
+ * questions are left out when there is none, so the English conversation gives the five texts it always had.
+ *
+ * @param {{ userText: string }[]} turns
+ */
+export function pressOf(turns) {
+  if (turns.length < 5) throw new Error(`expected at least five turns (example, fetch data, run, Try next option, report), found ${turns.length}`);
+  const messages = turns.map((turn) => turn.userText);
+  const questions = messages.slice(2, -3);
+  const [runReply, option, reportReply] = messages.slice(-3);
+  return { example: messages[0], dataReply: messages[1], ...(questions.length > 0 ? { questions } : {}), runReply, option, reportReply };
+}
+
+/**
+ * From rows to a recording: the chip texts are read from the turns (pressOf), turn ids become "practice-N", each run
+ * carries its chart series and no run id (so nothing is fetched), every other database id becomes "practice", and the
+ * report document is attached. Throws when one of the forbidden strings (the owner's email, its local part) is left
+ * anywhere in the text.
  *
  * @param {{ title: string, turns: { userText: string, blocks: any[] }[], series: Record<string, unknown>, report: unknown,
- *           press: Record<string, string>, forbidden: string[] }} input
+ *           forbidden: string[] }} input
  */
-export function toRecording({ title, turns, series, report, press, forbidden }) {
+export function toRecording({ title, turns, series, report, forbidden }) {
+  const press = pressOf(turns);
   const cleanTurns = turns.map((turn, index) => ({
     id: `practice-${index + 1}`,
     userText: turn.userText,

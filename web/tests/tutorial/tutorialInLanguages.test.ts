@@ -10,7 +10,7 @@ import { LOCALES } from "@/lib/i18n/locales";
 import { TUTORIAL_LAST_STEP } from "@/lib/enums";
 import { EMPTY_PROFILE, type ProfileFields } from "@/lib/profile/schema";
 import { currentPart, INITIAL } from "@/lib/tutorial/machine";
-import { STEPS, cardText, type CardText } from "@/lib/tutorial/steps";
+import { STEPS, cardText, stepsFor, type CardText } from "@/lib/tutorial/steps";
 import { leaves, renderIn } from "../helpers/i18n";
 
 const OTHERS = LOCALES.filter((locale) => locale !== "en");
@@ -94,10 +94,11 @@ describe("the tutorial's cards in English", () => {
   });
 
   it("are every card of the catalogue: the steps', the folded ones', the one that opens the Dashboard, and the question", () => {
-    const used = STEPS.flatMap((step) => step.parts.flatMap((part) => [part.text, ...(part.folded ? [part.folded.text] : [])]));
-    const narrow = currentPart({ ...INITIAL, step: 2, part: 0 }, true).text;
+    const used = stepsFor(1).flatMap((step) => step.parts.flatMap((part) => [part.text, ...(part.folded ? [part.folded.text] : [])]));
+    const narrow = currentPart(STEPS, { ...INITIAL, step: 2, part: 0 }, true).text;
     expect(narrow).toBe("openDashboard");
-    expect(new Set([...used, narrow, "question"])).toEqual(new Set(Object.keys(en.tutorial.cards)));
+    expect(used).toContain("question"); // the card of a recording with a question before the run
+    expect(new Set([...used, narrow])).toEqual(new Set(Object.keys(en.tutorial.cards)));
     expect(new Set(CARDS)).toEqual(new Set(Object.keys(en.tutorial.cards)));
   });
 

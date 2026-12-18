@@ -7,6 +7,7 @@ import type { DetailsSection } from "@/components/panel/DetailsPanel";
 import type { PanelTab } from "@/components/panel/PanelTabs";
 import type { ChartView } from "@/lib/client/chart";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Recording } from "./recording";
 
 /** Something the participant did on the practice screen. */
 export type TutorialAction =
@@ -51,6 +52,9 @@ export type Target =
 /** A card's text: a key of the catalogue's tutorial cards, read in the page's language by cardText. */
 export type CardText = keyof Catalogue["tutorial"]["cards"];
 
+/** Which of the recording's chip texts a part presses: one of its named presses, or the reply to one of its questions (counted from 0). */
+export type Press = "example" | "dataReply" | "runReply" | "option" | "reportReply" | { question: number };
+
 export type Part = {
   target: Target;
   text: CardText;
@@ -59,7 +63,7 @@ export type Part = {
   /** Turns of the recording on show once the part is complete; absent: unchanged. */
   showTurns?: number;
   /** Which of the recording's chip texts this part presses. */
-  press?: "example" | "dataReply" | "runReply" | "option" | "reportReply";
+  press?: Press;
   /** The tour: what the card points at and says while that column is folded behind its button. */
   folded?: { column: "list" | "dashboard"; target: Target; text: CardText };
 };
@@ -74,7 +78,8 @@ export function isLook(part: Part): boolean {
   return part.completes.type === "next";
 }
 
-export const STEPS: Step[] = [
+/** The steps of a recording with no question before the run. */
+const BASE: Step[] = [
   {
     number: 0,
     parts: [
@@ -158,6 +163,31 @@ export const STEPS: Step[] = [
     parts: [{ target: "centre", text: "finish", completes: { type: "finish" } }],
   },
 ];
+
+/** The step whose first press is the reply that runs: a recording's questions are answered at its start. */
+const RUN_STEP = 4;
+
+/**
+ * The steps for a recording with `questions` replies between the data and the run: at the start of step 4, one press
+ * per question, each showing its turn; every turn after them shows that many turns later. The steps keep their
+ * numbers, so the step events do not change.
+ */
+export function stepsFor(questions: number): Step[] {
+  const question = (i: number): Part => ({ target: "reply", text: "question", completes: { type: "reply" }, showTurns: 3 + i, press: { question: i } });
+  return BASE.map((step) => {
+    if (step.number < RUN_STEP) return step;
+    const parts = step.parts.map((part) => (part.showTurns === undefined ? part : { ...part, showTurns: part.showTurns + questions }));
+    return { ...step, parts: step.number === RUN_STEP ? [...Array.from({ length: questions }, (_, i) => question(i)), ...parts] : parts };
+  });
+}
+
+/** The steps of a recording with no question before the run, as the English one is. */
+export const STEPS: Step[] = stepsFor(0);
+
+/** The chip text a part presses, from the recording it plays. */
+export function pressText(recording: Recording, press: Press): string {
+  return typeof press === "string" ? recording.press[press] : (recording.press.questions?.[press.question] ?? "");
+}
 
 /** The targets that live in the Dashboard, hidden behind its button below 1024 px. */
 export const DASHBOARD_TARGETS: ReadonlySet<Target> = new Set<Target>([

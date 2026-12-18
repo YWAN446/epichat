@@ -4,7 +4,8 @@
 //
 // Read-only: three selects with the secret key from .env.local. Prints row counts only, never a key or a row.
 // The chip texts the tutorial presses are the conversation's own messages, in order: the example, the reply that
-// fetches data, the reply that runs, the Try next option, and the reply that asks for the report.
+// fetches data, a reply to each question the assistant asked before the run (none in the English conversation), the
+// reply that runs, the Try next option, and the reply that asks for the report (recordingLib.mjs, pressOf).
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import nextEnv from "@next/env";
@@ -46,18 +47,16 @@ const runIds = turns.flatMap((turn) => turn.blocks.filter((b) => b.kind === "too
 const runRows = runIds.length > 0 ? await rows(admin.from("runs").select("id, series").in("id", runIds), "runs") : [];
 const reportRows = await rows(admin.from("reports").select("title, document, version").eq("conversation_id", conversationId).order("version", { ascending: false }).limit(1), "reports");
 console.log(`turns: ${turns.length}, runs: ${runRows.length}, reports: ${reportRows.length}`);
-if (turns.length !== 5 || reportRows.length !== 1) {
-  console.error("expected five turns (example, fetch data, run, Try next option, report) and one report");
+if (turns.length < 5 || reportRows.length !== 1) {
+  console.error("expected five turns or more (example, fetch data, a reply to each question, run, Try next option, report) and one report");
   process.exit(1);
 }
 
-const [example, dataReply, runReply, option, reportReply] = turns.map((turn) => turn.userText);
 const recording = toRecording({
   title: reportRows[0].title,
   turns,
   series: Object.fromEntries(runRows.map((row) => [row.id, row.series])),
   report: reportRows[0].document,
-  press: { example, dataReply, runReply, option, reportReply },
   forbidden: [email, email.split("@")[0]],
 });
 const out = path.join(process.cwd(), "data", "tutorial", "recording.json");
