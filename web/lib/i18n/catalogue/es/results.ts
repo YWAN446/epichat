@@ -55,13 +55,13 @@ export const results: Catalogue["results"] = {
     },
     brackets: {
       plain: (level: number, runs: number, of: string) =>
-        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos, así que la incertidumbre real es mayor`,
+        `los rangos entre paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos, así que la incertidumbre real es mayor`,
       approximate: (level: number, runs: number, of: string) =>
-        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos, así que la incertidumbre real es mayor`,
+        `los rangos entre paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos, así que la incertidumbre real es mayor`,
       held: (level: number, runs: number, of: string, held: string) =>
-        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
+        `los rangos entre paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos, con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
       approximateHeld: (level: number, runs: number, of: string, held: string) =>
-        `los paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
+        `los rangos entre paréntesis y la banda sombreada contienen el ${commaInt(level)} % de ${commaInt(runs)} ${simulaciones(runs)} con valores de ${of} que admite el ajuste a los recuentos (valores aproximados: el muestreador del ajuste no se había estabilizado), con todos los demás valores fijos (${held}), así que la incertidumbre real es mayor`,
     },
   },
   fit: {
@@ -69,7 +69,7 @@ export const results: Catalogue["results"] = {
     perPeriod: (series: string, period: string) => `${series} por ${period}`,
     figure: (series: string, period: string) => `${series} por ${period} y el modelo ajustado`,
     model: "Modelo ajustado",
-    band: "Rango del 95 % de la curva ajustada (cada recuento por separado se dispersa más)",
+    band: "Rango del 95 % de la curva ajustada (los recuentos individuales se dispersan más)",
     sentence: (summary: string) => `${summary}.`,
     r0: (r0: number) => `R₀ ${fmtValue(r0)}`,
     r0Interval: (r0: number, low: number, high: number) => `R₀ ${fmtValue(r0)} (intervalo del 95 %: ${fmtValue(low)} a ${fmtValue(high)})`,

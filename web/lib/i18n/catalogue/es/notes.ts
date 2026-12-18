@@ -24,7 +24,6 @@ const noMatrix = "No hay matriz de contactos para este lugar";
 // hold an "o" of its own; a list of names joined by "y"; and the sentences that differ only by the counts or series they name.
 const either = (options: string[]) => options.join(", o bien ");
 const and = (items: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(items);
-const recuentos = (n: number) => plural("es", n, { one: "recuento", many: "de recuentos", other: "recuentos" });
 const intentos = (n: number) => plural("es", n, { one: "intento", many: "de intentos", other: "intentos" });
 const lejos = (counts: string) => (share: string, options: string[]) =>
   `La curva ajustada está lejos de ${counts} (en promedio, se aleja de ellos un ${share} del recuento medio), así que este R₀ no los describe bien${options.length > 0 ? `: considera ${either(options)}` : ""}.`;
@@ -180,22 +179,22 @@ export const notes: Catalogue["notes"] = {
     leftOut: { cases: fuera("casos", "un caso notificado"), deaths: fuera("defunciones", "una defunción notificada") },
     caseDelay: {
       mean: (days: number) =>
-        `Según lo fijado, se consideró que un caso se notifica ${fmtValue(days)} ${dias(days)} después de la infección; las curvas de la propia simulación cuentan cada infección el día en que ocurre, así que van ese tiempo por delante de los casos notificados.`,
+        `Según lo fijado, se consideró que un caso se notifica ${fmtValue(days)} ${dias(days)} después de la infección; las curvas de la propia simulación cuentan cada infección el día en que ocurre, así que están adelantadas ese mismo tiempo con respecto a los casos notificados.`,
       spread: (days: number, sd: number) =>
-        `Según lo fijado, se consideró que un caso se notifica en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}) después de la infección; las curvas de la propia simulación cuentan cada infección el día en que ocurre, así que van ese tiempo por delante de los casos notificados.`,
+        `Según lo fijado, se consideró que un caso se notifica en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}) después de la infección; las curvas de la propia simulación cuentan cada infección el día en que ocurre, así que están adelantadas ese mismo tiempo con respecto a los casos notificados.`,
     },
     deaths: {
       taken: {
         infections:
-          "Las defunciones se ajustan con la proporción de infectados que mueren tal como está fijada: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.",
+          "Las defunciones se ajustan con la proporción de infectados que mueren tal como está fijada: las defunciones por sí solas no permiten distinguir una epidemia mayor de una enfermedad más letal, así que un error en esa proporción desplaza el R₀ ajustado.",
         symptomatic:
-          "Las defunciones se ajustan con la proporción de infectados con síntomas que mueren tal como está fijada: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.",
+          "Las defunciones se ajustan con la proporción de infectados con síntomas que mueren tal como está fijada: las defunciones por sí solas no permiten distinguir una epidemia mayor de una enfermedad más letal, así que un error en esa proporción desplaza el R₀ ajustado.",
       },
       takenReported: {
         infections: (share: string) =>
-          `Las defunciones se ajustan con la proporción de infectados que mueren tal como está fijada, y con un ${share} de las defunciones tomadas como notificadas: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.`,
+          `Las defunciones se ajustan con la proporción de infectados que mueren tal como está fijada y suponiendo que se notifica el ${share} de las defunciones: las defunciones por sí solas no permiten distinguir una epidemia mayor de una enfermedad más letal, así que un error en esa proporción desplaza el R₀ ajustado.`,
         symptomatic: (share: string) =>
-          `Las defunciones se ajustan con la proporción de infectados con síntomas que mueren tal como está fijada, y con un ${share} de las defunciones tomadas como notificadas: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.`,
+          `Las defunciones se ajustan con la proporción de infectados con síntomas que mueren tal como está fijada y suponiendo que se notifica el ${share} de las defunciones: las defunciones por sí solas no permiten distinguir una epidemia mayor de una enfermedad más letal, así que un error en esa proporción desplaza el R₀ ajustado.`,
       },
       delayFitted: {
         mean: (days: number) =>
@@ -207,12 +206,12 @@ export const notes: Catalogue["notes"] = {
       bestR0Interval: "Es el valor que mejor se ajusta y no tiene intervalo; el intervalo del R₀ se calcula con ese retraso.",
       firstDeaths:
         "También se deduce de las primeras defunciones, así que solo es válido si los recuentos empiezan con el brote: para recuentos que empiezan más tarde, ajusta también el día en que empiezan los recuentos, o el retraso saldrá demasiado corto.",
-      noSuchDelay: "La curva de defunciones de la propia simulación no tiene ese retraso, así que va ese tiempo por delante de la notificada.",
+      noSuchDelay: "La curva de defunciones de la propia simulación no tiene ese retraso, así que está adelantada ese mismo tiempo con respecto a la notificada.",
       delaySet: {
         mean: (days: number) =>
-          `En el modelo, una defunción se produce al final del período infeccioso, y según lo fijado se consideró que se notifica ${fmtValue(days)} ${dias(days)} después; la curva de defunciones de la propia simulación no tiene ese retraso, así que va ese tiempo por delante de la notificada.`,
+          `En el modelo, una defunción se produce al final del período infeccioso, y según lo fijado se consideró que se notifica ${fmtValue(days)} ${dias(days)} después; la curva de defunciones de la propia simulación no tiene ese retraso, así que está adelantada ese mismo tiempo con respecto a la notificada.`,
         spread: (days: number, sd: number) =>
-          `En el modelo, una defunción se produce al final del período infeccioso, y según lo fijado se consideró que se notifica en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}) después; la curva de defunciones de la propia simulación no tiene ese retraso, así que va ese tiempo por delante de la notificada.`,
+          `En el modelo, una defunción se produce al final del período infeccioso, y según lo fijado se consideró que se notifica en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}) después; la curva de defunciones de la propia simulación no tiene ese retraso, así que está adelantada ese mismo tiempo con respecto a la notificada.`,
       },
       gapFixed:
         "En el modelo, una defunción se produce al final del período infeccioso, así que el modelo fija la separación entre los casos y las defunciones; donde las defunciones reales se producen más tarde, las defunciones se ajustan mal: indica el retraso de las defunciones notificadas o haz que se ajuste.",
@@ -285,7 +284,7 @@ export const notes: Catalogue["notes"] = {
     normal: {
       plain: "El intervalo es una aproximación normal alrededor del mejor ajuste. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado.",
       widened: (df: number) =>
-        `El intervalo es una aproximación normal alrededor del mejor ajuste, ampliada como lo hace la t de Student con ${commaInt(df)} ${recuentos(df)} más que valores ajustados. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado.`,
+        `El intervalo es una aproximación normal alrededor del mejor ajuste, ampliada según la t de Student con ${commaInt(df)} ${plural("es", df, { one: "grado", many: "de grados", other: "grados" })} de libertad (recuentos menos valores ajustados). Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado.`,
       notCovered: (settings: string[]) => `No incluye el azar de la propia epidemia, la incertidumbre sobre el modelo, ${settings.join(", ")} ni los demás parámetros.`,
     },
     settings: { infectiousPeriod: "el período infeccioso", reportingRate: "la proporción de notificación", deathShare: "la proporción de infectados que mueren" },

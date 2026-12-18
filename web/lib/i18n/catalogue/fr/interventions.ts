@@ -51,8 +51,8 @@ export const interventions: Catalogue["interventions"] = {
   },
   isolation: {
     share: (share: string) => `Isolement : ${share} des cas`,
-    cuts: (share: string) => `réduit de ${share} ce qu'ils transmettent`,
-    passNothing: "ils ne transmettent rien pendant l'isolement",
+    cuts: (share: string) => `transmission réduite de ${share} pendant l'isolement`,
+    passNothing: "aucune transmission pendant l'isolement",
   },
   contacts: { all: "Tous les contacts", household: "Contacts au sein du ménage", school: "Contacts à l'école", work: "Contacts au travail", community: "Contacts dans la communauté" },
   otherContacts: (layer: string) => `Contacts (${layer})`,

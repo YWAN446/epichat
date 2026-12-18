@@ -26,7 +26,7 @@ export const results: Catalogue["results"] = {
   steps: (people: number) => `par pas de ${fmtValue(people)}`,
   onDay: (day: number) => `jour ${day}`,
   scale: (people: number) => `1 agent = ${fmtValue(people)} ${personnes(people)}, donc les nombres varient par pas de ${fmtValue(people)}.`,
-  unfinished: "La simulation s'est terminée avant l'épidémie : ce sont les chiffres obtenus jusqu'ici, pas les chiffres définitifs.",
+  unfinished: "La simulation s'est terminée avant la fin de l'épidémie : ce sont les chiffres obtenus jusqu'ici, pas les chiffres définitifs.",
   replicates: {
     mean: (replicates: number) => `Moyenne de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition médiane.`,
     median: (replicates: number) => `Médiane de ${commaInt(replicates)} ${repetitions(replicates)}, avec le minimum et le maximum. Le graphique trace la répétition médiane.`,
@@ -55,13 +55,13 @@ export const results: Catalogue["results"] = {
     },
     brackets: {
       plain: (level: number, runs: number, of: string) =>
-        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet, toutes les autres valeurs étant maintenues fixes, donc l'incertitude réelle est plus grande`,
+        `les valeurs entre parenthèses et la bande ombrée couvrent ${commaInt(level)} % des ${commaInt(runs)} ${simulations(runs)} faites avec des valeurs de ${of} compatibles avec l'ajustement aux décomptes, toutes les autres valeurs restant fixes ; l'incertitude réelle est donc plus grande`,
       approximate: (level: number, runs: number, of: string) =>
-        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet (approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs étant maintenues fixes, donc l'incertitude réelle est plus grande`,
+        `les valeurs entre parenthèses et la bande ombrée couvrent ${commaInt(level)} % des ${commaInt(runs)} ${simulations(runs)} faites avec des valeurs de ${of} compatibles avec l'ajustement aux décomptes (résultat approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs restant fixes ; l'incertitude réelle est donc plus grande`,
       held: (level: number, runs: number, of: string, held: string) =>
-        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet, toutes les autres valeurs étant maintenues fixes (${held}), donc l'incertitude réelle est plus grande`,
+        `les valeurs entre parenthèses et la bande ombrée couvrent ${commaInt(level)} % des ${commaInt(runs)} ${simulations(runs)} faites avec des valeurs de ${of} compatibles avec l'ajustement aux décomptes, toutes les autres valeurs restant fixes (${held}) ; l'incertitude réelle est donc plus grande`,
       approximateHeld: (level: number, runs: number, of: string, held: string) =>
-        `les parenthèses et la bande ombrée contiennent ${commaInt(level)} % de ${commaInt(runs)} ${simulations(runs)} à des valeurs de ${of} que l'ajustement aux décomptes admet (approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs étant maintenues fixes (${held}), donc l'incertitude réelle est plus grande`,
+        `les valeurs entre parenthèses et la bande ombrée couvrent ${commaInt(level)} % des ${commaInt(runs)} ${simulations(runs)} faites avec des valeurs de ${of} compatibles avec l'ajustement aux décomptes (résultat approximatif : l'échantillonneur de l'ajustement ne s'était pas stabilisé), toutes les autres valeurs restant fixes (${held}) ; l'incertitude réelle est donc plus grande`,
     },
   },
   fit: {

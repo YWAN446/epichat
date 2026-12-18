@@ -15,6 +15,13 @@ const FONTS: Record<Locale, string> = {
   zh: 'Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, "Source Serif Pro", serif',
 };
 
+/**
+ * On a narrow screen a table wider than the page scrolls in its own box (Task 8: at 360 px a Spanish or French table of
+ * results is wider than the page, the appendix's more so). English's page stays as recorded: the same rule there is the
+ * owner's to choose, since its tables of data sources and appendix run past a phone's page too.
+ */
+const NARROW_TABLES = "@media screen and (max-width: 40rem) { table { display: block; overflow-x: auto; } }\n";
+
 const style = (locale: Locale) => `
 :root { --paper: #faf7f2; --ink: #2d2622; --soft: #5a504a; --faint: #8a8078; --line: #ddd6cc; --accent: #8c3b2a; }
 html { background: var(--paper); color: var(--ink); font: 16px/1.5 ${FONTS[locale]}; }
@@ -41,7 +48,7 @@ figcaption { color: var(--faint); font-size: .85rem; }
   tr, figure { break-inside: avoid; }
   thead { display: table-header-group; }
 }
-`;
+${locale === "en" ? "" : NARROW_TABLES}`;
 
 /** The text, escaped, with its bold runs in strong; the plain text when it has no runs. */
 function rich(text: string, runs?: TextRun[]): string {

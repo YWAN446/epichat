@@ -57,13 +57,13 @@ export const report: Catalogue["report"] = {
     },
     noData: "Aucune donnée réelle n'a été récupérée ; chaque valeur a été fixée par l'utilisateur, provient de la littérature ou est une hypothèse.",
     noDataWeb:
-      "Aucune donnée réelle n'a été récupérée ; chaque valeur a été fixée par l'utilisateur, provient d'une source web confirmée par l'utilisateur ou de la littérature, ou est une hypothèse.",
+      "Aucune donnée réelle n'a été récupérée ; chaque valeur a été fixée par l'utilisateur, trouvée sur le web puis confirmée par l'utilisateur, tirée de la littérature, ou est une hypothèse.",
   },
   structure: {
     diagram: (run: string) =>
-      `Diagramme du modèle (${run}) : les états par lesquels passe une personne, d'après le diagramme du modèle fourni par Starsim. En pointillés : la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées.`,
+      `Schéma du modèle (${run}) : les états par lesquels passe une personne, d'après le schéma du modèle fourni par Starsim. En pointillés : la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées.`,
     diagramBirths: (run: string) =>
-      `Diagramme du modèle (${run}) : les états par lesquels passe une personne, d'après le diagramme du modèle fourni par Starsim. En pointillés : la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées, pas plus que les naissances et les décès dus à d'autres causes, que comporte chaque état.`,
+      `Schéma du modèle (${run}) : les états par lesquels passe une personne, d'après le schéma du modèle fourni par Starsim. En pointillés : la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées, pas plus que les naissances et les décès dus à d'autres causes, qui concernent tous les états.`,
     table: (run: string) =>
       `Structure du modèle (${run}) : chaque transition entre états, avec son taux ou sa durée tels que Starsim les indique. Les mesures telles que la vaccination et le traitement agissent sur ces transitions et sont énumérées plus haut.`,
     columns: { transition: "Transition", from: "De", to: "Vers", rate: "Taux ou durée" },
@@ -82,8 +82,8 @@ export const report: Catalogue["report"] = {
   renderers: {
     setting: "Paramètre",
     value: "Valeur",
-    figure: (caption: string) => `Figure : ${closed(caption)} Le graphique figure dans les versions HTML et PDF de ce rapport.`,
-    diagram: (caption: string) => `Diagramme : ${closed(caption)} Le dessin figure dans les versions HTML, Word et PDF de ce rapport.`,
+    figure: (caption: string) => `Figure : ${closed(caption)} Le graphique se trouve dans les versions HTML et PDF de ce rapport.`,
+    diagram: (caption: string) => `Schéma : ${closed(caption)} Le schéma se trouve dans les versions HTML, Word et PDF de ce rapport.`,
   },
   results: {
     caption: "Résultats par simulation",
@@ -93,7 +93,7 @@ export const report: Catalogue["report"] = {
       peakInfected: "Pic d'infectés",
       attackRate: "Taux d'attaque",
       perPerson: "Infections par personne",
-      someAgain: "Taux d'attaque (infections par personne là où l'on peut être réinfecté)",
+      someAgain: "Taux d'attaque (ou infections par personne si la réinfection est possible)",
       deaths: "Décès dus à la maladie",
       hospital: "Pic d'hospitalisés",
       icu: "Pic en réanimation",
@@ -106,7 +106,7 @@ export const report: Catalogue["report"] = {
       },
     },
     withRange: (value: string, range: string) => `${value} (${range})`,
-    soFar: (value: string) => `${value} jusqu'ici`,
+    soFar: (value: string) => `${value} (provisoire)`,
     difference: {
       caption: (run: string) => `Écart par rapport à ${run}`,
       captionBare: (run: string) => `Écart par rapport à ${run} (sans intervention)`,
@@ -116,10 +116,11 @@ export const report: Catalogue["report"] = {
       earlier: (shift: number) => `−${commaInt(shift)} ${jours(shift)}`,
       noChange: "aucun changement",
       share: (change: string, share: string) => `${change} (${share} %)`,
-      points: (change: string, points: string) => `${change} (${points} points de pourcentage du taux d'attaque)`,
+      points: (change: string, points: string) =>
+        `${change} (${points} ${plural("fr", Number(points.replace(/[^\d.]/g, "")), { one: "point", other: "points" })} de pourcentage du taux d'attaque)`,
     },
     warningOn: (run: string, check: string) => `Avertissement concernant ${run} : ${check}.`,
-    endedEarly: (runs: string[]) => `${list(runs)} : ${terminees(runs)} avant l'épidémie ; les chiffres marqués « jusqu'ici » ne sont pas définitifs.`,
+    endedEarly: (runs: string[]) => `${list(runs)} : ${terminees(runs)} avant la fin de l'épidémie ; les chiffres marqués « provisoire » ne sont pas définitifs.`,
     olderRuns: (runs: string[], date: string) =>
       `${list(runs)} : le pic et la courbe ne comptent que les infectieux (simulations antérieures au ${date}) ; les autres simulations comptent toutes les personnes infectées, y compris les exposés.`,
     posterior: (run: string, brackets: string) => `${run} : ${brackets}.`,
@@ -128,7 +129,7 @@ export const report: Catalogue["report"] = {
     mediansAndMeans: (runs: string[], means: string[], date: string) =>
       `${list(runs)} : chaque chiffre est la médiane des répétitions de la simulation qui ont pris de l'ampleur (la moyenne de toutes les répétitions pour ${list(means)}, ${enregistrees(means)} avant le ${date}), avec le minimum et le maximum entre parenthèses. La figure trace la répétition médiane.`,
     diedOut: (run: string, died: number, replicates: number) =>
-      `${run} : ${commaInt(died)} ${repetitions(died)} sur ${commaInt(replicates)} ${eteintes(died)} de ses chiffres et de sa courbe.`,
+      `${run} : ${commaInt(died)} ${repetitions(died)} sur ${commaInt(replicates)} ${eteintes(died)} des chiffres et de la courbe de la simulation.`,
     allDiedOut: (run: string, replicates: number) => `${run} : ${commaInt(replicates)} ${repetitions(replicates)} sur ${commaInt(replicates)} se sont éteintes tôt.`,
     noCurve: (run: string) => `${run} : sa courbe n'est pas disponible.`,
     day: "Jour",
@@ -145,9 +146,9 @@ export const report: Catalogue["report"] = {
       ofRunTookOff: (run: string, replicates: number) => `des ${commaInt(replicates)} ${repetitions(replicates)} de ${run} qui ont pris de l'ampleur`,
       ofRunUncounted: (run: string) => `des répétitions de ${run}`,
       fit: (run: string, runs: number) =>
-        `La bande ombrée de ${run} contient 95 % des courbes aux valeurs que permet l'ajustement aux décomptes (${commaInt(runs)} ${simulations(runs)}), toutes les autres valeurs restant fixes.`,
-      fitUncounted: (run: string) => `La bande ombrée de ${run} contient 95 % des courbes aux valeurs que permet l'ajustement aux décomptes, toutes les autres valeurs restant fixes.`,
-      fits: (runs: string[]) => `La bande ombrée de ${list(runs)} contient 95 % des courbes de chaque simulation aux valeurs que permet l'ajustement aux décomptes, toutes les autres valeurs restant fixes.`,
+        `La bande ombrée de ${run} contient 95 % des courbes obtenues pour des valeurs compatibles avec l'ajustement aux décomptes (${commaInt(runs)} ${simulations(runs)}), toutes les autres valeurs restant fixes.`,
+      fitUncounted: (run: string) => `La bande ombrée de ${run} contient 95 % des courbes obtenues pour des valeurs compatibles avec l'ajustement aux décomptes, toutes les autres valeurs restant fixes.`,
+      fits: (runs: string[]) => `Les bandes ombrées de ${list(runs)} contiennent chacune 95 % des courbes de leur simulation obtenues pour des valeurs compatibles avec l'ajustement aux décomptes, toutes les autres valeurs restant fixes.`,
     },
     cumulative: {
       caption: "Infections cumulées par simulation. Entre deux simulations de la même population et du même modèle, l'écart entre leurs courbes un jour donné correspond aux infections évitées jusqu'à ce jour.",
@@ -155,16 +156,16 @@ export const report: Catalogue["report"] = {
     },
     rt: {
       caption:
-        "Le nombre de reproduction effectif au fil du temps (le Rt de Starsim) : le nombre de personnes qu'un cas infecte ce jour-là, compte tenu des mesures en place et de la part de personnes encore susceptibles. Les infections augmentent tant qu'il est supérieur à 1 et diminuent en dessous.",
+        "Le nombre de reproduction effectif au fil du temps (le Rt de Starsim) : le nombre de personnes qu'un cas infecte ce jour-là, compte tenu des mesures en place et de la part de personnes encore susceptibles. Les infections augmentent tant qu'il est supérieur à 1 et diminuent quand il passe en dessous.",
       missing:
-        "Non disponible pour toutes les simulations : ni pour une simulation sur des contacts que seuls des agents peuvent simuler (ménages, écoles et lieux de travail, entre autres), avec traitement, dépistage ou isolement, ni pour une longue simulation d'un modèle divisé en nombreux groupes, ni pour une simulation faite avant l'ajout de cette figure.",
+        "Non disponible pour certaines simulations : celles sur un réseau de contacts que seul un modèle à base d'agents peut simuler (ménages, écoles et lieux de travail, entre autres), celles avec traitement, dépistage ou isolement, les longues simulations d'un modèle divisé en nombreux groupes et celles faites avant l'ajout de cette figure.",
       axis: "Nombre de reproduction (Rt)",
       level: "Rt = 1",
     },
     shaded: (spans: string[]) => `En grisé : ${spans.join(" ; ")}.`,
     calibration: {
       caption: (run: string, series: string) => `${run} : ${series} et modèle ajusté.`,
-      captionBand: (run: string, series: string) => `${run} : ${series} et modèle ajusté, avec la fourchette à 95 % de la courbe ajustée en grisé (les décomptes pris un à un sont plus dispersés).`,
+      captionBand: (run: string, series: string) => `${run} : ${series} et modèle ajusté ; la bande ombrée est la fourchette à 95 % de la courbe ajustée (les décomptes, pris un à un, sont plus dispersés).`,
     },
     byAge: {
       caption: (run: string) => `${run} par classe d'âge.`,
@@ -175,7 +176,7 @@ export const report: Catalogue["report"] = {
   checks: {
     early_fadeout: { nobody: "aucune infection initiale n'a eu lieu", diedOut: "la flambée s'est éteinte tôt" },
     instant_peak: "le pic correspond aux infections initiales elles-mêmes",
-    sub_person_rebound: "les infections sont passées sous une personne puis sont reparties à la hausse",
-    cfr_out_of_range: "la létalité est en dehors de la fourchette de la littérature",
+    sub_person_rebound: "le nombre d'infectés est passé sous une personne, puis est reparti à la hausse",
+    cfr_out_of_range: "la létalité est hors de la fourchette rapportée dans la littérature",
   },
 };

@@ -206,7 +206,7 @@ describe("a run's numbers in every language", () => {
     expect(replicateNote(catalogueFor("es"), summary([took(72_000), died]))).toBe("1 de 2 réplicas se extinguió pronto. Las cifras y el gráfico son de la única que despegó.");
     expect(replicateNote(catalogueFor("fr"), summary([took(72_000), died]))).toBe("1 répétition sur 2 s'est éteinte tôt. Les chiffres et le graphique sont ceux de la seule qui a pris de l'ampleur.");
     expect(replicateNote(catalogueFor("fr"), some)).toContain("2 répétitions sur 5 se sont éteintes tôt.");
-    expect(replicateNote(catalogueFor("zh"), some)).toBe("5 次重复中有 2 次过早消亡。数字是暴发起来的 3 次重复的中位数，并附最低值和最高值；图中绘制的是其中居中的那次。");
+    expect(replicateNote(catalogueFor("zh"), some)).toBe("5 次重复中有 2 次过早消亡。数字是出现暴发的 3 次重复的中位数，并附最低值和最高值；图中绘制的是其中结果居中的那次。");
   });
 
   it.each(LANGUAGES)("in %s, labels the tiles of an unfinished run as so far: all of them while rising, the totals in its tail", (locale) => {
@@ -276,6 +276,6 @@ describe("a run's numbers in every language", () => {
     const band = { ...posterior, of: ["r0", "seed"], held: ["start_day"] };
     expect(posteriorNote(catalogueFor("es"), band)).toBe("Los rangos y la banda del gráfico contienen el 95\u00A0% de 100 simulaciones con valores de R₀ y de las infecciones iniciales que el ajuste admite. Todos los demás valores se mantienen fijos, también el día ajustado en que empiezan los recuentos, así que la incertidumbre real es mayor.");
     expect(posteriorNote(catalogueFor("fr"), band)).toContain("95\u00A0% de 100 simulations à des valeurs de R₀ et des infections initiales");
-    expect(posteriorNote(catalogueFor("zh"), band)).toBe("各范围和图中的带状区域涵盖 100 次模拟中的 95%，这些模拟采用拟合所允许的 R₀ 和初始感染的值。其他各值均保持不变（包括拟合得到的计数起始日），因此实际的不确定性更大。");
+    expect(posteriorNote(catalogueFor("zh"), band)).toBe("各范围和图中的带状区域涵盖 100 次模拟中的 95%，这些模拟采用拟合所允许的 R₀ 和初始感染的值。其他各值均保持不变（包括拟合计数起始日），因此实际的不确定性更大。");
   });
 });

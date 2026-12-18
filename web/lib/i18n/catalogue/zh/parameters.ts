@@ -63,11 +63,11 @@ export const parameters: Catalogue["parameters"] = {
     age_source: "年龄结构来源",
     agents: "个体数",
     duration: "时长",
-    replicates: "重复模拟",
+    replicates: "重复模拟次数",
     solver: "运行方式",
     random_seed: "随机种子",
     fitted_to: "拟合目标",
-    calibrated_to: "校准数据",
+    calibrated_to: "校准结果",
   },
   library: {
     rel_sus: "易感性（相对于成人）",
@@ -171,7 +171,7 @@ export const parameters: Catalogue["parameters"] = {
     exposed_period: "潜隐期",
     interventions: "干预措施",
     fitted_to: "拟合目标",
-    calibrated_to: "校准数据",
+    calibrated_to: "校准结果",
     ran_as: "运行方式",
   },
   interventionTypes: {

@@ -78,6 +78,14 @@ describe("renderHtml in the document's language (multi-language stage 4)", () =>
     expect(fonts("zh")).toBe('Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, "Source Serif Pro", serif');
   });
 
+  // Task 8, at 360 px: in Spanish and French the table of results is wider than the page, the appendix's more so; on a narrow
+  // screen a table scrolls in its own box, the text around it at the page's width. English keeps its page as recorded.
+  it("on a narrow screen lets a table wider than the page scroll in its own box in es, fr and zh, and only there", () => {
+    const rule = /@media screen and \(max-width: 40rem\) \{ table \{ display: block; overflow-x: auto; \} \}/;
+    for (const locale of ["es", "fr", "zh"] as const) expect(renderHtml(composeReport(FIXTURE, NOW, catalogueFor(locale))), locale).toMatch(rule);
+    expect(renderHtml(composeReport(FIXTURE, NOW, en))).not.toMatch(/overflow-x/);
+  });
+
   it("writes an English document as it always did, lang=\"en\"", () => {
     const html = renderHtml(composeReport(FIXTURE, NOW, en));
     expect(html).toBe(recording("report.html.txt"));
