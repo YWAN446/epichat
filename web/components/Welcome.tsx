@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish } from "@/components/i18n/useEnglish";
 import { draftsOf, type ChipSource } from "@/lib/client/drafts";
 import type { Problem } from "@/lib/client/problem";
 import { introQuestions } from "@/lib/client/welcome";
@@ -27,7 +26,6 @@ export function Welcome({ disabled, contactEmail, error, onPick, target, offer, 
   const texts = useTexts();
   const t = texts.chat.welcome;
   // the questions and the examples are EpiChat's messages to the assistant, in the page's language: each button reads what it sends
-  const english = useEnglish();
   return (
     <section aria-labelledby="welcome-heading" className="flex flex-1 flex-col justify-center">
       {offer && (
@@ -45,7 +43,7 @@ export function Welcome({ disabled, contactEmail, error, onPick, target, offer, 
       )}
       <h1 id="welcome-heading" className="mb-6 text-center text-2xl font-semibold text-ink sm:text-3xl">{t.heading}</h1>
       {error && (
-        <p role="alert" {...(error.english ? english : {})} className="mb-3 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
+        <p role="alert" className="mb-3 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
           {error.text}
         </p>
       )}

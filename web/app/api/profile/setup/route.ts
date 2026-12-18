@@ -1,3 +1,4 @@
+import { problemsFor } from "@/lib/i18n/routeProblems";
 import { requireParticipant } from "@/lib/participant.server";
 import { languageCodeOrText } from "@/lib/languages";
 import { SetupInput, diseaseKeyOrText } from "@/lib/profile/schema";
@@ -7,7 +8,6 @@ import { adminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
-const UNAVAILABLE = { code: "service_unavailable", message: "Something went wrong. Please try again." };
 const badRequest = (field: string) => Response.json({ code: "bad_request", field }, { status: 400 });
 
 /** Save the questionnaire (profile spec, section 12): the one route a participant with an incomplete profile may call. */
@@ -40,6 +40,6 @@ export async function POST(request: Request): Promise<Response> {
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("profile setup failed", error instanceof Error ? error.message : String(error));
-    return Response.json(UNAVAILABLE, { status: 500 });
+    return Response.json({ code: "service_unavailable", message: (await problemsFor(gate.user)).routes.failed }, { status: 500 });
   }
 }

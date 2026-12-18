@@ -1,5 +1,5 @@
 /** The questionnaire's and the Profile tab's browser-side helpers (profile spec, sections 3 and 11). */
-import { ownProblem, problemAsItCame, type Problem } from "@/lib/client/problem";
+import { ownProblem, type Problem } from "@/lib/client/problem";
 import type { MemoryKind } from "@/lib/enums";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { longDate } from "@/lib/i18n/dates";
@@ -34,7 +34,7 @@ export function countryLabel(t: Catalogue, iso3: string | null): string {
 
 /*
  * The tab's requests (profile spec, section 12). Every failure is a problem for the tab, never a throw: EpiChat's own
- * (t.profile.saveFailed) in the page's language, or the route's message as it came, in English.
+ * (t.profile.saveFailed), or the route's message, which it writes in the person's language: each in the page's language.
  */
 
 type Done = { ok: true } | { ok: false; problem: Problem };
@@ -44,7 +44,7 @@ const saveFailed = (t: Catalogue) => ownProblem(t.profile.saveFailed);
 /** The route's message when it sent one, else EpiChat's own. */
 async function problemOf(t: Catalogue, response: Response): Promise<Problem> {
   const body = (await response.json().catch(() => null)) as { message?: unknown } | null;
-  return body && typeof body.message === "string" && body.message.length > 0 ? problemAsItCame(body.message) : saveFailed(t);
+  return body && typeof body.message === "string" && body.message.length > 0 ? ownProblem(body.message) : saveFailed(t);
 }
 
 export async function loadProfile(send: typeof fetch = fetch): Promise<{ ok: true; profile: ProfileFields } | { ok: false }> {

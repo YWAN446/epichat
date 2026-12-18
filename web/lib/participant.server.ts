@@ -1,5 +1,7 @@
 import { loadConsent, type ConsentText } from "./consent";
 import { loadSettings, settingsFor, type Settings } from "./config";
+import { catalogueFor } from "./i18n/catalogue";
+import { requestLocale } from "./i18n/server";
 import { apiRefusal, consentOf, participantStatus, redirectFor, type ParticipantStatus } from "./participant";
 
 export { redirectFor };
@@ -47,10 +49,12 @@ export type Gate = { ok: true; user: { id: string; email: string }; settings: Se
 export async function requireParticipant(options: { allowIncompleteProfile?: boolean } = {}): Promise<Gate> {
   const participant = await loadParticipant();
   const waived = options.allowIncompleteProfile === true && participant.status === "profile";
-  const refusal = (waived ? null : apiRefusal(participant.status)) ?? (participant.user ? null : apiRefusal("sign_in"));
-  if (refusal || !participant.user) {
-    const { status, code, message } = refusal ?? apiRefusal("sign_in")!;
-    return { ok: false, response: Response.json({ code, message }, { status }) };
+  const status: ParticipantStatus | null = !participant.user ? "sign_in" : waived || participant.status === "ok" ? null : participant.status;
+  if (status || !participant.user) {
+    // in the person's language: who they are is known here, so nobody is looked up again
+    const t = catalogueFor(await requestLocale({ email: participant.user?.email ?? null }));
+    const { status: http, code, message } = apiRefusal(t, status ?? "sign_in")!;
+    return { ok: false, response: Response.json({ code, message }, { status: http }) };
   }
   return { ok: true, user: participant.user, settings: settingsFor(participant.settings, participant.user.email) };
 }

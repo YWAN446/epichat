@@ -13,7 +13,7 @@ lib/chat/handleChat.ts: That reply ran past the length limit before it finished.
 lib/chat/handleChat.ts: No reply came back. Please try again.
 lib/chat/request.ts: The request could not be read. Please reload the page.
 lib/chat/request.ts: Type a message first.
-lib/chat/request.ts: That message is too long. Keep it under 6000 characters.
+lib/chat/request.ts: That message is too long. Keep it under 6,000 characters.
 lib/chat/runTurn.ts: Tool limit reached for this turn. Answer with what you already have.
 lib/chat/runTurn.ts: [The participant stopped this reply here.]
 lib/chat/runTurn.ts: [This reply ran out of time here and was cut off.]

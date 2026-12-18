@@ -1,3 +1,4 @@
+import { problemsFor } from "@/lib/i18n/routeProblems";
 import { requireParticipant } from "@/lib/participant.server";
 import { languageCodeOrText } from "@/lib/languages";
 import { EMPTY_PROFILE, ProfilePatch, diseaseKeyOrText, type ProfilePatchArgs } from "@/lib/profile/schema";
@@ -7,12 +8,11 @@ import { adminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
-const UNAVAILABLE = { code: "service_unavailable", message: "Something went wrong. Please try again." };
 const badRequest = (field: string) => Response.json({ code: "bad_request", field }, { status: 400 });
 
-function failed(what: string, error: unknown): Response {
+async function failed(user: { email: string }, what: string, error: unknown): Promise<Response> {
   console.error(what, error instanceof Error ? error.message : String(error));
-  return Response.json(UNAVAILABLE, { status: 500 });
+  return Response.json({ code: "service_unavailable", message: (await problemsFor(user)).routes.failed }, { status: 500 });
 }
 
 /** The participant's fields and preferences (profile spec, section 12). */
@@ -23,7 +23,7 @@ export async function GET(): Promise<Response> {
     const profile = await supabaseProfileStore(adminClient()).get(gate.user.id);
     return Response.json({ profile: profile?.fields ?? EMPTY_PROFILE });
   } catch (error) {
-    return failed("profile read failed", error);
+    return failed(gate.user, "profile read failed", error);
   }
 }
 
@@ -58,6 +58,6 @@ export async function PATCH(request: Request): Promise<Response> {
     const profile = await store.get(gate.user.id);
     return Response.json({ profile: profile?.fields ?? EMPTY_PROFILE });
   } catch (error) {
-    return failed("profile update failed", error);
+    return failed(gate.user, "profile update failed", error);
   }
 }

@@ -138,7 +138,6 @@ const START_DAY = "the start day a fit's search found, a day of the run named by
  */
 export const BARE_NUMBERS: ByPlace<string> = {
   "common.run": { 0: "a run is named by its number: Run 12345, as the Runs section and the report write it" },
-  "chat.composer.tooLong": { 0: "the longest message, bare as English writes it today: Keep it under 6000 characters" },
   "chat.attach.raggedLine": { 0: "a line of a file is named by its number, as an editor shows it: Line 2 of raw.csv" },
   "chat.attach.tooManyRows": { 1: "the rows of a file over the limit, bare as English writes them today: daily.csv has 1095 rows" },
   "chat.attach.unnamedPictureTooManyRows": { 0: "the rows of a picture over the limit, bare as English writes them today: picture has 1095 rows" },

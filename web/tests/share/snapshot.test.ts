@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CUT_OFF_NOTICE } from "@/lib/chat/handleChat";
+import { en } from "@/lib/i18n/catalogue/en";
 import type { ReplayTurn } from "@/lib/db/turns";
 import { SNAPSHOT_MAX_BYTES, buildSnapshot, snapshotBytes } from "@/lib/share/snapshot";
 import type { RunPayload } from "@/lib/tools/types";
@@ -23,7 +23,7 @@ describe("buildSnapshot", () => {
     const series = new Map([["run-1", { day: DAYS, n_infected: DAYS.map((d) => d % 7) }]]);
     const snapshot = buildSnapshot({ title: "Measles in Kenya", replay, series, report: null }, NOW);
     expect(snapshot).toMatchObject({ version: 1, title: "Measles in Kenya", takenAt: NOW.toISOString(), report: null });
-    expect(snapshot.turns.map((t) => [t.id, t.userText, t.notice])).toEqual([["t1", "Model measles in Kenya", null], ["t2", "And again", CUT_OFF_NOTICE]]);
+    expect(snapshot.turns.map((t) => [t.id, t.userText, t.notice])).toEqual([["t1", "Model measles in Kenya", null], ["t2", "And again", en.problems.cutOff]]);
     const first = snapshot.turns[0].blocks[1];
     if (first.kind !== "tool_result" || first.payload.kind !== "run") throw new Error("run");
     expect(first.payload.series?.day.length).toBeLessThanOrEqual(401);

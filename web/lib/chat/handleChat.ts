@@ -28,11 +28,11 @@ import { easternDay, easternMonthStart } from "@/lib/time";
 import { TOOLS, executeTool } from "@/lib/tools";
 import { emptyScenario, type Scenario, type ToolDeps } from "@/lib/tools/types";
 import { capMessage, type TurnReservation, type UsageStore } from "@/lib/usage";
-import { STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE, blockOf, createEventSink, type ChatStreamEvent, type TurnEvent } from "./events";
+import { blockOf, createEventSink, type ChatStreamEvent, type NoticeCode, type TurnEvent } from "./events";
 import { parseNext, parseRecap } from "./next";
 import { firstUserMessage, systemBlocks } from "./prompt";
 import { parseChatRequest } from "./request";
-import { TIME_LIMIT, WEB_TOOLS, runTurn, type TurnStop } from "./runTurn";
+import { TIME_LIMIT, WEB_TOOLS, runTurn } from "./runTurn";
 import { advanceStage } from "./stages";
 
 export type ChatDeps = {
@@ -51,22 +51,11 @@ export type ChatDeps = {
   adapters: Adapters;
   now: () => Date;
   newId: () => string;
-  /** The language of the person's pages, told to the assistant after its cached instructions. */
+  /**
+   * The language of the person's pages, told to the assistant after its cached instructions; what the person is told when a
+   * reply fails or is cut short is in it too (t.problems). What the model reads back stays English (lib/chat/runTurn.ts).
+   */
   locale: Locale;
-};
-
-// The Python agent's texts for a technical failure, a refusal, and an
-// exhausted pause; CampusOtter's for the rest.
-export const UNAVAILABLE = "Something went wrong while processing that (a technical error, not a problem with your request). Please try again — the conversation is intact.";
-export const CONVERSATION_INVALID = "This conversation can no longer be continued. Please start a new one.";
-export const CONVERSATION_NOT_FOUND = "That conversation is no longer available. Please start a new one.";
-export const CUT_OFF_NOTICE = "This reply reached the length limit and was cut off. Ask me to continue.";
-export const DISCARD_MESSAGES: Record<Exclude<TurnStop, "end_turn" | "aborted">, string> = {
-  refusal: "I'm unable to help with that request. Let's get back to epidemic simulations — what would you like to model?",
-  paused: "That search ran longer than I can continue in one turn. Ask me again and I'll pick it up.",
-  tool_limit: "That needed more steps than one message allows. Try a narrower question.",
-  max_tokens: "That reply ran past the length limit before it finished. Try asking for less at once.",
-  empty: "No reply came back. Please try again.",
 };
 
 type Message = Anthropic.Beta.BetaMessageParam;
@@ -90,7 +79,12 @@ export async function handleChat(
     }
   };
 
-  const parsed = parseChatRequest(rawBody, deps.settings);
+  // what the person is told when the reply fails or is cut short, in their language (t.problems)
+  const t = catalogueFor(deps.locale);
+  const unavailable = t.problems.chat.unavailable;
+  /** A notice's mark of its language: none for English, as on every notice stored before. */
+  const language = deps.locale === "en" ? {} : { language: deps.locale };
+  const parsed = parseChatRequest(t, rawBody, deps.settings);
   if (!parsed.ok) {
     send({ type: "error", code: parsed.problem.code, message: parsed.problem.message });
     return;
@@ -106,11 +100,11 @@ export async function handleChat(
       monthlyBudgetUsd: deps.settings.monthlyBudgetUsd,
     });
   } catch {
-    send({ type: "error", code: "service_unavailable", message: UNAVAILABLE });
+    send({ type: "error", code: "service_unavailable", message: unavailable });
     return;
   }
   if (reservation !== "ok") {
-    send({ type: "error", code: reservation, message: capMessage(reservation, deps.settings) });
+    send({ type: "error", code: reservation, message: capMessage(t, reservation, deps.settings) });
     return;
   }
 
@@ -130,7 +124,7 @@ export async function handleChat(
     if (request.conversationId) {
       const found = await deps.conversations.get(request.conversationId, user.id);
       if (!found) {
-        send({ type: "error", code: "conversation_not_found", message: CONVERSATION_NOT_FOUND });
+        send({ type: "error", code: "conversation_not_found", message: t.problems.chat.conversationNotFound });
         return;
       }
       conversationId = found.id;
@@ -148,7 +142,7 @@ export async function handleChat(
   } catch (error) {
     // These log lines carry no request content.
     console.error("chat could not load the conversation", failureText(error));
-    send({ type: "error", code: "service_unavailable", message: UNAVAILABLE });
+    send({ type: "error", code: "service_unavailable", message: unavailable });
     return;
   }
 
@@ -194,7 +188,7 @@ export async function handleChat(
     sim: deps.sim,
     adapters: deps.adapters,
     contextText,
-    texts: catalogueFor(deps.locale),
+    texts: t,
     turnId,
     async onRun(record) {
       // A simulation dropped because the reply was stopped is not a failed run.
@@ -336,6 +330,7 @@ export async function handleChat(
       maxPauseContinuations: deps.settings.maxPauseContinuations,
       executeTool: runTool,
       onEvent,
+      texts: t,
       onWebResults: (results) => {
         // disease scope: the addresses a confirmed web value may cite; the newest 300 are kept
         for (const hit of results) if (!scenario.webSources.some((source) => source.url === hit.url)) scenario.webSources.push({ title: hit.title, url: hit.url, kind: "search" });
@@ -359,10 +354,12 @@ export async function handleChat(
       const timedOut = signal?.reason === TIME_LIMIT;
       if (result.appended.length > 0) {
         messages = [userMessage, ...result.appended];
-        sink.block(timedOut ? { kind: "notice", message: TIME_LIMIT_NOTICE, code: "time_limit" } : { kind: "notice", message: STOPPED_NOTICE, code: "stopped" });
+        // stored in the person's language; the code decides, and a page words it in its own language
+        const code: NoticeCode = timedOut ? "time_limit" : "stopped";
+        sink.block({ kind: "notice", message: t.problems.notices[code], code, ...language });
         outcome = { type: "done", turnId, conversationId, notice: null };
       } else {
-        outcome = timedOut ? { type: "discard", message: TIME_LIMIT_NOTHING, code: "time_limit_nothing" } : { type: "discard", message: STOPPED_NOTHING, code: "stopped_nothing" };
+        outcome = timedOut ? { type: "discard", message: t.problems.timeLimitNothing, code: "time_limit_nothing" } : { type: "discard", message: t.chat.reply.stoppedNothing, code: "stopped_nothing" };
       }
     } else if (result.appended.length > 0) {
       messages = [userMessage, ...result.appended];
@@ -372,18 +369,18 @@ export async function handleChat(
       if (recap && recap.length > 0) sink.block({ kind: "recap", items: recap });
       const items = parseNext(finalText);
       if (items && items.length > 0) sink.block({ kind: "suggestions", items });
-      outcome = { type: "done", turnId, conversationId, notice: result.stop === "max_tokens" ? CUT_OFF_NOTICE : null };
+      outcome = result.stop === "max_tokens" ? { type: "done", turnId, conversationId, notice: t.problems.cutOff, ...(deps.locale === "en" ? {} : { noticeLanguage: deps.locale }) } : { type: "done", turnId, conversationId, notice: null };
     } else {
-      outcome = { type: "discard", message: DISCARD_MESSAGES[result.stop === "end_turn" ? "empty" : result.stop] };
+      outcome = { type: "discard", message: t.problems.discards[result.stop === "end_turn" ? "empty" : result.stop] };
     }
   } catch (error) {
     if (signal?.aborted) {
       stop = "aborted";
     } else if (error instanceof Anthropic.BadRequestError) {
-      outcome = { type: "error", code: "conversation_invalid", message: CONVERSATION_INVALID };
+      outcome = { type: "error", code: "conversation_invalid", message: t.problems.chat.conversationInvalid };
     } else {
       console.error("chat turn failed", failureText(error));
-      outcome = { type: "error", code: "service_unavailable", message: UNAVAILABLE };
+      outcome = { type: "error", code: "service_unavailable", message: unavailable };
     }
   }
 
@@ -433,7 +430,7 @@ export async function handleChat(
     if (outcome) send(outcome);
   } catch (error) {
     console.error("finish_turn failed", failureText(error));
-    send({ type: "error", code: "service_unavailable", message: UNAVAILABLE });
+    send({ type: "error", code: "service_unavailable", message: unavailable });
   } finally {
     // A first message whose reply was stopped before it had done anything leaves a conversation with nothing in it:
     // take it off the list (the page gives the message back, and sending it again opens a new one).

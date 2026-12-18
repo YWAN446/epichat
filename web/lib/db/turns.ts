@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { KEPT_CODES, KEPT_NOTICES, type Block, type NoticeCode, type StoredEvent } from "@/lib/chat/events";
+import { KEPT_CODES, type Block, type NoticeCode, type StoredEvent } from "@/lib/chat/events";
 import type { Stage, StepEventKind } from "@/lib/enums";
 import type { ScenarioJson } from "./scenarios";
 
@@ -95,6 +95,16 @@ type ReplayRow = {
   turn_events: EventRow[] | null;
 };
 const SHOWN = ["end_turn", "max_tokens", "aborted"];
+
+/**
+ * The sentences of the notices that marked a stopped reply as kept, as turns stored before notices had codes hold them (in
+ * English: the person's language came later, with its code). KEPT_CODES is the rule now; these are the stored sentences, so
+ * they stay as they were written whatever the catalogue says later.
+ */
+export const KEPT_NOTICES: readonly string[] = [
+  "This reply was stopped before it finished. What it had done up to here is kept.",
+  "This reply ran out of time and was cut off: one reply can take five minutes at most. What it had done up to here is kept. Ask me to continue.",
+];
 
 /** Whether a stored event is a notice that marks a stopped reply as kept: a code decides; a notice with none (stored before codes, or one that never has a code, like the web errors) is known by its sentence. */
 function keptNotice(event: EventRow): boolean {

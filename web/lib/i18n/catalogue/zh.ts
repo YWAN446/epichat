@@ -19,6 +19,7 @@ import { share } from "./zh/share";
 import { sidebar } from "./zh/sidebar";
 import { names } from "./zh/names";
 import { notes } from "./zh/notes";
+import { problems } from "./zh/problems";
 
 export const zh: Catalogue = {
   locale: "zh",
@@ -47,6 +48,7 @@ export const zh: Catalogue = {
   charts,
   results,
   notes,
+  problems,
   profile,
   firstSteps,
   signIn: {

@@ -15,7 +15,7 @@ vi.mock("@/lib/i18n/server", () => ({ requestLocale: async () => page.locale }))
 import ProfilePage from "@/app/profile/page";
 import { ProfileSetup } from "@/components/ProfileSetup";
 import { MemoryItem, MemoryListView, Preferences, ProblemLine, ProfilePanel, draftOf, patchOf } from "@/components/panel/ProfilePanel";
-import { ownProblem, problemAsItCame } from "@/lib/client/problem";
+import { ownProblem } from "@/lib/client/problem";
 import { loadSettings } from "@/lib/config";
 import { loadConsent } from "@/lib/consent";
 import { EXPERIENCE_LABELS, GOAL_LABELS, MEMORY_KINDS, MEMORY_KIND_LABELS, RESULTS_PREF_LABELS, ROLE_LABELS } from "@/lib/enums";
@@ -213,8 +213,8 @@ describe("the questionnaire and the Profile tab in every language", () => {
   ];
   const list = (over: Partial<Parameters<typeof MemoryListView>[0]>) =>
     h(MemoryListView, { enabled: true, state: { status: "ready", items: MEMORIES }, problem: null, confirming: false, busy: false, onRetry: NOTHING, onSave: PRESSED, onRemove: NOTHING, onAdd: PRESSED, onConfirm: NOTHING, onForget: NOTHING, ...over });
-  // each list in English and in the page's language: EpiChat's own problem is in the page's language
-  const lists = (own: string): ReactNode[] => [
+  // each list in English and in the page's language: EpiChat's own problem, and a route's, are in the page's language
+  const lists = (own: string, gone = en.problems.routes.memoryGone): ReactNode[] => [
     list({ state: { status: "loading" } }),
     list({ state: { status: "failed" }, enabled: false }),
     list({ state: { status: "ready", items: [] } }),
@@ -222,13 +222,13 @@ describe("the questionnaire and the Profile tab in every language", () => {
     list({ confirming: true }),
     list({ confirming: true, state: { status: "ready", items: MEMORIES.slice(0, 1) } }),
     list({ problem: ownProblem(own) }),
-    list({ problem: problemAsItCame("That memory is no longer there.") }),
+    list({ problem: ownProblem(gone) }),
   ];
 
   it.each(OTHERS)("in %s, the Profile tab is translated in every state its list can be in, its dates too; the languages' list stays English and the memories are the person's words", (locale) => {
     const t = catalogueFor(locale);
     const englishNodes = [...tab(true), ...tab(false), ...lists(en.profile.saveFailed)];
-    const nodes = [...tab(true), ...tab(false), ...lists(t.profile.saveFailed)];
+    const nodes = [...tab(true), ...tab(false), ...lists(t.profile.saveFailed, t.problems.routes.memoryGone)];
     nodes.forEach((node, index) => {
       const english = renderIn("en", englishNodes[index]);
       const html = renderIn(locale, node);
@@ -245,13 +245,13 @@ describe("the questionnaire and the Profile tab in every language", () => {
     expect(renderIn(locale, lists(t.profile.saveFailed)[4])).toContain(t.profile.memory.forgetAll(MEMORIES.length).replaceAll("'", "&#x27;"));
   });
 
-  it("marks a route's message as English, and shows EpiChat's own in the page's language", () => {
+  it("shows EpiChat's own problem and a route's message in the page's language, unmarked", () => {
     const own = (locale: Locale) => renderIn(locale, h(ProblemLine, { problem: ownProblem(catalogueFor(locale).profile.saveFailed) }));
-    const route = (locale: Locale) => renderIn(locale, h(ProblemLine, { problem: problemAsItCame("That memory is no longer there.") }));
+    const route = (locale: Locale) => renderIn(locale, h(ProblemLine, { problem: ownProblem(catalogueFor(locale).problems.routes.memoryGone) }));
     expect(own("en")).toBe('<p role="alert" class="text-xs text-warn-ink">Could not save. Please try again.</p>');
     expect(route("en")).toBe('<p role="alert" class="text-xs text-warn-ink">That memory is no longer there.</p>');
     expect(own("fr")).toBe("<p role=\"alert\" class=\"text-xs text-warn-ink\">Impossible d&#x27;enregistrer. Veuillez réessayer.</p>");
-    expect(route("fr")).toBe('<p role="alert" lang="en" class="text-xs text-warn-ink">That memory is no longer there.</p>');
+    expect(route("fr")).toBe('<p role="alert" class="text-xs text-warn-ink">Cet élément mémorisé n&#x27;existe plus.</p>');
   });
 });
 

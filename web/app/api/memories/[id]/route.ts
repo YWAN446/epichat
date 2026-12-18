@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MemoryPatchInput, supabaseMemoryStore, type MemoryPatchArgs } from "@/lib/db/memories";
+import { problemsFor } from "@/lib/i18n/routeProblems";
 import { requireParticipant } from "@/lib/participant.server";
 import { supabaseStepEventSink } from "@/lib/stepEvents";
 import { adminClient } from "@/lib/supabase/admin";
@@ -8,13 +9,15 @@ export const runtime = "nodejs";
 
 type Context = { params: Promise<{ id: string }> };
 
-const UNAVAILABLE = { code: "service_unavailable", message: "Something went wrong. Please try again." };
-const NOT_FOUND = { code: "not_found", message: "That memory is no longer there." };
 const badRequest = (field: string) => Response.json({ code: "bad_request", field }, { status: 400 });
 
-function failed(what: string, error: unknown): Response {
+async function failed(user: { email: string }, what: string, error: unknown): Promise<Response> {
   console.error(what, error instanceof Error ? error.message : String(error));
-  return Response.json(UNAVAILABLE, { status: 500 });
+  return Response.json({ code: "service_unavailable", message: (await problemsFor(user)).routes.failed }, { status: 500 });
+}
+
+async function gone(user: { email: string }): Promise<Response> {
+  return Response.json({ code: "not_found", message: (await problemsFor(user)).routes.memoryGone }, { status: 404 });
 }
 
 async function idOf(context: Context): Promise<string | null> {
@@ -41,11 +44,11 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const admin = adminClient();
   try {
     const changed = await supabaseMemoryStore(admin).update(gate.user.id, id, patch, new Date());
-    if (!changed) return Response.json(NOT_FOUND, { status: 404 });
+    if (!changed) return gone(gate.user);
     await supabaseStepEventSink(admin).log(gate.user.id, [{ kind: "memory_updated", meta: { memory_id: id, fields: fields.join(",") } }]);
     return new Response(null, { status: 204 });
   } catch (error) {
-    return failed("memory update failed", error);
+    return failed(gate.user, "memory update failed", error);
   }
 }
 
@@ -58,10 +61,10 @@ export async function DELETE(_request: Request, context: Context): Promise<Respo
   const admin = adminClient();
   try {
     const changed = await supabaseMemoryStore(admin).deactivate(gate.user.id, id, new Date());
-    if (!changed) return Response.json(NOT_FOUND, { status: 404 });
+    if (!changed) return gone(gate.user);
     await supabaseStepEventSink(admin).log(gate.user.id, [{ kind: "memory_removed", meta: { memory_id: id } }]);
     return new Response(null, { status: 204 });
   } catch (error) {
-    return failed("memory remove failed", error);
+    return failed(gate.user, "memory remove failed", error);
   }
 }

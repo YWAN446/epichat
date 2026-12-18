@@ -84,11 +84,10 @@ export function ProfilePanel({ profile, memoryWrites, onProfileChange, onSection
   );
 }
 
-/** Why a save did not happen: EpiChat's own sentence in the page's language, or a route's message as it came, marked English. */
+/** Why a save did not happen: EpiChat's own sentence or a route's message, each in the page's language. */
 export function ProblemLine({ problem }: { problem: Problem }) {
-  const english = useEnglish();
   return (
-    <p role="alert" {...(problem.english ? english : {})} className={WARN}>
+    <p role="alert" className={WARN}>
       {problem.text}
     </p>
   );

@@ -610,6 +610,12 @@ export function examplesFor(t: Catalogue): Examples {
       passwordRules: { length: COUNTS },
       useDomain: [["example.org"]],
     },
+    problems: {
+      // the search service's own codes, as they come (lib/chat/runTurn.ts)
+      webError: [["max_uses_exceeded"], ["too_many_requests"], ["url_not_accessible"]],
+      limits: { daily: [[40], ...COUNTS] },
+      routes: { memoryFull: [[30], ...COUNTS] },
+    },
   };
 }
 

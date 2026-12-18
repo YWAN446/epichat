@@ -50,7 +50,7 @@ export const chat = {
     stopping: "Stopping…",
     stopReply: "Stop the reply",
     stoppingReply: "Stopping the reply",
-    tooLong: (max: number) => `That message is too long. Keep it under ${max} ${plural("en", max, { one: "character", other: "characters" })}.`,
+    tooLong: (max: number) => `That message is too long. Keep it under ${commaInt(max)} ${plural("en", max, { one: "character", other: "characters" })}.`,
   },
 
   /** What is said when a reply fails or will not stop. */

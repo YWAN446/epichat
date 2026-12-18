@@ -35,8 +35,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!gate.ok) return gate.response;
   const { user, settings } = gate;
 
-  // read here, while the request's cookies are readable, not inside the stream
-  const locale = await requestLocale();
+  // read here, while the request's cookies are readable, not inside the stream; the gate knows who is signed in, so nobody
+  // is looked up again
+  const locale = await requestLocale({ email: user.email });
   const rawBody = await request.text();
   anthropic ??= new Anthropic();
   const admin = adminClient();

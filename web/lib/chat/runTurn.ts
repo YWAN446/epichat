@@ -8,6 +8,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ApiCall } from "@/lib/db/turns";
 import type { Effort, ModelId, ThinkingDisplay } from "@/lib/enums";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { ToolOutcome } from "@/lib/tools/types";
 import type { TurnEvent } from "./events";
 
@@ -38,6 +39,8 @@ export type TurnArgs = {
   maxPauseContinuations: number;
   executeTool: (name: string, input: unknown) => Promise<ToolOutcome>;
   onEvent: (event: TurnEvent) => void;
+  /** The person's catalogue: a failed web search or fetch is told in their language (what the model reads stays English). */
+  texts: Catalogue;
   /** The pages a web search returned (disease scope: the addresses a web value may cite); they are not events anyone sees. */
   onWebResults?: (results: { url: string; title: string }[]) => void;
   /** Filled in as each model call completes, so a turn that later throws is still billed. */
@@ -73,8 +76,13 @@ function dropped(stop: TurnStop, firstTokenAt: Date | null, refusalCategory: str
   return { appended: [], stop, refusalCategory, firstTokenAt };
 }
 
-/** The event a completed content block produces, or null for blocks nobody sees (text, search hits, code execution). */
-export function eventOfBlock(block: Anthropic.Beta.BetaContentBlock): TurnEvent | null {
+/** A failed web search or fetch, in `t`'s language: the service's code as it came. */
+function webError(t: Catalogue, code: string): TurnEvent {
+  return { type: "notice", message: t.problems.webError(code), ...(t.locale === "en" ? {} : { language: t.locale }) };
+}
+
+/** The event a completed content block produces, or null for blocks nobody sees (text, search hits, code execution); a notice in `t`'s language. */
+export function eventOfBlock(t: Catalogue, block: Anthropic.Beta.BetaContentBlock): TurnEvent | null {
   switch (block.type) {
     case "thinking":
       return block.thinking ? { type: "thinking", summary: block.thinking } : null;
@@ -83,9 +91,9 @@ export function eventOfBlock(block: Anthropic.Beta.BetaContentBlock): TurnEvent 
     case "server_tool_use":
       return block.name === "web_search" ? { type: "web_search", query: String((block.input as { query?: unknown }).query ?? "") } : null;
     case "web_search_tool_result":
-      return Array.isArray(block.content) ? null : { type: "notice", message: `WEB ERROR: ${block.content.error_code}` };
+      return Array.isArray(block.content) ? null : webError(t, block.content.error_code);
     case "web_fetch_tool_result":
-      if (block.content.type === "web_fetch_tool_result_error") return { type: "notice", message: `WEB ERROR: ${block.content.error_code}` };
+      if (block.content.type === "web_fetch_tool_result_error") return webError(t, block.content.error_code);
       // The page title lives on the nested document block; the URL is the fallback.
       return { type: "web_fetch", url: block.content.url, title: block.content.content.title || block.content.url };
     default:
@@ -199,7 +207,7 @@ export async function runTurn(args: TurnArgs): Promise<TurnResult> {
       announce({ type: "text", delta });
     });
     stream.on("contentBlock", (block) => {
-      const event = eventOfBlock(block);
+      const event = eventOfBlock(args.texts, block);
       if (event) announce(event);
       if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
         try {

@@ -51,17 +51,17 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
   });
 
   it("passes on why a picture gave nothing, and says what it reads when the file is another kind", async () => {
-    const readPicture = vi.fn(async () => ({ ok: false as const, problem: { text: "No table of counts was found in the picture.", english: true } }));
+    const readPicture = vi.fn(async () => ({ ok: false as const, problem: { text: "No table of counts was found in the picture." } }));
     // the route's own message, shown as it came: English, and marked so
-    expect(await attachCounts(en, file("…", "chart.png", "image/png"), { readPicture })).toEqual({ ok: false, problem: { text: "No table of counts was found in the picture.", english: true } });
+    expect(await attachCounts(en, file("…", "chart.png", "image/png"), { readPicture })).toEqual({ ok: false, problem: { text: "No table of counts was found in the picture." } });
     const refused = await attachCounts(en, file("PK", "book.xlsx"), { readPicture });
-    expect(refused).toEqual({ ok: false, problem: { text: "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first.", english: false } });
-    expect(await attachCounts(en, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "No column of numbers was found in notes.txt.", english: false } });
-    expect(await attachCounts(en, file("", "empty.csv"), { readPicture })).toEqual({ ok: false, problem: { text: "empty.csv could not be read as a table. Use a CSV file with one row for each day or week.", english: false } });
+    expect(refused).toEqual({ ok: false, problem: { text: "EpiChat reads counts from a CSV or text file, or from a picture of a table (PNG or JPEG). Save a spreadsheet as CSV first." } });
+    expect(await attachCounts(en, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "No column of numbers was found in notes.txt." } });
+    expect(await attachCounts(en, file("", "empty.csv"), { readPicture })).toEqual({ ok: false, problem: { text: "empty.csv could not be read as a table. Use a CSV file with one row for each day or week." } });
     const ragged = await attachCounts(en, file("date,cases\n2024-01-01,1,234\n2024-01-08,987\n2024-01-15,45\n", "raw.csv"), { readPicture });
-    expect(ragged).toEqual({ ok: false, problem: { text: "Line 2 of raw.csv does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma).", english: false } });
+    expect(ragged).toEqual({ ok: false, problem: { text: "Line 2 of raw.csv does not line up with the other rows, so its numbers cannot be placed. Use a CSV file with the same columns in every row (a number such as 1,234 needs quotes, or no comma)." } });
     const gone = Object.assign(file("x", "gone.csv"), { text: async () => Promise.reject(new Error("NotFoundError")) });
-    expect(await attachCounts(en, gone, { readPicture })).toEqual({ ok: false, problem: { text: "gone.csv could not be opened. Choose the file again.", english: false } });
+    expect(await attachCounts(en, gone, { readPicture })).toEqual({ ok: false, problem: { text: "gone.csv could not be opened. Choose the file again." } });
   });
 
   it("sends a picture no larger than 2,400 on its long side, and refuses one too long and narrow to read once it fits", () => {
@@ -83,13 +83,13 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(attachedNote(t, { kind: "table", rows: 18 }, "liberia.csv")).toBe("18 lignes ajoutées depuis liberia.csv. Indiquez de quoi il s'agit (cas ou décès, où, par jour ou par semaine), puis envoyez.");
     expect(attachedNote(t, { kind: "picture", rows: 1 }, "")).toBe("1 ligne lue dans l'image. La lecture peut comporter des erreurs\u00a0: vérifiez chaque nombre par rapport à l'image avant d'envoyer.");
     const readPicture = vi.fn();
-    expect(await attachCounts(t, file("PK", "book.xlsx"), { readPicture })).toEqual({ ok: false, problem: { text: t.chat.attach.unsupported, english: false } });
-    expect(await attachCounts(t, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans notes.txt.", english: false } });
-    expect(await attachCounts(t, file("date,cases\n2024-01-01,1,234\n", "raw.csv"), { readPicture })).toMatchObject({ ok: false, problem: { english: false, text: expect.stringMatching(/^La ligne 2 de raw\.csv /) } });
+    expect(await attachCounts(t, file("PK", "book.xlsx"), { readPicture })).toEqual({ ok: false, problem: { text: t.chat.attach.unsupported } });
+    expect(await attachCounts(t, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans notes.txt." } });
+    expect(await attachCounts(t, file("date,cases\n2024-01-01,1,234\n", "raw.csv"), { readPicture })).toMatchObject({ ok: false, problem: { text: expect.stringMatching(/^La ligne 2 de raw\.csv /) } });
     expect(await attachCounts(t, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: "Décomptes du fichier «\u00a0liberia.csv\u00a0» (2 lignes)\u00a0:\nweek: 1, 2\ncases: 4, 9" });
     // a picture that came without a name: the refusal has the picture as its subject, in the page's language
     const words = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "note", values: ["a", "b"] }] } }));
-    expect(await attachCounts(t, file("…", "", "image/png"), { readPicture: words })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans l'image.", english: false } });
+    expect(await attachCounts(t, file("…", "", "image/png"), { readPicture: words })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans l'image." } });
   });
 });
 

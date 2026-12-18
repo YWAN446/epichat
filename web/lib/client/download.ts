@@ -1,14 +1,14 @@
 /** A report file fetched for a download: the panel shows the route's message when the sim service cannot render (report spec, section 11). */
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/enums";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
-import { ownProblem, problemAsItCame, type Problem } from "./problem";
+import { ownProblem, type Problem } from "./problem";
 
 /** The download links' order: the participant's preferred format first (profile spec, section 10). */
 export function orderFormats(preferred: ExportFormat): ExportFormat[] {
   return [preferred, ...EXPORT_FORMATS.filter((format) => format !== preferred)];
 }
 
-/** A failure is the route's message as it came, or EpiChat's own sentence when the route gave none. */
+/** A failure is the route's message, in the person's language, or EpiChat's own sentence when the route gave none. */
 export type FetchedReport = { ok: true; blob: Blob; filename: string } | { ok: false; problem: Problem };
 
 /** The file name the route chose, from Content-Disposition; the format from the URL otherwise. */
@@ -43,7 +43,8 @@ export async function fetchReport(t: Catalogue, url: string, send: typeof fetch 
   if (!response.ok) {
     try {
       const body = (await response.json()) as { message?: unknown };
-      if (typeof body.message === "string" && body.message) return { ok: false, problem: problemAsItCame(body.message) };
+      // the route answers in the person's language, which is the page's
+      if (typeof body.message === "string" && body.message) return { ok: false, problem: ownProblem(body.message) };
     } catch {
       // Not JSON: EpiChat's own sentence below.
     }

@@ -19,6 +19,7 @@ import { share } from "./es/share";
 import { sidebar } from "./es/sidebar";
 import { names } from "./es/names";
 import { notes } from "./es/notes";
+import { problems } from "./es/problems";
 
 export const es: Catalogue = {
   locale: "es",
@@ -47,6 +48,7 @@ export const es: Catalogue = {
   charts,
   results,
   notes,
+  problems,
   profile,
   firstSteps,
   signIn: {

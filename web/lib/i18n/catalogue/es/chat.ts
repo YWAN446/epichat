@@ -49,7 +49,7 @@ export const chat: Catalogue["chat"] = {
     stopping: "Deteniendo…",
     stopReply: "Detener la respuesta",
     stoppingReply: "Deteniendo la respuesta",
-    tooLong: (max: number) => `Ese mensaje es demasiado largo. Debe tener menos de ${max} ${caracteres(max)}.`,
+    tooLong: (max: number) => `Ese mensaje es demasiado largo. Debe tener menos de ${commaInt(max)} ${caracteres(max)}.`,
   },
 
   reply: {

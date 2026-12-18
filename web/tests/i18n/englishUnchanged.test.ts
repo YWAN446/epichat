@@ -1,24 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { COUNTS_CALLS, COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
-import { fakeAdmin } from "../helpers/fakeAdmin";
+import { routeAnswers } from "../helpers/routeAnswers";
 import { BARE_NUMBERS, NARROW_COUNTS, leaves } from "../helpers/i18n";
 import { searchError } from "../chat/helpers";
 import { FIXTURE } from "../report/fixture";
-import { POST as readCounts } from "@/app/api/counts/read/route";
-import { GET as diseaseReferences } from "@/app/api/diseases/[key]/references/route";
-import { DELETE as removeMemory } from "@/app/api/memories/[id]/route";
-import { GET as listMemories, POST as addMemory } from "@/app/api/memories/route";
-import { GET as readProfile } from "@/app/api/profile/route";
-import { POST as setUpProfile } from "@/app/api/profile/setup/route";
-import { GET as readReport } from "@/app/api/reports/[id]/route";
-import { GET as readRun } from "@/app/api/runs/[id]/route";
-import { GET as readScript } from "@/app/api/runs/[id]/script/route";
-import { POST as share } from "@/app/api/shares/route";
-import { POST as stopTurn } from "@/app/api/turns/[id]/stop/route";
-import { STOPPED_NOTHING, STOPPED_NOTICE, TIME_LIMIT_NOTHING, TIME_LIMIT_NOTICE } from "@/lib/chat/events";
-import { CONVERSATION_INVALID, CONVERSATION_NOT_FOUND, CUT_OFF_NOTICE, DISCARD_MESSAGES, UNAVAILABLE } from "@/lib/chat/handleChat";
 import { systemBlocks } from "@/lib/chat/prompt";
 import { parseChatRequest } from "@/lib/chat/request";
 import { STOPPED_MARK, STOPPED_TOOL, TIMED_OUT_MARK, TOOL_LIMIT_RESULT, eventOfBlock } from "@/lib/chat/runTurn";
@@ -28,7 +14,6 @@ import { tryNextLabels } from "@/lib/client/tryNext";
 import { statusText } from "@/lib/client/turn";
 import { introQuestions } from "@/lib/client/welcome";
 import { loadSettings } from "@/lib/config";
-import { readCountsImage } from "@/lib/counts/readImage";
 import { countsBlock, parseTable, type CountsSource } from "@/lib/counts/table";
 import { en } from "@/lib/i18n/catalogue/en";
 import { examplesFor } from "@/lib/i18n/examples";
@@ -39,15 +24,14 @@ import { composeReport } from "@/lib/report/compose";
 import { renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { calibrationNotes, type CalibrationResult } from "@/lib/sim/calibration";
-import { createSimClient, type SimSuccess } from "@/lib/sim/client";
+import type { SimSuccess } from "@/lib/sim/client";
 import { validateParams, withR0, type SimParams } from "@/lib/sim/params";
 import { scriptSources } from "@/lib/sim/scriptSources";
-import { adminClient } from "@/lib/supabase/admin";
 import { rateNotInCounts } from "@/lib/tools/shared";
 import type { RunPayload, ToolOutcome } from "@/lib/tools/types";
 import { capMessage } from "@/lib/usage";
 
-// the routes' database, simulation service and picture reader are fakes (as in tests/api/); the participant is screens.ts's
+// the routes' database, simulation service and picture reader are fakes (tests/helpers/routeAnswers.ts); the participant is screens.ts's
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn() }));
 vi.mock("@/lib/sim/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/sim/client")>()), createSimClient: vi.fn() }));
 vi.mock("@/lib/counts/readImage", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/counts/readImage")>()), readCountsImage: vi.fn() }));
@@ -314,34 +298,7 @@ describe("what English says today, word for word", () => {
   });
 
   describe("what a route or the chat answers with", () => {
-    const ID = "66666666-6666-4666-8666-666666666666";
-    const CONVERSATION = "44444444-4444-4444-8444-444444444444";
-    const RUN_ROW = {
-      user_id: "u-1", conversation_id: CONVERSATION, created_at: "2026-12-14T15:04:05.123Z", pop_scale: 1,
-      effective_params: { schema_version: 2, disease: { model: "seir", dur_exp: { mean_days: 3 } }, run: { n_agents: 20000, solver: "abm" } },
-      stats: { peak_infections: 9, peak_day: 3, total_infected: 40, total_deaths: 0, n_agents: 20000, sim_days: 30, solver: "abm" },
-    };
-    const PICTURE = { mediaType: "image/png", data: "iVBORw0KGgo=" };
     const settings = loadSettings({});
-    const withId = (id: string) => ({ params: Promise.resolve({ id }) });
-    const at = (path: string, init?: RequestInit) => new Request(`http://localhost${path}`, init);
-    const posted = (path: string, body: unknown) => at(path, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
-    /** A database that answers every query with an error. */
-    const down = (): SupabaseClient => {
-      const failure = { data: null, error: { message: "down" }, count: null };
-      const chain: object = new Proxy({}, { get: (_, key) => (key === "then" ? (resolve: (value: unknown) => void) => resolve(failure) : () => chain) });
-      return { from: () => chain, rpc: async () => failure } as unknown as SupabaseClient;
-    };
-    const database = (client: SupabaseClient) => vi.mocked(adminClient).mockReturnValue(client);
-    const service = (kind: "invalid_params" | "unavailable") => {
-      const failed = async () => ({ ok: false, status: 503, kind, detail: "down" });
-      vi.mocked(createSimClient).mockReturnValue({ export: failed, script: failed } as never);
-    };
-    const said = async (file: string, response: Response) => {
-      const { message } = (await response.json()) as { message?: unknown };
-      expect(typeof message, file).toBe("string");
-      return `${file}: ${message}`;
-    };
 
     beforeAll(() => {
       vi.spyOn(console, "error").mockImplementation(() => {});
@@ -353,87 +310,48 @@ describe("what English says today, word for word", () => {
     it("reads the same", async () => {
       const lines: string[] = [];
       const add = (file: string, ...sentences: string[]) => lines.push(...sentences.map((sentence) => `${file}: ${sentence}`));
-      add("lib/chat/events.ts", STOPPED_NOTICE, TIME_LIMIT_NOTICE, STOPPED_NOTHING, TIME_LIMIT_NOTHING);
-      add("lib/chat/handleChat.ts", UNAVAILABLE, CONVERSATION_INVALID, CONVERSATION_NOT_FOUND, CUT_OFF_NOTICE, ...Object.values(DISCARD_MESSAGES));
+      // the chat's notices and messages, now the catalogue's (handleChat answers with them: tests/chat/handleChat.test.ts),
+      // named by the file that wrote them before
+      const p = en.problems;
+      add("lib/chat/events.ts", p.notices.stopped, p.notices.time_limit, en.chat.reply.stoppedNothing, p.timeLimitNothing);
+      add("lib/chat/handleChat.ts", p.chat.unavailable, p.chat.conversationInvalid, p.chat.conversationNotFound, p.cutOff, ...Object.values(p.discards));
       const request = (raw: string) => {
-        const result = parseChatRequest(raw, settings);
+        const result = parseChatRequest(en, raw, settings);
         return result.ok ? "" : result.problem.message;
       };
       add("lib/chat/request.ts", request("not json"), request(JSON.stringify({ text: "   " })), request(JSON.stringify({ text: "x".repeat(settings.maxMessageChars + 1) })));
       // the marks and notices a reply leaves in the conversation; the first and the last are read by the model only
-      const notice = eventOfBlock(searchError("st_1", "max_uses_exceeded") as never) as { message: string };
+      const notice = eventOfBlock(en, searchError("st_1", "max_uses_exceeded") as never) as { message: string };
       add("lib/chat/runTurn.ts", TOOL_LIMIT_RESULT, STOPPED_MARK, TIMED_OUT_MARK, notice.message, STOPPED_TOOL);
-      add("lib/usage.ts", capMessage("daily_turns", settings), capMessage("monthly_budget", settings));
-      add("lib/participant.ts", ...(["sign_in", "forbidden", "consent", "profile"] as const).map((status) => apiRefusal(status)!.message));
-
-      const routes: string[] = [];
-      const route = async (file: string, call: () => Promise<Response>) => routes.push(await said(`app/api/${file}/route.ts`, await call()));
-      // a picture of counts: a request that cannot be read; no message left today or the month's budget used is capMessage's
-      // (above); a reservation that fails; nothing found; a table that cannot be read
-      await route("counts/read", () => readCounts(posted("/api/counts/read", "not json")));
-      database(down());
-      await route("counts/read", () => readCounts(posted("/api/counts/read", PICTURE)));
-      database(fakeAdmin({ "rpc:reserve_turn": [{ data: "ok" }, { data: "ok" }] }).client);
-      vi.mocked(readCountsImage).mockResolvedValueOnce({ reading: { kind: "none" }, inputTokens: 0, outputTokens: 0, costUsd: 0 } as never);
-      await route("counts/read", () => readCounts(posted("/api/counts/read", PICTURE)));
-      vi.mocked(readCountsImage).mockResolvedValueOnce({ reading: { kind: "unreadable" }, inputTokens: 0, outputTokens: 0, costUsd: 0 } as never);
-      await route("counts/read", () => readCounts(posted("/api/counts/read", PICTURE)));
-      await route("diseases/[key]/references", () => diseaseReferences(at("/api/diseases/nothing/references"), { params: Promise.resolve({ key: "nothing" }) }));
-      database(down());
-      await route("memories", () => listMemories());
-      database(fakeAdmin({ memories: [{ count: 30 }] }).client);
-      await route("memories", () => addMemory(posted("/api/memories", { kind: "preference", text: "Plain language, please." })));
-      database(fakeAdmin().client);
-      await route("memories/[id]", () => removeMemory(at(`/api/memories/${ID}`, { method: "DELETE" }), withId(ID)));
-      database(down());
-      await route("memories/[id]", () => removeMemory(at(`/api/memories/${ID}`, { method: "DELETE" }), withId(ID)));
-      await route("profile", () => readProfile());
-      await route("profile/setup", () => setUpProfile(posted("/api/profile/setup", { role: "student", experience: "none", goals: ["learning"] })));
-      await route("reports/[id]", () => readReport(at(`/api/reports/${ID}?format=odt`), withId(ID)));
-      await route("reports/[id]", () => readReport(at("/api/reports/nope?format=md"), withId("nope")));
-      await route("reports/[id]", () => readReport(at(`/api/reports/${ID}?format=md`), withId(ID)));
-      database(fakeAdmin({ reports: [{ data: { id: ID, user_id: "u-1", conversation_id: CONVERSATION, version: 1, title: "Measles", document: {} } }] }).client);
-      service("unavailable");
-      await route("reports/[id]", () => readReport(at(`/api/reports/${ID}?format=pdf`), withId(ID)));
-      await route("runs/[id]", () => readRun(at("/api/runs/nope"), withId("nope")));
-      database(down());
-      await route("runs/[id]", () => readRun(at(`/api/runs/${ID}`), withId(ID)));
-      await route("runs/[id]/script", () => readScript(at("/api/runs/nope/script"), withId("nope")));
-      await route("runs/[id]/script", () => readScript(at(`/api/runs/${ID}/script`), withId(ID)));
-      for (const kind of ["invalid_params", "unavailable"] as const) {
-        database(fakeAdmin({ runs: [{ data: RUN_ROW }, { data: [{ id: ID }] }] }).client);
-        service(kind);
-        await route("runs/[id]/script", () => readScript(at(`/api/runs/${ID}/script`), withId(ID)));
-      }
-      await route("shares", () => share(posted("/api/shares", {})));
-      database(fakeAdmin().client);
-      await route("shares", () => share(posted("/api/shares", { conversationId: CONVERSATION })));
-      database(fakeAdmin({ conversations: [{ data: { id: CONVERSATION, title: "Measles", active_scenario_id: null } }], turns: [{ data: [] }] }).client);
-      await route("shares", () => share(posted("/api/shares", { conversationId: CONVERSATION })));
-      database(down());
-      await route("shares", () => share(posted("/api/shares", { conversationId: CONVERSATION })));
-      await route("turns/[id]/stop", () => stopTurn(posted("/api/turns/nope/stop", {}), withId("nope")));
-      await route("turns/[id]/stop", () => stopTurn(posted(`/api/turns/${ID}/stop`, {}), withId(ID)));
-
+      add("lib/usage.ts", capMessage(en, "daily_turns", settings), capMessage(en, "monthly_budget", settings));
+      add("lib/participant.ts", ...(["sign_in", "forbidden", "consent", "profile"] as const).map((status) => apiRefusal(en, status)!.message));
+      const routes = (await routeAnswers()).map(({ file, message }) => `${file}: ${message}`);
       recorded("messages.txt", [...lines, ...new Set(routes)].join("\n"));
     });
 
-    it("has every message written in a route", () => {
-      const messages = readFileSync(new URL("../fixtures/english/messages.txt", import.meta.url), "utf8");
+    it("has no sentence written in a route: each is the catalogue's", () => {
       const files = readdirSync(new URL("../../app/api/", import.meta.url), { recursive: true }).map(String).filter((file) => file.endsWith("route.ts"));
-      let found = 0;
+      expect(files.length).toBeGreaterThan(15);
+      const written: string[] = [];
       for (const file of files) {
         const source = readFileSync(new URL(`../../app/api/${file.replace(/\\/g, "/")}`, import.meta.url), "utf8");
-        const name = `app/api/${file.replace(/\\/g, "/")}`;
         // a message (`message: "..."`) or a sentence kept in a constant (`const NOT_READ = "The picture..."`)
-        for (const match of source.matchAll(/message: (["`])((?:(?!\1).)*)\1|const [A-Z_]+ = (["`])([A-Z](?:(?!\3).)*)\3/g)) {
-          const text = match[2] ?? match[4];
-          found += 1;
-          // a template's sentence is checked by its static pieces
-          for (const piece of text.split(/\$\{[^}]*\}/).filter(Boolean)) expect(messages.split("\n").some((line) => line.startsWith(`${name}: `) && line.includes(piece)), `${name}: ${piece}`).toBe(true);
-        }
+        for (const match of source.matchAll(/message: (["`])((?:(?!\1).)*)\1|const [A-Z_]+ = (["`])([A-Z](?:(?!\3).)*)\3/g)) written.push(`app/api/${file}: ${match[0]}`);
       }
-      expect(found).toBeGreaterThan(20);
+      expect(written).toEqual([]);
+    });
+
+    it("has every sentence of the catalogue's problems recorded, as a route or the chat answers with it", () => {
+      const messages = readFileSync(new URL("../fixtures/english/messages.txt", import.meta.url), "utf8").split("\n").map((line) => line.slice(line.indexOf(": ") + 2));
+      const examples = examplesFor(en).problems as unknown as Record<string, unknown>;
+      const at = (root: unknown, key: string) => key.split(".").reduce<unknown>((value, part) => (value as Record<string, unknown> | undefined)?.[part], root);
+      // the heading above a failed step's detail is shown outside English only (components/panel/ActivitySection.tsx)
+      const entries = leaves(en.problems).filter(([key]) => key !== "technicalDetail");
+      expect(entries.length).toBeGreaterThan(40);
+      for (const [key, value] of entries) {
+        const sentence = typeof value === "string" ? value : (value as (...args: unknown[]) => string)(...(at(examples, key) as unknown[][])[0]);
+        expect(messages, `problems.${key}`).toContain(sentence);
+      }
     });
   });
 
