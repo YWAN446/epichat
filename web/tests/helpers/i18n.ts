@@ -353,10 +353,12 @@ export function showsText(html: string, words: string): boolean {
  */
 const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
   es: [
+    "R₀ ≈", // "R₀ ≈ 2.5": the symbol and the sign of an approximate value, which English writes before a value outside the literature's range (notes.literature.r0)
     "gamma", // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
     "Student", // "la t de Student": the distribution's name, as English writes it in "Student's t" (notes.fit.normal.widened); English writes the word alone as a role (profile.roles.student)
   ],
   fr: [
+    "R₀ ≈", // "R₀ ≈ 2.5": the symbol and the sign of an approximate value, which English writes before a value outside the literature's range (notes.literature.r0)
     // "Contacts par jour", "réduction des contacts": the French word, which English writes in "Market contacts"
     // (interventions.otherContacts) and "School contacts reduced by…"
     "contacts",
@@ -371,7 +373,11 @@ const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
     // English writes alone between a count and the period it falls in (notes.seedAbove.makes)
     "infections",
   ],
-  zh: ["DTP3", "Hib3"], // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
+  zh: [
+    "DTP3", // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
+    "Hib3",
+    "R₀ ≈", // "R₀ ≈ 2.5": the symbol and the sign of an approximate value, which English writes before a value outside the literature's range (notes.literature.r0)
+  ],
 };
 
 /**
@@ -456,6 +462,21 @@ export function shownTexts(html: string): string[] {
   const attributes = [...html.matchAll(SHOWN_ATTRIBUTES)].map((match) => match[1]);
   const between = html.replace(/<!--[\s\S]*?-->/g, "").split(/<[^>]*>/);
   return [...attributes, ...between].map((text) => decoded(text).trim()).filter((text) => /\p{L}/u.test(text));
+}
+
+/** Each text between tags, with the lang of the nearest element that gives one, or null where none does (the page's language); React's comments between two texts are taken out. */
+export function textsWithLang(html: string): { text: string; lang: string | null }[] {
+  const open: (string | null)[] = [];
+  const out: { text: string; lang: string | null }[] = [];
+  for (const [, tag, text] of html.replace(/<!--[\s\S]*?-->/g, "").matchAll(/(<[^>]*>)|([^<]+)/g)) {
+    if (text !== undefined) {
+      out.push({ text: decoded(text), lang: open.findLast((lang) => lang !== null) ?? null });
+      continue;
+    }
+    if (tag.startsWith("</")) open.pop();
+    else if (!tag.endsWith("/>") && !VOID_ELEMENTS.has(/^<([\w-]+)/.exec(tag)![1].toLowerCase())) open.push(/\slang="([^"]*)"/.exec(tag)?.[1] ?? null);
+  }
+  return out;
 }
 
 /** The English examples of a function entry, by its dotted key (lib/i18n/examples.ts). */

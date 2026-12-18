@@ -10,7 +10,7 @@ import { deriveArtifacts } from "@/lib/client/artifacts";
 import type { Locale } from "@/lib/i18n/locales";
 import { SMALL_SEED_HELD } from "@/lib/tools/runSimulation";
 import type { CardPayload, ToolOutcome } from "@/lib/tools/types";
-import { renderIn } from "../helpers/i18n";
+import { renderIn, textsWithLang } from "../helpers/i18n";
 import { TOOL_STEPS, conversation, type Conversation } from "../helpers/screens";
 
 // The notes and warnings of scenarios, data and runs (stage 3, task 4): the assistant reads the English of
@@ -110,23 +110,6 @@ const details = (made: Conversation, labels = SHOWN) =>
     artifacts: deriveArtifacts([turnOf(made, "t-1", labels)]), onSectionOpen: NOTHING, onChartView: NOTHING, onReferencesOpen: NOTHING, onUseReference: NOTHING, busy: false, onExport: NOTHING, preferredFormat: "pdf",
     practice: { open: ALL_OPEN, onToggle: NOTHING, report: null },
   }));
-
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-const read = (text: string) => text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-/** Each text of the page with the lang of the nearest element that gives one, or null where none does (the page's language). */
-function textsWithLang(html: string): { text: string; lang: string | null }[] {
-  const open: (string | null)[] = [];
-  const out: { text: string; lang: string | null }[] = [];
-  for (const [, tag, text] of html.matchAll(/(<[^>]*>)|([^<]+)/g)) {
-    if (text !== undefined) {
-      out.push({ text: read(text), lang: open.findLast((lang) => lang !== null) ?? null });
-      continue;
-    }
-    if (tag.startsWith("</")) open.pop();
-    else if (!tag.endsWith("/>") && !VOID.has(/^<([\w-]+)/.exec(tag)![1])) open.push(/\slang="([^"]*)"/.exec(tag)?.[1] ?? null);
-  }
-  return out;
-}
 
 describe("the Dashboard, in Spanish, shows each note in the language it was written in", () => {
   const cases: [string, Locale, string | null][] = [

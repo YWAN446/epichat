@@ -1,19 +1,27 @@
 import { readdirSync } from "node:fs";
 import { createElement as h, type ReactNode } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { DisplayTurn } from "@/components/Turn";
 import { EnTexts } from "@/components/i18n/EnTexts";
+import { toolDetail } from "@/lib/client/toolLine";
 import { UNITS_TITLE, US_STATES_TITLE } from "@/lib/data/adminUnits";
 import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
-import { LOCALES, type Locale } from "@/lib/i18n/locales";
+import { HTML_LANG, LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 import { englishIn } from "@/lib/i18n/textLanguage";
-import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, shownTexts, withoutKeptText } from "../helpers/i18n";
-import { screens } from "../helpers/screens";
+import { fmtValue } from "@/lib/sim/pyformat";
+import type { CardPayload } from "@/lib/tools/types";
+import { loadRecording } from "@/lib/tutorial/recording";
+import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, shownTexts, textsWithLang, withoutKeptText } from "../helpers/i18n";
+import { CONVERSATIONS, MEMORIES, conversation, screens, stepScreens, stored } from "../helpers/screens";
 
 // Every screen of tests/helpers/screens.ts in each language, read as a reader of that language reads it: what stays
 // English (lang="en") and what a person or the assistant wrote (lang="") is taken out, and what is left must be the
-// language's own. The checks of each area (tests/i18n/frame.test.ts, dashboard.test.ts, tests/client/*Render.test.ts)
-// cover the states a screen does not reach.
+// language's own. The conversations are made on a page in that language (stage 3), as a person there makes them: their
+// warnings, a fit's notes, the options under a run, the notices and the failures are written in it; those stored before
+// some of their parts stay English's. What stays English is listed in KEPT, each with why, and nothing else may. The
+// checks of each area (tests/i18n/frame.test.ts, dashboard.test.ts, tests/client/*Render.test.ts) cover the states a
+// screen does not reach.
 
 const OTHERS = ["es", "fr", "zh"] as const;
 type Other = (typeof OTHERS)[number];
@@ -46,20 +54,25 @@ function onItsPage(name: string, locale: Locale, node: ReactNode): ReactNode {
   return node;
 }
 
-/** The screens by name, and each rendered once per language, by language and name. */
+/** The screens by name, and each rendered once per language, by language and name; and those of every step, which no English recording holds. */
 let NAMES: string[] = [];
+let STEP_SCREENS: string[] = [];
 const PAGES = new Map<string, string>();
 const page = (name: string, locale: Locale) => PAGES.get(`${locale} ${name}`)!;
 
-// Every check below reads every screen; made once, before them, with a limit of its own: the screens and some 250 renders
-// take some 11 s on this machine's slower cores. A page the server renders is made in its request's language.
+// Every check below reads every screen; made once, before them, with a limit of its own: the conversations in four
+// languages, the screens and some 260 renders take some 40 s on this machine's slower cores. A page the server renders is
+// made in its request's language.
 beforeAll(async () => {
   for (const locale of LOCALES) {
-    const made = await screens(locale);
+    const steps = await stepScreens(locale);
+    const made = { ...(await screens(locale)), ...steps };
     NAMES = Object.keys(made);
+    STEP_SCREENS = Object.keys(steps);
     for (const name of NAMES) PAGES.set(`${locale} ${name}`, renderIn(locale, onItsPage(name, locale, made[name])));
   }
-}, 120_000);
+  await gather();
+}, 300_000);
 
 /**
  * The test's data that the screens show inside their own sentences and labels, the same in every language: each with why.
@@ -80,6 +93,8 @@ const DATA: Record<string, string> = {
   "Schools closed": "a shaded measure as the screens' data names it; a run names it from the catalogue (interventions.spans)",
   Covid19: "the disease's name as the screens' data gives it, for a disease the database does not name",
   Nairobi: "a place's name, as the conversation gives it",
+  "Example City": "the same, an area the person describes",
+  "Banadir and Lower Shabelle": "the same, an area larger than its country",
   Lombardy: "the same, another place",
   Georgia: "the same, a US state",
 };
@@ -114,6 +129,7 @@ const withoutOwnNames = (locale: Locale, html: string) => {
  */
 const LATIN_NAMES: Record<string, string> = {
   SEIAR: "a model's name: the letters of its compartments",
+  SIR: "the same",
   "COVID-19": "the disease of Starsim's library model, as Starsim names it (parameters.libraryModels)",
   CSV: "a kind of file, named so in every language (chat.attach)",
   Python: "the language of the downloaded script (dashboard.downloads.starsimCodeAbout)",
@@ -122,9 +138,12 @@ const LATIN_NAMES: Record<string, string> = {
   MCV2: "the same, of the second dose",
   WPP: "the UN's World Population Prospects, by the abbreviation it is cited by (activity.tools, parameters.ageSources)",
   Data360: "the World Bank's database, by its own name (data.sources)",
+  message: "a field's code name, before a held run's message in the Activity section's detail of the step (lib/client/toolLine.ts)",
 };
+/** A source's address inside a sentence (a literature warning's "来源：https://…"), as published. */
+const ADDRESS = /https?:\/\/[\x21-\x7e]+/g;
 const latinWords = (text: string) =>
-  (text.replace(wholeWords([...Object.keys(LATIN_NAMES), ...Object.keys(NAMES_IN_TEXTS), ...SHARED]), " ").match(/[\p{Script=Latin}\p{N}]+/gu) ?? []).filter((word) => (word.match(/\p{Script=Latin}/gu) ?? []).length >= 3);
+  (text.replace(ADDRESS, " ").replace(wholeWords([...Object.keys(LATIN_NAMES), ...Object.keys(NAMES_IN_TEXTS), ...SHARED]), " ").match(/[\p{Script=Latin}\p{N}]+/gu) ?? []).filter((word) => (word.match(/\p{Script=Latin}/gu) ?? []).length >= 3);
 
 /** Texts a screen shows alone that are the same in English, each with why: the avatar's letter, and as a language writes them. */
 const SAMPLES: Record<Other, Record<string, string>> = {
@@ -133,13 +152,124 @@ const SAMPLES: Record<Other, Record<string, string>> = {
   zh: { S: "the avatar's letter, from the address" },
 };
 
+/** Every string of a value under a key that `pick` takes; an array's strings are under the array's key. */
+function stringsUnder(value: unknown, pick: (key: string) => boolean, key = ""): string[] {
+  if (typeof value === "string") return pick(key) ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap((item) => stringsUnder(item, pick, key));
+  return value && typeof value === "object" ? Object.entries(value).flatMap(([name, item]) => stringsUnder(item, pick, name)) : [];
+}
+
+/** What the screens are made of, for KEPT: what the tools returned, the reports, and the words of the person and of the assistant. Filled before the checks. */
+const BEHIND = {
+  sources: [] as string[], details: new Set<string>(), repairs: new Set<string>(), service: new Set<string>(), options: new Set<string>(), report: new Set<string>(),
+  storedNotes: [] as string[], person: [] as string[], assistant: [] as string[],
+};
+/** The screens of what was stored in English: before this stage or from an English page, and the tutorial's recorded conversation. */
+const STORED_SCREENS = /^(?:details-panel-stored|run-stored-\d+|chat-recorded-conversation|shared-conversation)$/;
+
+async function gather(): Promise<void> {
+  const recording = loadRecording()!;
+  const english = await conversation();
+  const payloadsOf = (turns: DisplayTurn[]) => turns.flatMap((turn) => turn.blocks.flatMap((block) => (block.kind === "tool_result" ? [block.payload] : [])));
+  const turns: DisplayTurn[] = [...recording.turns, ...stored(english.turns)];
+  const payloads: CardPayload[] = [];
+  const reports: unknown[] = [recording.report];
+  for (const locale of LOCALES) {
+    const made = await conversation(locale);
+    turns.push(...made.turns, ...made.state, ...made.library);
+    payloads.push(...made.steps.flatMap(({ outcome }) => (outcome.payload ? [outcome.payload] : [])));
+    reports.push(made.report, made.libraryReport);
+  }
+  payloads.push(...payloadsOf(turns));
+  const runs = payloads.flatMap((payload) => (payload.kind === "run" ? [payload] : []));
+  BEHIND.sources = stringsUnder(payloads, (key) => key === "citation" || key === "citations");
+  BEHIND.details = new Set(payloads.map((payload) => toolDetail(payload).trim()));
+  BEHIND.repairs = new Set(runs.flatMap((run) => run.repairs.flatMap((repair) => [repair.error, ...(repair.changes?.length ? [`→ ${repair.changes.map((change) => `${change.field}: ${fmtValue(change.from)} → ${fmtValue(change.to)}`).join("; ")}`] : [])])));
+  BEHIND.service = new Set(stringsUnder(runs.map((run) => run.stats.diagram), (key) => key === "detail"));
+  BEHIND.options = new Set(stringsUnder(runs.map((run) => run.diagnostics ?? []), (key) => key === "label"));
+  BEHIND.report = new Set(stringsUnder([...reports, ...payloads.filter((payload) => payload.kind === "report")], (key) => key === "heading" || key === "subtitle"));
+  const storedEnglish = [...english.steps.flatMap(({ outcome }) => (outcome.payload ? [outcome.payload] : [])), ...payloadsOf([...recording.turns, ...stored(english.turns)])];
+  BEHIND.storedNotes = stringsUnder(storedEnglish, (key) => key === "warnings" || key.endsWith("_note"));
+  BEHIND.person = [...turns.map((turn) => turn.userText), ...CONVERSATIONS.map((item) => item.title), ...MEMORIES.map((memory) => memory.text)];
+  BEHIND.assistant = [
+    recording.title,
+    ...stringsUnder(reports, (key) => key === "title"),
+    ...stringsUnder(payloads.filter((payload) => payload.kind === "report"), (key) => key === "title"),
+    ...turns.flatMap((turn) => turn.blocks.flatMap((block) => (["text", "suggestions", "recap", "web_search", "web_fetch"].includes(block.kind) ? stringsUnder(block, (key) => key !== "kind") : []))),
+  ];
+}
+
+/** Whether a text is a source's, or begins one, or is one that a longer text begins with (a study's title before its year). */
+const ofSources = (text: string) => BEHIND.sources.some((source) => text.startsWith(source) || (text.length >= 12 && source.startsWith(text)));
+/** A field of a run's data sources, by its code name: age_distribution_pct, ref:infectious_days, web:past_infection. */
+const CODE_NAME = /^(?:(?:ref|web):)?[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+type Kept = {
+  why: string;
+  /** How it may be marked: as English (lang="en"), as someone's words (lang=""), as a language of its own; null for what no screen shows. */
+  marked: ("en" | "" | "its own")[] | null;
+  takes: ((text: string, screen: string) => boolean) | null;
+};
+/**
+ * Every text that a page in another language shows in English, each with why: the list is closed. A text marked as in English
+ * or as someone's words that no entry takes fails, and so does an entry that no page shows. What stays English and no screen
+ * shows is listed too, with why it shows nowhere here. English that is not marked is found by the checks above.
+ */
+const KEPT: Kept[] = [
+  { why: "The agreement of /consent: its consent text and its links to the terms and the privacy notice stay English; the page says so in its language.", marked: ["en"], takes: (_, screen) => [...AGREEMENT_PAGES, ...CONSENT_FORMS].includes(screen) },
+  { why: "The tutorial: its steps and its practice conversation stay English until stage 5; the page says so in its language.", marked: ["en"], takes: (_, screen) => screen === TUTORIAL },
+  { why: "Each language's name in the language menu, written in that language: English among them.", marked: ["en", "its own"], takes: (text) => Object.values(LOCALE_NAMES).includes(text) },
+  {
+    why: "The sources: a citation, the stored title and address of a data source, a study's title as published, and a run's data sources (each field by its code name, its value and its citation).",
+    marked: ["en"],
+    takes: (text) => ofSources(text) || /^https?:\/\/\S+$/.test(text) || CODE_NAME.test(text) || BEHIND.sources.some((source) => text.startsWith("= ") && text.endsWith(` — ${source}`)),
+  },
+  { why: "The technical detail of a failure: CONFIG ERROR, FETCH ERROR or SIMULATION ERROR and what follows, as the tools and the simulation service write it; headed in the page's language.", marked: ["en"], takes: (text) => /^message: (?:CONFIG|FETCH|SIMULATION) ERROR: /.test(text) },
+  {
+    why: "A step's detail in the Activity section: the first fields of what the tool returned, by their code names (lib/client/toolLine.ts). A warning among them keeps the language it was written in, under the English mark.",
+    marked: ["en"],
+    takes: (text) => BEHIND.details.has(text),
+  },
+  { why: "A run's repairs: the simulation service's error, and the values that were changed.", marked: ["en"], takes: (text) => BEHIND.repairs.has(text) },
+  { why: "The simulation service's own words on the arrows of a run's diagram: a rate or a duration, as Starsim's diagram writes it.", marked: ["en"], takes: (text) => BEHIND.service.has(text) },
+  { why: "An option under a run whose label the app cannot rebuild, letter for letter, from its intervention: the service's English sentence, whole, which the button sends.", marked: ["en"], takes: (text) => BEHIND.options.has(text) },
+  { why: "A report's headings and its line (\"EpiChat report · version 1 · …\"): English until stage 4. Its title is the assistant's words.", marked: ["en"], takes: (text) => BEHIND.report.has(text) },
+  {
+    why: "A note or a warning stored in English, before this stage or from a page in English, and those of the tutorial's recorded conversation: shown as stored, marked English (stored rows are not rewritten).",
+    marked: ["en"],
+    takes: (text, screen) => STORED_SCREENS.test(screen) && BEHIND.storedNotes.some((note) => text.includes(note)),
+  },
+  { why: "The person's words: their messages, the titles of their conversations and the memories (the test's data, in English).", marked: [""], takes: (text) => BEHIND.person.some((words) => words.includes(text)) },
+  {
+    why: "The assistant's words: its replies, suggestions and recaps, a report's title, what it searched for and the titles of the pages it read (the test's data, in English; the tutorial's recorded conversation too).",
+    marked: [""],
+    takes: (text) => BEHIND.assistant.some((words) => words.includes(text)),
+  },
+  // English, and no screen here shows it
+  { why: "The titles of a run's automatic checks: English until stage 4; only the report shows them.", marked: null, takes: null },
+  { why: "A run's warnings in a report: English until stage 4 (the stored run keeps its warnings in English; the page shows those of its payload).", marked: null, takes: null },
+  {
+    why: "The unit of an asymptomatic share in a literature warning (notes.literature.asymptomaticInUnit): the database's own English word (\"per 100 infections\") inside the translated sentence. No disease of today's database reaches it.",
+    marked: null,
+    takes: null,
+  },
+  { why: "The profile's list of languages: English, and the profile says so in the page's language (tests/app/profile.test.ts); a static render shows its choices as values, not as text.", marked: null, takes: null },
+  { why: "The terms and the privacy notice (pages of the website), and /admin with the readers' page: English.", marked: null, takes: null },
+  { why: "Names of people and products (EpiChat, Starsim, Google, Python, Emory University…): the same in every language, not marked (SHARED, LATIN_NAMES).", marked: null, takes: null },
+];
+
+const markOf = (lang: string): "en" | "" | "its own" => (lang === "en" ? "en" : lang === "" ? "" : "its own");
+/** The texts of a page marked as in another language than the page's, or as someone's words: each with a letter, trimmed. */
+const marked = (locale: Locale, name: string) =>
+  textsWithLang(page(name, locale)).flatMap(({ text, lang }) => (lang !== null && lang !== HTML_LANG[locale] && /\p{L}/u.test(text) ? [{ text: text.trim(), lang }] : []));
+
 /** The share of a screen's texts outside the elements marked as in another language: a third at least, but on the page /consent, which marks its agreement English. */
 const FAIR_SHARE = 1 / 3;
 
 describe("each screen in each language, as a reader of that language sees it", () => {
   it("renders every screen that has an English recording, and names each that stays English", () => {
     const recorded = readdirSync(new URL("../fixtures/english/", import.meta.url)).filter((file) => file.startsWith("screen-")).map((file) => file.slice("screen-".length, -".html".length));
-    expect([...NAMES].sort()).toEqual(recorded.sort());
+    expect(NAMES.filter((name) => !STEP_SCREENS.includes(name)).sort()).toEqual(recorded.sort());
     expect([...AGREEMENT_PAGES, ...PLACED].filter((name) => !NAMES.includes(name))).toEqual([]);
     expect(NAMES.filter((name) => /^(consent|tutorial)-/.test(name) && ![...AGREEMENT_PAGES, ...PLACED].includes(name))).toEqual([]);
   });
@@ -182,6 +312,21 @@ describe("each screen in each language, as a reader of that language sees it", (
     for (const locale of OTHERS) expect(englishOf(locale, en).filter((text) => text.search(data) >= 0 && !Object.hasOwn(SAME_AS_A_NAME, text)), locale).toEqual([]);
     // and a name kept in the renders is one that a text of the catalogue is written with
     expect(Object.keys(NAMES_IN_TEXTS).filter((name) => !OTHERS.flatMap((locale) => englishOf(locale, en)).some((text) => text !== name && text.search(wholeWords([name])) >= 0))).toEqual([]);
+  });
+
+  it.each(OTHERS)("in %s, shows in English, or as someone's words, only what KEPT lists, each with why", (locale) => {
+    const found = NAMES.flatMap((name) =>
+      marked(locale, name)
+        .filter(({ text, lang }) => !KEPT.some((kept) => kept.marked?.includes(markOf(lang!)) && kept.takes!(text, name)))
+        .map(({ text, lang }) => `${name} [lang="${lang}"]: ${text}`),
+    );
+    expect([...new Set(found)]).toEqual([]);
+  });
+
+  it("lists nothing in KEPT that no page shows, and the rest as shown nowhere", () => {
+    const shown = KEPT.filter((kept) => kept.takes !== null).filter((kept) => !OTHERS.some((locale) => NAMES.some((name) => marked(locale, name).some(({ text, lang }) => kept.marked?.includes(markOf(lang!)) && kept.takes!(text, name)))));
+    expect(shown.map((kept) => kept.why)).toEqual([]);
+    expect(KEPT.filter((kept) => (kept.marked === null) !== (kept.takes === null)).map((kept) => kept.why)).toEqual([]);
   });
 
   it("lists no data and no name that no screen shows", () => {

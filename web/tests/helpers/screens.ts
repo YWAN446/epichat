@@ -334,7 +334,8 @@ async function measlesInNairobi(steps: Step[], t: Catalogue) {
   await chat.step("describe_parameters", "describe_parameters", {}, describeParameters, deps);
   await chat.step("describe_parameters", "describe_parameters-interventions", { module: "interventions" } as never, describeParameters, deps);
   await reportAt(chat, "write_report", NARRATIVE, deps);
-  chat.add({ kind: "text", text: "The report is in the Dashboard." }, { kind: "notice", message: "This reply was stopped before it finished. What it had done up to here is kept." });
+  // stopped by the person: the notice is stored in the page's language with its code, as the chat handler stores it
+  chat.add({ kind: "text", text: "The report is in the Dashboard." }, { kind: "notice", message: t.problems.notices.stopped, code: "stopped", ...(t.locale === "en" ? {} : { language: t.locale }) });
   return { turns: chat.turns, runs: deps.runs, report: deps.reportsWritten[0].document };
 }
 
@@ -818,7 +819,7 @@ const EMAIL = "student@example.org";
 const CONTACT = "team@example.org";
 const WEBSITE = "https://ywan446.github.io/epichat/";
 const LANGUAGES = ["en", "es", "fr", "zh"] as const;
-const CONVERSATIONS = [{ id: "c-1", title: "Measles in Nairobi", updatedAt: NOW }, { id: "c-2", title: "Influenza in a boarding school", updatedAt: EARLIER }];
+export const CONVERSATIONS = [{ id: "c-1", title: "Measles in Nairobi", updatedAt: NOW }, { id: "c-2", title: "Influenza in a boarding school", updatedAt: EARLIER }];
 const SHARE: ShareState = { token: "tok-123", url: "/s/tok-123", takenAt: NOW, turnCount: 5 };
 
 /** A completed questionnaire, every field answered. */
@@ -842,7 +843,7 @@ function details(turns: { id: string; blocks: Block[] }[]): ReactNode {
 }
 
 /** The same turns with their runs as stored before some of their parts: no ages, no diagram, a summary of means, parameters that no longer read, a series kept elsewhere or lost; and a data step from WHO, as stored before its API was retired. */
-function stored(turns: DisplayTurn[]): DisplayTurn[] {
+export function stored(turns: DisplayTurn[]): DisplayTurn[] {
   let runs = 0;
   const older = (payload: CardPayload): CardPayload => {
     if (payload.kind !== "run") return payload;
@@ -887,15 +888,19 @@ async function pageFor(render: () => Promise<ReactNode>, participant: Participan
  * rendered through the inner component. A page the server renders is made in `locale`, the language of its request; the
  * rest take theirs from the provider they are rendered in (renderIn).
  */
+/** The chat page as it opens, with what is said. */
+const chat = (over: Partial<Parameters<typeof Chat>[0]>) => h(Chat, {
+  email: EMAIL, accountId: "u-1", conversations: CONVERSATIONS, initial: null, maxMessageChars: 6000, contactEmail: CONTACT, websiteUrl: WEBSITE, initialShare: null, initialProfile: FULL_PROFILE,
+  tutorialOffer: false, researcher: false, languages: [...LANGUAGES], ...over,
+});
+
 export async function screens(locale: Locale): Promise<Record<string, ReactNode>> {
-  const { turns, state, library } = await conversation();
+  // the conversations as they are made on a page in this language; those stored before some of their parts, as English's were
+  const { turns, state, library } = await conversation(locale);
+  const before = (await conversation()).turns;
   const recording = loadRecording()!;
   const consent = await loadConsent();
   const markdown = withContact(consent.markdown, CONTACT);
-  const chat = (over: Partial<Parameters<typeof Chat>[0]>) => h(Chat, {
-    email: EMAIL, accountId: "u-1", conversations: CONVERSATIONS, initial: null, maxMessageChars: 6000, contactEmail: CONTACT, websiteUrl: WEBSITE, initialShare: null, initialProfile: FULL_PROFILE,
-    tutorialOffer: false, researcher: false, languages: [...LANGUAGES], ...over,
-  });
   const runs = deriveArtifacts(turns).runs;
   const measures = runs[1].payload;
   const out: Record<string, ReactNode> = {
@@ -905,7 +910,7 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
     "chat-measles-conversation": chat({ initial: { id: "c-1", title: "Measles in Nairobi", turns } }),
     "shared-conversation": h(SharedConversation, { snapshot: { version: 1, title: recording.title, takenAt: NOW, turns: recording.turns, report: recording.report }, token: "tok-123", takenAt: NOW }),
     "details-panel": details(turns),
-    "details-panel-stored": details(stored(turns)),
+    "details-panel-stored": details(stored(before)),
     "details-panel-state": details(state),
     "details-panel-library": details(library),
     "details-panel-library-model": details(library.slice(0, 1)),
@@ -913,7 +918,7 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
   // a run's section open, as the newest run's is: each run of the conversation, and each as stored before some of its parts
   const runSection = (run: (typeof runs)[number]) => h(OwnRunsProvider, { value: true }, h(RunsSection, { runs: [run], onChartView: NOTHING }));
   for (const run of runs) out[`run-${run.index}`] = runSection(run);
-  for (const run of deriveArtifacts(stored(turns)).runs) out[`run-stored-${run.index}`] = runSection(run);
+  for (const run of deriveArtifacts(stored(before)).runs) out[`run-stored-${run.index}`] = runSection(run);
   for (const run of deriveArtifacts(library).runs) out[`run-library-${run.index}`] = runSection(run);
   out["run-library-3-by-age"] = h(OwnRunsProvider, { value: true }, h(RunsSection, { runs: [deriveArtifacts(library).runs.at(-1)!], onChartView: NOTHING, view: "age" }));
   // the message box while a reply runs, while it stops, and while an attachment is read
@@ -951,4 +956,26 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
   out["share-dialog-link"] = h(ShareDialog, { open: true, conversationId: "c-1", share: SHARE, onChange: NOTHING, onClose: NOTHING });
   out["tutorial-first-step"] = h(TutorialWorkspace, { recording, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
   return out;
+}
+
+/**
+ * Every step the conversations recorded, as one reply made on a page in `locale`: each tool's card with its warnings, notes
+ * and failures, a fit's notes, the runs cut short and the one held for the person's choice, and the notices a reply can end
+ * with. No English recording holds these two screens (each step's text is recorded on its own):
+ * tests/i18n/pagesInLanguages.test.ts reads them in each language beside the same made in English.
+ */
+export async function stepScreens(locale: Locale): Promise<Record<string, ReactNode>> {
+  const t = catalogueFor(locale);
+  const language = locale === "en" ? {} : { language: locale };
+  const blocks = (await conversation(locale)).steps.flatMap(({ label, outcome }, i): Block[] => {
+    const id = `toolu_step_${String(i + 1).padStart(3, "0")}`;
+    const name = label.split("-")[0];
+    return [{ kind: "tool_use", id, name, input: {} }, ...(outcome.payload ? [{ kind: "tool_result" as const, id, name, ok: !outcome.isError, payload: outcome.payload }] : [])];
+  });
+  // cut off by the length limit, after the time limit's notice: both in the page's language, as the chat handler stores them
+  const turn: DisplayTurn = {
+    id: "turn-steps", userText: "Measles is spreading in Nairobi. What would an epidemic look like?", notice: t.problems.cutOff, ...(locale === "en" ? {} : { noticeLanguage: locale }),
+    blocks: [...blocks, { kind: "notice", message: t.problems.notices.time_limit, code: "time_limit", ...language }],
+  };
+  return { "chat-every-step": chat({ initial: { id: "c-1", title: "Measles in Nairobi", turns: [turn] } }), "details-panel-every-step": details([turn]) };
 }
