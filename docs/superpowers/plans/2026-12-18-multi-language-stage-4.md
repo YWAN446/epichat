@@ -159,7 +159,7 @@ No production code changes in this task.
 
 **Files:**
 - Modify: `sim/report_render.py`, `sim/tests/test_report_render.py`, `vercel.json` (only if the font file must be named for the function's bundle)
-- Create (with the owner's agreement): `sim/fonts/NotoSansSC-Regular-subset.otf`, `sim/fonts/OFL.txt`, `sim/fonts/README.md`
+- Create (with the owner's agreement): `sim/fonts/NotoSansSC-Regular-subset.ttf`, `sim/fonts/OFL.txt`, `sim/fonts/README.md`
 
 **Interfaces:**
 - Consumes: `keyValues.columns` (Task 3).
