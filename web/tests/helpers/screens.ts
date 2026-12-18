@@ -38,8 +38,8 @@ import { ReportSection } from "@/components/panel/ReportSection";
 import { RunsSection } from "@/components/panel/RunsSection";
 import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
 import { PracticeReport } from "@/components/panel/ReportSection";
-import { END_LABEL, NEXT_LABEL, SKIP_STEP_LABEL, StepCard, type StepCardProps } from "@/components/tutorial/StepCard";
-import { ANSWERING_TEXT, COMPOSER_PLACEHOLDER, FINISH_LABEL, SKIP_TUTORIAL_LABEL, START_LABEL, LIST_NOTE, LIST_TITLE, REPORT_PLACEHOLDER, TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
+import { StepCard, type StepCardProps } from "@/components/tutorial/StepCard";
+import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { COMPARE_VIEWS } from "@/lib/client/compare";
@@ -52,7 +52,7 @@ import { unLocationId } from "@/lib/data/unWpp";
 import type { ReportRun } from "@/lib/db/runs";
 import { CHART_VIEWS, MEMORY_KINDS } from "@/lib/enums";
 import { catalogueFor } from "@/lib/i18n/catalogue";
-import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import type { Participant } from "@/lib/participant.server";
 import type { Memory } from "@/lib/profile/about";
@@ -73,7 +73,7 @@ import { runSimulation } from "@/lib/tools/runSimulation";
 import type { CardPayload, RunPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
 import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
-import { OPEN_DASHBOARD_TEXT, PRACTICE_REPORT_NOT_FOUND as NOT_FOUND, STEPS } from "@/lib/tutorial/steps";
+import { PRACTICE_REPORT_NOT_FOUND as NOT_FOUND, STEPS, cardText } from "@/lib/tutorial/steps";
 import { renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { renderIn } from "./i18n";
@@ -1008,36 +1008,39 @@ export async function stepScreens(locale: Locale): Promise<Record<string, ReactN
 /* The tutorial, as an English page shows it */
 
 /**
- * Every card of the tutorial, one line per text, then the texts the workspace holds itself. Written from what the steps say
- * today; when a card's text becomes a catalogue key this reads the English catalogue, and the lines stay the same.
+ * Every card of the tutorial, one line per text, then the texts the workspace holds itself: each card's text and every
+ * other word read from the English catalogue, as an English page shows them.
  */
 export function tutorialCardsText(): string {
+  const t = en.tutorial;
   const lines: string[] = [];
   for (const step of STEPS) {
     step.parts.forEach((part, index) => {
-      lines.push(`step ${step.number}.${index} target: ${part.target}`, `step ${step.number}.${index} text: ${part.text}`);
-      if (part.folded) lines.push(`step ${step.number}.${index} folded target: ${part.folded.target}`, `step ${step.number}.${index} folded text: ${part.folded.text}`);
+      lines.push(`step ${step.number}.${index} target: ${part.target}`, `step ${step.number}.${index} text: ${cardText(en, part.text)}`);
+      if (part.folded) lines.push(`step ${step.number}.${index} folded target: ${part.folded.target}`, `step ${step.number}.${index} folded text: ${cardText(en, part.folded.text)}`);
     });
   }
-  lines.push(`open the dashboard: ${OPEN_DASHBOARD_TEXT}`);
+  lines.push(`open the dashboard: ${cardText(en, "openDashboard")}`);
+  const b = t.buttons;
   return [
     lines.join("\n"),
-    ["the workspace's own texts", `answering: ${ANSWERING_TEXT}`, `placeholder: ${COMPOSER_PLACEHOLDER}`, `list title: ${LIST_TITLE}`, `list note: ${LIST_NOTE}`, `report before there is one: ${REPORT_PLACEHOLDER}`, `practice report, a wrong format: ${NOT_FOUND.message}`, `buttons: ${[START_LABEL, SKIP_TUTORIAL_LABEL, NEXT_LABEL, FINISH_LABEL, END_LABEL, SKIP_STEP_LABEL].join(" | ")}`].join("\n"),
+    ["the workspace's own texts", `answering: ${t.answering}`, `placeholder: ${t.placeholder}`, `list title: ${t.list.title}`, `list note: ${t.list.note}`, `report before there is one: ${t.noReportYet}`, `practice report, a wrong format: ${NOT_FOUND.message}`, `buttons: ${[b.start, b.skipTutorial, b.next, b.ownConversation, b.end, b.skipStep].join(" | ")}`].join("\n"),
   ].join("\n\n");
 }
 
 /** The kinds of card the workspace builds, as TutorialWorkspace and Spotlight give StepCard its props. */
 export function tutorialCardScreens(): Record<string, ReactNode> {
   const card = (props: Partial<StepCardProps> & Pick<StepCardProps, "step" | "text">) => h(StepCard, { onEnd: NOTHING, ...props });
-  const text = (number: number, index: number) => STEPS[number].parts[index].text;
+  const text = (number: number, index: number) => cardText(en, STEPS[number].parts[index].text);
+  const b = en.tutorial.buttons;
   const out: Record<string, ReactNode> = {
-    "tutorial-card-first": card({ step: 0, text: text(0, 0), endLabel: SKIP_TUTORIAL_LABEL, primary: { label: START_LABEL, onPress: NOTHING } }),
+    "tutorial-card-first": card({ step: 0, text: text(0, 0), endLabel: b.skipTutorial, primary: { label: b.start, onPress: NOTHING } }),
     "tutorial-card-press": card({ step: 1, text: text(1, 0), onSkip: NOTHING }),
-    "tutorial-card-look": card({ step: 1, text: text(1, 1), primary: { label: NEXT_LABEL, onPress: NOTHING } }),
-    "tutorial-card-answering": card({ step: 1, text: ANSWERING_TEXT }),
+    "tutorial-card-look": card({ step: 1, text: text(1, 1), primary: { label: b.next, onPress: NOTHING } }),
+    "tutorial-card-answering": card({ step: 1, text: en.tutorial.answering }),
     // a press card whose target is not on the screen: Spotlight adds Next
-    "tutorial-card-missing": card({ step: 1, text: text(1, 0), onSkip: NOTHING, primary: { label: NEXT_LABEL, onPress: NOTHING } }),
-    "tutorial-card-last": card({ step: 10, text: text(10, 0), primary: { label: FINISH_LABEL, onPress: NOTHING } }),
+    "tutorial-card-missing": card({ step: 1, text: text(1, 0), onSkip: NOTHING, primary: { label: b.next, onPress: NOTHING } }),
+    "tutorial-card-last": card({ step: 10, text: text(10, 0), primary: { label: b.ownConversation, onPress: NOTHING } }),
     "tutorial-profile-summary-empty": h(ProfileSummary, { profile: EMPTY_PROFILE }),
     "tutorial-profile-summary-full": h(ProfileSummary, { profile: FULL_PROFILE }),
   };

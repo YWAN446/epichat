@@ -1,3 +1,5 @@
+import { TUTORIAL_LAST_STEP } from "../enums";
+import { CARD_LABELS } from "../tutorial/steps";
 import { en, type Catalogue } from "./catalogue/en";
 import { longDate } from "./dates";
 
@@ -698,6 +700,12 @@ export function examplesFor(t: Catalogue): Examples {
     firstSteps: {
       signedInNotYou: [[email, `[${t.common.signOut}]`]],
       signedInAs: [[email]],
+    },
+    tutorial: {
+      // each card that names a part of the screen, with that part's label in this language, as the tutorial gives it
+      // (lib/tutorial/steps.ts); the cast cannot see a card left out, the catalogue test can
+      cards: Object.fromEntries(Object.entries(CARD_LABELS).map(([key, labels]) => [key, [labels(t)]])) as unknown as Examples["tutorial"]["cards"],
+      band: { step: [[1, TUTORIAL_LAST_STEP], [5, TUTORIAL_LAST_STEP], [TUTORIAL_LAST_STEP - 1, TUTORIAL_LAST_STEP]] },
     },
     signIn: {
       about: [

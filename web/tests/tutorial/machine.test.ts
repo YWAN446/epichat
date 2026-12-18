@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { en } from "@/lib/i18n/catalogue/en";
 import { INITIAL, advance, completedStep, currentPart, restore, skip, skipPart, type TutorialState } from "@/lib/tutorial/machine";
-import { DASHBOARD_TARGETS, OPEN_DASHBOARD_TEXT, STEPS, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
+import { DASHBOARD_TARGETS, STEPS, cardText, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
 
 /** The completing action of every part, in order. */
 const WALK: TutorialAction[] = STEPS.flatMap((step) => step.parts.map((part) => part.completes));
@@ -28,8 +29,8 @@ describe("the tutorial's steps", () => {
       ["tab-profile", "panel-profile"],
       ["centre"],
     ]);
-    expect(STEPS[0].parts[0].text).toContain("A 5-minute practice run.");
-    expect(STEPS[0].parts[0].text).toContain("Nothing here is sent or saved.");
+    expect(cardText(en, STEPS[0].parts[0].text)).toContain("A 5-minute practice run.");
+    expect(cardText(en, STEPS[0].parts[0].text)).toContain("Nothing here is sent or saved.");
     expect(STEPS.flatMap((s) => s.parts).map((p) => p.press).filter(Boolean)).toEqual(["example", "dataReply", "runReply", "option", "reportReply"]);
   });
 
@@ -51,9 +52,9 @@ describe("the tutorial's steps", () => {
     const open = { listFolded: false, dashboardFolded: false };
     expect(shownPart(list, open)).toBe(list);
     expect(shownPart(list, { ...open, listFolded: true })).toMatchObject({ target: "menu-button", completes: { type: "next" } });
-    expect(shownPart(list, { ...open, listFolded: true }).text).toMatch(/^Behind this button: /);
+    expect(cardText(en, shownPart(list, { ...open, listFolded: true }).text)).toMatch(/^Behind this button: /);
     expect(shownPart(dashboard, { ...open, dashboardFolded: true })).toMatchObject({ target: "dashboard-button", completes: { type: "next" } });
-    expect(shownPart(dashboard, { ...open, dashboardFolded: true }).text).toMatch(/^Behind this button: /);
+    expect(cardText(en, shownPart(dashboard, { ...open, dashboardFolded: true }).text)).toMatch(/^Behind this button: /);
     expect(shownPart(conversation, { listFolded: true, dashboardFolded: true })).toBe(conversation);
   });
 });
@@ -135,7 +136,8 @@ describe("the tutorial's state machine", () => {
 
   it("on a narrow screen asks for the Dashboard button first, and closes the sheet for the conversation", () => {
     const atScenario = at(2, 0, true);
-    expect(currentPart(atScenario, true)).toMatchObject({ target: "dashboard-button", text: OPEN_DASHBOARD_TEXT });
+    expect(currentPart(atScenario, true)).toMatchObject({ target: "dashboard-button", text: "openDashboard" });
+    expect(cardText(en, currentPart(atScenario, true).text)).toBe("Press Dashboard to open it.");
     expect(currentPart(atScenario, false).target).toBe("panel-scenario"); // the window was widened: no extra part
     expect(advance(atScenario, openSection("scenario"), true)).toBe(atScenario); // the section is behind the sheet
     const opened = advance(atScenario, { type: "dashboard" }, true);

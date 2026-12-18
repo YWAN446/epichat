@@ -55,7 +55,7 @@ describe("the practice page", () => {
     for (const piece of [
       "<WorkspaceShell", "<ChatHeader", "<Welcome", "<Turn", "<Suggestions", "<StageStrip", "<RecapBar", "<Composer", "<PanelTabs", "<DetailsPanel", "<ProfileSummary", "<PracticeReport", "<Spotlight",
       "practice=", "advance(", "skip(", "skipPart(", "completedStep(", "currentPart(", "saveProgress(", "loadProgress(", "clearProgress(",
-      'kind: "tutorial_started"', 'kind: "tutorial_step"', 'kind: "tutorial_finished"', 'kind: "tutorial_ended"', "prefers-reduced-motion", "Typing is off in the practice run.", 'useColumn("right")', 'router.push("/chat?from=tutorial")', "saveProgress(INITIAL, isReplay.current)", "The assistant is answering…",
+      'kind: "tutorial_started"', 'kind: "tutorial_step"', 'kind: "tutorial_finished"', 'kind: "tutorial_ended"', "prefers-reduced-motion", "placeholder={t.placeholder}", 'useColumn("right")', 'router.push("/chat?from=tutorial")', "saveProgress(INITIAL, isReplay.current)", "text: t.answering", "cardText(texts, part.text)",
     ]) expect(source).toContain(piece);
   });
 });

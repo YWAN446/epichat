@@ -3,7 +3,7 @@ import type { DetailsSection } from "@/components/panel/DetailsPanel";
 import type { PanelTab } from "@/components/panel/PanelTabs";
 import type { ChartView } from "@/lib/client/chart";
 import { CHART_VIEWS } from "@/lib/enums";
-import { DASHBOARD_TARGETS, OPEN_DASHBOARD_TEXT, STEPS, type Part, type TutorialAction } from "./steps";
+import { DASHBOARD_TARGETS, STEPS, type Part, type TutorialAction } from "./steps";
 
 export type TutorialState = {
   step: number;
@@ -33,7 +33,7 @@ export const INITIAL: TutorialState = {
 };
 
 /** On a narrow screen a Dashboard target is behind the Dashboard button until the sheet is open. */
-const OPEN_DASHBOARD: Part = { target: "dashboard-button", text: OPEN_DASHBOARD_TEXT, completes: { type: "dashboard" } };
+const OPEN_DASHBOARD: Part = { target: "dashboard-button", text: "openDashboard", completes: { type: "dashboard" } };
 
 function ownPart(state: TutorialState): Part {
   return STEPS[state.step].parts[state.part];

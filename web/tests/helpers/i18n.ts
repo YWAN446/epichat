@@ -38,6 +38,7 @@ const countriesAsInEnglish = (locale: Locale): string[] =>
 export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
   es: [
     "sidebar.account.tutorial", // "Tutorial" is also the Spanish word, the one the Real Academia gives for a guide to a program
+    "tutorial.name", // the same word, as the name of the tutorial's card
     "activity.seconds", // "42 s": s is the symbol of the second in Spanish too
     "activity.minutes", // "1.8 min": min is the symbol of the minute in Spanish too
     "quantities.names", // names joined by a comma and a space, as in English
@@ -212,6 +213,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "notes.keptBeta.web": { 0: ROUNDED_R0, 1: ROUNDED_R0 },
   "notes.fit.startSearchCut.counted": { 1: START_DAY },
   "notes.fit.startSearchCut.uncounted": { 0: START_DAY },
+  "tutorial.band.step": { 0: "a step of the tutorial is named by its number, as a run is: Step 12345 of 10" },
 };
 
 /**
@@ -304,6 +306,7 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "results.fit.text": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "results.fit.textAlso": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "profile.memory.forgetAll": { 0: "the memories in a person's list, one to 30 (MEMORY_CAP), asked only when there is one: never none, never a million" },
+  "tutorial.band.step": { 1: "the tutorial's last step, 10 (TUTORIAL_LAST_STEP): no other value" },
   "notes.seedAbove.inFirst.days": { 0: "the days of a calibration's period, 2 to 31 but 7, which is a week (CALIBRATION_PERIOD_DAYS): never one, never a million" },
   "notes.turn.climb.perDays": { 2: "the days of a calibration's period read as it is, 8 to 31 (CALIBRATION_PERIOD_DAYS; a week is climb.week): never one, never a million" },
   "notes.turn.climb.addedUp": {

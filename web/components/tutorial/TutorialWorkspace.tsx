@@ -15,7 +15,7 @@ import { INITIAL, advance, completedStep, currentPart, skip, skipPart, type Tuto
 import type { Recording } from "@/lib/tutorial/recording";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/tutorial/session";
 import { dashboardWidth } from "@/lib/tutorial/spotlight";
-import { DASHBOARD_TARGETS, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
+import { DASHBOARD_TARGETS, cardText, isLook, shownPart, type TutorialAction } from "@/lib/tutorial/steps";
 import { ChatHeader } from "../ChatHeader";
 import { Composer } from "../Composer";
 import { DetailsPanel } from "../panel/DetailsPanel";
@@ -31,7 +31,7 @@ import { WorkspaceShell } from "../WorkspaceShell";
 import type { Locale } from "@/lib/i18n/locales";
 import { ProfileSummary } from "./ProfileSummary";
 import { Spotlight } from "./Spotlight";
-import { NEXT_LABEL, type StepCardProps } from "./StepCard";
+import type { StepCardProps } from "./StepCard";
 
 type Props = {
   recording: Recording;
@@ -50,16 +50,6 @@ type Props = {
 const ANSWER_MS = 900;
 const NOTHING = () => {};
 
-/** The words the workspace holds itself, which no static render of it reaches. */
-export const ANSWERING_TEXT = "The assistant is answering…";
-export const COMPOSER_PLACEHOLDER = "Typing is off in the practice run.";
-export const START_LABEL = "Start";
-export const SKIP_TUTORIAL_LABEL = "Skip the tutorial";
-export const FINISH_LABEL = "Start my own conversation";
-export const LIST_TITLE = "Practice run";
-export const LIST_NOTE = "A recorded example. Your own conversations will be listed here.";
-export const REPORT_PLACEHOLDER = "Ask the assistant for a report and it appears here, with downloads.";
-
 /**
  * The tutorial's practice run: the chat workspace, built from its own components, playing the recording one step at
  * a time. Nothing here sends a message, saves a conversation or starts a run; the only requests are the counts of
@@ -68,6 +58,7 @@ export const REPORT_PLACEHOLDER = "Ask the assistant for a report and it appears
 export function TutorialWorkspace({ recording, profile, replay, entry, contactEmail, languages, notice }: Props) {
   const router = useRouter();
   const texts = useTexts();
+  const t = texts.tutorial;
   const sessionId = useSessionId() ?? undefined;
   const layout = useLayout();
   const leftColumn = useColumn("left");
@@ -164,22 +155,23 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
     leave();
   }
 
+  const said = cardText(texts, part.text);
   const card: StepCardProps = appearing
     ? // The next card waits for the answer: its target may not be there yet, and a press would be lost.
-      { step: state.step, text: ANSWERING_TEXT, onEnd: end }
+      { step: state.step, text: t.answering, onEnd: end }
     : state.step === 0 && state.part === 0
-      ? { step: 0, text: part.text, onEnd: end, endLabel: SKIP_TUTORIAL_LABEL, primary: { label: START_LABEL, onPress: () => did({ type: "start" }) } }
+      ? { step: 0, text: said, onEnd: end, endLabel: t.buttons.skipTutorial, primary: { label: t.buttons.start, onPress: () => did({ type: "start" }) } }
       : part.completes.type === "finish"
-        ? { step: state.step, text: part.text, onEnd: end, primary: { label: FINISH_LABEL, onPress: () => did({ type: "finish" }) } }
+        ? { step: state.step, text: said, onEnd: end, primary: { label: t.buttons.ownConversation, onPress: () => did({ type: "finish" }) } }
         : isLook(part)
           ? // A look only waits for Next, so it has no Skip step.
-            { step: state.step, text: part.text, onEnd: end, primary: { label: NEXT_LABEL, onPress: () => did({ type: "next" }) } }
-          : { step: state.step, text: part.text, onSkip: skipStep, onEnd: end };
+            { step: state.step, text: said, onEnd: end, primary: { label: t.buttons.next, onPress: () => did({ type: "next" }) } }
+          : { step: state.step, text: said, onSkip: skipStep, onEnd: end };
 
   const stage = lastStage(settled);
   const chips = appearing || state.turnsShown === 0 ? { items: [], source: "draft" as const } : chipsFor(texts, stage, lastSuggestions(settled));
   const tryNext = { key: tryNextKey(settled, appearing), onPick: (label: string) => label === recording.press.option && did({ type: "option" }) };
-  const composer = <Composer value="" onChange={NOTHING} onSubmit={(event) => event.preventDefault()} onKeyDown={NOTHING} disabled maxLength={1} inputRef={inputBox} placeholder={COMPOSER_PLACEHOLDER} large={state.turnsShown === 0} />;
+  const composer = <Composer value="" onChange={NOTHING} onSubmit={(event) => event.preventDefault()} onKeyDown={NOTHING} disabled maxLength={1} inputRef={inputBox} placeholder={t.placeholder} large={state.turnsShown === 0} />;
 
   return (
     <>
@@ -202,8 +194,8 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
         }
         sidebar={
           <div className="p-3">
-            <p className="rounded-lg bg-accent-wash px-3 py-2 text-sm font-medium text-ink">{LIST_TITLE}</p>
-            <p className="mt-2 px-1 text-xs text-ink-faint">{LIST_NOTE}</p>
+            <p className="rounded-lg bg-accent-wash px-3 py-2 text-sm font-medium text-ink">{t.list.title}</p>
+            <p className="mt-2 px-1 text-xs text-ink-faint">{t.list.note}</p>
           </div>
         }
         panel={
@@ -224,7 +216,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
                   open: state.open,
                   onToggle: (section, open) => did({ type: "section", section, open }),
                   view: state.view,
-                  report: artifacts.report ? <PracticeReport title={recording.report.title} subtitle={recording.report.subtitle} /> : <p className="text-ink-faint">{REPORT_PLACEHOLDER}</p>,
+                  report: artifacts.report ? <PracticeReport title={recording.report.title} subtitle={recording.report.subtitle} /> : <p className="text-ink-faint">{t.noReportYet}</p>,
                 }}
               />
             }

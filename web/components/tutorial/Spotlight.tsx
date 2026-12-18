@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { ARROW_SIZE, CARD_WIDTH, TARGET_WAIT_MS, arrowAt, cardPosition, clipTo, dimPanels, holeRect, scrollToCentre, selectorFor, withoutFooter, type Rect } from "@/lib/tutorial/spotlight";
 import type { Target } from "@/lib/tutorial/steps";
-import { NEXT_LABEL, StepCard, type StepCardProps } from "./StepCard";
+import { StepCard, type StepCardProps } from "./StepCard";
 
 type Props = {
   target: Target;
@@ -51,6 +52,7 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
 export function Spotlight({ target, card, onMissing, mode, beside }: Props) {
   const [measured, setMeasured] = useState<Measured>(START);
   const cardRef = useRef<HTMLDivElement>(null);
+  const next = useTexts().tutorial.buttons.next;
 
   useEffect(() => {
     const started = Date.now();
@@ -112,7 +114,7 @@ export function Spotlight({ target, card, onMissing, mode, beside }: Props) {
   const hole = rect === null ? null : holeRect(rect, viewport);
   const at = rect === null ? { top: Math.max(0, (viewport.height - size.height) / 2), left: Math.max(0, (viewport.width - size.width) / 2), side: "corner" as const } : cardPosition(rect, size, viewport, column);
   const arrow = hole && mode === "press" ? arrowAt(hole, at.side, viewport) : null;
-  const shown: StepCardProps = missing && !card.primary ? { ...card, primary: { label: NEXT_LABEL, onPress: onMissing } } : card;
+  const shown: StepCardProps = missing && !card.primary ? { ...card, primary: { label: next, onPress: onMissing } } : card;
 
   return (
     <>

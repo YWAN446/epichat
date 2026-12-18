@@ -130,6 +130,7 @@ export function ReportSection({ report, onExport, preferredFormat }: Props) {
  * report from the practice route; Word and PDF need the simulation service, which a practice run never calls.
  */
 export function PracticeReport({ title, subtitle }: { title: string; subtitle: string }) {
+  const t = useTexts().tutorial;
   return (
     <div data-tutorial="practice-report" className="space-y-3">
       <div>
@@ -150,7 +151,7 @@ export function PracticeReport({ title, subtitle }: { title: string; subtitle: s
           PDF
         </button>
       </div>
-      <p className="text-xs text-ink-faint">Word and PDF are available in your own conversations.</p>
+      <p className="text-xs text-ink-faint">{t.practiceReport}</p>
     </div>
   );
 }

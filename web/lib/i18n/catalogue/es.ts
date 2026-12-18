@@ -8,6 +8,7 @@ import { results } from "./es/results";
 import { report } from "./es/report";
 import { profile } from "./es/profile";
 import { firstSteps } from "./es/firstSteps";
+import { tutorial } from "./es/tutorial";
 import { chat } from "./es/chat";
 import { suggestions } from "./es/suggestions";
 import { data } from "./es/data";
@@ -53,6 +54,7 @@ export const es: Catalogue = {
   problems,
   profile,
   firstSteps,
+  tutorial,
   signIn: {
     tagline: "Haz una pregunta epidemiológica en lenguaje sencillo y obtén una simulación de Starsim validada y basada en datos reales. Un prototipo de investigación de Emory University.",
     googleDidNotFinish: "El inicio de sesión con Google no terminó. Vuelve a intentarlo o usa tu dirección de correo.",
