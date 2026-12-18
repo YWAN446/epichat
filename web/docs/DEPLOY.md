@@ -363,21 +363,33 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   first steps. Before adding a language to `OFFERED_LANGUAGES`:
   1. Its fluent reader has read and approved the readers' page of that
      language (in the Researcher view, `/admin/texts?lang=es` and so on),
-     and their corrections are in the catalogue.
+     and their corrections are in the catalogue. Stage 3's texts were read
+     once by a reader for each language before the merge; the owner's
+     fluent readers still read them. The owner has also decided the names
+     of the places the Unicode list names otherwise than the UN (Taiwan,
+     Palestine, Kosovo, the Falklands, the Holy See, Saint-Martin, Hong
+     Kong, Macao and the two Congos: `OWNER_DECIDES` in
+     `web/scripts/countryNames.mjs`); until then they are the Unicode
+     list's.
   2. Stages 4 and 5 of the design are done, or the owner has decided not to
      wait for them. Since stage 3 the names of diseases and countries and
      the app's own sentences are in the language too: the suggestion
      buttons and the options under a run, the messages of "Use this value"
      and of attached counts, the notes and warnings of a scenario, of data,
      of a run and of a fit, and the messages of a failure, a limit or a
-     notice. In English stay the sources (citations, and the literature's
+     notice. What was stored before stage 3 shows its English, marked as
+     English. In English stay the sources (citations, and the literature's
      titles, notes and populations), the technical detail of a failure
      (`CONFIG ERROR`, `FETCH ERROR`, `SIMULATION ERROR`) and of a run's
-     repairs, the list of languages offered under the profile's "Preferred
-     language", the terms, the privacy notice and the sign-in emails; until
-     stage 4 the report's headings and tables, and the assistant writes a
-     report in English unless the person asks for another language; until
-     stage 5 the tutorial.
+     repairs, the simulation service's own words on a run's diagram, an
+     option under a run whose label the app cannot rebuild, the list of
+     languages offered under the profile's "Preferred language", the terms,
+     the privacy notice and the sign-in emails; until stage 4 the report's
+     headings and tables, the titles of a run's automatic checks and a
+     run's warnings in a report, and the assistant writes a report in
+     English unless the person asks for another language; until stage 5
+     the tutorial. `web/tests/i18n/pagesInLanguages.test.ts` lists each
+     with why (`KEPT`).
   3. The language was tried on production with a researcher account: the
      menu, the Dashboard's tabs and sections, a conversation with a run (its
      warnings, the options under it and its charts), a fit to counts (the
