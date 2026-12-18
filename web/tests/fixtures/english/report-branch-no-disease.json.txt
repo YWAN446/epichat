@@ -1,0 +1,260 @@
+{
+ "version": 1,
+ "title": "Epidemic in Example City, SIR model, 182 days",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Attack rate",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 56",
+       "3,000",
+       "60.0%",
+       "40"
+      ]
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        406,
+        974,
+        1820,
+        2647,
+        3000,
+        2647,
+        1820,
+        974,
+        406,
+        132,
+        33,
+        7,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "not named"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "not set"
+      ],
+      [
+       "Population",
+       "2,000,000, Example City (you set it)"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5 (approx.)"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "none"
+      ],
+      [
+       "Ran as",
+       "agents (simulated people)"
+      ]
+     ]
+    },
+    {
+     "kind": "paragraph",
+     "text": "No real data was fetched; every value is one the user set, a literature value or an assumption."
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "The conversation recorded no decisions."
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "1%"
+      ],
+      [
+       "Contact network",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "not set"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+# Measles in Kenya, SIR model, 182 days
+
+*EpiChat report · version 1 · 9 October 2026*
+
+## Summary
+
+An epidemic over half a year, run as agents and compared run by run.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infected | Attack rate | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 1 | Day 56 | 300,000 | 5.1% | 4,000 |
+| Run 2 | Day 56 | 300,000 | 5.1% | 4,000 |
+
+**Difference from Run 1 (no interventions)**
+
+| Run | Peak day | Peak infected | Infections | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 2 | same day | no change | no change | no change |
+
+*Figure: People infected over time, every run. The chart is in the HTML and PDF versions of this report.*
+
+## What the results mean
+
+- The measures lower the peak.
+- Deaths stay low.
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | Measles |
+| Model | SIR |
+| Country | Kenya |
+| Population | 56,400,000 |
+| Agents | 20,000 |
+| Duration | 182 days |
+| R₀ | 2.5 (approx.) |
+| Infectious period | 10 days |
+| Interventions | none |
+| Ran as | agents (simulated people) |
+
+**Data sources**
+
+| Source | Field | Value | Citation |
+| --- | --- | --- | --- |
+| UN World Population Prospects | Country population | 56,400,000 | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+| UN World Population Prospects | Birth rate | 27.4 per 1,000 per year | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+
+*Diagram: Model diagram (Run 2): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn; nor are births and deaths from other causes, which every state has. The drawing is in the HTML, Word and PDF versions of this report.*
+
+**Model structure (Run 2): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.**
+
+| Transition | From | To | Rate or duration |
+| --- | --- | --- | --- |
+| infection | Susceptible | Exposed | 43.97 per year × I |
+| onset | Exposed | Infectious | 11 days |
+| recovery | Infectious | Recovered | 8 days, p = 0.985 |
+| death | Infectious | Death | 8 days, p = 0.015 |
+| deaths | Susceptible | Death | 5.3 per 1,000 a year |
+
+## Decisions made
+
+The conversation recorded no decisions.
+
+## Limitations and assumptions
+
+Everyone mixes with everyone else at the same rate.
+
+## Suggested next steps
+
+Try the measures earlier.
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2 |
+| --- | --- | --- |
+| Model | SIR | SIR |
+| Infectious period | 10 days | 10 days |
+| Death probability | 0% | 0% |
+| Initial infections | 20 people asked; ran as 1 agent, about 1,170 people | 3,000 people asked; ran as 3 agents, about 3,510 people |
+| Contact network | random | random |
+| Contacts per day | 4 | 4 |
+| Births and deaths | not modelled | not modelled |
+| Country | Kenya | Kenya |
+| Agents | 20,000 | 20,000 |
+| Duration | 182 days | 182 days |
+| Run as | agents (simulated people) | agents (simulated people) |
+
+**Repairs**
+
+| Run | Attempt | Error | Changes |
+| --- | --- | --- | --- |
+| Run 1 | 1 | The transmission rate was too high for the network. | disease.beta: 60 → 43.97; network.n\_contacts: 40 → 20 |
+| Run 1 | 2 | Starsim stopped: the run took too long. |  |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 4.0.0 |
+| Report format | 1 |

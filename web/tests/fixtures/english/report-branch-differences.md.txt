@@ -1,0 +1,94 @@
+# Measles in Kenya: four measures against none
+
+*EpiChat report · version 3 · 9 October 2026*
+
+## Summary
+
+An epidemic over half a year, run as agents and compared run by run.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infected | Attack rate | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 1 | Day 56 | 3,000 | 60.0% | 40 |
+| Run 2 | Day 59 | 2,000 | 45.0% | 30 |
+| Run 3 | Day 56 | 3,000 | 60.0% | 40 |
+| Run 4 | Day 55 | 2,999 | 60.0% | 41 |
+| Run 5 | Day 60 | 2,500 | 50.0% | 35 |
+
+**Difference from Run 1 (no interventions)**
+
+| Run | Peak day | Peak infected | Infections | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 2 | +3 days | −1,000 (−33.3%) | −3,000 (−15.0 points of attack rate) | −10 |
+| Run 3 | same day | no change | no change | no change |
+| Run 4 | −1 day | −1 | −5 | +1 |
+| Run 5 | +4 days | −500 (−16.7%) | −2,000 (−10.0 points of attack rate) | −5 |
+
+*Figure: People infected over time, every run Shaded: Run 2: vaccination, days 20 to 60; Run 3: transmission reduction, days 30 to 182 (to the end); Run 4: contact reduction, days 40 to 82; Run 4: treatment, days 0 to 182 (to the end).. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then. Shaded: Run 2: vaccination, days 20 to 60; Run 3: transmission reduction, days 30 to 182 (to the end); Run 4: contact reduction, days 40 to 82; Run 4: treatment, days 0 to 182 (to the end).. The chart is in the HTML and PDF versions of this report.*
+
+*Figure: The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it. Not available for every run: not for a run on contacts that only agents can run (households, schools and workplaces among them), with treatment, testing or isolation, a long run of a model split into many groups, or a run made before this figure was added. Shaded: Run 2: vaccination, days 20 to 60; Run 3: transmission reduction, days 30 to 182 (to the end); Run 4: contact reduction, days 40 to 82; Run 4: treatment, days 0 to 182 (to the end).. The chart is in the HTML and PDF versions of this report.*
+
+*Run 5's curve is not available.*
+
+## What the results mean
+
+- The measures lower the peak.
+- Deaths stay low.
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | Measles |
+| Model | SIR |
+| Country | Kenya |
+| Agents | 20,000 |
+| Duration | 182 days |
+| R₀ | 2.5 (approx.) |
+| Infectious period | 10 days |
+| Interventions | Run 1: none; Run 2: Vaccination campaign: 60% coverage, days 20–60; Run 3: Vaccination campaign: 60% coverage, days 20–60; Transmission reduced by 30% from day 30; Run 4: All contacts reduced by 40% from day 40 to day 82; Treatment: 50% of cases, no capacity limit, from when they become infectious; Run 5: Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 50 |
+| Ran as | agents (simulated people) |
+
+No real data was fetched; every value is one the user set, a literature value or an assumption.
+
+## Decisions made
+
+- Compared four measures with no measures
+- Ran every run as agents
+
+## Limitations and assumptions
+
+Everyone mixes with everyone else at the same rate.
+
+## Suggested next steps
+
+Try the measures earlier.
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+| --- | --- | --- | --- | --- | --- |
+| Model | SIR | SIR | SIR | SIR | SIR |
+| Infectious period | 10 days | 10 days | 10 days | 10 days | 10 days |
+| Death probability | 0% | 0% | 0% | 0% | 0% |
+| Initial infections | 1% | 1% | 1% | 1% | 1% |
+| Contact network | random | random | random | random | random |
+| Contacts per day | 4 | 4 | 4 | 4 | 4 |
+| Births and deaths | not modelled | not modelled | not modelled | not modelled | not modelled |
+| Country | Kenya | Kenya | Kenya | Kenya | Kenya |
+| Interventions | none | Vaccination campaign: 60% coverage, days 20–60 | Vaccination campaign: 60% coverage, days 20–60; Transmission reduced by 30% from day 30 | All contacts reduced by 40% from day 40 to day 82; Treatment: 50% of cases, no capacity limit, from when they become infectious | Isolation: 50% of cases, from when they become infectious, they pass on nothing while isolated, from day 50 |
+| Agents | 20,000 | 20,000 | 20,000 | 20,000 | 20,000 |
+| Duration | 182 days | 182 days | 182 days | 182 days | 182 days |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 4.0.0 |
+| Report format | 1 |

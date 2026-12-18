@@ -1,0 +1,564 @@
+{
+ "version": 1,
+ "title": "Measles in Kenya, SIR model, 182 days",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Attack rate",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 56",
+       "3,000",
+       "60.0%",
+       "40"
+      ]
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        406,
+        974,
+        1820,
+        2647,
+        3000,
+        2647,
+        1820,
+        974,
+        406,
+        132,
+        33,
+        7,
+        1,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "calibration",
+     "xLabel": "Day",
+     "yLabel": "Reported cases per week",
+     "caption": "Run 1: the reported cases and the fitted model, with the 95% range of the fitted curve shaded (single counts scatter more widely). R₀ 14.2 (95% interval 13.6 to 14.8) fitted to 8 weeks of reported cases and deaths.",
+     "lines": [
+      {
+       "label": "Fitted model",
+       "x": [
+        3.5,
+        10.5,
+        17.5,
+        24.5,
+        31.5,
+        38.5,
+        45.5,
+        52.5
+       ],
+       "y": [
+        13,
+        32,
+        79,
+        168,
+        326,
+        546,
+        672,
+        588
+       ],
+       "band": {
+        "lower": [
+         10,
+         26,
+         64,
+         136,
+         264,
+         442,
+         544,
+         476
+        ],
+        "upper": [
+         15,
+         38,
+         94,
+         200,
+         388,
+         650,
+         800,
+         700
+        ]
+       }
+      },
+      {
+       "label": "Reported cases",
+       "x": [
+        3.5,
+        10.5,
+        17.5,
+        24.5,
+        31.5,
+        38.5,
+        45.5,
+        52.5
+       ],
+       "y": [
+        12,
+        30,
+        75,
+        160,
+        310,
+        520,
+        640,
+        560
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "calibration-deaths",
+     "xLabel": "Day",
+     "yLabel": "Reported deaths per week",
+     "caption": "Run 1: the reported deaths and the fitted model.",
+     "lines": [
+      {
+       "label": "Fitted model",
+       "x": [
+        3.5,
+        10.5,
+        17.5,
+        24.5,
+        31.5,
+        38.5,
+        45.5,
+        52.5
+       ],
+       "y": [
+        0,
+        0,
+        1.1,
+        2.2,
+        4.4,
+        7.700000000000001,
+        9.9,
+        8.8
+       ]
+      },
+      {
+       "label": "Reported deaths",
+       "x": [
+        3.5,
+        10.5,
+        17.5,
+        24.5,
+        31.5,
+        38.5,
+        45.5,
+        52.5
+       ],
+       "y": [
+        0,
+        0,
+        1,
+        2,
+        4,
+        7,
+        9,
+        8
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "note",
+     "text": "The deaths are fitted with the share of infections that die taken as set, and 80% of deaths as reported: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and a reported death was taken to come 7 days after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one."
+    },
+    {
+     "kind": "note",
+     "text": "The interval is a normal approximation around the best fit, widened as Student's t does for 6 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate, the share of infections that die or the other settings."
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "Measles"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Population",
+       "56,400,000"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5"
+      ],
+      [
+       "Calibrated to",
+       "R₀ 14.2 (95% interval 13.6 to 14.8) fitted to 8 weeks of reported cases and deaths (Run 1)"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "none"
+      ],
+      [
+       "Ran as",
+       "a compartmental model"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Data sources",
+     "columns": [
+      "Source",
+      "Field",
+      "Value",
+      "Citation"
+     ],
+     "rows": [
+      [
+       "UN World Population Prospects",
+       "Country population",
+       "56,400,000",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ],
+      [
+       "UN World Population Prospects",
+       "Birth rate",
+       "27.4 per 1,000 per year",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ]
+     ]
+    },
+    {
+     "kind": "diagram",
+     "id": "model-diagram",
+     "width": 232,
+     "height": 234,
+     "caption": "Model diagram (Run 1): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn.",
+     "nodes": [
+      {
+       "label": "Susceptible",
+       "x": 155,
+       "y": 24,
+       "w": 138,
+       "h": 28
+      },
+      {
+       "label": "Exposed",
+       "x": 155,
+       "y": 86,
+       "w": 138,
+       "h": 28
+      },
+      {
+       "label": "Infectious",
+       "x": 155,
+       "y": 148,
+       "w": 138,
+       "h": 28
+      },
+      {
+       "label": "Recovered",
+       "x": 155,
+       "y": 210,
+       "w": 138,
+       "h": 28
+      }
+     ],
+     "arrows": [
+      {
+       "from": [
+        155,
+        38
+       ],
+       "to": [
+        155,
+        72
+       ],
+       "label": "infection",
+       "at": [
+        155,
+        58.5
+       ],
+       "anchor": "middle",
+       "dashed": true
+      },
+      {
+       "from": [
+        155,
+        100
+       ],
+       "to": [
+        155,
+        134
+       ],
+       "label": "onset",
+       "at": [
+        155,
+        120.5
+       ],
+       "anchor": "middle"
+      },
+      {
+       "from": [
+        155,
+        162
+       ],
+       "to": [
+        155,
+        196
+       ],
+       "label": "recovery",
+       "at": [
+        155,
+        182.5
+       ],
+       "anchor": "middle"
+      },
+      {
+       "from": [
+        86,
+        148
+       ],
+       "to": [
+        52,
+        148
+       ],
+       "label": "death",
+       "at": [
+        48,
+        151.5
+       ],
+       "anchor": "end"
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Model structure (Run 1): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.",
+     "columns": [
+      "Transition",
+      "From",
+      "To",
+      "Rate or duration"
+     ],
+     "rows": [
+      [
+       "infection",
+       "Susceptible",
+       "Exposed",
+       "43.97 per year × I"
+      ],
+      [
+       "onset",
+       "Exposed",
+       "Infectious",
+       "11 days"
+      ],
+      [
+       "recovery",
+       "Infectious",
+       "Recovered",
+       "8 days, p = 0.985"
+      ],
+      [
+       "death",
+       "Infectious",
+       "Death",
+       "8 days, p = 0.015"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "The conversation recorded no decisions."
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "1%"
+      ],
+      [
+       "Contact network",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,528 @@
+{
+ "version": 1,
+ "title": "Measles in Kenya, SIR model, 182 days",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Attack rate",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 56",
+       "300,000",
+       "5.1%",
+       "4,000"
+      ],
+      [
+       "Run 2",
+       "Day 56",
+       "300,000",
+       "5.1%",
+       "4,000"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Difference from Run 1 (no interventions)",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Infections",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 2",
+       "same day",
+       "no change",
+       "no change",
+       "no change"
+      ]
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        40601,
+        97396,
+        181959,
+        264749,
+        300000,
+        264749,
+        181959,
+        97396,
+        40601,
+        13181,
+        3333,
+        656,
+        101,
+        12
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        40601,
+        97396,
+        181959,
+        264749,
+        300000,
+        264749,
+        181959,
+        97396,
+        40601,
+        13181,
+        3333,
+        656,
+        101,
+        12
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "Measles"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Population",
+       "56,400,000"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5 (approx.)"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "none"
+      ],
+      [
+       "Ran as",
+       "agents (simulated people)"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Data sources",
+     "columns": [
+      "Source",
+      "Field",
+      "Value",
+      "Citation"
+     ],
+     "rows": [
+      [
+       "UN World Population Prospects",
+       "Country population",
+       "56,400,000",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ],
+      [
+       "UN World Population Prospects",
+       "Birth rate",
+       "27.4 per 1,000 per year",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ]
+     ]
+    },
+    {
+     "kind": "diagram",
+     "id": "model-diagram",
+     "width": 232,
+     "height": 234,
+     "caption": "Model diagram (Run 2): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn; nor are births and deaths from other causes, which every state has.",
+     "nodes": [
+      {
+       "label": "Susceptible",
+       "x": 155,
+       "y": 24,
+       "w": 138,
+       "h": 28
+      },
+      {
+       "label": "Exposed",
+       "x": 155,
+       "y": 86,
+       "w": 138,
+       "h": 28
+      },
+      {
+       "label": "Infectious",
+       "x": 155,
+       "y": 148,
+       "w": 138,
+       "h": 28
+      },
+      {
+       "label": "Recovered",
+       "x": 155,
+       "y": 210,
+       "w": 138,
+       "h": 28
+      }
+     ],
+     "arrows": [
+      {
+       "from": [
+        155,
+        38
+       ],
+       "to": [
+        155,
+        72
+       ],
+       "label": "infection",
+       "at": [
+        155,
+        58.5
+       ],
+       "anchor": "middle",
+       "dashed": true
+      },
+      {
+       "from": [
+        155,
+        100
+       ],
+       "to": [
+        155,
+        134
+       ],
+       "label": "onset",
+       "at": [
+        155,
+        120.5
+       ],
+       "anchor": "middle"
+      },
+      {
+       "from": [
+        155,
+        162
+       ],
+       "to": [
+        155,
+        196
+       ],
+       "label": "recovery",
+       "at": [
+        155,
+        182.5
+       ],
+       "anchor": "middle"
+      },
+      {
+       "from": [
+        86,
+        148
+       ],
+       "to": [
+        52,
+        148
+       ],
+       "label": "death",
+       "at": [
+        48,
+        151.5
+       ],
+       "anchor": "end"
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Model structure (Run 2): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.",
+     "columns": [
+      "Transition",
+      "From",
+      "To",
+      "Rate or duration"
+     ],
+     "rows": [
+      [
+       "infection",
+       "Susceptible",
+       "Exposed",
+       "43.97 per year × I"
+      ],
+      [
+       "onset",
+       "Exposed",
+       "Infectious",
+       "11 days"
+      ],
+      [
+       "recovery",
+       "Infectious",
+       "Recovered",
+       "8 days, p = 0.985"
+      ],
+      [
+       "death",
+       "Infectious",
+       "Death",
+       "8 days, p = 0.015"
+      ],
+      [
+       "deaths",
+       "Susceptible",
+       "Death",
+       "5.3 per 1,000 a year"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "The conversation recorded no decisions."
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1",
+      "Run 2"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "20 people asked; ran as 1 agent, about 1,170 people",
+       "3,000 people asked; ran as 3 agents, about 3,510 people"
+      ],
+      [
+       "Contact network",
+       "random",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "Kenya",
+       "Kenya"
+      ],
+      [
+       "Agents",
+       "20,000",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days",
+       "182 days"
+      ],
+      [
+       "Run as",
+       "agents (simulated people)",
+       "agents (simulated people)"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Repairs",
+     "columns": [
+      "Run",
+      "Attempt",
+      "Error",
+      "Changes"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "1",
+       "The transmission rate was too high for the network.",
+       "disease.beta: 60 → 43.97; network.n_contacts: 40 → 20"
+      ],
+      [
+       "Run 1",
+       "2",
+       "Starsim stopped: the run took too long.",
+       ""
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,543 @@
+{
+ "version": 1,
+ "title": "Measles in Kenya, SIR model, 182 days",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Attack rate",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 0",
+       "5",
+       "0.0%",
+       "0"
+      ],
+      [
+       "Run 2",
+       "Day 6",
+       "12",
+       "0.1%",
+       "0"
+      ],
+      [
+       "Run 3",
+       "Day 0",
+       "2,000",
+       "45.0%",
+       "900"
+      ],
+      [
+       "Run 4",
+       "Day 40",
+       "3,000",
+       "75.0% so far",
+       "30 so far"
+      ],
+      [
+       "Run 5",
+       "Day 182 so far",
+       "4,000 so far",
+       "70.0% so far",
+       "20 so far"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Difference from Run 1 (no interventions)",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Infections",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 2",
+       "+6 days",
+       "+7 (+140.0%)",
+       "+25 (+0.1 points of attack rate)",
+       "no change"
+      ],
+      [
+       "Run 3",
+       "same day",
+       "+1,995 (+39900.0%)",
+       "+8,995 (+45.0 points of attack rate)",
+       "+900"
+      ]
+     ]
+    },
+    {
+     "kind": "note",
+     "text": "Warning on Run 1: the seeding infected nobody."
+    },
+    {
+     "kind": "note",
+     "text": "Warning on Run 2: the outbreak died out early."
+    },
+    {
+     "kind": "note",
+     "text": "Warning on Run 3: the peak is the seeding itself."
+    },
+    {
+     "kind": "note",
+     "text": "Warning on Run 3: the case fatality ratio is outside the literature range."
+    },
+    {
+     "kind": "note",
+     "text": "Warning on Run 4: infections fell below one person and came back."
+    },
+    {
+     "kind": "note",
+     "text": "Run 4 and Run 5 ended before the epidemic did: the numbers marked \"so far\" are not final."
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        12,
+        12,
+        9,
+        5,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "label": "Run 3",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2000,
+        1765,
+        1213,
+        649,
+        271,
+        88,
+        22,
+        4,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "label": "Run 4",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        1081,
+        1949,
+        2737,
+        2992,
+        2548,
+        1690,
+        873,
+        351,
+        110,
+        27,
+        5,
+        1,
+        0,
+        0
+       ]
+      },
+      {
+       "label": "Run 5",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        9,
+        44,
+        176,
+        541,
+        1299,
+        2426,
+        3530,
+        4000
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "Measles"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Population",
+       "56,400,000"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5 (approx.)"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "none"
+      ],
+      [
+       "Ran as",
+       "agents (simulated people)"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Data sources",
+     "columns": [
+      "Source",
+      "Field",
+      "Value",
+      "Citation"
+     ],
+     "rows": [
+      [
+       "UN World Population Prospects",
+       "Country population",
+       "56,400,000",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ],
+      [
+       "UN World Population Prospects",
+       "Birth rate",
+       "27.4 per 1,000 per year",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "The conversation recorded no decisions."
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1",
+      "Run 2",
+      "Run 3",
+      "Run 4",
+      "Run 5"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR",
+       "SIR",
+       "SIR",
+       "SIR",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days",
+       "10 days",
+       "10 days",
+       "10 days",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%",
+       "0%",
+       "0%",
+       "0%",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "1%",
+       "1%",
+       "1%",
+       "1%",
+       "1%"
+      ],
+      [
+       "Contact network",
+       "random",
+       "random",
+       "random",
+       "random",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4",
+       "4",
+       "4",
+       "4",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled",
+       "not modelled",
+       "not modelled",
+       "not modelled",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "Kenya",
+       "Kenya",
+       "Kenya",
+       "Kenya",
+       "Kenya"
+      ],
+      [
+       "Agents",
+       "20,000",
+       "20,000",
+       "20,000",
+       "20,000",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days",
+       "182 days",
+       "182 days",
+       "182 days",
+       "182 days"
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
