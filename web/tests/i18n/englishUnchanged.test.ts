@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { COUNTS_CALLS, COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
+import { tutorialCardScreens, tutorialCardsText, tutorialReportRendered, COUNTS_CALLS, COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
 import { fakeAdmin } from "../helpers/fakeAdmin";
 import { database, routeAnswers } from "../helpers/routeAnswers";
 import { BARE_NUMBERS, NARROW_COUNTS, leaves } from "../helpers/i18n";
@@ -60,6 +60,7 @@ function toolText(outcome: ToolOutcome): string {
 const TOOL_CALLS: [string, () => Promise<ToolOutcome>][] = TOOL_STEPS.map((label) => [label, async () => (await conversation()).steps.find((step) => step.label === label)!.outcome]);
 
 const SCREENS = await screens("en");
+const TUTORIAL_CARDS = tutorialCardScreens();
 
 /** When every branch's report is written: fixed, so that nothing depends on the day or the machine's time zone. */
 const BRANCH_NOW = new Date("2026-10-09T15:00:00Z");
@@ -70,7 +71,7 @@ const BRANCHES: [string, ComposeInput][] = everyBranch().map((input, i) => [BRAN
 const RENDERED = ["differences", "replicates", "diagram"];
 
 /** The recordings besides the tools' and the screens'. */
-const OTHERS = ["system.txt", "about.txt", "status.txt", "report.md.txt", "report.html.txt", "report-conversation.md.txt", "report-conversation.html.txt", "report-library.md.txt", "report-library.html.txt", "script.txt", "notes.txt", "warnings-built-directly.txt", "messages.txt", "buttons.txt", "report-words.txt",
+const OTHERS = ["system.txt", "about.txt", "status.txt", "report.md.txt", "report.html.txt", "report-conversation.md.txt", "report-conversation.html.txt", "report-library.md.txt", "report-library.html.txt", "script.txt", "notes.txt", "warnings-built-directly.txt", "messages.txt", "buttons.txt", "report-words.txt", "tutorial-cards.txt", "tutorial-report.md.txt", "tutorial-report.html.txt",
   ...BRANCH_NAMES.flatMap((name) => [`report-branch-${name}.json.txt`, ...(RENDERED.includes(name) ? [`report-branch-${name}.md.txt`, `report-branch-${name}.html.txt`] : [])])];
 
 const COMPOSE_SOURCE = readFileSync(new URL("../../lib/report/compose.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -554,8 +555,16 @@ describe("what English says today, word for word", () => {
 
   it.each(Object.keys(SCREENS))("the page reads the same: %s", (name) => recorded(`screen-${name}.html`, markup(SCREENS[name])));
 
+  it("the tutorial's cards read the same", () => recorded("tutorial-cards.txt", tutorialCardsText()));
+  it("the practice report reads the same", () => {
+    const { md, html } = tutorialReportRendered();
+    recorded("tutorial-report.md.txt", md);
+    recorded("tutorial-report.html.txt", html);
+  });
+  it.each(Object.keys(TUTORIAL_CARDS))("the tutorial reads the same: %s", (name) => recorded(`${name}.html`, markup(TUTORIAL_CARDS[name])));
+
   it("keeps a recording of each of these and nothing else", () => {
-    const expected = [...TOOL_STEPS.map((label) => `tool-${label}.txt`), ...OTHERS, ...Object.keys(SCREENS).map((name) => `screen-${name}.html`)].sort();
+    const expected = [...TOOL_STEPS.map((label) => `tool-${label}.txt`), ...OTHERS, ...Object.keys(SCREENS).map((name) => `screen-${name}.html`), ...Object.keys(TUTORIAL_CARDS).map((name) => `${name}.html`)].sort();
     expect(readdirSync(new URL("../fixtures/english/", import.meta.url)).sort()).toEqual(expected);
   });
 });

@@ -50,6 +50,13 @@ type Props = {
 const ANSWER_MS = 900;
 const NOTHING = () => {};
 
+/** The words the workspace holds itself, which no static render of it reaches. */
+export const ANSWERING_TEXT = "The assistant is answering…";
+export const COMPOSER_PLACEHOLDER = "Typing is off in the practice run.";
+export const LIST_TITLE = "Practice run";
+export const LIST_NOTE = "A recorded example. Your own conversations will be listed here.";
+export const REPORT_PLACEHOLDER = "Ask the assistant for a report and it appears here, with downloads.";
+
 /**
  * The tutorial's practice run: the chat workspace, built from its own components, playing the recording one step at
  * a time. Nothing here sends a message, saves a conversation or starts a run; the only requests are the counts of
@@ -156,7 +163,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
 
   const card: StepCardProps = appearing
     ? // The next card waits for the answer: its target may not be there yet, and a press would be lost.
-      { step: state.step, text: "The assistant is answering…", onEnd: end }
+      { step: state.step, text: ANSWERING_TEXT, onEnd: end }
     : state.step === 0 && state.part === 0
       ? { step: 0, text: part.text, onEnd: end, endLabel: "Skip the tutorial", primary: { label: "Start", onPress: () => did({ type: "start" }) } }
       : part.completes.type === "finish"
@@ -169,7 +176,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
   const stage = lastStage(settled);
   const chips = appearing || state.turnsShown === 0 ? { items: [], source: "draft" as const } : chipsFor(texts, stage, lastSuggestions(settled));
   const tryNext = { key: tryNextKey(settled, appearing), onPick: (label: string) => label === recording.press.option && did({ type: "option" }) };
-  const composer = <Composer value="" onChange={NOTHING} onSubmit={(event) => event.preventDefault()} onKeyDown={NOTHING} disabled maxLength={1} inputRef={inputBox} placeholder="Typing is off in the practice run." large={state.turnsShown === 0} />;
+  const composer = <Composer value="" onChange={NOTHING} onSubmit={(event) => event.preventDefault()} onKeyDown={NOTHING} disabled maxLength={1} inputRef={inputBox} placeholder={COMPOSER_PLACEHOLDER} large={state.turnsShown === 0} />;
 
   return (
     <>
@@ -192,8 +199,8 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
         }
         sidebar={
           <div className="p-3">
-            <p className="rounded-lg bg-accent-wash px-3 py-2 text-sm font-medium text-ink">Practice run</p>
-            <p className="mt-2 px-1 text-xs text-ink-faint">A recorded example. Your own conversations will be listed here.</p>
+            <p className="rounded-lg bg-accent-wash px-3 py-2 text-sm font-medium text-ink">{LIST_TITLE}</p>
+            <p className="mt-2 px-1 text-xs text-ink-faint">{LIST_NOTE}</p>
           </div>
         }
         panel={
@@ -214,7 +221,7 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
                   open: state.open,
                   onToggle: (section, open) => did({ type: "section", section, open }),
                   view: state.view,
-                  report: artifacts.report ? <PracticeReport title={recording.report.title} subtitle={recording.report.subtitle} /> : <p className="text-ink-faint">Ask the assistant for a report and it appears here, with downloads.</p>,
+                  report: artifacts.report ? <PracticeReport title={recording.report.title} subtitle={recording.report.subtitle} /> : <p className="text-ink-faint">{REPORT_PLACEHOLDER}</p>,
                 }}
               />
             }

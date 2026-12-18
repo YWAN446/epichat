@@ -36,7 +36,10 @@ import { DetailsPanel, type DetailsSection } from "@/components/panel/DetailsPan
 import { MemoryItem, Preferences, ProfilePanel } from "@/components/panel/ProfilePanel";
 import { ReportSection } from "@/components/panel/ReportSection";
 import { RunsSection } from "@/components/panel/RunsSection";
-import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
+import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
+import { PracticeReport } from "@/components/panel/ReportSection";
+import { StepCard, type StepCardProps } from "@/components/tutorial/StepCard";
+import { ANSWERING_TEXT, COMPOSER_PLACEHOLDER, LIST_NOTE, LIST_TITLE, REPORT_PLACEHOLDER, TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { COMPARE_VIEWS } from "@/lib/client/compare";
@@ -70,6 +73,9 @@ import { runSimulation } from "@/lib/tools/runSimulation";
 import type { CardPayload, RunPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
 import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
+import { OPEN_DASHBOARD_TEXT, STEPS } from "@/lib/tutorial/steps";
+import { renderHtml } from "@/lib/report/html";
+import { renderMarkdown } from "@/lib/report/markdown";
 import { renderIn } from "./i18n";
 import { makeDeps, rf, type FakeDeps } from "../tools/helpers";
 
@@ -997,4 +1003,51 @@ export async function stepScreens(locale: Locale): Promise<Record<string, ReactN
     blocks: [...blocks, { kind: "notice", message: t.problems.notices.time_limit, code: "time_limit", ...language }],
   };
   return { "chat-every-step": chat({ initial: { id: "c-1", title: "Measles in Nairobi", turns: [turn] } }), "details-panel-every-step": details([turn]) };
+}
+
+/* The tutorial, as an English page shows it */
+
+/**
+ * Every card of the tutorial, one line per text, then the texts the workspace holds itself. Written from what the steps say
+ * today; when a card's text becomes a catalogue key this reads the English catalogue, and the lines stay the same.
+ */
+export function tutorialCardsText(): string {
+  const lines: string[] = [];
+  for (const step of STEPS) {
+    step.parts.forEach((part, index) => {
+      lines.push(`step ${step.number}.${index} target: ${part.target}`, `step ${step.number}.${index} text: ${part.text}`);
+      if (part.folded) lines.push(`step ${step.number}.${index} folded target: ${part.folded.target}`, `step ${step.number}.${index} folded text: ${part.folded.text}`);
+    });
+  }
+  lines.push(`open the dashboard: ${OPEN_DASHBOARD_TEXT}`);
+  return [
+    lines.join("\n"),
+    ["the workspace's own texts", `answering: ${ANSWERING_TEXT}`, `placeholder: ${COMPOSER_PLACEHOLDER}`, `list title: ${LIST_TITLE}`, `list note: ${LIST_NOTE}`, `report before there is one: ${REPORT_PLACEHOLDER}`].join("\n"),
+  ].join("\n\n");
+}
+
+/** The kinds of card the workspace builds, as TutorialWorkspace and Spotlight give StepCard its props. */
+export function tutorialCardScreens(): Record<string, ReactNode> {
+  const card = (props: Partial<StepCardProps> & Pick<StepCardProps, "step" | "text">) => h(StepCard, { onEnd: NOTHING, ...props });
+  const text = (number: number, index: number) => STEPS[number].parts[index].text;
+  const out: Record<string, ReactNode> = {
+    "tutorial-card-first": card({ step: 0, text: text(0, 0), endLabel: "Skip the tutorial", primary: { label: "Start", onPress: NOTHING } }),
+    "tutorial-card-press": card({ step: 1, text: text(1, 0), onSkip: NOTHING }),
+    "tutorial-card-look": card({ step: 1, text: text(1, 1), primary: { label: "Next", onPress: NOTHING } }),
+    "tutorial-card-answering": card({ step: 1, text: ANSWERING_TEXT }),
+    // a press card whose target is not on the screen: Spotlight adds Next
+    "tutorial-card-missing": card({ step: 1, text: text(1, 0), onSkip: NOTHING, primary: { label: "Next", onPress: NOTHING } }),
+    "tutorial-card-last": card({ step: 10, text: text(10, 0), primary: { label: "Start my own conversation", onPress: NOTHING } }),
+    "tutorial-profile-summary-empty": h(ProfileSummary, { profile: EMPTY_PROFILE }),
+    "tutorial-profile-summary-full": h(ProfileSummary, { profile: FULL_PROFILE }),
+  };
+  const recording = loadRecording()!;
+  out["tutorial-practice-report"] = h(PracticeReport, { title: recording.report.title, subtitle: recording.report.subtitle });
+  return out;
+}
+
+/** The practice report as app/tutorial/report/route.ts renders it from the recording. */
+export function tutorialReportRendered(): { md: string; html: string } {
+  const recording = loadRecording()!;
+  return { md: renderMarkdown(recording.report), html: renderHtml(recording.report) };
 }
