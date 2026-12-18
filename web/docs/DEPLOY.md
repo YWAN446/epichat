@@ -373,7 +373,8 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      notice. In English stay the sources (citations, and the literature's
      titles, notes and populations), the technical detail of a failure
      (`CONFIG ERROR`, `FETCH ERROR`, `SIMULATION ERROR`) and of a run's
-     repairs, the terms, the privacy notice and the sign-in emails; until
+     repairs, the list of languages offered under the profile's "Preferred
+     language", the terms, the privacy notice and the sign-in emails; until
      stage 4 the report's headings and tables, and the assistant writes a
      report in English unless the person asks for another language; until
      stage 5 the tutorial.

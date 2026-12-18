@@ -12,7 +12,7 @@ import { parameterLabel } from "@/lib/client/format";
 import { introQuestions } from "@/lib/client/welcome";
 import { PARAMETERS, knownDiseases } from "@/lib/disease/db";
 import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
-import { ENGLISH_NAMES, LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
+import { ENGLISH_NAMES, LOCALE_NAMES, menuChoices, type Locale } from "@/lib/i18n/locales";
 
 const PYTHON_SYSTEM = (promptFile as { system: string }).system;
 
@@ -239,27 +239,24 @@ function screenNames(t: Catalogue): string[] {
 }
 
 /**
- * The tool results give these in English, and the screen shows the names and the notes in the person's language (a stored note
- * in the language it was written in) and the rest in English: keep these lines in step with what the pages translate.
+ * The tool results give these in English, and the screen shows the names and the notes in the person's language and the rest in
+ * English: keep these lines in step with what the pages translate. A disease outside the database is kept and shown as passed.
  */
 const translatedOnScreen = (language: string) => [
-  `- Disease and country names are shown in ${language} on every screen: write them in the language of your reply, and pass the tools the disease's key (measles) and the country's ISO3 code (KEN).`,
-  `- The notes and warnings of a scenario, of data, of a run and of a fit are shown in ${language}, with the numbers of the tool result; one written while the pages were in another language keeps that language. You read them in English: say what one says in your own words, in the language of your reply, and never quote its English as the words on the screen.`,
+  `- The database's diseases and the countries are named in ${language} on the Dashboard: write names in the language of your reply, and pass the tools a database disease's key (measles), a disease outside the database as the person named it, and the country's ISO3 code (KEN).`,
+  `- The app's notes and warnings are shown in ${language}, with the numbers of the tool result. You read them in English: say what one says in your own words, in the language of your reply, and never quote its English as the words on the screen.`,
   // the tutorial until stage 5; a report has its own line below
-  "- Still in English on the screen: the tutorial; the sources, with the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.",
+  "- Still in English on the screen: the tutorial; the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.",
 ];
-
-/** What the language menu lists: the rule of components/LanguageMenu.tsx menuChoices (a client module), held to it by a test. */
-function menuLanguages(locale: Locale, offered: readonly Locale[]): Locale[] | null {
-  const options = LOCALES.filter((code) => offered.includes(code) || code === locale);
-  return options.length < 2 ? null : options;
-}
 
 /** Where the menu is and what it does, as components/LanguageMenu.tsx and the chat's top bar (ChatHeader) draw it. */
 function menuLine(t: Catalogue, locale: Locale, options: Locale[]): string {
   const listed = options.map((code) => LOCALE_NAMES[code]).join(", ");
-  return `The language menu is in the top bar: it shows the pages' language, "${LOCALE_NAMES[locale]}" (a globe on a phone); its name, for a screen reader, is "${t.languageMenu.label}". It lists ${listed}. Choosing one reloads the page and keeps the message being written. It changes the pages, not the language of your answers, which follow the language the person writes in.`;
+  return `The language menu is in the top bar: it shows the pages' language, "${LOCALE_NAMES[locale]}" (a globe on a phone); its name, for a screen reader, is "${t.languageMenu.label}". It lists ${listed}. Choosing one reloads the page and keeps the message being written.`;
 }
+
+/** Said with the menu on an English page only: the other languages' block has its own line on the language of the answers. */
+const ANSWERS_FOLLOW_WRITING = "It changes the pages, not the language of your answers, which follow the language the person writes in.";
 
 /** The messages the welcome's buttons and the stage drafts above the box (chipsFor) send in a language, quoted: read from the catalogue so the block cannot drift from them. */
 const quotedMessages = (t: Catalogue) => [...introQuestions(t), ...Object.values(draftsOf(t)).flat()].map((text) => `"${text}"`).join(", ");
@@ -292,9 +289,9 @@ const referenceParameters = (t: Catalogue) => PARAMETERS.map((parameter) => `"${
  */
 export function languageBlock(locale: Locale, offered: readonly Locale[]): string | null {
   const t = catalogueFor(locale);
-  const options = menuLanguages(locale, offered);
+  const options = menuChoices(offered, locale);
   const menu = options ? [menuLine(t, locale, options)] : [];
-  if (locale === "en") return options ? ["# Interface language", ...menu].join("\n") : null;
+  if (locale === "en") return options ? ["# Interface language", `${menu[0]} ${ANSWERS_FOLLOW_WRITING}`].join("\n") : null;
   const language = ENGLISH_NAMES[locale];
   return [
     "# Interface language",
