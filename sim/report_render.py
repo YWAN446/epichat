@@ -1,19 +1,27 @@
 """Render a ReportDocument (web/lib/report/document.ts, format 1) to Word or PDF.
 
-Figures are drawn with matplotlib (shipped with Starsim). The PDF uses DejaVu
+Figures are drawn with matplotlib (shipped with Starsim), in DejaVu Sans with
+Noto Sans SC for the characters DejaVu lacks (sim/fonts/README.md). The PDF uses DejaVu
 Sans from matplotlib's own data (Latin, Greek, Cyrillic, Vietnamese and more,
 so a narrative in the user's language survives), or reportlab's built-in CJK
 font when the text needs it (the helpers in epichat.exporter).
 """
 from __future__ import annotations
 
+import functools
 import io
 import json
+import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 from epichat.exporter import _has_cjk, _replace_special, _rl_register_cjk
 
+# Chinese in a figure or diagram: Latin text stays DejaVu Sans, a character it lacks falls to Noto Sans SC
+CJK_FONT = Path(__file__).resolve().parent / "fonts" / "NotoSansSC-Regular-subset.otf"
+FIGURE_FAMILY = ["DejaVu Sans", "Noto Sans SC"]
+_figure_rc: dict | None = None      # the figures' rcParams, once the font is added (figure_fonts)
 _DEJAVU_REGISTERED = False
 # DejaVu has the subscripts, but the exporter's convention (R₀ → R0) keeps every export alike.
 _SUBSCRIPTS = {"R₀": "R0", "₀": "0", "₂": "2"}
@@ -144,6 +152,9 @@ def validate_document(doc: Any) -> list[str]:
                     problems.append(f"{where}: itemRuns must hold one list of runs per item")
             if kind == "keyValues" and not all(isinstance(i, list) and len(i) == 2 for i in block.get("items", [])):
                 problems.append(f"{where}: items must be pairs")
+            if kind == "keyValues" and "columns" in block and not (
+                    isinstance(block["columns"], list) and len(block["columns"]) == 2 and all(isinstance(c, str) for c in block["columns"])):
+                problems.append(f"{where}: columns must be two strings")
             if kind == "table":
                 cols = block.get("columns")
                 if not isinstance(cols, list) or not all(isinstance(r, list) and len(r) == len(cols) for r in block.get("rows", [])):
@@ -174,6 +185,42 @@ def validate_document(doc: Any) -> list[str]:
     return problems
 
 
+def figure_fonts() -> dict:
+    """The rcParams of the figures and diagrams: the family list, once Noto Sans SC is added to matplotlib's font manager (once
+    a process). Empty where the font file is missing or matplotlib is older than 3.6, the first to fall back from one font of a
+    list to the next: a picture is then drawn as before, Chinese as empty boxes, and never fails."""
+    global _figure_rc
+    if _figure_rc is None:
+        _figure_rc = {}
+        try:
+            import matplotlib
+            from matplotlib import font_manager
+
+            version = re.match(r"(\d+)\.(\d+)", matplotlib.__version__)
+            if version and (int(version[1]), int(version[2])) >= (3, 6) and CJK_FONT.is_file():
+                font_manager.fontManager.addfont(str(CJK_FONT))
+                _figure_rc = {"font.family": FIGURE_FAMILY}
+        except Exception:                            # a font matplotlib cannot read: drawn as before
+            _figure_rc = {}
+    return _figure_rc
+
+
+def _in_figure_fonts(draw):
+    """Draws in the figures' fonts (figure_fonts), which reach no other plot of the process."""
+    @functools.wraps(draw)
+    def drawn(*args, **kwargs):
+        import matplotlib
+        with matplotlib.rc_context(figure_fonts()):
+            return draw(*args, **kwargs)
+    return drawn
+
+
+def _label_width(label: str) -> int:
+    """A label's width in characters, a wide one (a Chinese character, a full-width mark) counted as two."""
+    return sum(2 if unicodedata.east_asian_width(char) in ("W", "F") else 1 for char in label)
+
+
+@_in_figure_fonts
 def figure_png(figure: dict) -> bytes:
     """The figure at 1600x700 px, one line per entry, with a legend and axis labels; a line's replicate band is shaded under it, the
     spans (measures in place) are shaded behind everything, and the level is a dashed line across."""
@@ -210,6 +257,7 @@ def figure_png(figure: dict) -> bytes:
     return out.getvalue()
 
 
+@_in_figure_fonts
 def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
     """A diagram of boxes and arrows at its own size (80 of its units to the inch): the web's drawing of the model's states
     (web/lib/report/svg.ts diagramSvg), with y running down."""
@@ -247,8 +295,8 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
     for node in diagram["nodes"]:
         ax.add_patch(FancyBboxPatch((node["x"] - node["w"] / 2, node["y"] - node["h"] / 2), node["w"], node["h"], boxstyle="round,pad=0,rounding_size=8",
                                     facecolor="white", edgecolor=faint, linewidth=1.0 * points, zorder=2))
-        # (DejaVu is wider than the web's font: a long name is set smaller so that it stays inside its box)
-        size = min(10.5, (node["w"] - 12) / (0.6 * max(1, len(node["label"]))))
+        # (DejaVu is wider than the web's font: a long name is set smaller so that it stays inside its box; a Chinese one sooner)
+        size = min(10.5, (node["w"] - 12) / (0.6 * max(1, _label_width(node["label"]))))
         ax.text(node["x"], node["y"], node["label"], ha="center", va="center", fontsize=size * points, color=ink, zorder=3, parse_math=False)
     halo = [patheffects.withStroke(linewidth=3 * points, foreground="white")]
     align = {"start": "left", "middle": "center", "end": "right"}
@@ -264,7 +312,8 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
 def _table_rows(block: dict) -> tuple[list[str], list[list[str]], str | None]:
     if block["kind"] == "table":
         return block["columns"], block["rows"], block.get("caption")
-    return ["Setting", "Value"], block["items"], None
+    # a report not in English names its settings' columns; an English one, and one stored before they were named, does not
+    return block.get("columns") or ["Setting", "Value"], block["items"], None
 
 
 def _docx_runs(paragraph: Any, text: str, runs: list[dict] | None) -> None:
