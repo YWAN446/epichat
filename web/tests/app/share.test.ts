@@ -60,10 +60,10 @@ describe("a shared conversation in the reader's language", () => {
     expect(html).not.toMatch(/\slang="/);
   });
 
-  it.each(OTHERS)("in %s, marks the words of the person and the assistant as theirs, and the report's generated line as English", (locale: Locale) => {
+  it.each(OTHERS)("in %s, marks the words of the person and the assistant as theirs, and the report's title and generated line as English, the language it was written in", (locale: Locale) => {
     const html = renderIn(locale, shared());
     expect(html).toContain(`<h1 lang="" class="mb-4 text-xl font-semibold">${escaped(recording.title)}</h1>`);
-    expect(html).toContain(`<p lang="" class="font-medium">${escaped(recording.report!.title)}</p>`);
+    expect(html).toContain(`<p lang="en" class="font-medium">${escaped(recording.report!.title)}</p>`);
     expect(html).toContain(`<p lang="en" class="text-xs text-ink-faint">${escaped(recording.report!.subtitle)}</p>`);
     const user = recording.turns.find((turn) => turn.userText)!;
     expect(html).toContain(`<p lang="" class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-wash px-4 py-2.5 whitespace-pre-wrap">${escaped(user.userText)}</p>`);

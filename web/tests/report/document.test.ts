@@ -46,7 +46,33 @@ describe("narrative text", () => {
   });
 
   it("counts the words of the four sections", () => {
-    expect(wordCount({ summary: "one two", meaning: "three", limitations: "four five six", next_steps: "seven" })).toBe(7);
+    expect(wordCount({ summary: "one two", meaning: "three", limitations: "four five six", next_steps: "seven" })).toEqual({ count: 7, unit: "words" });
+  });
+
+  it("counts a narrative in Spanish by its words, as English, and one mostly in Chinese by its characters", () => {
+    const spanish = {
+      summary: "La vacunación redujo el pico un 40\u00a0% en la Simulación 2.",
+      meaning: "- Menos muertes\n- Un pico más tardío",
+      limitations: "La mezcla es homogénea.",
+      next_steps: "Probar una cobertura del 95\u00a0%.",
+    };
+    // by spaces, as English: 12 + 8 + 4 + 6, the dashes and the signs on their own included
+    expect(wordCount(spanish)).toEqual({ count: 30, unit: "words" });
+    const chinese = { summary: "麻疹在内罗毕传播，Run 2 的高峰下降了 40%。", meaning: "- 疫苗接种降低了高峰。", limitations: "混合是均匀的。", next_steps: "尝试 95% 的覆盖率。" };
+    // each Han character one (14 + 9 + 6 + 6), each run of other letters or digits one ("Run", "2", "40", "95"), punctuation none
+    expect(wordCount(chinese)).toEqual({ count: 39, unit: "characters" });
+  });
+
+  it("counts characters only when more than half of what it counts is Han", () => {
+    const narrative = (summary: string) => ({ summary, meaning: "", limitations: "", next_steps: "" });
+    // 麻, 疹, measles, cases: half Han, so words, by spaces
+    expect(wordCount(narrative("麻疹 measles cases"))).toEqual({ count: 3, unit: "words" });
+    // 麻, 疹, measles: two of three
+    expect(wordCount(narrative("麻疹 measles"))).toEqual({ count: 3, unit: "characters" });
+    // COVID, 19, 在, 伦, 巴, 第
+    expect(wordCount(narrative("COVID-19 在伦巴第"))).toEqual({ count: 6, unit: "characters" });
+    expect(wordCount(narrative("!!! ???"))).toEqual({ count: 2, unit: "words" });
+    expect(wordCount(narrative(""))).toEqual({ count: 0, unit: "words" });
   });
 
   it("names every section in reader order", () => {

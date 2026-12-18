@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { PARAMETERS, lookup, type ParameterSummary } from "@/lib/disease/db";
-import { en } from "@/lib/i18n/catalogue/en";
 import { composeReport } from "@/lib/report/compose";
 import { wordCount, type ReportPayload } from "@/lib/report/document";
+import { notesLanguage } from "./shared";
 import type { DiseasePayload, ToolDeps, ToolOutcome } from "./types";
 
 export const WriteReportInput = z.strictObject({
@@ -59,7 +59,11 @@ export function namedRuns(text: string, highest: number): number[] {
 /** "3", "3 and 5", "3, 4 and 5". */
 const listText = (n: number[]): string => (n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`);
 
-/** Report spec, section 6: the model narrates, code assembles, the store keeps every version. */
+/**
+ * Report spec, section 6: the model narrates, code assembles, the store keeps every version. The report is written in the
+ * language of the page it is written from (deps.texts), and keeps it: the row, the document and the payload say which. What
+ * the assistant reads stays English, the report's own title quoted in it.
+ */
 export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promise<ToolOutcome> {
   const scenario = deps.scenario;
   if (!scenario.hasRun) return { content: NOT_READY };
@@ -82,23 +86,26 @@ export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promi
   const document = composeReport(
     { scenario, runs, recap, literature: literatureFor(scenario.disease), narrative: input, version, conversationTitle: deps.reports.conversationTitle },
     new Date(),
-    en,
+    deps.texts,
   );
   const id = await deps.reports.insert({ version, title: document.title, language: document.language, narrative: input, document });
   if (!id) return { content: NOT_SAVED, isError: true, payload: { kind: "tool_error", message: NOT_SAVED } };
   scenario.hasReport = true;
   scenario.reportCurrent = true;
   const words = wordCount(input);
+  // an English report's payload is what it always was: no unit for a count in words, no language for English
   const payload: ReportPayload = {
     kind: "report",
     report_id: id,
     version,
     title: document.title,
     sections: document.sections.map((s) => ({ id: s.id, heading: s.heading })),
-    words,
+    words: words.count,
+    ...(words.unit === "characters" ? { unit: "characters" as const } : {}),
+    ...notesLanguage(deps),
   };
   return {
-    content: `Report written: "${document.title}", version ${version}, covering Run ${listText(covered)}, ${document.sections.length} sections, ~${words} words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
+    content: `Report written: "${document.title}", version ${version}, covering Run ${listText(covered)}, ${document.sections.length} sections, ~${words.count} ${words.unit === "characters" ? "characters" : "words"}. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
     payload,
   };
 }

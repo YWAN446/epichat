@@ -54,8 +54,21 @@ export function languageOf(doc: { language?: string }): Locale {
 /** The model's part, validated by the tool's schema. */
 export type ReportNarrative = { title?: string; decisions?: string[]; summary: string; meaning: string; limitations: string; next_steps: string };
 
-/** The stored tool result: enough for the panel; the document lives in the reports table. */
-export type ReportPayload = { kind: "report"; report_id: string | null; version: number; title: string; sections: { id: SectionId; heading: string }[]; words: number };
+/**
+ * The stored tool result: enough for the panel; the document lives in the reports table. `title` and the headings are in the
+ * report's language: `language`, absent for English (every report written before stage 4 of the languages, or on a page in
+ * English). `words` is the narrative's count (wordCount), in characters when `unit` says so, else in words.
+ */
+export type ReportPayload = {
+  kind: "report";
+  report_id: string | null;
+  version: number;
+  title: string;
+  sections: { id: SectionId; heading: string }[];
+  words: number;
+  unit?: "characters";
+  language?: Locale;
+};
 
 const BULLET = /^\s*[-*]\s+/;
 
@@ -138,6 +151,20 @@ export function figureLine(label: string, x: number[], y: number[], band?: { low
   return line;
 }
 
-export function wordCount(narrative: ReportNarrative): number {
-  return [narrative.summary, narrative.meaning, narrative.limitations, narrative.next_steps].reduce((n, text) => n + (text.match(/\S+/g)?.length ?? 0), 0);
+/** A Han character, or a run of other letters or digits (a combining mark stays with its letter). */
+const COUNTED = /\p{Script=Han}|(?:(?!\p{Script=Han})[\p{L}\p{M}\p{N}])+/gu;
+const HAN = /^\p{Script=Han}$/u;
+
+/**
+ * How long the assistant's part of a report is: the four sections, not the title or the decisions. A text written mostly in
+ * Chinese has no spaces between its words, so when more than half of what it counts is Han the count is in characters (each
+ * Han character one, each run of other letters or digits one, punctuation none); else it is in words, counted by spaces as it
+ * always was.
+ */
+export function wordCount(narrative: ReportNarrative): { count: number; unit: "words" | "characters" } {
+  const texts = [narrative.summary, narrative.meaning, narrative.limitations, narrative.next_steps];
+  const counted = texts.flatMap((text) => text.match(COUNTED) ?? []);
+  const han = counted.filter((piece) => HAN.test(piece)).length;
+  if (han * 2 > counted.length) return { count: counted.length, unit: "characters" };
+  return { count: texts.reduce((n, text) => n + (text.match(/\S+/g)?.length ?? 0), 0), unit: "words" };
 }

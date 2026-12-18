@@ -360,7 +360,9 @@ describe("what English says today, word for word", () => {
     const sections: string[] = [];
     const section = (title: string, lines: string[]) => sections.push([`== ${title}`, ...lines].join("\n"));
     section("namedRuns(text, highest): the runs a report's text names (lib/tools/writeReport.ts)", NAMED_RUNS.map(([text, highest]) => `${quoted(text)}, highest ${highest}: [${namedRuns(text, highest).join(", ")}]`));
-    section("wordCount(narrative) (lib/report/document.ts)", WORD_COUNTS.map(([name, narrative]) => `${name}: ${wordCount(narrative)}`));
+    // the recording holds the count; every English narrative is counted in words, as it always was
+    expect(WORD_COUNTS.map(([, narrative]) => wordCount(narrative).unit)).toEqual(WORD_COUNTS.map(() => "words"));
+    section("wordCount(narrative) (lib/report/document.ts)", WORD_COUNTS.map(([name, narrative]) => `${name}: ${wordCount(narrative).count}`));
     const files: string[] = [];
     try {
       for (const [title, version] of TITLES) {

@@ -1,13 +1,23 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { wordCount } from "@/lib/report/document";
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import { wordCount, type SectionId } from "@/lib/report/document";
 import { TOOLS } from "@/lib/tools/index";
-import { NOT_READY, NOT_SAVED, WriteReportInput, namedRuns, writeReport } from "@/lib/tools/writeReport";
+import { NOT_READY, NOT_SAVED, WriteReportInput, namedRuns, writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { FIXTURE } from "../report/fixture";
 import { makeDeps } from "./helpers";
 
 const NARRATIVE = FIXTURE.narrative;
 const SECTIONS = ["summary", "results", "meaning", "modelled", "decisions", "limitations", "next_steps", "appendix"];
+/** The narrative of Task 1's recording of write_report's answers (tests/i18n/englishUnchanged.test.ts, UNNUMBERED). */
+const UNNUMBERED: WriteReportArgs = { summary: "An epidemic of measles in Kenya, with and without vaccination.", meaning: "- Vaccination lowers the peak.", limitations: "Homogeneous mixing.", next_steps: "Try 95% coverage." };
+/** An answer as Task 1 recorded it, by its label (tests/fixtures/english/report-words.txt). */
+function recordedAnswer(label: string): string {
+  const line = readFileSync(new URL("../fixtures/english/report-words.txt", import.meta.url), "utf8").split(/\r?\n/).find((text) => text.startsWith(`${label}: `));
+  if (!line) throw new Error(`no recorded answer "${label}"`);
+  return line.slice(label.length + 2);
+}
 
 describe("the runs a report's text names (audit 2026-12-07, review)", () => {
   it("reads single runs, lists and ranges", () => {
@@ -74,9 +84,9 @@ describe("write_report", () => {
     const out = await writeReport(NARRATIVE, deps);
     expect(out.isError).toBeUndefined();
     expect(out.content).toBe(
-      `Report written: "Measles in Kenya, SIR model, 1 year", version 3, covering Run 1, 2 and 3, 8 sections, ~${wordCount(NARRATIVE)} words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
+      `Report written: "Measles in Kenya, SIR model, 1 year", version 3, covering Run 1, 2 and 3, 8 sections, ~${wordCount(NARRATIVE).count} words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
     );
-    expect(out.payload).toMatchObject({ kind: "report", report_id: "rep-3", version: 3, title: "Measles in Kenya, SIR model, 1 year", words: wordCount(NARRATIVE) });
+    expect(out.payload).toMatchObject({ kind: "report", report_id: "rep-3", version: 3, title: "Measles in Kenya, SIR model, 1 year", words: wordCount(NARRATIVE).count });
     expect((out.payload as { sections: { id: string }[] }).sections.map((s) => s.id)).toEqual(SECTIONS);
     expect(deps.scenario.hasReport).toBe(true);
     expect(deps.scenario.reportCurrent).toBe(true);
@@ -84,6 +94,55 @@ describe("write_report", () => {
     expect(deps.reportsWritten[0].document.sections).toHaveLength(8);
     const literature = deps.reportsWritten[0].document.sections.find((s) => s.id === "appendix")!.blocks.find((b) => b.kind === "table" && b.caption === "Literature parameters");
     expect(literature).toBeDefined();
+  });
+
+  it("stores an English report's payload as it always was: no language, no unit", async () => {
+    const deps = makeDeps({ scenario: { ...FIXTURE.scenario }, reportRuns: FIXTURE.runs, recap: FIXTURE.recap, nextVersion: 3, reportId: "rep-3" });
+    const out = await writeReport(NARRATIVE, deps);
+    const document = deps.reportsWritten[0].document;
+    expect(out.payload).toEqual({ kind: "report", report_id: "rep-3", version: 3, title: document.title, sections: document.sections.map((s) => ({ id: s.id, heading: s.heading })), words: wordCount(NARRATIVE).count });
+    expect(Object.keys(out.payload!)).toEqual(["kind", "report_id", "version", "title", "sections", "words"]);
+    expect(document.language).toBe("en");
+  });
+
+  it("on a Spanish page, writes the report in Spanish and says so in the row, the document and the payload; tells the assistant in English", async () => {
+    const es = catalogueFor("es");
+    const ready = { ...FIXTURE.scenario, hasRun: true };
+    const deps = makeDeps({ scenario: ready, reportRuns: FIXTURE.runs, texts: es });
+    const out = await writeReport(UNNUMBERED, deps);
+    const [row] = deps.reportsWritten;
+    const title = row.document.title;
+    expect(title).toBe("Sarampión en Kenia, modelo SIR, 1 año");
+    expect(row.language).toBe("es");
+    expect(row.document.language).toBe("es");
+    expect(out.payload).toEqual({
+      kind: "report", report_id: "rep-1", version: 1, title,
+      sections: SECTIONS.map((id) => ({ id, heading: es.report.sections[id as SectionId] })),
+      words: wordCount(UNNUMBERED).count, language: "es",
+    });
+    // the sentence Task 1 recorded for this narrative on an English page, with the report's own title, which is Spanish
+    expect(out.content).toBe(recordedAnswer("written, every run, its title made from the scenario").replace('"Measles in Kenya, SIR model, 1 year"', `"${title}"`));
+    // the refusals are the English ones too
+    expect((await writeReport(UNNUMBERED, makeDeps({ texts: es }))).content).toBe(NOT_READY);
+    expect((await writeReport({ ...UNNUMBERED, runs: [4] }, makeDeps({ scenario: ready, reportRuns: FIXTURE.runs, texts: es }))).content).toBe(recordedAnswer("a run asked for that is not the scenario's"));
+  });
+
+  it("counts a report written mostly in Chinese in characters, and tells the assistant so", async () => {
+    const zh = catalogueFor("zh");
+    const chinese = { summary: "麻疹在肯尼亚传播：Run 1、Run 2 和 Run 3 比较了没有措施和接种疫苗两种情况，接种使高峰明显下降，死亡人数也随之减少。", meaning: "- 疫苗接种降低了高峰，也推迟了高峰到来的时间。", limitations: "模型假设人群均匀混合，年龄结构采用全国数据。", next_steps: "尝试更早开始的接种活动。" };
+    const deps = makeDeps({ scenario: { ...FIXTURE.scenario, hasRun: true }, reportRuns: FIXTURE.runs, texts: zh });
+    const out = await writeReport(chinese, deps);
+    const count = wordCount(chinese);
+    expect(count.unit).toBe("characters");
+    expect(out.payload).toMatchObject({ kind: "report", words: count.count, unit: "characters", language: "zh" });
+    expect(out.content).toBe(
+      `Report written: "${deps.reportsWritten[0].document.title}", version 1, covering Run 1, 2 and 3, 8 sections, ~${count.count} characters. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.`,
+    );
+    // the same narrative on an English page: an English report, its count still in characters
+    const english = makeDeps({ scenario: { ...FIXTURE.scenario, hasRun: true }, reportRuns: FIXTURE.runs });
+    const written = await writeReport(chinese, english);
+    expect(written.payload).toMatchObject({ words: count.count, unit: "characters" });
+    expect(written.payload).not.toHaveProperty("language");
   });
 
   it("refuses when the scenario has no successful run even though it ran once", async () => {

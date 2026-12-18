@@ -95,6 +95,7 @@ export function examplesFor(t: Catalogue): Examples {
     dashboard: {
       report: {
         facts: [...eachCount((n): [number, number, number] => [3, n, 1500]), [3, 8, 1], [3, 8, 2], [3, 8, 1_000_000]],
+        factsInCharacters: [...eachCount((n): [number, number, number] => [3, n, 1500]), ...eachCount((n): [number, number, number] => [3, 8, n])],
         ready: [
           [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 1],
           [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 2],

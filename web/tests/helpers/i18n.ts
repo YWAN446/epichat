@@ -169,6 +169,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
     0: "a report's version is named by its number, as the report writes it: Version 12345",
     2: "the report's words, bare as English writes them today: about 1500 words of narrative",
   },
+  "dashboard.report.factsInCharacters": { 0: "a report's version is named by its number, as the report writes it: Version 12345" },
   "dashboard.report.ready": { 2: "a report's version is named by its number, as the report writes it: version 12345" },
   "interventions.spans.days": {
     1: "a day of the run on a chart's shaded stretch, bare as English writes it today: days 12345 to 182",
@@ -391,7 +392,7 @@ const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
     "protection", // "protection de 180 jours": the French word, which English writes before a vaccine's days of protection (interventions.vaccination.protection)
     "agents)", // "(500 agents)": the glossary's French word for simulated people, as English writes it before the bracket (data.fit.peopleAndAgents)
     "sources", // "11 sources": the French word, the glossary's, which English writes after the count of a parameter's studies (data.references.count)
-    "Version", // "Version 2 · 8 sections · …": the French word for a report's version (dashboard.report.facts)
+    "Version", // "Version 2 · 8 sections · …": the French word for a report's version (dashboard.report.facts, factsInCharacters)
     "1 agent =", // "1 agent = 5,864 personnes": "agent" is also the French word, the glossary's (results.scale)
     // "environ 70 infections au cours de la première semaine": the French word, the glossary's ("infections initiales"), which
     // English writes alone between a count and the period it falls in (notes.seedAbove.makes)
