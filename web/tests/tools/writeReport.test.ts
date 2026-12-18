@@ -39,6 +39,96 @@ describe("the runs a report's text names (audit 2026-12-07, review)", () => {
   });
 });
 
+/** Task 1's recording of namedRuns: each English text, the highest run, and the runs it named (tests/fixtures/english/report-words.txt). */
+function recordedRuns(): [text: string, highest: number, runs: number[]][] {
+  const lines = readFileSync(new URL("../fixtures/english/report-words.txt", import.meta.url), "utf8").split(/\r?\n/);
+  const start = lines.findIndex((line) => line.startsWith("== namedRuns(text, highest)"));
+  const end = lines.indexOf("", start);
+  return lines.slice(start + 1, end).map((line) => {
+    const [, text, highest, runs] = /^(".*"), highest (\d+): \[(.*)\]$/.exec(line)!;
+    return [JSON.parse(text) as string, Number(highest), runs === "" ? [] : runs.split(", ").map(Number)];
+  });
+}
+
+describe("the runs a report's text names, in each language of the pages (stage 4 of the languages)", () => {
+  it("reads every English text of Task 1's recording as it did", () => {
+    const recorded = recordedRuns();
+    expect(recorded).toHaveLength(40);
+    for (const [text, highest, runs] of recorded) expect(namedRuns(text, highest), text).toEqual(runs);
+  });
+
+  it("reads a numbered run in Spanish: the word with its number only", () => {
+    expect(namedRuns("Simulación 3", 6)).toEqual([3]);
+    expect(namedRuns("En la simulación 3 el pico baja.", 6)).toEqual([3]);
+    expect(namedRuns("Simulaciones 3 y 5", 6)).toEqual([3, 5]);
+    expect(namedRuns("Simulaciones 3, 4 y 5", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("Las simulaciones 3 a 5 coinciden.", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("Simulación n.º 3", 6)).toEqual([3]);
+    expect(namedRuns("Simulación\u00a04", 6)).toEqual([4]);
+    // a simulation in general, and a count: the unit after the number decides, as in English
+    expect(namedRuns("una simulación de 30 días", 30)).toEqual([]);
+    expect(namedRuns("Simulación 3 veces", 6)).toEqual([]);
+    expect(namedRuns("Simulación 20 réplicas", 30)).toEqual([]);
+    expect(namedRuns("Simulación 1 día más; Simulación 2 semanas", 6)).toEqual([]);
+    expect(namedRuns("Simulación 6\u00a0% menos", 6)).toEqual([]);
+  });
+
+  it("reads a numbered run in French: the word with its number only", () => {
+    expect(namedRuns("Simulation 3", 6)).toEqual([3]);
+    expect(namedRuns("Dans la simulation 3, le pic baisse.", 6)).toEqual([3]);
+    expect(namedRuns("Simulations 3 et 5", 6)).toEqual([3, 5]);
+    expect(namedRuns("Simulations 3, 4 et 5", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("simulations 3 à 5", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("Simulation n° 3", 6)).toEqual([3]);
+    expect(namedRuns("Simulation n°\u00a03", 6)).toEqual([3]);
+    expect(namedRuns("une simulation de 30 jours", 30)).toEqual([]);
+    expect(namedRuns("Simulation 3 fois", 6)).toEqual([]);
+    expect(namedRuns("Simulation 20 répétitions", 30)).toEqual([]);
+    expect(namedRuns("Simulation 6\u00a0% de moins", 6)).toEqual([]);
+    // read once, not by two patterns into two results
+    expect(namedRuns("Les simulations 3 et 5 diffèrent.", 6)).toEqual([3, 5]);
+    expect(namedRuns("La Simulation 3 et la simulation 3.", 6)).toEqual([3, 3]);
+  });
+
+  it("keeps today's reading of an English text with \"simulation\" in lower case, which is not the app's English word for a run", () => {
+    for (const text of ["In simulation 3, the peak fell.", "the simulation 3 days later", "simulations 3 and 5 agree", "simulations 3 to 5", "a simulation 4 times longer"]) {
+      expect(namedRuns(text, 6), text).toEqual([]);
+    }
+    expect(namedRuns("Run 2 and simulation 3.", 6)).toEqual([2]);
+  });
+
+  it("reads a numbered run in Chinese, the glossary's form and the short one", () => {
+    expect(namedRuns("第 3 次运行", 6)).toEqual([3]);
+    expect(namedRuns("第3次运行", 6)).toEqual([3]);
+    expect(namedRuns("第 3 和第 5 次运行", 6)).toEqual([3, 5]);
+    expect(namedRuns("第 3 次和第 5 次运行", 6)).toEqual([3, 5]);
+    expect(namedRuns("第 3、4 和 5 次运行", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("第 3 至 5 次运行", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("第 3 到第 5 次运行", 6)).toEqual([3, 4, 5]);
+    expect(namedRuns("运行 3", 6)).toEqual([3]);
+    expect(namedRuns("与运行 2 相比", 6)).toEqual([2]);
+    expect(namedRuns("运行 3 和 5", 6)).toEqual([3, 5]);
+    expect(namedRuns("第 2 次运行和第 4 次运行", 6)).toEqual([2, 4]);
+    // a count: a unit after the number, or no number after the word
+    expect(namedRuns("运行 30 天", 30)).toEqual([]);
+    expect(namedRuns("运行3天", 6)).toEqual([]);
+    expect(namedRuns("第 3 次运行了 200 次", 300)).toEqual([3]);
+    expect(namedRuns("运行了 3 次", 6)).toEqual([]);
+    expect(namedRuns("运行 20 次重复", 30)).toEqual([]);
+  });
+
+  it("reads a text that mixes languages, in the order it names the runs", () => {
+    expect(namedRuns("La Simulación 1 redujo el pico a la mitad; Run 2 no cambió nada.", 6)).toEqual([1, 2]);
+    expect(namedRuns("Run 4 et la simulation 2; 第 3 次运行; Simulación 1", 6)).toEqual([4, 2, 3, 1]);
+  });
+
+  it("reads a number above the highest run as a count in every language", () => {
+    for (const text of ["Simulación 7", "Simulation 7", "第 7 次运行", "运行 7"]) expect(namedRuns(text, 6), text).toEqual([]);
+    // a range past it keeps the runs up to it, as "Runs 5 to 9" does
+    for (const text of ["Simulaciones 5 a 9", "Simulations 5 à 9", "第 5 至 9 次运行"]) expect(namedRuns(text, 6), text).toEqual([5, 6]);
+  });
+});
+
 describe("write_report", () => {
   it("offers the model every field the tool takes (review)", () => {
     const schema = TOOLS.find((t) => t.name === "write_report")!.input_schema as { properties: Record<string, unknown> };
@@ -125,6 +215,13 @@ describe("write_report", () => {
     // the refusals are the English ones too
     expect((await writeReport(UNNUMBERED, makeDeps({ texts: es }))).content).toBe(NOT_READY);
     expect((await writeReport({ ...UNNUMBERED, runs: [4] }, makeDeps({ scenario: ready, reportRuns: FIXTURE.runs, texts: es }))).content).toBe(recordedAnswer("a run asked for that is not the scenario's"));
+  });
+
+  it("refuses a Spanish text that names a run the report does not cover, in today's English sentence", async () => {
+    const deps = makeDeps({ scenario: { ...FIXTURE.scenario, hasRun: true }, reportRuns: FIXTURE.runs, texts: catalogueFor("es") });
+    const out = await writeReport({ ...UNNUMBERED, summary: "La Simulación 2 es la simulación de referencia: sin vacunación, el pico llega antes y es más alto.", runs: [1, 3] }, deps);
+    expect(out.content).toBe("REPORT NOT WRITTEN: the text names Run 2, but this report's tables and figure cover Run 1 and 3, numbered as in the Runs section. Name the covered runs by those numbers, describe any other run in words without a number, and call write_report again.");
+    expect(deps.reportsWritten).toHaveLength(0);
   });
 
   it("counts a report written mostly in Chinese in characters, and tells the assistant so", async () => {

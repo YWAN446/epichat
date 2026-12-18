@@ -12,7 +12,7 @@ import { parameterLabel } from "@/lib/client/format";
 import { introQuestions } from "@/lib/client/welcome";
 import { PARAMETERS, knownDiseases } from "@/lib/disease/db";
 import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
-import { ENGLISH_NAMES, LOCALE_NAMES, menuChoices, type Locale } from "@/lib/i18n/locales";
+import { ENGLISH_NAMES, LOCALES, LOCALE_NAMES, menuChoices, type Locale } from "@/lib/i18n/locales";
 
 const PYTHON_SYSTEM = (promptFile as { system: string }).system;
 
@@ -279,6 +279,12 @@ function appForms(t: Catalogue): string[] {
   return forms(t).map((shown, index) => `  - ${shown} [in English: ${english[index]}]`);
 }
 
+/** The app's languages other than English and the page's, by their own names: "Français or 简体中文" on a Spanish page. */
+function otherLanguages(locale: Locale): string {
+  const names = LOCALES.filter((code) => code !== "en" && code !== locale).map((code) => LOCALE_NAMES[code]);
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
 /** The parameters a reference can set, as the page names them in the message of "Use this value", with the database's name. */
 const referenceParameters = (t: Catalogue) => PARAMETERS.map((parameter) => `"${parameterLabel(t, parameter)}" is ${parameter}`).join(", ");
 
@@ -304,12 +310,13 @@ export function languageBlock(locale: Locale, offered: readonly Locale[]): strin
     `- The app writes these messages in ${language} where these instructions give their English form, which follows each in brackets; a number is an example, and a word in angle brackets stands for what the message holds there:`,
     ...appForms(t),
     `  Each means what its English form means: an option under a run in ${language} is the what_if lever of the latest run with the same kind and numbers, whose English label the tool result gives. An option the page cannot write in ${language} comes as that English label.`,
+    `- A conversation may also hold the app's messages in ${otherLanguages(locale)}, from a page shown in that language earlier; such a message means what the same message means in ${language}.`,
     `- For a message of "${t.data.references.use}" in ${language}, call configure_simulation with use_reference as these instructions say, with the database's names: the disease's key (measles), and the parameter's name, which the message gives as the page does: ${referenceParameters(t)}.`,
     `- Answer in the language the person writes in, as always; your suggested replies and your recap are in that same language. A message the app wrote, or one that shows no language (numbers alone, a pasted table), is answered in the language of the conversation so far, or in ${language} when it opens the conversation.`,
-    // until stage 4 the report's headings, tables and its check of run numbers (writeReport's namedRuns) are English
-    `- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`,
+    `- Write a report in ${language}, every section of it, its title and the decisions, also when the conversation is in another language: its headings, tables and figures are in ${language}. This replaces "Write in the user's language." under "## Report".`,
     "- Write numbers the same way in every language: 12,345.6, with a comma between thousands and a point for decimals.",
-    `- In a reply, name a run as the pages do: "${t.common.run(3)}". In a report, in any language, a run is "${EN.common.run(3)}".`,
+    // writeReport's check of run numbers (namedRuns) reads this word in each language
+    `- Name a run as the pages do, in a reply and in a report: "${t.common.run(3)}".`,
     "- Keep the fenced blocks' tags and every tool argument exactly as these instructions give them; they are not translated.",
   ].join("\n");
 }

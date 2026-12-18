@@ -37,23 +37,63 @@ function literatureFor(disease: string | null): DiseasePayload | null {
 const NOT_A_RUN = String.raw`(?!\d|[,.]\d|%| ?(?:replicates?|days?|weeks?|months?|years?|more|times|agents|people|fewer)\b)`;
 const RUN_LIST = new RegExp(String.raw`\bRuns?[ \u00a0]#?(\d+)${NOT_A_RUN}((?:(?:,? and |, | to |–)\d+${NOT_A_RUN})*)`, "g");
 
+// The other languages' word for a numbered run (common.run): "Simulación 3", "Simulation 3", "第 3 次运行". In Spanish and French
+// the word also means a simulation in general ("una simulación de 30 días"), so a number counts only right after the word, and a
+// unit after it makes it a count, as in English. Each pattern gives the first number, then its list. Spanish and French take a
+// no-break space where the catalogue may write one, and "n.º 3" or "n° 3".
+const WORD_START = String.raw`(?<![\p{L}\p{N}_])`;
+const WORD_END = String.raw`(?![\p{L}\p{N}_])`;
+const SPACE = String.raw`[ \u00a0\u202f]`;
+const NUMBER_SIGN = String.raw`(?:[nN]\.?[º°]${SPACE}?|#)?`;
+const notACount = (units: string) => String.raw`(?!\d|[,.]\d|${SPACE}?%|${SPACE}?(?:${units})${WORD_END})`;
+const ES_NOT_A_RUN = notACount("réplicas?|días?|semanas?|mes(?:es)?|años?|más|menos|veces|vez|agentes?|personas?|habitantes?");
+const ES_RUN_LIST = new RegExp(String.raw`${WORD_START}[Ss]imulaci(?:ón|ones)${SPACE}${NUMBER_SIGN}(\d+)${ES_NOT_A_RUN}((?:(?:,? y |, | a |–)\d+${ES_NOT_A_RUN})*)`, "gu");
+const FR_NOT_A_RUN = notACount("répétitions?|jours?|semaines?|mois|ans?|années?|plus|moins|fois|agents?|personnes?|habitants?");
+const FR_NUMBER = String.raw`\d+${FR_NOT_A_RUN}`;
 /**
- * The run numbers a text names: "Run 3", "Runs 3 and 5", "Runs 3, 4 and 5", "Runs 3 to 5" (every run of the range). A number
- * above the conversation's highest run is a count ("Run 151 fewer"), and so is one followed by a unit.
+ * French "simulation" in lower case is also English's: it counts after an article ("la simulation 3", "les simulations 3 et 5")
+ * or before a list in French words ("simulations 3 à 5"), so that an English "simulation 3" reads as it always did.
+ */
+const FR_LOWER = String.raw`(?:(?:[Ll]a|[Ll]es|[Dd]es|[Aa]ux|[Cc]es|[Cc]ette)${SPACE}simulations?${SPACE}|simulations?${SPACE}(?=${FR_NUMBER}(?:, ${FR_NUMBER})*,? (?:et|à) \d))`;
+const FR_RUN_LIST = new RegExp(String.raw`${WORD_START}(?:Simulations?${SPACE}|${FR_LOWER})${NUMBER_SIGN}(\d+)${FR_NOT_A_RUN}((?:(?:,? et |, | à |–)${FR_NUMBER})*)`, "gu");
+/** The words between two numbers in Chinese: those of a list, then those of a range (至, 到, –). */
+const ZH_BETWEEN = "(?:、|，|和|与|及|至|到|–)";
+/** "第 3 次运行", "第 3、4 和 5 次运行", "第 3 次和第 5 次运行", "第 3 到第 5 次运行": the numbers are between 第 and 次运行, so none is a count. */
+const ZH_RUN_LIST = new RegExp(String.raw`第 ?(\d+)((?: ?次? ?${ZH_BETWEEN} ?第? ?\d+)*) ?次运行`, "g");
+const ZH_NOT_A_RUN = String.raw`(?!\d|[,.]\d| ?(?:%|％|天|日|周|星期|个|月|年|次|遍|倍|轮|回|人|名|位|例|万|千|百|亿|小时|分钟|种|组|套|批|份|条|场|岁|多|余))`;
+/** The short form, "运行 3", "运行 3 和 5": not the 运行 of "第 3 次运行", which ZH_RUN_LIST reads; "运行 30 天" is a count. */
+const ZH_RUN_SHORT = new RegExp(String.raw`(?<!次)运行 ?#?(\d+)${ZH_NOT_A_RUN}((?: ?${ZH_BETWEEN} ?\d+${ZH_NOT_A_RUN})*)`, "g");
+
+/** Each language's numbered runs, with the words between two numbers that make a range (every run between counts). */
+const RUN_WORDS: { list: RegExp; range: RegExp }[] = [
+  { list: RUN_LIST, range: /^(?: to |–)$/ },
+  { list: ES_RUN_LIST, range: /^(?: a |–)$/ },
+  { list: FR_RUN_LIST, range: /^(?: à |–)$/ },
+  { list: ZH_RUN_LIST, range: /至|到|–/ },
+  { list: ZH_RUN_SHORT, range: /至|到|–/ },
+];
+
+/**
+ * The run numbers a text names, in the four languages of the pages, in the order it names them: "Run 3", "Runs 3 and 5",
+ * "Runs 3, 4 and 5", "Runs 3 to 5" (every run of the range), and their forms in Spanish, French and Chinese. A number above the
+ * conversation's highest run is a count ("Run 151 fewer"), and so is one followed by a unit.
  */
 export function namedRuns(text: string, highest: number): number[] {
-  const found: number[] = [];
-  for (const match of text.matchAll(RUN_LIST)) {
-    let last = Number(match[1]);
-    found.push(last);
-    for (const more of match[2].matchAll(/(,? and |, | to |–)(\d+)/g)) {
-      const n = Number(more[2]);
-      if (more[1] === " to " || more[1] === "–") for (let k = last + 1; k < n; k++) found.push(k);
-      found.push(n);
-      last = n;
+  const found: { at: number; runs: number[] }[] = [];
+  for (const { list, range } of RUN_WORDS) {
+    for (const match of text.matchAll(list)) {
+      let last = Number(match[1]);
+      const runs = [last];
+      for (const more of match[2].matchAll(/(\D+)(\d+)/g)) {
+        const n = Number(more[2]);
+        if (range.test(more[1])) for (let k = last + 1; k < n; k++) runs.push(k);
+        runs.push(n);
+        last = n;
+      }
+      found.push({ at: match.index, runs });
     }
   }
-  return found.filter((n) => n >= 1 && n <= highest);
+  return found.sort((a, b) => a.at - b.at).flatMap((f) => f.runs).filter((n) => n >= 1 && n <= highest);
 }
 
 /** "3", "3 and 5", "3, 4 and 5". */

@@ -269,7 +269,6 @@ const KEPT: Kept[] = [
     takes: (text, screen) => STORED_SCREENS.test(screen) && BEHIND.givenTitles.has(text),
   },
   // English, and no screen here shows it
-  { why: "A run's warnings in a report: English until stage 4 (the stored run keeps its warnings in English; the page shows those of its payload).", marked: null, takes: null },
   {
     why: "The unit of an asymptomatic share in a literature warning (notes.literature.asymptomaticInUnit): the database's own English word (\"per 100 infections\") inside the translated sentence. No disease of today's database reaches it.",
     marked: null,
