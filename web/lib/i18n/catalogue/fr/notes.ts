@@ -20,6 +20,37 @@ const sameCounts =
   "Les décomptes ne renseignent sur la part déclarée que là où la flambée recule faute de personnes susceptibles : avant cela, une grande flambée déclarée à un taux bas et une petite flambée déclarée à un taux élevé donnent les mêmes décomptes";
 const noMatrix = "Il n'existe pas de matrice de contacts pour ce lieu";
 
+// A fit's notes (notes.fit): the options to consider, one or two whole items, the second after "ou bien" since the first may
+// hold an "ou" of its own; a list of names joined by "et"; and the sentences that differ only by the counts or series they name.
+const either = (options: string[]) => options.join(", ou bien ");
+const and = (items: string[]) => new Intl.ListFormat("fr", { type: "conjunction" }).format(items);
+const decomptes = (n: number) => plural("fr", n, { one: "décompte", many: "de décomptes", other: "décomptes" });
+const essais = (n: number) => plural("fr", n, { one: "essai", many: "d'essais", other: "essais" });
+const loin = (counts: string) => (share: string, options: string[]) =>
+  `La courbe ajustée est loin ${counts} (elle s'en écarte en moyenne de ${share} du décompte moyen), donc ce R₀ ne les décrit pas bien${options.length > 0 ? ` : vous pourriez ${either(options)}` : ""}.`;
+const ecart = (counts: string) => (share: string) =>
+  `La courbe ajustée s'écarte en moyenne ${counts} de ${share} du décompte moyen : plus que leur propre moyenne, ce qui n'arrive pas à une courbe qui les suit. Considérez le R₀ comme non ajusté.`;
+const dispersion = (counts: string) =>
+  `L'ajustement a donné ${counts} la plus grande dispersion autour de sa courbe que permette la recherche, ce que fait un ajustement quand sa courbe ne suit pas les décomptes : considérez le R₀ comme non ajusté.`;
+const exclu = (series: string, one: string) => {
+  const un = (first: string) =>
+    `Le décompte de ${series} ${first} a été exclu de l'ajustement : avec le délai, ${one} à ce moment-là provient d'une infection antérieure au début de la simulation, que le modèle ne contient pas. Pour l'utiliser, ajustez le jour de début.`;
+  const plusieurs = (first: string) =>
+    `Les décomptes de ${series} ${first} ont été exclus de l'ajustement : avec le délai, ${one} à ce moment-là provient d'une infection antérieure au début de la simulation, que le modèle ne contient pas. Pour les utiliser, ajustez le jour de début.`;
+  return {
+    day: un("du premier jour"),
+    week: un("de la première semaine"),
+    ofDays: (days: number) => un(`de la première période de ${fmtValue(days)} ${jours(days)}`),
+    days: (n: number) => plusieurs(`des ${commaInt(n)} premiers jours`),
+    weeks: (n: number) => plusieurs(`des ${commaInt(n)} premières semaines`),
+    ofDaysPlural: (n: number, days: number) => plusieurs(`des ${commaInt(n)} premières périodes de ${fmtValue(days)} ${jours(days)}`),
+  };
+};
+const immunises = (r0: number, rStart: number, interval: string) =>
+  `Avec la proportion d'immunisés au départ telle qu'elle est réglée, le R₀ ajusté de ${fmtValue(r0)} correspond à un nombre de reproduction au départ de ${fmtValue(rStart)}${interval} : le R₀ multiplié par la part encore susceptible. Les décomptes fixent ce nombre de reproduction bien plus solidement que le R₀ lui-même, puisque les mêmes décomptes avec une autre proportion d'immunisés donnent un autre R₀ ; le R₀ ne vaut donc que ce que vaut la proportion d'immunisés.`;
+const proches = (counts: string) =>
+  `${counts} se trouvent presque sur la courbe ajustée, donc l'intervalle est étroit. Sa seule incertitude est la distance des décomptes à la courbe : le hasard propre à l'épidémie (qui se trouve infecter qui) n'y est pas, et pour des décomptes aussi réguliers c'est la plus grande part. Lors de tests sur des décomptes de flambées simulées, un tel intervalle a contenu le vrai R₀ environ la moitié du temps : considérez donc le R₀ comme moins certain que ne le dit l'intervalle.`;
+
 export const notes: Catalogue["notes"] = {
   sentences: (items: string[]) => items.join(" "),
   literature: {
@@ -136,4 +167,143 @@ export const notes: Catalogue["notes"] = {
     keptDefault: `${noMatrix} : les contacts par âge restent ceux de la matrice d'illustration par défaut, avec les âges propres au lieu.`,
   },
   heldForChoice: "Pas encore simulé : les cas initiaux sont moins nombreux que les personnes représentées par un agent, EpiChat vous demande donc comment les simuler.",
+  fit: {
+    far: { counts: loin("des décomptes"), caseCounts: loin("des décomptes de cas"), deathCounts: loin("des décomptes de décès") },
+    away: { counts: ecart("des décomptes"), caseCounts: ecart("des décomptes de cas"), deathCounts: ecart("des décomptes de décès") },
+    noInterval: "Aucun intervalle n'a été calculé pour lui.",
+    intervalSaysNothing: "Son intervalle ne dit rien, si étroit soit-il.",
+    consider: (options: string[]) => `Vous pourriez ${either(options)}.`,
+    options: {
+      seedOrStart: "ajuster les infections initiales ou le jour de début",
+      reportingRate: "vérifier le taux de déclaration",
+      deathShares: "vérifier la proportion des infectés qui décèdent et la part des décès déclarés",
+    },
+    scatter: { counts: dispersion("aux décomptes"), caseCounts: dispersion("aux décomptes de cas"), deathCounts: dispersion("aux décomptes de décès") },
+    leftOut: { cases: exclu("cas", "un cas déclaré"), deaths: exclu("décès", "un décès déclaré") },
+    caseDelay: {
+      mean: (days: number) =>
+        `Conformément au réglage, un cas déclaré a été supposé survenir ${fmtValue(days)} ${jours(days)} après l'infection ; les courbes propres à la simulation comptent une infection le jour où elle se produit, elles sont donc en avance d'autant sur les cas déclarés.`,
+      spread: (days: number, sd: number) =>
+        `Conformément au réglage, un cas déclaré a été supposé survenir en moyenne ${fmtValue(days)} ${jours(days)} (ET ${fmtValue(sd)}) après l'infection ; les courbes propres à la simulation comptent une infection le jour où elle se produit, elles sont donc en avance d'autant sur les cas déclarés.`,
+    },
+    deaths: {
+      taken: {
+        infections:
+          "Les décès sont ajustés avec la proportion des infectés qui décèdent telle qu'elle est réglée : les décès ne permettent pas de distinguer une épidémie plus grande d'une maladie plus mortelle, donc une erreur sur cette proportion déplace le R₀ ajusté.",
+        symptomatic:
+          "Les décès sont ajustés avec la proportion des infectés symptomatiques qui décèdent telle qu'elle est réglée : les décès ne permettent pas de distinguer une épidémie plus grande d'une maladie plus mortelle, donc une erreur sur cette proportion déplace le R₀ ajusté.",
+      },
+      takenReported: {
+        infections: (share: string) =>
+          `Les décès sont ajustés avec la proportion des infectés qui décèdent telle qu'elle est réglée, et avec ${share} des décès considérés comme déclarés : les décès ne permettent pas de distinguer une épidémie plus grande d'une maladie plus mortelle, donc une erreur sur cette proportion déplace le R₀ ajusté.`,
+        symptomatic: (share: string) =>
+          `Les décès sont ajustés avec la proportion des infectés symptomatiques qui décèdent telle qu'elle est réglée, et avec ${share} des décès considérés comme déclarés : les décès ne permettent pas de distinguer une épidémie plus grande d'une maladie plus mortelle, donc une erreur sur cette proportion déplace le R₀ ajusté.`,
+      },
+      delayFitted: {
+        mean: (days: number) =>
+          `Dans le modèle, un décès survient à la fin de la période de contagiosité, et le temps entre ce moment et le décès déclaré a été ajusté avec le R₀, à partir de l'écart entre les cas et les décès : ${fmtValue(days)} ${jours(days)}, avec une dispersion réglée comme une part de la moyenne et non ajustée.`,
+        spread: (days: number, sd: number) =>
+          `Dans le modèle, un décès survient à la fin de la période de contagiosité, et le temps entre ce moment et le décès déclaré a été ajusté avec le R₀, à partir de l'écart entre les cas et les décès : en moyenne ${fmtValue(days)} ${jours(days)} (ET ${fmtValue(sd)}), avec une dispersion réglée comme une part de la moyenne et non ajustée.`,
+      },
+      best: "C'est la valeur qui s'ajuste le mieux, et elle n'a pas d'intervalle.",
+      bestR0Interval: "C'est la valeur qui s'ajuste le mieux, et elle n'a pas d'intervalle ; l'intervalle du R₀ est calculé avec ce délai.",
+      firstDeaths:
+        "Ce délai est aussi déduit des premiers décès, donc il n'est valable que si les décomptes commencent avec la flambée : pour des décomptes qui commencent plus tard, ajustez aussi le jour où commencent les décomptes, sinon le délai sera trop court.",
+      noSuchDelay: "La courbe des décès propre à la simulation n'a pas ce délai, elle est donc en avance d'autant sur la courbe déclarée.",
+      delaySet: {
+        mean: (days: number) =>
+          `Dans le modèle, un décès survient à la fin de la période de contagiosité, et un décès déclaré a été supposé survenir ${fmtValue(days)} ${jours(days)} plus tard, conformément au réglage ; la courbe des décès propre à la simulation n'a pas ce délai, elle est donc en avance d'autant sur la courbe déclarée.`,
+        spread: (days: number, sd: number) =>
+          `Dans le modèle, un décès survient à la fin de la période de contagiosité, et un décès déclaré a été supposé survenir en moyenne ${fmtValue(days)} ${jours(days)} (ET ${fmtValue(sd)}) plus tard, conformément au réglage ; la courbe des décès propre à la simulation n'a pas ce délai, elle est donc en avance d'autant sur la courbe déclarée.`,
+      },
+      gapFixed:
+        "Dans le modèle, un décès survient à la fin de la période de contagiosité, donc le modèle fixe l'écart entre les cas et les décès ; là où les vrais décès surviennent plus tard, les décès sont mal ajustés : indiquez le délai des décès déclarés ou faites-le ajuster.",
+      seedAbsorbs:
+        "Dans le modèle, un décès survient à la fin de la période de contagiosité ; là où les vrais décès surviennent plus tard, les infections initiales ajustées absorbent le délai (elles sont alors plus faibles que les vraies).",
+      r0TooLow:
+        "Dans le modèle, un décès survient à la fin de la période de contagiosité ; là où les vrais décès surviennent plus tard, le R₀ ajusté est trop bas, à moins d'indiquer le délai des décès déclarés ou d'ajuster aussi les infections initiales, qui l'absorbent.",
+    },
+    deathDelayEdge: {
+      shortest:
+        "Le délai ajusté des décès déclarés est le plus court que permette la recherche (un jour) : les décès déclarés surviennent aussi tôt que ceux du modèle, voire plus tôt, donc les décomptes n'indiquent aucun délai. Vérifiez que les cas et les décès portent sur les mêmes périodes, ainsi que la période de contagiosité, puisque les décès du modèle surviennent à sa fin.",
+      longest:
+        "Le délai ajusté des décès déclarés est le plus long que permette la recherche : les décès déclarés surviennent plus tard que le modèle ne peut les placer, vérifiez donc que les cas et les décès portent sur les mêmes périodes.",
+    },
+    rateFloor: {
+      besideDeaths: (share: string) =>
+        `Le taux de déclaration ajusté est le plus bas que permette la recherche (${share}) : à côté des décès, qui fixent la taille de la flambée par la proportion des infectés qui décèdent, les cas ressortent comme une part de celle-ci bien plus petite que ce qui est plausible. Ne lisez pas le taux de déclaration dans cet ajustement ; vérifiez la proportion des infectés qui décèdent (réglée trop bas, elle rend la flambée trop grande) et que les cas et les décès portent sur la même flambée et les mêmes périodes.`,
+      alone: (share: string) =>
+        `Le taux de déclaration ajusté est le plus bas que permette la recherche (${share}) : l'ajustement a rendu la flambée aussi grande que possible. Épuiser les personnes susceptibles est le seul moyen pour ce modèle d'infléchir une courbe qui plafonne, donc ne lisez dans cet ajustement ni le taux de déclaration, ni la taille de la flambée, ni le R₀. Indiquez un taux de déclaration, ou excluez les périodes où les décomptes plafonnent.`,
+    },
+    r0Top: (r0: number, rStart: number) =>
+      `Le R₀ ajusté est le plus élevé que permette la recherche (${fmtValue(r0)}). Avec la proportion d'immunisés au départ telle qu'elle est réglée, cela correspond à un nombre de reproduction au départ de ${fmtValue(rStart)}, et les décomptes en demandent au moins autant, donc avec cette proportion d'immunisés le R₀ serait encore plus élevé. Vérifiez la proportion d'immunisés au départ : une proportion plus faible donne le même nombre de reproduction au départ avec un R₀ plus bas.`,
+    edge: {
+      text: (names: string[]) =>
+        names.length > 1
+          ? `Les valeurs ajustées (${and(names)}) sont à la limite de la fourchette explorée : avec les autres réglages tels qu'ils sont, les décomptes ne permettent pas de les préciser.`
+          : `La valeur ajustée (${and(names)}) est à la limite de la fourchette explorée : avec les autres réglages tels qu'ils sont, les décomptes ne permettent pas de la préciser.`,
+      names: { r0: "R₀", reporting_rate: "taux de déclaration", seed: "infections initiales" },
+    },
+    startDay: {
+      earliest:
+        "Le jour de début ajusté est le jour 0, le plus tôt possible : le modèle commence là où commencent les décomptes. Soit les décomptes commencent avec la flambée elle-même, soit les infections initiales dépassent ce que la flambée comptait alors : des infections initiales plus faibles (les premiers cas de la flambée) permettent à l'ajustement de placer les décomptes plus tard.",
+      latestFalling:
+        "Le jour de début ajusté est le plus tardif que permette la durée de la simulation, et le R₀ ajusté est inférieur à 1 : le modèle ne peut que descendre de ses infections initiales vers les décomptes, donc les infections initiales dépassent ce que la flambée comptait quand les décomptes ont commencé. Réglez les infections initiales sur les premiers cas de la flambée et relancez l'ajustement.",
+      latest:
+        "Le jour de début ajusté est le plus tardif que permette la durée de la simulation : à ce moment, le modèle n'a pas encore grandi de ses infections initiales jusqu'aux premiers décomptes, donc le R₀ ajusté est poussé vers le haut. Une simulation plus longue donne à l'ajustement les jours dont il a besoin.",
+    },
+    unsettled: "La recherche ne s'est pas fixée sur une seule meilleure valeur, donc les valeurs ajustées ne sont peut-être pas le meilleur ajustement.",
+    startSearchCut: {
+      counted: (tries: number, day: number) => `La recherche du jour de début a été arrêtée faute de temps après ${commaInt(tries)} ${essais(tries)}, donc le jour ${day} peut être décalé de quelques jours.`,
+      uncounted: (day: number) => `La recherche du jour de début a été arrêtée faute de temps après quelques essais, donc le jour ${day} peut être décalé de quelques jours.`,
+    },
+    withoutInterval: {
+      skipped: "Pas d'intervalle : chaque simulation du modèle de ce scénario est lente, et l'intervalle demande des milliers de simulations.",
+      at_bound: "Pas d'intervalle : une valeur ajustée est à la limite de la fourchette explorée, et un intervalle ne peut pas y être calculé.",
+      too_few: "Pas d'intervalle : il n'y a pas plus de décomptes que de valeurs ajustées, donc la courbe peut passer par chaque décompte et il ne reste rien pour la juger.",
+      flat: "Pas d'intervalle : autour du meilleur ajustement, les décomptes ne précisent pas assez les valeurs ajustées pour en calculer un, ou la recherche s'est arrêtée avant d'atteindre le meilleur ajustement.",
+    },
+    rateFitted: {
+      plain: "Le taux de déclaration a été ajusté avec le R₀.",
+      withInterval: (low: string, high: string) => `Le taux de déclaration a été ajusté avec le R₀ (intervalle à 95 % : ${low} à ${high}).`,
+      besideDeaths: "Les décès fixent la taille de l'épidémie, donc il ne vaut que ce que vaut la proportion des infectés qui décèdent : si cette proportion est la moitié de la vraie, le taux de déclaration ajusté l'est aussi.",
+      alone: "Les décomptes d'une seule vague en disent peu sur lui, considérez-le donc comme faiblement déterminé ; un taux de déclaration connu donne un R₀ plus solide.",
+    },
+    immune: {
+      plain: (r0: number, rStart: number) => immunises(r0, rStart, ""),
+      withInterval: (r0: number, rStart: number, low: number, high: number) => immunises(r0, rStart, ` (intervalle à 95 % : ${fmtValue(low)} à ${fmtValue(high)})`),
+    },
+    seedRaised: (seed: string, raisedTo: string) =>
+      `La part ajustée d'infectés au jour 0 (${seed}) représente moins d'un agent, donc la simulation a commencé avec un agent (${raisedTo}) : avec plus d'agents, ou dans une simulation compartimentale, elle commencerait avec la part ajustée.`,
+    standIn: {
+      wellMixed:
+        "L'ajustement a été fait sur un modèle compartimental à mélange homogène avec le même R₀, car un ajustement demande des milliers de simulations ; la simulation elle-même se fait avec des agents sur le réseau de contacts propre au scénario, avec le R₀ ajusté, donc sa courbe peut différer quelque peu de la courbe ajustée.",
+      lasting: "Avec des contacts qui durent plusieurs jours, une simulation se propage moins que ne l'indique son R₀ : attendez-vous à ce qu'elle reste sous les décomptes.",
+      compartmental: "L'ajustement a été fait sur le scénario en tant que modèle compartimental, car un ajustement demande des milliers de simulations ; la simulation elle-même se fait avec des agents, avec le R₀ ajusté.",
+    },
+    generation: (days: number) =>
+      `Le R₀ est déduit de la vitesse à laquelle les décomptes évoluent et du temps entre une infection et la suivante, qui dans ce modèle est en moyenne d'environ ${fmtValue(days)} ${jours(days)}. Si l'on sait que l'intervalle sériel de la maladie est différent, le R₀ diffère en conséquence : pour des décomptes qui croissent, un temps plus court signifie un R₀ plus bas.`,
+    near: { counts: proches("Les décomptes"), caseCounts: proches("Les décomptes de cas"), deathCounts: proches("Les décomptes de décès") },
+    normal: {
+      plain: "L'intervalle est une approximation normale autour du meilleur ajustement. Il couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée.",
+      widened: (df: number) =>
+        `L'intervalle est une approximation normale autour du meilleur ajustement, élargie comme le fait la loi t de Student pour ${commaInt(df)} ${decomptes(df)} de plus que de valeurs ajustées. Il couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée.`,
+      notCovered: (settings: string[]) => `Il ne couvre ni le hasard propre à l'épidémie, ni le doute sur le modèle, ni ${settings.join(", ni ")}, ni les autres paramètres.`,
+    },
+    settings: { infectiousPeriod: "la période de contagiosité", reportingRate: "le taux de déclaration", deathShare: "la proportion des infectés qui décèdent" },
+    sampler: {
+      covers: {
+        plain: "L'intervalle couvre la dispersion des décomptes autour de ce modèle.",
+        fewerDraws: "L'intervalle couvre la dispersion des décomptes autour de ce modèle et il est approximatif (calculé avec moins de tirages, car chaque simulation du modèle de ce scénario est lente).",
+        unsettled: "L'intervalle couvre la dispersion des décomptes autour de ce modèle et il est approximatif (son échantillonneur ne s'était pas tout à fait stabilisé).",
+      },
+      coversHeld: {
+        plain: "L'intervalle couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée.",
+        fewerDraws:
+          "L'intervalle couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée, et il est approximatif (calculé avec moins de tirages, car chaque simulation du modèle de ce scénario est lente).",
+        unsettled: "L'intervalle couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée, et il est approximatif (son échantillonneur ne s'était pas tout à fait stabilisé).",
+      },
+      notCovered: (settings: string[]) => `Il ne couvre ni le doute sur le modèle lui-même, ni ${settings.join(", ni ")}, ni les autres paramètres.`,
+    },
+  },
 };

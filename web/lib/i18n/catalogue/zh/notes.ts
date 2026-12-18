@@ -13,6 +13,36 @@ const notDown = "报告率是拟合得到的，但计数在结束时并未远低
 const sameCounts = "只有在暴发因易感者不足而回落时，计数才能反映报告的比例：在此之前，以低报告率报告的大暴发和以高报告率报告的小暴发会给出相同的计数";
 const noMatrix = "此地没有接触矩阵";
 
+// A fit's notes (notes.fit): the options to consider, one or two whole items, the second after 或者 since the first may hold
+// a 或 of its own; a list of names joined by 、 and 和, with a space between R₀ and the word after it; and the sentences that
+// differ only by the counts or series they name.
+const either = (options: string[]) => options.join("，或者");
+const and = (items: string[]) => new Intl.ListFormat("zh-Hans", { type: "conjunction" }).format(items).replace(/R₀(?=\p{Script=Han})/gu, "R₀ ");
+const farFrom = (counts: string) => (share: string, options: string[]) =>
+  `拟合曲线与${counts}相差很远（平均偏离计数均值的 ${share}），因此这个 R₀ 不能很好地描述它们${options.length > 0 ? `：您可以考虑${either(options)}` : ""}。`;
+const away = (counts: string) => (share: string) =>
+  `拟合曲线与${counts}的平均距离为计数均值的 ${share}：比它们自身的均值还远，而跟随计数的曲线不会这样。请将这个 R₀ 视为未经拟合。`;
+const scatter = (counts: string) =>
+  `拟合给${counts}设定了搜索允许的最大离散程度，这正是拟合曲线不跟随计数时会出现的情况：请将这个 R₀ 视为未经拟合。`;
+const leftOut = (series: string) => {
+  const one = (first: string) =>
+    `${first}的${series}计数未纳入拟合：由于存在延迟，那时报告的${series}来自运行开始之前的感染，而模型中没有这些感染。如需使用该计数，请拟合计数起始日。`;
+  const some = (first: string) =>
+    `${first}的${series}计数未纳入拟合：由于存在延迟，那时报告的${series}来自运行开始之前的感染，而模型中没有这些感染。如需使用这些计数，请拟合计数起始日。`;
+  return {
+    day: one("第一天"),
+    week: one("第一周"),
+    ofDays: (days: number) => one(`第一个 ${fmtValue(days)} 天时段`),
+    days: (n: number) => some(`前 ${commaInt(n)} 天`),
+    weeks: (n: number) => some(`前 ${commaInt(n)} 周`),
+    ofDaysPlural: (n: number, days: number) => some(`前 ${commaInt(n)} 个 ${fmtValue(days)} 天时段`),
+  };
+};
+const immune = (r0: number, rStart: number, interval: string) =>
+  `按照设定的开始时免疫比例，拟合得到的 R₀ 为 ${fmtValue(r0)}，相当于开始时的有效再生数为 ${fmtValue(rStart)}${interval}：即 R₀ 乘以仍为易感者的比例。计数对这个有效再生数的约束远比对 R₀ 本身更强，因为同样的计数在另一个免疫比例下会给出另一个 R₀，所以 R₀ 的可靠程度取决于免疫比例。`;
+const near = (counts: string) =>
+  `${counts}几乎落在拟合曲线上，因此区间很窄。它唯一的不确定性来自计数与曲线之间的距离：疫情本身的随机性（谁恰好感染了谁）不在其中，而对于如此平滑的计数，这部分才是更大的不确定性。在用模拟暴发的计数所做的测试中，这样的区间大约只有一半的时候包含真实的 R₀，因此请认为 R₀ 比区间所示的更不确定。`;
+
 export const notes: Catalogue["notes"] = {
   sentences: (items: string[]) => items.join(""),
   literature: {
@@ -124,4 +154,126 @@ export const notes: Catalogue["notes"] = {
     keptDefault: `${noMatrix}：按年龄的接触仍为示例默认值，并使用此地自己的年龄结构。`,
   },
   heldForChoice: "尚未运行：初始病例少于一个个体所代表的人数，因此 EpiChat 会询问您如何运行。",
+  fit: {
+    far: { counts: farFrom("计数"), caseCounts: farFrom("病例计数"), deathCounts: farFrom("死亡计数") },
+    away: { counts: away("计数"), caseCounts: away("病例计数"), deathCounts: away("死亡计数") },
+    noInterval: "未为它计算区间。",
+    intervalSaysNothing: "无论它的区间多窄，都说明不了什么。",
+    consider: (options: string[]) => `您可以考虑${either(options)}。`,
+    options: {
+      seedOrStart: "拟合初始感染或计数起始日",
+      reportingRate: "检查报告率",
+      deathShares: "检查感染者的死亡比例和死亡的报告比例",
+    },
+    scatter: { counts: scatter("计数"), caseCounts: scatter("病例计数"), deathCounts: scatter("死亡计数") },
+    leftOut: { cases: leftOut("病例"), deaths: leftOut("死亡") },
+    caseDelay: {
+      mean: (days: number) => `按照设定，报告的病例被视为在感染后 ${fmtValue(days)} 天出现；此次运行自身的曲线在感染发生当天就计入感染，因此比报告的病例早这么多。`,
+      spread: (days: number, sd: number) =>
+        `按照设定，报告的病例被视为在感染后平均 ${fmtValue(days)} 天（标准差 ${fmtValue(sd)}）出现；此次运行自身的曲线在感染发生当天就计入感染，因此比报告的病例早这么多。`,
+    },
+    deaths: {
+      taken: {
+        infections: "拟合死亡时，感染者的死亡比例按设定取值：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。",
+        symptomatic: "拟合死亡时，有症状感染者的死亡比例按设定取值：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。",
+      },
+      takenReported: {
+        infections: (share: string) => `拟合死亡时，感染者的死亡比例按设定取值，并将 ${share} 的死亡视为已报告：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。`,
+        symptomatic: (share: string) => `拟合死亡时，有症状感染者的死亡比例按设定取值，并将 ${share} 的死亡视为已报告：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。`,
+      },
+      delayFitted: {
+        mean: (days: number) => `在模型中，死亡发生在传染期结束时，而从那时到报告死亡的时间是根据病例与死亡之间的间隔与 R₀ 一起拟合的：${fmtValue(days)} 天，其离散程度按均值的一定比例设定，未经拟合。`,
+        spread: (days: number, sd: number) =>
+          `在模型中，死亡发生在传染期结束时，而从那时到报告死亡的时间是根据病例与死亡之间的间隔与 R₀ 一起拟合的：平均 ${fmtValue(days)} 天（标准差 ${fmtValue(sd)}），其离散程度按均值的一定比例设定，未经拟合。`,
+      },
+      best: "这是拟合最好的值，没有区间。",
+      bestR0Interval: "这是拟合最好的值，没有区间；R₀ 的区间是在这个延迟下计算的。",
+      firstDeaths: "它也是从最初的死亡推得的，因此只有在计数从暴发开始时才成立：对于较晚开始的计数，请同时拟合计数起始日，否则得到的延迟会过短。",
+      noSuchDelay: "此次运行自身的死亡曲线没有这样的延迟，因此比报告的曲线早这么多。",
+      delaySet: {
+        mean: (days: number) => `在模型中，死亡发生在传染期结束时，而按照设定，报告的死亡被视为在那之后 ${fmtValue(days)} 天出现；此次运行自身的死亡曲线没有这样的延迟，因此比报告的曲线早这么多。`,
+        spread: (days: number, sd: number) =>
+          `在模型中，死亡发生在传染期结束时，而按照设定，报告的死亡被视为在那之后平均 ${fmtValue(days)} 天（标准差 ${fmtValue(sd)}）出现；此次运行自身的死亡曲线没有这样的延迟，因此比报告的曲线早这么多。`,
+      },
+      gapFixed: "在模型中，死亡发生在传染期结束时，因此模型固定了病例与死亡之间的间隔；如果实际死亡来得更晚，死亡就会拟合得不好：请给定死亡延迟，或让它参与拟合。",
+      seedAbsorbs: "在模型中，死亡发生在传染期结束时；如果实际死亡来得更晚，拟合得到的初始感染会吸收这一延迟（此时它小于真实值）。",
+      r0TooLow: "在模型中，死亡发生在传染期结束时；如果实际死亡来得更晚，拟合得到的 R₀ 会偏低，除非给定死亡延迟，或同时拟合初始感染，由它吸收这一延迟。",
+    },
+    deathDelayEdge: {
+      shortest:
+        "拟合得到的死亡延迟是搜索允许的最短值（一天）：报告的死亡与模型自身的死亡来得一样早，甚至更早，因此计数给不出延迟。请检查病例和死亡是否属于相同的时段，并检查传染期，因为模型中的死亡发生在传染期结束时。",
+      longest: "拟合得到的死亡延迟是搜索允许的最长值：报告的死亡比模型所能安排的更晚，因此请检查病例和死亡是否属于相同的时段。",
+    },
+    rateFloor: {
+      besideDeaths: (share: string) =>
+        `拟合得到的报告率是搜索允许的最低值（${share}）：死亡通过感染者的死亡比例决定了暴发的规模，相比之下，病例在暴发中所占的部分小得不合常理。请不要从这次拟合中读取报告率；请检查感染者的死亡比例（设得过低会使暴发过大），并检查病例和死亡是否属于同一次暴发和相同的时段。`,
+      alone: (share: string) =>
+        `拟合得到的报告率是搜索允许的最低值（${share}）：拟合把暴发设得尽可能大。让易感者耗尽是该模型弯折一条趋于平稳的曲线的唯一方式，因此请不要从这次拟合中读取报告率、暴发规模或 R₀。请给定一个报告率，或去掉计数趋于平稳的时段。`,
+    },
+    r0Top: (r0: number, rStart: number) =>
+      `拟合得到的 R₀ 是搜索允许的最高值（${fmtValue(r0)}）。按照设定的开始时免疫比例，这相当于开始时的有效再生数为 ${fmtValue(rStart)}，而计数至少需要这么高，因此在这一免疫比例下，R₀ 还会更高。请检查开始时的免疫比例：较低的比例会以较低的 R₀ 得到相同的开始时有效再生数。`,
+    edge: {
+      text: (names: string[]) =>
+        `拟合值（${and(names)}）处于搜索范围的边界：在其他设置不变的情况下，计数无法确定${names.length > 1 ? "它们" : "它"}。`,
+      names: { r0: "R₀", reporting_rate: "报告率", seed: "初始感染" },
+    },
+    startDay: {
+      earliest:
+        "拟合得到的计数起始日是第 0 天，即最早的一天：模型从计数开始的地方开始。要么计数从暴发本身开始，要么初始感染多于暴发当时的规模：较少的初始感染（暴发的最初病例）能让拟合把计数放在更晚的位置。",
+      latestFalling:
+        "拟合得到的计数起始日是运行时长允许的最晚一天，且拟合得到的 R₀ 低于 1：模型只能从初始感染向计数下降，因此初始感染多于计数开始时暴发的规模。请将初始感染设为暴发的最初病例，然后重新拟合。",
+      latest: "拟合得到的计数起始日是运行时长允许的最晚一天：到那时，模型还没有从初始感染增长到最初的计数，因此拟合得到的 R₀ 被推高。更长的运行能给拟合提供所需的天数。",
+    },
+    unsettled: "搜索没有收敛到唯一的最佳值，因此拟合得到的数值可能不是最佳拟合。",
+    startSearchCut: {
+      counted: (tries: number, day: number) => `计数起始日的搜索因时间限制在 ${commaInt(tries)} 次尝试后停止，因此第 ${day} 天可能偏差几天。`,
+      uncounted: (day: number) => `计数起始日的搜索因时间限制在若干次尝试后停止，因此第 ${day} 天可能偏差几天。`,
+    },
+    withoutInterval: {
+      skipped: "没有区间：此情景的模型每次运行都很慢，而区间需要数千次模拟。",
+      at_bound: "没有区间：有一个拟合值处于搜索范围的边界，在那里无法读出区间。",
+      too_few: "没有区间：计数并不比拟合的值多，因此曲线可以穿过每一个计数，没有剩下的计数可用来评判它。",
+      flat: "没有区间：在最佳拟合附近，计数对拟合值的约束不足以读出区间，或者搜索在到达最佳拟合之前就停止了。",
+    },
+    rateFitted: {
+      plain: "报告率与 R₀ 一起拟合。",
+      withInterval: (low: string, high: string) => `报告率与 R₀ 一起拟合（95% 区间 ${low} 至 ${high}）。`,
+      besideDeaths: "死亡决定了疫情的规模，因此报告率的可靠程度取决于感染者的死亡比例：如果这一比例是真实值的一半，拟合得到的报告率也会是一半。",
+      alone: "单一波次的计数对报告率说明不了多少，因此请把它视为确定性较弱；已知的报告率能让 R₀ 更可靠。",
+    },
+    immune: {
+      plain: (r0: number, rStart: number) => immune(r0, rStart, ""),
+      withInterval: (r0: number, rStart: number, low: number, high: number) => immune(r0, rStart, `（95% 区间 ${fmtValue(low)} 至 ${fmtValue(high)}）`),
+    },
+    seedRaised: (seed: string, raisedTo: string) =>
+      `拟合得到的第 0 天感染比例（${seed}）不足一个个体，因此运行从一个个体（${raisedTo}）开始：使用更多个体或以仓室模型运行时，会从拟合得到的比例开始。`,
+    standIn: {
+      wellMixed:
+        "拟合是在相同 R₀ 下、接触均匀混合的仓室模型上进行的，因为拟合需要数千次模拟；运行本身则是在情景自己的接触网络上、以拟合得到的 R₀ 进行的基于个体的模拟，因此其曲线可能与拟合曲线有所不同。",
+      lasting: "当接触持续数天时，一次运行的传播会少于其 R₀ 所示，因此运行结果可能低于计数。",
+      compartmental: "拟合是将情景作为仓室模型进行的，因为拟合需要数千次模拟；运行本身则是以拟合得到的 R₀ 进行的基于个体的模拟。",
+    },
+    generation: (days: number) =>
+      `R₀ 是根据计数变化的快慢以及从一次感染到下一次感染的时间推得的，在该模型中这一时间平均约为 ${fmtValue(days)} 天。如果已知该疾病的序列间隔与此不同，R₀ 也会随之不同：对于增长的计数，时间越短，R₀ 越低。`,
+    near: { counts: near("计数"), caseCounts: near("病例计数"), deathCounts: near("死亡计数") },
+    normal: {
+      plain: "该区间是最佳拟合附近的正态近似。它涵盖计数在该模型周围的离散，离散程度按拟合值取定。",
+      widened: (df: number) => `该区间是最佳拟合附近的正态近似，并按学生 t 分布对比拟合值多出的 ${commaInt(df)} 个计数作了放宽。它涵盖计数在该模型周围的离散，离散程度按拟合值取定。`,
+      notCovered: (settings: string[]) => `它不涵盖疫情本身的随机性、对模型的疑问、${settings.join("、")}或其他设置。`,
+    },
+    settings: { infectiousPeriod: "传染期", reportingRate: "报告率", deathShare: "感染者的死亡比例" },
+    sampler: {
+      covers: {
+        plain: "该区间涵盖计数在该模型周围的离散。",
+        fewerDraws: "该区间涵盖计数在该模型周围的离散，且为近似值（由于此情景的模型每次运行都很慢，抽样次数较少）。",
+        unsettled: "该区间涵盖计数在该模型周围的离散，且为近似值（其抽样器尚未完全收敛）。",
+      },
+      coversHeld: {
+        plain: "该区间涵盖计数在该模型周围的离散，离散程度按拟合值取定。",
+        fewerDraws: "该区间涵盖计数在该模型周围的离散，离散程度按拟合值取定，且为近似值（由于此情景的模型每次运行都很慢，抽样次数较少）。",
+        unsettled: "该区间涵盖计数在该模型周围的离散，离散程度按拟合值取定，且为近似值（其抽样器尚未完全收敛）。",
+      },
+      notCovered: (settings: string[]) => `它不涵盖对模型本身的疑问、${settings.join("、")}或其他设置。`,
+    },
+  },
 };

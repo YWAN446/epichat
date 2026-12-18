@@ -130,6 +130,7 @@ const CLIMB_DAYS = "the days of the climb to the peak, bare as English writes th
 const DELAY_DAYS = "a measure's delay in days, bare as English writes it today: starts 12345 days after";
 const INFECTIOUS_DAYS = "the mean infectious period in days, bare as English writes it today: is 12345 days on average";
 const ROUNDED_R0 = "an R0 rounded to two decimals, bare as English writes it today: R0 moved from 12345 to 9.6";
+const START_DAY = "the start day a fit's search found, a day of the run named by its number, bare as English writes it today: so day 12345 may be a few days off";
 
 /**
  * Numbers an entry writes bare, as English does today: a run, a day, a version, a year. Every other number is written
@@ -190,6 +191,8 @@ export const BARE_NUMBERS: ByPlace<string> = {
   "notes.late.isolation": { 0: DELAY_DAYS, 1: INFECTIOUS_DAYS },
   "notes.keptBeta.reference": { 0: ROUNDED_R0, 1: ROUNDED_R0 },
   "notes.keptBeta.web": { 0: ROUNDED_R0, 1: ROUNDED_R0 },
+  "notes.fit.startSearchCut.counted": { 1: START_DAY },
+  "notes.fit.startSearchCut.uncounted": { 0: START_DAY },
 };
 
 /**
@@ -211,6 +214,9 @@ const REPLICATES = "a run's replicates, two to a hundred (n_replicates; a summar
 const FIT_LEVEL = "the share of a fit's simulations the band holds, 95 (POSTERIOR_LEVEL): no other value";
 const FIT_DRAWS = "the simulations behind a fit's band, 50 to 200 (POSTERIOR_LEAST, POSTERIOR_RUNS): never one, never a million";
 const R0 = "a reproduction number, a plain number after its symbol: no noun agrees with it";
+const PERIOD_DAYS = "the days of a calibration's period, 2 to 31 but 7, which is a week (CALIBRATION_PERIOD_DAYS): never one, never a million";
+const LEFT_OUT = "the first periods of a series left out of a fit, two or more (one is day, week or ofDays), as many as its delay covers: never near a million";
+const DELAY_SD = "a standard deviation in days, a plain number after its abbreviation: no noun agrees with it";
 
 /**
  * Numbers that cannot take a value of every plural class (0, 1, 2 and 1,000,000 reach them all), each with its reason:
@@ -285,6 +291,21 @@ export const NARROW_COUNTS: ByPlace<string> = {
   },
   "notes.rate.end.underTwoSpans": { 0: SUMMED_DAYS },
   "notes.rate.end.lastTwoSpans": { 0: SUMMED_DAYS },
+  "notes.fit.leftOut.cases.ofDays": { 0: PERIOD_DAYS },
+  "notes.fit.leftOut.cases.days": { 0: LEFT_OUT },
+  "notes.fit.leftOut.cases.weeks": { 0: LEFT_OUT },
+  "notes.fit.leftOut.cases.ofDaysPlural": { 0: LEFT_OUT, 1: PERIOD_DAYS },
+  "notes.fit.leftOut.deaths.ofDays": { 0: PERIOD_DAYS },
+  "notes.fit.leftOut.deaths.days": { 0: LEFT_OUT },
+  "notes.fit.leftOut.deaths.weeks": { 0: LEFT_OUT },
+  "notes.fit.leftOut.deaths.ofDaysPlural": { 0: LEFT_OUT, 1: PERIOD_DAYS },
+  "notes.fit.caseDelay.spread": { 1: DELAY_SD },
+  "notes.fit.deaths.delayFitted.spread": { 1: DELAY_SD },
+  "notes.fit.deaths.delaySet.spread": { 1: DELAY_SD },
+  "notes.fit.r0Top": { 0: R0, 1: R0 },
+  "notes.fit.startSearchCut.counted": { 0: "the days the search for the start day fitted, two or more (epichat/sim/calibrate.py _best_start), never near a million" },
+  "notes.fit.immune.plain": { 0: R0, 1: R0 },
+  "notes.fit.immune.withInterval": { 0: R0, 1: R0, 2: R0, 3: R0 },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -330,12 +351,16 @@ export function showsText(html: string, words: string): boolean {
  * entry): by language, each with why. englishOf leaves them out.
  */
 const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
-  es: ["gamma"], // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+  es: [
+    "gamma", // "distribución gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+    "Student", // "la t de Student": the distribution's name, as English writes it in "Student's t" (notes.fit.normal.widened); English writes the word alone as a role (profile.roles.student)
+  ],
   fr: [
     // "Contacts par jour", "réduction des contacts": the French word, which English writes in "Market contacts"
     // (interventions.otherContacts) and "School contacts reduced by…"
     "contacts",
     "gamma", // "loi gamma": the distribution's name, which English writes alone (quantities.distributions.gamma)
+    "Student", // "la loi t de Student": the distribution's name, as English writes it in "Student's t" (notes.fit.normal.widened); English writes the word alone as a role (profile.roles.student)
     "protection", // "protection de 180 jours": the French word, which English writes before a vaccine's days of protection (interventions.vaccination.protection)
     "agents)", // "(500 agents)": the glossary's French word for simulated people, as English writes it before the bracket (data.fit.peopleAndAgents)
     "sources", // "11 sources": the French word, the glossary's, which English writes after the count of a parameter's studies (data.references.count)

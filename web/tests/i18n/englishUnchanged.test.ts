@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { COUNTS_CALLS, COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
 import { fakeAdmin } from "../helpers/fakeAdmin";
+import { leaves } from "../helpers/i18n";
 import { searchError } from "../chat/helpers";
 import { FIXTURE } from "../report/fixture";
 import { POST as readCounts } from "@/app/api/counts/read/route";
@@ -30,6 +31,8 @@ import { loadSettings } from "@/lib/config";
 import { readCountsImage } from "@/lib/counts/readImage";
 import { countsBlock, parseTable, type CountsSource } from "@/lib/counts/table";
 import { en } from "@/lib/i18n/catalogue/en";
+import { examplesFor } from "@/lib/i18n/examples";
+import { MARK_OPEN } from "@/lib/i18n/marks";
 import { apiRefusal } from "@/lib/participant";
 import { aboutBlock } from "@/lib/profile/about";
 import { composeReport } from "@/lib/report/compose";
@@ -50,7 +53,7 @@ vi.mock("@/lib/sim/client", async (importOriginal) => ({ ...(await importOrigina
 vi.mock("@/lib/counts/readImage", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/counts/readImage")>()), readCountsImage: vi.fn() }));
 
 // The builders the catalogue will take over, each called in one place only.
-const notesOf = (c: CalibrationResult) => calibrationNotes(c);
+const notesOf = (c: CalibrationResult) => calibrationNotes(en, c);
 const rateWarning = (p: SimParams) => rateNotInCounts(en, p);
 const referenceOf = (r: (typeof REFERENCE_CASES)[number]) => referenceMessage(en, r.parameter, r.index, r.ref, r.unit, r.disease);
 const countsOf = (raw: string, from: { name: string; source: CountsSource }) => countsBlock(en, parseTable(raw)!, from);
@@ -118,27 +121,51 @@ function literalPieces(source: string): string[] {
 }
 
 const CALIBRATION_SOURCE = readFileSync(new URL("../../lib/sim/calibration.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-/** calibrationNotes and the delay words it uses: from `const delayWords` to calibrationTold. */
-const NOTES_SOURCE = CALIBRATION_SOURCE.slice(CALIBRATION_SOURCE.indexOf("const delayWords"), CALIBRATION_SOURCE.indexOf("/** What the assistant reads after a run"));
+/** calibrationNotes: from its comment to calibrationTold's. */
+const NOTES_SOURCE = CALIBRATION_SOURCE.slice(CALIBRATION_SOURCE.indexOf("/** What a reader needs beside the fitted numbers"), CALIBRATION_SOURCE.indexOf("/** What the assistant reads after a run"));
+
 /**
- * The endings chosen between bare words, which literalPieces leaves out with the keys the code compares, each as the notes write
- * it. Kept by hand, by line of calibration.ts; the test counts the choices between bare words in the source (10 ternaries and
- * `??`, besides the series' names of the first periods left out and the names of the values at the edge), so a new one fails it.
+ * The forms an entry of a fit's notes writes: a text as it is, a function called with each of its examples
+ * (lib/i18n/examples.ts), every value a mark but an entry of the same notes, which stays as it is. So each option, setting
+ * and name is reached in the lists that hold it, one, two or three of them joined. A form a number chooses (a day or days)
+ * is in COUNTED. Each form is labelled by its key, and a function's by the first example that writes it (#1 is the first).
  */
-const BARE_ENDINGS = [
-  // the counts a curve is far from, or further than their mean from: case, death or all the counts
-  "far from the counts (", "far from the case counts", "far from the death counts", "away from the counts:", "away from the case counts", "away from the death counts",
-  // the counts given the most scatter
-  "gave the counts the most", "gave the case counts", "gave the death counts",
-  // the first periods left out: the series, one or more, a case or a death, it or them
-  "of the cases was left out", "of the cases were left out", "of the deaths was left out", "of the deaths were left out", "a case reported then", "a death reported then", "To use it,", "To use them,",
-  // the values at the edge: the seed (the other names are not bare), one or more, it or them
-  "The fitted seed is at the edge", "is at the edge", "are at the edge", "pin it down", "pin them down",
-  // the tries of a search for the start day, counted or not
-  "after 12 tries", "after some tries",
-  // the counts on the curve: case, death or all the counts; the counts beyond the values fitted: one or more
-  "The counts lie", "The case counts lie", "The death counts lie", "for 1 count beyond", "for 4 counts beyond",
+function formsOf(key: string, entry: unknown, examples: unknown, own: ReadonlySet<string>): [label: string, form: string][] {
+  if (typeof entry === "string") return [[key, entry]];
+  const write = entry as (...values: unknown[]) => string;
+  const mark = (value: unknown) => (typeof value === "string" && own.has(value) ? value : MARK_OPEN);
+  const forms = new Map<string, string>();
+  (examples as unknown[][]).forEach((args, i) => {
+    const form = write(...args.map((value) => (Array.isArray(value) ? value.map(mark) : mark(value))));
+    if (!forms.has(form)) forms.set(form, `${key}#${i + 1}`);
+  });
+  return [...forms].map(([form, label]) => [label, form]);
+}
+
+/** A form as a pattern: its words in order, a value anywhere between them within one note (a line of notes.txt, a string of the JSON the assistant reads). */
+const asPattern = (form: string) => new RegExp(form.split(new RegExp(`${MARK_OPEN}|NaN`)).map((words) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join('[^"\\n]+?'));
+
+/**
+ * The forms of a fit's notes that what the assistant reads after the fitted runs (FIT_RUNS) does not reach, each a
+ * combination of choices that notes.txt records (FIT_BRANCHES). Checked to be missing from the runs, so that the list
+ * follows them.
+ */
+const NOTES_ONLY = [
+  // the options of a curve far from its counts, but the cases' two, the deaths' shares and the case counts with none
+  ...["far.counts#2", "far.counts#3", "far.counts#4", "far.counts#5", "far.counts#6", "far.caseCounts#1", "far.caseCounts#3", "far.caseCounts#4"],
+  ...["consider#3", "consider#4", "consider#5"],
+  // the first periods left out, by series and period, but a week of the cases, 3-day periods and days
+  ...["leftOut.cases.day", "leftOut.cases.ofDays#1", "leftOut.cases.weeks#1", "leftOut.deaths.day", "leftOut.deaths.week", "leftOut.deaths.weeks#1", "leftOut.deaths.ofDaysPlural#1"],
+  // the deaths' shares taken as set, but the infections' alone and the symptomatic infections' beside a share reported
+  ...["deaths.taken.symptomatic", "deaths.takenReported.infections#1"],
+  // the values at an edge, but the seed alone and the R₀ with the reporting rate
+  ...["edge.text#3", "edge.text#4"],
+  // a sampler's interval, by whether it held the scatter and how approximate it was, and the settings it does not cover
+  ...["sampler.covers.fewerDraws", "sampler.coversHeld.unsettled", "sampler.notCovered#1", "sampler.notCovered#4"],
 ];
+
+/** The forms of a counted noun the English entries choose between, each as the notes write it. */
+const COUNTED = ["for 1 count beyond", "for 4 counts beyond", "the deaths: 1 day, a spread", "the deaths: 30 days, a spread"];
 
 describe("what English says today, word for word", () => {
   it.each(TOOL_CALLS)("the assistant reads the same result of %s", async (name, call) => recorded(`tool-${name}.txt`, toolText(await call())));
@@ -187,19 +214,25 @@ describe("what English says today, word for word", () => {
       recorded("notes.txt", FIT_BRANCHES.map(([name, fit]) => [`== ${name}`, ...notesOf(fit).map((note) => `- ${note}`)].join("\n")).join("\n\n"));
     });
 
-    // 25 notes.push calls in calibrationNotes; 105 pieces of their sentences (literal text with a space, a capital or punctuation),
-    // and the 29 endings chosen between bare words of BARE_ENDINGS
-    it("reaches every note and every ending, both in notes.txt and in what the assistant reads after a fitted run", async () => {
-      expect(NOTES_SOURCE.match(/notes\.push\(/g)).toHaveLength(25);
-      const pieces = [...new Set(literalPieces(NOTES_SOURCE).filter((piece) => /[^a-z0-9_]/.test(piece)))];
-      expect(pieces).toHaveLength(105);
-      expect(NOTES_SOURCE.match(/\? "[a-z]+" : "[a-z]+"|\?\? "[a-z]+"/g)).toHaveLength(10);
+    // every entry of the fit's notes (notes.fit) in each of its forms, both in notes.txt and, but NOTES_ONLY, in what the
+    // assistant reads after a fitted run; calibrationNotes itself writes no text, only the keys it compares and picks (caseCounts)
+    it("reaches every entry in each of its forms, both in notes.txt and in what the assistant reads after a fitted run", async () => {
+      expect(literalPieces(NOTES_SOURCE).filter((piece) => !/^[a-z][A-Za-z0-9_]*$/.test(piece))).toEqual([]);
+      const entries = leaves(en.notes.fit);
+      const own = new Set(entries.flatMap(([, entry]) => (typeof entry === "string" ? [entry] : [])));
+      const examples = examplesFor(en).notes.fit as Record<string, unknown>;
+      const examplesOf = (key: string) => key.split(".").reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], examples);
+      const forms = entries.flatMap(([key, entry]) => formsOf(key, entry, examplesOf(key), own));
+      expect(entries).toHaveLength(90);
+      expect(forms.length).toBeGreaterThan(entries.length);
       const notes = readFileSync(new URL("../fixtures/english/notes.txt", import.meta.url), "utf8");
       const { steps } = await conversation();
       const told = FIT_RUNS.map(([label]) => steps.find((step) => step.label === label)!.outcome.content).join("\n");
-      for (const piece of [...pieces, ...BARE_ENDINGS]) {
-        expect(notes, piece).toContain(piece);
-        expect(told, piece).toContain(piece);
+      expect(forms.filter(([, form]) => !asPattern(form).test(notes)).map(([label, form]) => `${label}: ${form}`)).toEqual([]);
+      expect(forms.filter(([, form]) => !asPattern(form).test(told)).map(([label]) => label)).toEqual(NOTES_ONLY);
+      for (const words of COUNTED) {
+        expect(notes, words).toContain(words);
+        expect(told, words).toContain(words);
       }
     });
   });

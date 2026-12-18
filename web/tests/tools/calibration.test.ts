@@ -11,7 +11,8 @@ import { toAgentUnits, toPeopleUnits } from "@/lib/sim/units";
 import { parameterGroups } from "@/lib/client/parameters";
 import { en } from "@/lib/i18n/catalogue/en";
 import { catalogueFor } from "@/lib/i18n/catalogue";
-import { renderIn } from "../helpers/i18n";
+import { englishOf, englishShown, renderIn } from "../helpers/i18n";
+import { FIT_BRANCHES } from "../helpers/screens";
 import { describeField } from "@/lib/client/format";
 import { configureSimulation } from "@/lib/tools/configureSimulation";
 import { runSimulation } from "@/lib/tools/runSimulation";
@@ -80,13 +81,13 @@ describe("the words for a calibration", () => {
       .toBe("12 weeks of reported cases from day 14 (2,736 in all), 30% of infections reported; also fitted: the seed");
   });
   it("notes only the interval's meaning on a clean fit", () => {
-    const notes = calibrationNotes(found());
+    const notes = calibrationNotes(en, found());
     expect(notes).toHaveLength(1);
     expect(notes[0]).toContain("does not cover doubt about the model itself, the infectious period, the reporting rate");
-    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined }))).toEqual([]);
+    expect(calibrationNotes(en, found({ r0_low: undefined, r0_high: undefined }))).toEqual([]);
   });
   it("says when the fit is poor, at a bound, weakly determined or made on a stand-in", () => {
-    const notes = calibrationNotes(found({ error: 0.8, at_bound: ["r0"], converged: false, fitted: ["r0", "reporting_rate"], reporting_rate_low: 0.2, reporting_rate_high: 0.4, stand_in: "well_mixed", interval_converged: false })).join("\n");
+    const notes = calibrationNotes(en, found({ error: 0.8, at_bound: ["r0"], converged: false, fitted: ["r0", "reporting_rate"], reporting_rate_low: 0.2, reporting_rate_high: 0.4, stand_in: "well_mixed", interval_converged: false })).join("\n");
     expect(notes).toContain("far from the counts (on average 80% of the mean count away)");
     expect(notes).toContain("consider fitting the seed or the start day");
     expect(notes).toContain("The fitted R₀ is at the edge of the range searched");
@@ -94,104 +95,104 @@ describe("the words for a calibration", () => {
     expect(notes).toContain("reporting rate was fitted with the R₀ (95% interval 20% to 40%)");
     expect(notes).toContain("well-mixed contact at the same R₀");
     expect(notes).toContain("approximate (its sampler had not fully settled)");
-    const slow = calibrationNotes(found({ interval_note: "fewer_draws", start_search_cut: true, start_searches: 7, start_day: 12, at_bound: ["start_day"], stand_in: "well_mixed", lasting_contacts: true })).join(" ");
+    const slow = calibrationNotes(en, found({ interval_note: "fewer_draws", start_search_cut: true, start_searches: 7, start_day: 12, at_bound: ["start_day"], stand_in: "well_mixed", lasting_contacts: true })).join(" ");
     expect(slow).toContain("approximate (made with fewer draws");
     expect(slow).toContain("stopped for time after 7 tries, so day 12 may be a few days off");
     // each edge of the start day has its own cause (test on real counts, 2026-12-12)
     expect(slow).toContain("The fitted start day is the latest the run's length allows: by then the model has not grown from its seed to the first counts, so the fitted R₀ is pushed up. A longer run gives the fit the days it needs.");
     expect(slow).not.toContain("at the edge of the range searched");
-    const late = calibrationNotes(found({ r0: 0.86, start_day: 70, fitted: ["r0", "start_day"], at_bound: ["start_day"] })).join(" ");
+    const late = calibrationNotes(en, found({ r0: 0.86, start_day: 70, fitted: ["r0", "start_day"], at_bound: ["start_day"] })).join(" ");
     expect(late).toContain("the fitted R₀ is below 1: the model can only fall from its seed towards the counts, so the seed is more than the outbreak had when the counts began");
-    const early = calibrationNotes(found({ start_day: 0, fitted: ["r0", "start_day"], at_bound: ["r0", "start_day"] })).join(" ");
+    const early = calibrationNotes(en, found({ start_day: 0, fitted: ["r0", "start_day"], at_bound: ["r0", "start_day"] })).join(" ");
     expect(early).toContain("The fitted R₀ is at the edge of the range searched");
     expect(early).toContain("The fitted start day is day 0, the earliest there is: the model starts where the counts begin. Either the counts begin with the outbreak itself, or the seed is more than the outbreak had by then");
     expect(slow).toContain("expect the run below the counts");
-    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "skipped" }))).toEqual([expect.stringContaining("No interval")]);
-    expect(calibrationNotes(found({ seed: 0.00002, seed_raised_to: 0.0002, fitted: ["r0", "seed"], stand_in: "compartmental" })).join("\n")).toMatch(/less than one agent[\s\S]*as a compartmental model/);
+    expect(calibrationNotes(en, found({ r0_low: undefined, r0_high: undefined, interval_note: "skipped" }))).toEqual([expect.stringContaining("No interval")]);
+    expect(calibrationNotes(en, found({ seed: 0.00002, seed_raised_to: 0.0002, fitted: ["r0", "seed"], stand_in: "compartmental" })).join("\n")).toMatch(/less than one agent[\s\S]*as a compartmental model/);
   });
   it("says what a fitted value at its limit means, each by its cause", () => {
     // test on real counts, 2026-12-12: a failed fit ends with the most scatter the search allows
-    const scattered = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"] })).join("\n");
+    const scattered = calibrationNotes(en, found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"] })).join("\n");
     expect(scattered).toContain("The fit gave the counts the most scatter around its curve that the search allows");
     expect(scattered).toContain("take the R₀ as not fitted. Its interval says nothing, however narrow.");
     expect(scattered).not.toContain("at the edge of the range searched");
     // the engine makes no interval for such a fit, and the notes on what the R0 means are left out beside it
-    const none = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 0.4, generation_days: 16.4 })).join("\n");
+    const none = calibrationNotes(en, found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 0.4, generation_days: 16.4 })).join("\n");
     expect(none).toContain("take the R₀ as not fitted. No interval was made for it.");
     expect(none).not.toMatch(/No interval: each run|The counts fix that R|The R₀ is read from how fast/);
     // a curve far from the counts with the dispersion not at its smallest is not fitted either (Niamey on production: 0.57, 21 times away)
-    const far = calibrationNotes(found({ error: 20.6, dispersion: 0.571, at_bound: [], no_fit: ["cases"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 3.6, generation_days: 16.4 })).join("\n");
+    const far = calibrationNotes(en, found({ error: 20.6, dispersion: 0.571, at_bound: [], no_fit: ["cases"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit", r_start: 3.6, generation_days: 16.4 })).join("\n");
     expect(far).toContain("The fitted curve is on average 2,100% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. No interval was made for it. Consider fitting the seed or the start day, or checking the reporting rate.");
     expect(far).not.toMatch(/The fitted curve is far from|the most scatter around its curve|No interval: each run|The counts fix that R|The R₀ is read from how fast/);
     // asked for without an interval, nothing is said of one
-    expect(calibrationNotes(found({ error: 1.2, at_bound: [], no_fit: ["cases"], fitted: ["r0", "seed"], r0_low: undefined, r0_high: undefined })).join("\n")).toContain("120% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider checking the reporting rate.");
+    expect(calibrationNotes(en, found({ error: 1.2, at_bound: [], no_fit: ["cases"], fitted: ["r0", "seed"], r0_low: undefined, r0_high: undefined })).join("\n")).toContain("120% of the mean count away from the counts: further than their own mean, which a curve that follows them is not. Take the R₀ as not fitted. Consider checking the reporting rate.");
     // a series with both signs, as the engine now records it: the note on a poor fit and the note on the scatter, once each
-    const bothSigns = calibrationNotes(found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], no_fit: ["cases"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit" })).join("\n");
+    const bothSigns = calibrationNotes(en, found({ error: 3.2, dispersion: 0.5, at_bound: ["dispersion"], no_fit: ["cases"], r0_low: undefined, r0_high: undefined, interval_note: "no_fit" })).join("\n");
     expect(bothSigns.match(/as not fitted/g)).toHaveLength(1);
     expect(bothSigns).toContain("The fitted curve is far from the counts (on average 320% of the mean count away)");
     expect(bothSigns).toContain("the most scatter around its curve that the search allows");
     // the deaths named beside the cases
-    const lostDeaths = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES.map((v) => v * 4), deaths_error: 3, at_bound: [], no_fit: ["deaths"], interval_note: "no_fit", r0_low: undefined, r0_high: undefined })).join("\n");
+    const lostDeaths = calibrationNotes(en, found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES.map((v) => v * 4), deaths_error: 3, at_bound: [], no_fit: ["deaths"], interval_note: "no_fit", r0_low: undefined, r0_high: undefined })).join("\n");
     expect(lostDeaths).toContain("300% of the mean count away from the death counts: further than their own mean");
     expect(lostDeaths).toContain("Consider checking the share of infections that die and the share of deaths reported.");
     expect(lostDeaths).not.toContain("away from the case counts");
-    const deaths = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, at_bound: ["deaths_dispersion"] })).join("\n");
+    const deaths = calibrationNotes(en, found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, at_bound: ["deaths_dispersion"] })).join("\n");
     expect(deaths).toContain("The fit gave the death counts the most scatter");
     // a reporting rate at its floor: the outbreak made as large as it can be (Liberia: 0.1%, 88% of the country infected)
-    const floor = calibrationNotes(found({ fitted: ["r0", "reporting_rate", "seed"], reporting_rate: 0.001, at_bound: ["reporting_rate"] })).join("\n");
+    const floor = calibrationNotes(en, found({ fitted: ["r0", "reporting_rate", "seed"], reporting_rate: 0.001, at_bound: ["reporting_rate"] })).join("\n");
     expect(floor).toContain("The fitted reporting rate is the lowest the search allows (0.1%): the fit made the outbreak as large as it can");
     expect(floor).toContain("do not read the reporting rate, the size of the outbreak or the R₀ from this fit");
     expect(floor).not.toContain("at the edge of the range searched");
-    expect(calibrationNotes(found({ fitted: ["r0", "reporting_rate"], reporting_rate: 0.001, at_bound: ["reporting_rate"], r_start: 1.2, generation_days: 11.9 })).join("\n")).not.toMatch(/The counts fix that R|The R₀ is read from how fast/);
+    expect(calibrationNotes(en, found({ fitted: ["r0", "reporting_rate"], reporting_rate: 0.001, at_bound: ["reporting_rate"], r_start: 1.2, generation_days: 11.9 })).join("\n")).not.toMatch(/The counts fix that R|The R₀ is read from how fast/);
     // beside deaths the outbreak's size is theirs, so the cause is another
-    const beside = calibrationNotes(found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, fitted: ["r0", "reporting_rate"], reporting_rate: 0.001, at_bound: ["reporting_rate"] })).join("\n");
+    const beside = calibrationNotes(en, found({ series: ["cases", "deaths"], deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.1, fitted: ["r0", "reporting_rate"], reporting_rate: 0.001, at_bound: ["reporting_rate"] })).join("\n");
     expect(beside).toContain("check the share of infections that die (set too low, it makes the outbreak too large)");
     expect(beside).not.toContain("bend a curve that levels off");
     // the top of the reporting rate keeps the general words
-    expect(calibrationNotes(found({ fitted: ["r0", "reporting_rate"], reporting_rate: 1, at_bound: ["reporting_rate"] })).join("\n")).toContain("The fitted reporting rate is at the edge of the range searched");
+    expect(calibrationNotes(en, found({ fitted: ["r0", "reporting_rate"], reporting_rate: 1, at_bound: ["reporting_rate"] })).join("\n")).toContain("The fitted reporting rate is at the edge of the range searched");
     // the R0 at the top beside an immune share (Consett with 95% immune: 30, an R at the start of 1.5)
-    const top = calibrationNotes(found({ r0: 30, r0_low: 27, r0_high: 30, r_start: 1.5, r_start_low: 1.35, r_start_high: 1.5, at_bound: ["r0"] })).join("\n");
+    const top = calibrationNotes(en, found({ r0: 30, r0_low: 27, r0_high: 30, r_start: 1.5, r_start_low: 1.35, r_start_high: 1.5, at_bound: ["r0"] })).join("\n");
     expect(top).toContain("The fitted R₀ is the highest the search allows (30). With the share immune at the start as set, that is an R at the start of 1.5, and the counts ask for at least that much");
     expect(top).toContain("Check the share immune at the start");
     expect(top).not.toContain("at the edge of the range searched");
     expect(top).not.toContain("The counts fix that R far more firmly");
     // without an immune share, and at the bottom, the general words
-    expect(calibrationNotes(found({ r0: 30, at_bound: ["r0"] })).join("\n")).toContain("The fitted R₀ is at the edge of the range searched");
-    expect(calibrationNotes(found({ r0: 0.2, r_start: 0.02, at_bound: ["r0"] })).join("\n")).toContain("The fitted R₀ is at the edge of the range searched");
+    expect(calibrationNotes(en, found({ r0: 30, at_bound: ["r0"] })).join("\n")).toContain("The fitted R₀ is at the edge of the range searched");
+    expect(calibrationNotes(en, found({ r0: 0.2, r_start: 0.02, at_bound: ["r0"] })).join("\n")).toContain("The fitted R₀ is at the edge of the range searched");
   });
   it("gives the R at the start beside an immune share, and the time between infections the R0 was read with", () => {
-    const immune = calibrationNotes(found({ r0: 21.5, r0_low: 13.3, r0_high: 22.8, r_start: 2.15, r_start_low: 1.33, r_start_high: 2.28, generation_days: 16.4 }));
+    const immune = calibrationNotes(en, found({ r0: 21.5, r0_low: 13.3, r0_high: 22.8, r_start: 2.15, r_start_low: 1.33, r_start_high: 2.28, generation_days: 16.4 }));
     expect(immune.join("\n")).toContain("the fitted R₀ of 21.5 is an R at the start of 2.15 (95% interval 1.33 to 2.28): the R₀ times the share still susceptible");
     expect(immune.join("\n")).toContain("so the R₀ is only as good as the immune share");
     expect(immune.join("\n")).toContain("which in this model averages about 16.4 days. Where the disease's serial interval is known to differ");
     expect(immune.join("\n")).toContain("for counts that grow, a shorter time means a lower R₀");
     // the note on the time between infections comes just before the interval's, which stays last
     expect(immune[immune.length - 1]).toContain("The interval covers the scatter of the counts around this model. It does not cover");
-    expect(calibrationNotes(found({ interval_at_dispersion: true })).join("\n")).toContain("The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover");
-    expect(calibrationNotes(found({ interval_at_dispersion: true, interval_converged: false })).join("\n")).toContain("taken as fitted, and is approximate (its sampler had not fully settled). It does not cover");
+    expect(calibrationNotes(en, found({ interval_at_dispersion: true })).join("\n")).toContain("The interval covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover");
+    expect(calibrationNotes(en, found({ interval_at_dispersion: true, interval_converged: false })).join("\n")).toContain("taken as fitted, and is approximate (its sampler had not fully settled). It does not cover");
     expect(immune[immune.length - 2]).toContain("The R₀ is read from how fast the counts change");
     expect(calibrationTold(found({ r_start: 2.15, generation_days: 16.4 }))).toMatchObject({ r_start: 2.15, generation_days: 16.4 });
   });
   it("says how the interval was made, what it leaves out, and why there is none", () => {
     // since 2026-12-13 the interval is read from the curvature of the likelihood at the best fit, with Student's t
-    const made = calibrationNotes(found({ interval_converged: undefined, interval_method: "curvature", interval_df: 11 }));
+    const made = calibrationNotes(en, found({ interval_converged: undefined, interval_method: "curvature", interval_df: 11 }));
     expect(made[made.length - 1]).toBe("The interval is a normal approximation around the best fit, widened as Student's t does for 11 counts beyond the values fitted to them. It covers the scatter of the counts around this model, with the amount of scatter taken as fitted. It does not cover chance in the epidemic itself, doubt about the model, the infectious period, the reporting rate or the other settings.");
     expect(made.join("\n")).not.toContain("sampler");
-    expect(calibrationNotes(found({ interval_method: "curvature", interval_df: 1 })).join("\n")).toContain("for 1 count beyond the values fitted");
+    expect(calibrationNotes(en, found({ interval_method: "curvature", interval_df: 1 })).join("\n")).toContain("for 1 count beyond the values fitted");
     // counts that lie on the curve: the interval is narrow and chance in the epidemic is the larger part (study of 2026-12-13)
-    const near = calibrationNotes(found({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] }));
+    const near = calibrationNotes(en, found({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] }));
     expect(near[near.length - 2]).toContain("The counts lie almost on the fitted curve, so the interval is narrow.");
     expect(near[near.length - 2]).toContain("held the true R₀ about half the time, so take the R₀ as less certain than the interval says");
     expect(near[near.length - 1]).toContain("The interval is a normal approximation");
     const deaths = { deaths_observed: CASES, deaths_expected: CASES, deaths_error: 0.01, series: ["cases", "deaths"] as ("cases" | "deaths")[] };
-    expect(calibrationNotes(found({ ...deaths, interval_method: "curvature", near_curve: ["deaths"] })).join("\n")).toContain("The death counts lie almost on the fitted curve");
-    expect(calibrationNotes(found({ ...deaths, interval_method: "curvature", near_curve: ["cases", "deaths"] })).join("\n")).toContain("The counts lie almost on the fitted curve");
+    expect(calibrationNotes(en, found({ ...deaths, interval_method: "curvature", near_curve: ["deaths"] })).join("\n")).toContain("The death counts lie almost on the fitted curve");
+    expect(calibrationNotes(en, found({ ...deaths, interval_method: "curvature", near_curve: ["cases", "deaths"] })).join("\n")).toContain("The counts lie almost on the fitted curve");
     // without an interval there is nothing to qualify
-    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, near_curve: ["cases"], interval_method: undefined })).join("\n")).not.toContain("lie almost on");
+    expect(calibrationNotes(en, found({ r0_low: undefined, r0_high: undefined, near_curve: ["cases"], interval_method: undefined })).join("\n")).not.toContain("lie almost on");
     // no interval, each by its cause
-    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "at_bound", at_bound: ["r0"] })).join("\n")).toContain("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
-    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "too_few" }))).toEqual(["No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by."]);
-    expect(calibrationNotes(found({ r0_low: undefined, r0_high: undefined, interval_note: "flat" }))).toEqual(["No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit."]);
+    expect(calibrationNotes(en, found({ r0_low: undefined, r0_high: undefined, interval_note: "at_bound", at_bound: ["r0"] })).join("\n")).toContain("No interval: a fitted value is at the edge of the range searched, and an interval cannot be read there.");
+    expect(calibrationNotes(en, found({ r0_low: undefined, r0_high: undefined, interval_note: "too_few" }))).toEqual(["No interval: there are no more counts than values fitted to them, so the curve can go through every count and nothing is left to judge it by."]);
+    expect(calibrationNotes(en, found({ r0_low: undefined, r0_high: undefined, interval_note: "flat" }))).toEqual(["No interval: around the best fit the counts do not pin the fitted values down enough to read one, or the search stopped short of the best fit."]);
     // what the assistant is told carries the method and the flag
     expect(calibrationTold(found({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] }))).toMatchObject({ interval_method: "curvature", interval_df: 11, near_curve: ["cases"] });
   });
@@ -659,22 +660,22 @@ describe("a calibration to reported deaths", () => {
   it("says what was fitted to, and what the deaths cannot tell", () => {
     expect(calibrationText(en, withDeaths())).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases and deaths");
     expect(calibrationText(en, deathsOnly())).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported deaths");
-    const notes = calibrationNotes(withDeaths()).join(" ");
+    const notes = calibrationNotes(en, withDeaths()).join(" ");
     expect(notes).toContain("the deaths cannot tell a larger epidemic from a deadlier disease");
     // review: what a delay from infection to death does differs by case, and a shift in time cannot mend deaths beside cases
     expect(notes).toContain("the model fixes the gap between the cases and the deaths");
-    expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too");
-    expect(calibrationNotes(deathsOnly({ fitted: ["r0", "seed"], seed: 0.001 })).join(" ")).toContain("the fitted seed absorbs the delay");
-    expect(calibrationNotes(withDeaths({ deaths_error: 0.9 })).join(" ")).not.toContain("consider fitting the seed");
-    expect(calibrationNotes(deathsOnly({ deaths_error: 0.9 })).join(" ")).toContain("consider fitting the seed or the start day");
-    expect(calibrationNotes(deathsOnly({ deaths_of_symptomatic: true })).join(" ")).toContain("the share of symptomatic infections that die taken as set");
+    expect(calibrationNotes(en, deathsOnly()).join(" ")).toContain("the fitted R₀ is too low unless the delay is given (death_delay_days) or the seed is fitted too");
+    expect(calibrationNotes(en, deathsOnly({ fitted: ["r0", "seed"], seed: 0.001 })).join(" ")).toContain("the fitted seed absorbs the delay");
+    expect(calibrationNotes(en, withDeaths({ deaths_error: 0.9 })).join(" ")).not.toContain("consider fitting the seed");
+    expect(calibrationNotes(en, deathsOnly({ deaths_error: 0.9 })).join(" ")).toContain("consider fitting the seed or the start day");
+    expect(calibrationNotes(en, deathsOnly({ deaths_of_symptomatic: true })).join(" ")).toContain("the share of symptomatic infections that die taken as set");
     expect(notes).toContain("the reporting rate, the share of infections that die or the other settings");
-    expect(calibrationNotes(deathsOnly({ death_reporting_rate: 0.5 })).join(" ")).toContain("and 50% of deaths as reported");
-    expect(calibrationNotes(deathsOnly()).join(" ")).toContain("the infectious period, the share of infections that die or the other settings");
-    expect(calibrationNotes(found()).join(" ")).not.toContain("deaths");                    // a calibration to cases says nothing of deaths
+    expect(calibrationNotes(en, deathsOnly({ death_reporting_rate: 0.5 })).join(" ")).toContain("and 50% of deaths as reported");
+    expect(calibrationNotes(en, deathsOnly()).join(" ")).toContain("the infectious period, the share of infections that die or the other settings");
+    expect(calibrationNotes(en, found()).join(" ")).not.toContain("deaths");                    // a calibration to cases says nothing of deaths
     // a poor fit names its series; a reporting rate fitted beside deaths is no longer called weak
-    expect(calibrationNotes(withDeaths({ deaths_error: 0.9 })).join(" ")).toContain("far from the death counts (on average 90% of the mean count away)");
-    const fitted = calibrationNotes(withDeaths({ fitted: ["r0", "reporting_rate"] })).join(" ");
+    expect(calibrationNotes(en, withDeaths({ deaths_error: 0.9 })).join(" ")).toContain("far from the death counts (on average 90% of the mean count away)");
+    const fitted = calibrationNotes(en, withDeaths({ fitted: ["r0", "reporting_rate"] })).join(" ");
     expect(fitted).toContain("The deaths set the size of the epidemic");
     expect(fitted).not.toContain("weakly determined");
     expect(calibrationSetting(en, { cases: CASES, deaths: DEATHS, death_reporting_rate: 0.8, period_days: 7, start_day: 0, reporting_rate: 0.3, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
@@ -718,10 +719,10 @@ describe("a calibration to reported deaths", () => {
     expect(error(v2({ calibration: { deaths: DEATHS, death_delay_sd_days: 3 } }, deadly))).toContain("the spread of a delay above 0");
     expect(error(v2({ calibration: { deaths: DEATHS, death_delay_days: 5, death_delay_sd_days: 11 } }, deadly))).toContain("at most twice");
     expect(error(v2({ calibration: { deaths: DEATHS, death_delay_days: 121 } }, deadly))).toBeTruthy();
-    const notes = calibrationNotes(withDeaths({ death_delay_days: 12 })).join(" ");
+    const notes = calibrationNotes(en, withDeaths({ death_delay_days: 12 })).join(" ");
     expect(notes).toContain("a reported death was taken to come 12 days after that, as set");
     expect(notes).not.toContain("give the delay");
-    expect(calibrationNotes(withDeaths({ death_delay_days: 0 })).join(" ")).toContain("give the delay (death_delay_days)");
+    expect(calibrationNotes(en, withDeaths({ death_delay_days: 0 })).join(" ")).toContain("give the delay (death_delay_days)");
     expect(calibrationSetting(en, { cases: null, deaths: DEATHS, death_reporting_rate: 1, death_delay_days: 12, period_days: 7, start_day: 0, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
       .toBe("12 weeks of reported deaths from day 0 (107 deaths in all), deaths 12 days after the infectious period");
     expect(describeField(en, "calibration", { death_delay_days: 12, death_delay_sd_days: 4 }).value).toBe("deaths 12 days after the infectious period (sd 4)");
@@ -747,23 +748,23 @@ describe("a calibration to reported deaths", () => {
     expect(fitted.ok && calibrationSkipped(fitted.params.run.calibration!, "deaths", 0)).toBe(0);
     const result = withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 13.6, death_delay_sd_days: 6.8 });
     expect(calibrationText(en, result)).toBe("R₀ 1.81 (95% interval 1.78 to 1.84) fitted to 12 weeks of reported cases and deaths, with a death reported on average 13.6 days after the infectious period fitted too");
-    const notes = calibrationNotes(result).join(" ");
+    const notes = calibrationNotes(en, result).join(" ");
     expect(notes).toContain("the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: on average 13.6 days (sd 6.8), a spread that was set as a share of the mean and not fitted");
     expect(notes).toContain("It is the best-fitting value and has no interval; the R₀'s interval is made at that delay.");
     expect(notes).toContain("It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start)");
     expect(notes).not.toContain("as set; the run's own curve of deaths");
-    expect(calibrationNotes(withDeaths({ fitted: ["r0", "death_delay", "start_day"], death_delay_days: 13.6, death_delay_sd_days: 6.8 })).join(" ")).not.toContain("It is read from the first deaths too");
+    expect(calibrationNotes(en, withDeaths({ fitted: ["r0", "death_delay", "start_day"], death_delay_days: 13.6, death_delay_sd_days: 6.8 })).join(" ")).not.toContain("It is read from the first deaths too");
     // at an edge of its range it has a note of its own, and is not named with the others
-    const floor = calibrationNotes(withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 1, death_delay_sd_days: 0.5, at_bound: ["death_delay", "r0"] })).join(" ");
+    const floor = calibrationNotes(en, withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 1, death_delay_sd_days: 0.5, at_bound: ["death_delay", "r0"] })).join(" ");
     expect(floor).toContain("The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay.");
     expect(floor).toContain("The fitted R₀ is at the edge of the range searched");
-    expect(calibrationNotes(withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 120, death_delay_sd_days: 60, at_bound: ["death_delay"] })).join(" "))
+    expect(calibrationNotes(en, withDeaths({ fitted: ["r0", "death_delay"], death_delay_days: 120, death_delay_sd_days: 60, at_bound: ["death_delay"] })).join(" "))
       .toContain("The fitted delay of the reported deaths is the longest the search allows");
     const posterior = { n: 200, level: 95, of: ["r0"], peak_infections: [1, 2], peak_day: [1, 2], total_infected: [1, 2], total_deaths: [0, 1] } as never as Parameters<typeof posteriorNote>[1];
     expect(posteriorNote(en, { ...posterior, held: ["death_delay"] })).toContain("Every other value is held fixed, the fitted delay of the reported deaths too, so the real uncertainty is wider.");
     expect(posteriorNote(en, { ...posterior, held: ["start_day", "death_delay"] })).toContain("held fixed, the fitted start day and delay of the reported deaths too");
     expect(posteriorNote(en, posterior)).toContain("Every other value is held fixed, so the real uncertainty is wider.");
-    expect(calibrationNotes(withDeaths({ death_delay_days: 0 })).join(" ")).toContain("give the delay (death_delay_days) or have it fitted (fit_death_delay)");
+    expect(calibrationNotes(en, withDeaths({ death_delay_days: 0 })).join(" ")).toContain("give the delay (death_delay_days) or have it fitted (fit_death_delay)");
     expect(calibrationSetting(en, { cases: CASES, deaths: DEATHS, death_reporting_rate: 1, death_delay_days: 10, fit_death_delay: true, period_days: 7, start_day: 0, reporting_rate: 1, fit_reporting_rate: false, fit_seed: false, fit_start: false }))
       .toMatch(/of reported cases and deaths from day 0 .*; also fitted: the delay of the reported deaths$/);
     expect(describeField(en, "calibration", { fit_death_delay: true }).value).toBe("fitting the delay of the reported deaths");
@@ -811,13 +812,13 @@ describe("a calibration to reported deaths", () => {
     expect(error(v2({ calibration: { cases: CASES, case_delay_sd_days: 3 } }))).toContain("the spread of a delay above 0");
     expect(error(v2({ calibration: { cases: CASES, case_delay_days: 5, case_delay_sd_days: 11 } }))).toContain("at most twice");
     expect(error(v2({ calibration: { cases: CASES, case_delay_days: 121 } }))).toBeTruthy();
-    expect(calibrationNotes(withDeaths({ case_delay_days: 6 })).join(" ")).toContain("A reported case was taken to come 6 days after the infection, as set");
-    expect(calibrationNotes(withDeaths({ case_delay_days: 0 })).join(" ")).not.toContain("A reported case was taken");
+    expect(calibrationNotes(en, withDeaths({ case_delay_days: 6 })).join(" ")).toContain("A reported case was taken to come 6 days after the infection, as set");
+    expect(calibrationNotes(en, withDeaths({ case_delay_days: 0 })).join(" ")).not.toContain("A reported case was taken");
     // review: the spread is said, the periods a delay empties are named, and a delay too long for the counts is refused
-    expect(calibrationNotes(withDeaths({ case_delay_days: 6, case_delay_sd_days: 2 })).join(" ")).toContain("A reported case was taken to come on average 6 days (sd 2) after the infection");
-    expect(calibrationNotes(withDeaths({ skipped: 1 })).join(" ")).toContain("The first week of the cases was left out of the fit");
-    expect(calibrationNotes(withDeaths({ deaths_skipped: 2 })).join(" ")).toContain("The first 2 weeks of the deaths were left out of the fit");
-    expect(calibrationNotes(withDeaths()).join(" ")).not.toContain("left out of the fit");
+    expect(calibrationNotes(en, withDeaths({ case_delay_days: 6, case_delay_sd_days: 2 })).join(" ")).toContain("A reported case was taken to come on average 6 days (sd 2) after the infection");
+    expect(calibrationNotes(en, withDeaths({ skipped: 1 })).join(" ")).toContain("The first week of the cases was left out of the fit");
+    expect(calibrationNotes(en, withDeaths({ deaths_skipped: 2 })).join(" ")).toContain("The first 2 weeks of the deaths were left out of the fit");
+    expect(calibrationNotes(en, withDeaths()).join(" ")).not.toContain("left out of the fit");
     const c = (extra: object) => { const r = validateParams(v2({ calibration: { cases: CASES, ...extra } })); if (!r.ok) throw new Error(r.error); return r.params.run.calibration!; };
     expect(calibrationSkipped(c({ case_delay_days: 8 }), "cases", 0)).toBe(1);
     expect(calibrationSkipped(c({ case_delay_days: 8, case_delay_sd_days: 3 }), "cases", 0)).toBe(2);
@@ -904,7 +905,8 @@ describe("a fit's words and chart in every language", () => {
     expect(calibrationTold(three).summary).toBe(calibrationText(en, three));
   });
 
-  it.each(["es", "fr", "zh"] as const)("in %s, names each chart in one sentence of the language, and keeps the fit's notes English, marked so", (locale) => {
+  // the notes are made from the stored result when the page is drawn, so a run stored before this stage has them in the page's language too
+  it.each(["es", "fr", "zh"] as const)("in %s, names each chart in one sentence of the language, and writes the fit's notes in it, unmarked", (locale) => {
     const t = catalogueFor(locale);
     const f = t.results.fit;
     const c = found({ ...deaths, stand_in: "well_mixed" });
@@ -918,7 +920,47 @@ describe("a fit's words and chart in every language", () => {
     expect(html).toContain(`${f.band}</span>`);
     expect(html).toContain(`<span>${t.common.days}</span>`);
     expect(html).toContain(`<span class="block text-ink">${f.sentence(calibrationText(t, c))}</span>`);
-    for (const note of calibrationNotes(c)) expect(html).toContain(`<span class="mt-1 block" lang="en">${note}</span>`);
+    const notes = calibrationNotes(t, c);
+    expect(notes.length).toBeGreaterThan(2);
+    for (const note of notes) expect(html).toContain(`<span class="mt-1 block">${note}</span>`);
+    expect(html).not.toContain("lang=");
     expect(html).not.toContain("Reported cases");
+  });
+
+  it("tells the assistant the notes in English, as the report writes them", () => {
+    const c = found({ ...deaths, stand_in: "well_mixed", fitted: ["r0", "death_delay"], death_delay_days: 1 });
+    expect(calibrationTold(c).notes).toEqual(calibrationNotes(en, c));
+    const runs = FIXTURE.runs.map((r, i) => (i === 0 ? { ...r, stats: { ...r.stats, calibration: c } } : r));
+    const written = composeReport({ ...FIXTURE, runs }, NOW).sections.flatMap((section) => section.blocks).flatMap((block) => (block.kind === "note" ? [block.text] : []));
+    for (const note of calibrationNotes(en, c)) expect(written).toContain(note);
+  });
+});
+
+/** A fit's notes in the page's language (multi-language stage 3): each result of notes.txt, in each language. */
+describe("a fit's notes in every language", () => {
+  /** The numbers a text holds, in order: digits in a name (R0, COVID-19) belong to the name, and a sentence's full stop or comma is not the number's. */
+  const numbersIn = (text: string) => [...text.matchAll(/(?<![\p{L}\p{N}_-])\d[\d,.]*/gu)].map(([n]) => n.replace(/[.,]+$/, ""));
+
+  it("covers every result recorded in notes.txt, a death delay of one day among them", () => {
+    expect(FIT_BRANCHES.length).toBeGreaterThan(100);
+    expect(calibrationNotes(en, FIT_BRANCHES.find(([name]) => name === "the deaths' delay at the shortest the search allows")![1]).join(" ")).toContain(": 1 day, a spread");
+  });
+
+  it.each(["es", "fr", "zh"] as const)("in %s: as many notes as in English, in the same order, with the same numbers, none of them English, R₀ kept", (locale) => {
+    const t = catalogueFor(locale);
+    const english = englishOf(locale, { notes: { fit: en.notes.fit } });
+    for (const [name, fit] of FIT_BRANCHES) {
+      const told = calibrationNotes(en, fit);
+      const shown = calibrationNotes(t, fit);
+      expect(shown, name).toHaveLength(told.length);
+      shown.forEach((note, i) => {
+        const said = `${name}\n${note}\n${told[i]}`;
+        expect(told, said).not.toContain(note);
+        expect(englishShown(note, english), said).toEqual([]);
+        expect(numbersIn(note), said).toEqual(numbersIn(told[i]));
+        if (told[i].includes("R₀")) expect(note, said).toContain("R₀");
+        expect(note.at(-1), said).toBe(locale === "zh" ? "。" : ".");
+      });
+    }
   });
 });

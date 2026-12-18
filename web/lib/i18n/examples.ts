@@ -534,6 +534,50 @@ export function examplesFor(t: Catalogue): Examples {
         },
         areaLarger: [["Banadir and Lower Shabelle", 30_000_000, t.names.countries.SOM, 19_000_000], ...eachCount((c): [string, number, string, number] => ["Example County", c, t.names.countries.KEN, c])],
         noMatrix: { backToDefault: COUNTRIES },
+        fit: (() => {
+          const f = n.fit;
+          const o = f.options;
+          const s = f.settings;
+          const names = f.edge.names;
+          // a share of the mean count away, with the options a fit gives each series: for the cases none, one or two; for the
+          // deaths the shares, with a shift in time unless the cases are fitted beside them
+          type Far = [[string, string[]], ...[string, string[]][]];
+          const farCases: Far = [[percentage(80), [o.seedOrStart, o.reportingRate]], [percentage(70), []], [percentage(210), [o.seedOrStart]], [percentage(64), [o.reportingRate]]];
+          const farDeaths: Far = [[percentage(77), [o.deathShares]], [percentage(90), [o.seedOrStart, o.deathShares]]];
+          const away: [[string], ...[string][]] = [[percentage(210)], [percentage(2100)]];
+          // the first periods left out: one period of 2 to 31 days but 7, or two or more periods
+          const leftOut = {
+            ofDays: [[3], [2], [14], [31]] as [[number], ...[number][]],
+            days: [[2], [3], [21]] as [[number], ...[number][]],
+            weeks: [[2], [3]] as [[number], ...[number][]],
+            ofDaysPlural: [[2, 3], [3, 14], [4, 31]] as [[number, number], ...[number, number][]],
+          };
+          // a delay in days to one decimal, in each plural class, with a spread
+          const delays: [[number, number], ...[number, number][]] = [[13.6, 6.8], ...eachCount((d): [number, number] => [d, 0.5]), [1.5, 0.8]];
+          const settings: [[string[]], ...[string[]][]] = [[[s.infectiousPeriod]], [[s.infectiousPeriod, s.reportingRate]], [[s.infectiousPeriod, s.deathShare]], [[s.infectiousPeriod, s.reportingRate, s.deathShare]]];
+          return {
+            far: { counts: [...farCases, ...farDeaths], caseCounts: farCases, deathCounts: [farDeaths[0]] },
+            away: { counts: away, caseCounts: away, deathCounts: away },
+            consider: [[[o.seedOrStart, o.reportingRate]], [[o.deathShares]], [[o.seedOrStart]], [[o.reportingRate]], [[o.seedOrStart, o.deathShares]]],
+            leftOut: { cases: leftOut, deaths: leftOut },
+            caseDelay: { mean: VALUES, spread: delays },
+            deaths: {
+              takenReported: { infections: [[percentage(30)], [percentage(4.5)]], symptomatic: [[percentage(30)], [percentage(4.5)]] },
+              delayFitted: { mean: VALUES, spread: delays },
+              delaySet: { mean: VALUES, spread: delays },
+            },
+            rateFloor: { besideDeaths: [[percentage(0.1)], [percentage(0.2)]], alone: [[percentage(0.1)], [percentage(0.2)]] },
+            r0Top: [[30, 1.5], [12.5, 2.04]],
+            edge: { text: [[[names.seed]], [[names.r0, names.reporting_rate]], [[names.r0]], [[names.r0, names.reporting_rate, names.seed]]] },
+            startSearchCut: { counted: [[12, 40], [2, 1], [25, 114]], uncounted: [[40], [0]] },
+            rateFitted: { withInterval: [[percentage(12), percentage(40)], [percentage(0.3), percentage(1.5)]] },
+            immune: { plain: [[2.4, 1.2], [30, 1.5]], withInterval: [[2.4, 1.2, 1.1, 1.3], [15, 0.75, 0.7, 0.8]] },
+            seedRaised: [[percentage(0.0021), percentage(0.005)]],
+            generation: VALUES,
+            normal: { widened: COUNTS, notCovered: settings },
+            sampler: { notCovered: settings },
+          };
+        })(),
       };
     })(),
     profile: {

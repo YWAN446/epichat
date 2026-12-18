@@ -247,7 +247,7 @@ function results(runs: ReportRun[], labels: string[]): ReportBlock[] {
         lines: [figureLine("Fitted model", mid, s.expected, band), figureLine(s.label, mid, s.observed)],
       });
     });
-    for (const note of calibrationNotes(c)) blocks.push({ kind: "note", text: note });
+    for (const note of calibrationNotes(en, c)) blocks.push({ kind: "note", text: note });
   }
   // by age group, for the latest run of a model split by age: the numbers, and the new infections a day of each group
   const aged = runs.findLast((run) => run.stats.by_age);

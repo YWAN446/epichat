@@ -20,6 +20,37 @@ const sameCounts =
   "Los recuentos solo indican la proporción notificada donde el brote baja por falta de personas susceptibles: antes, un brote grande notificado en una proporción baja y uno pequeño notificado en una proporción alta dan los mismos recuentos";
 const noMatrix = "No hay matriz de contactos para este lugar";
 
+// A fit's notes (notes.fit): the options to consider, one or two whole items, the second after "o bien" since the first may
+// hold an "o" of its own; a list of names joined by "y"; and the sentences that differ only by the counts or series they name.
+const either = (options: string[]) => options.join(", o bien ");
+const and = (items: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(items);
+const recuentos = (n: number) => plural("es", n, { one: "recuento", many: "de recuentos", other: "recuentos" });
+const intentos = (n: number) => plural("es", n, { one: "intento", many: "de intentos", other: "intentos" });
+const lejos = (counts: string) => (share: string, options: string[]) =>
+  `La curva ajustada está lejos de ${counts} (en promedio, se aleja de ellos un ${share} del recuento medio), así que este R₀ no los describe bien${options.length > 0 ? `: considera ${either(options)}` : ""}.`;
+const aleja = (counts: string) => (share: string) =>
+  `En promedio, la curva ajustada se aleja de ${counts} un ${share} del recuento medio: más que su propia media, algo que no le ocurre a una curva que los sigue. Da el R₀ por no ajustado.`;
+const dispersion = (counts: string) =>
+  `El ajuste dio a ${counts} la mayor dispersión alrededor de su curva que permite la búsqueda, que es lo que hace un ajuste cuando su curva no sigue los recuentos: da el R₀ por no ajustado.`;
+const fuera = (series: string, one: string) => {
+  const uno = (first: string) =>
+    `Se dejó fuera del ajuste el recuento de ${series} ${first}: con el retraso, ${one} entonces procede de una infección anterior al inicio de la simulación, que el modelo no incluye. Para usarlo, ajusta el día de inicio.`;
+  const varios = (first: string) =>
+    `Se dejaron fuera del ajuste los recuentos de ${series} ${first}: con el retraso, ${one} entonces procede de una infección anterior al inicio de la simulación, que el modelo no incluye. Para usarlos, ajusta el día de inicio.`;
+  return {
+    day: uno("del primer día"),
+    week: uno("de la primera semana"),
+    ofDays: (days: number) => uno(`del primer período de ${fmtValue(days)} ${dias(days)}`),
+    days: (n: number) => varios(`de los ${commaInt(n)} primeros días`),
+    weeks: (n: number) => varios(`de las ${commaInt(n)} primeras semanas`),
+    ofDaysPlural: (n: number, days: number) => varios(`de los ${commaInt(n)} primeros períodos de ${fmtValue(days)} ${dias(days)}`),
+  };
+};
+const inmunes = (r0: number, rStart: number, interval: string) =>
+  `Con la proporción de inmunes al inicio tal como está fijada, el R₀ ajustado de ${fmtValue(r0)} equivale a un número de reproducción al inicio de ${fmtValue(rStart)}${interval}: el R₀ por la proporción que sigue siendo susceptible. Los recuentos fijan ese número de reproducción con mucha más firmeza que el propio R₀, ya que los mismos recuentos con otra proporción de inmunes dan otro R₀, así que el R₀ solo es tan bueno como la proporción de inmunes.`;
+const cerca = (counts: string) =>
+  `${counts} están casi sobre la curva ajustada, así que el intervalo es estrecho. Su única incertidumbre es la distancia de los recuentos a la curva: el azar de la propia epidemia (quién llega a infectar a quién) no está incluido, y con recuentos tan regulares esa es la parte mayor. En pruebas con recuentos de brotes simulados, un intervalo así contuvo el R₀ verdadero aproximadamente la mitad de las veces, así que considera el R₀ menos seguro de lo que indica el intervalo.`;
+
 export const notes: Catalogue["notes"] = {
   sentences: (items: string[]) => items.join(" "),
   literature: {
@@ -134,4 +165,143 @@ export const notes: Catalogue["notes"] = {
     keptDefault: `${noMatrix}: los contactos por edad siguen siendo los de la matriz ilustrativa por defecto, con las edades propias del lugar.`,
   },
   heldForChoice: "Aún no se ha simulado: los casos iniciales son menos que las personas que representa un agente, así que EpiChat te pregunta cómo simularlos.",
+  fit: {
+    far: { counts: lejos("los recuentos"), caseCounts: lejos("los recuentos de casos"), deathCounts: lejos("los recuentos de defunciones") },
+    away: { counts: aleja("los recuentos"), caseCounts: aleja("los recuentos de casos"), deathCounts: aleja("los recuentos de defunciones") },
+    noInterval: "No se calculó ningún intervalo para él.",
+    intervalSaysNothing: "Su intervalo no dice nada, por estrecho que sea.",
+    consider: (options: string[]) => `Considera ${either(options)}.`,
+    options: {
+      seedOrStart: "ajustar las infecciones iniciales o el día de inicio",
+      reportingRate: "comprobar la proporción de notificación",
+      deathShares: "comprobar la proporción de infectados que mueren y la proporción de defunciones notificadas",
+    },
+    scatter: { counts: dispersion("los recuentos"), caseCounts: dispersion("los recuentos de casos"), deathCounts: dispersion("los recuentos de defunciones") },
+    leftOut: { cases: fuera("casos", "un caso notificado"), deaths: fuera("defunciones", "una defunción notificada") },
+    caseDelay: {
+      mean: (days: number) =>
+        `Según lo fijado, se consideró que un caso se notifica ${fmtValue(days)} ${dias(days)} después de la infección; las curvas de la propia simulación cuentan cada infección el día en que ocurre, así que van ese tiempo por delante de los casos notificados.`,
+      spread: (days: number, sd: number) =>
+        `Según lo fijado, se consideró que un caso se notifica en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}) después de la infección; las curvas de la propia simulación cuentan cada infección el día en que ocurre, así que van ese tiempo por delante de los casos notificados.`,
+    },
+    deaths: {
+      taken: {
+        infections:
+          "Las defunciones se ajustan con la proporción de infectados que mueren tal como está fijada: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.",
+        symptomatic:
+          "Las defunciones se ajustan con la proporción de infectados con síntomas que mueren tal como está fijada: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.",
+      },
+      takenReported: {
+        infections: (share: string) =>
+          `Las defunciones se ajustan con la proporción de infectados que mueren tal como está fijada, y con un ${share} de las defunciones tomadas como notificadas: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.`,
+        symptomatic: (share: string) =>
+          `Las defunciones se ajustan con la proporción de infectados con síntomas que mueren tal como está fijada, y con un ${share} de las defunciones tomadas como notificadas: las defunciones no distinguen una epidemia mayor de una enfermedad más letal, así que un error en esa proporción mueve el R₀ ajustado.`,
+      },
+      delayFitted: {
+        mean: (days: number) =>
+          `En el modelo, una defunción se produce al final del período infeccioso, y el tiempo desde entonces hasta la defunción notificada se ajustó junto con el R₀, a partir de la separación entre los casos y las defunciones: ${fmtValue(days)} ${dias(days)}, con una dispersión fijada como proporción de la media y no ajustada.`,
+        spread: (days: number, sd: number) =>
+          `En el modelo, una defunción se produce al final del período infeccioso, y el tiempo desde entonces hasta la defunción notificada se ajustó junto con el R₀, a partir de la separación entre los casos y las defunciones: en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}), con una dispersión fijada como proporción de la media y no ajustada.`,
+      },
+      best: "Es el valor que mejor se ajusta y no tiene intervalo.",
+      bestR0Interval: "Es el valor que mejor se ajusta y no tiene intervalo; el intervalo del R₀ se calcula con ese retraso.",
+      firstDeaths:
+        "También se deduce de las primeras defunciones, así que solo es válido si los recuentos empiezan con el brote: para recuentos que empiezan más tarde, ajusta también el día en que empiezan los recuentos, o el retraso saldrá demasiado corto.",
+      noSuchDelay: "La curva de defunciones de la propia simulación no tiene ese retraso, así que va ese tiempo por delante de la notificada.",
+      delaySet: {
+        mean: (days: number) =>
+          `En el modelo, una defunción se produce al final del período infeccioso, y según lo fijado se consideró que se notifica ${fmtValue(days)} ${dias(days)} después; la curva de defunciones de la propia simulación no tiene ese retraso, así que va ese tiempo por delante de la notificada.`,
+        spread: (days: number, sd: number) =>
+          `En el modelo, una defunción se produce al final del período infeccioso, y según lo fijado se consideró que se notifica en promedio ${fmtValue(days)} ${dias(days)} (DE ${fmtValue(sd)}) después; la curva de defunciones de la propia simulación no tiene ese retraso, así que va ese tiempo por delante de la notificada.`,
+      },
+      gapFixed:
+        "En el modelo, una defunción se produce al final del período infeccioso, así que el modelo fija la separación entre los casos y las defunciones; donde las defunciones reales se producen más tarde, las defunciones se ajustan mal: indica el retraso de las defunciones notificadas o haz que se ajuste.",
+      seedAbsorbs:
+        "En el modelo, una defunción se produce al final del período infeccioso; donde las defunciones reales se producen más tarde, las infecciones iniciales ajustadas absorben el retraso (y entonces son menos que las reales).",
+      r0TooLow:
+        "En el modelo, una defunción se produce al final del período infeccioso; donde las defunciones reales se producen más tarde, el R₀ ajustado sale demasiado bajo, salvo que se indique el retraso de las defunciones notificadas o que también se ajusten las infecciones iniciales, que lo absorben.",
+    },
+    deathDelayEdge: {
+      shortest:
+        "El retraso ajustado de las defunciones notificadas es el más corto que permite la búsqueda (un día): las defunciones notificadas llegan tan pronto como las del propio modelo, o antes, así que los recuentos no indican ningún retraso. Comprueba que los casos y las defunciones corresponden a los mismos períodos, y comprueba el período infeccioso, ya que las defunciones del modelo ocurren al final de este.",
+      longest:
+        "El retraso ajustado de las defunciones notificadas es el más largo que permite la búsqueda: las defunciones notificadas llegan más tarde de lo que el modelo puede situarlas, así que comprueba que los casos y las defunciones corresponden a los mismos períodos.",
+    },
+    rateFloor: {
+      besideDeaths: (share: string) =>
+        `La proporción de notificación ajustada es la más baja que permite la búsqueda (${share}): junto a las defunciones, que fijan el tamaño del brote a través de la proporción de infectados que mueren, los casos resultan una parte del brote mucho menor de lo que es plausible. No leas la proporción de notificación en este ajuste; comprueba la proporción de infectados que mueren (fijada demasiado baja, hace el brote demasiado grande) y que los casos y las defunciones corresponden al mismo brote y a los mismos períodos.`,
+      alone: (share: string) =>
+        `La proporción de notificación ajustada es la más baja que permite la búsqueda (${share}): el ajuste hizo el brote tan grande como pudo. Agotar las personas susceptibles es la única forma que tiene este modelo de doblar una curva que se estabiliza, así que no leas en este ajuste la proporción de notificación, el tamaño del brote ni el R₀. Indica una proporción de notificación, o deja fuera los períodos en que los recuentos se estabilizan.`,
+    },
+    r0Top: (r0: number, rStart: number) =>
+      `El R₀ ajustado es el más alto que permite la búsqueda (${fmtValue(r0)}). Con la proporción de inmunes al inicio tal como está fijada, eso equivale a un número de reproducción al inicio de ${fmtValue(rStart)}, y los recuentos piden al menos eso, así que con esta proporción de inmunes el R₀ sería aún mayor. Comprueba la proporción de inmunes al inicio: una proporción menor da el mismo número de reproducción al inicio con un R₀ menor.`,
+    edge: {
+      text: (names: string[]) =>
+        names.length > 1
+          ? `Los valores ajustados (${and(names)}) están en el límite del rango de búsqueda: con el resto de la configuración tal como está, los recuentos no los precisan.`
+          : `El valor ajustado (${and(names)}) está en el límite del rango de búsqueda: con el resto de la configuración tal como está, los recuentos no lo precisan.`,
+      names: { r0: "R₀", reporting_rate: "proporción de notificación", seed: "infecciones iniciales" },
+    },
+    startDay: {
+      earliest:
+        "El día de inicio ajustado es el día 0, el primero posible: el modelo empieza donde empiezan los recuentos. O bien los recuentos empiezan con el propio brote, o bien las infecciones iniciales son más de las que tenía el brote en ese momento: unas infecciones iniciales menores (los primeros casos del brote) permiten al ajuste situar los recuentos más tarde.",
+      latestFalling:
+        "El día de inicio ajustado es el último que permite la duración de la simulación, y el R₀ ajustado es menor que 1: el modelo solo puede bajar desde sus infecciones iniciales hacia los recuentos, así que las infecciones iniciales son más de las que tenía el brote cuando empezaron los recuentos. Fija las infecciones iniciales en los primeros casos del brote y vuelve a ajustar.",
+      latest:
+        "El día de inicio ajustado es el último que permite la duración de la simulación: para entonces el modelo no ha crecido desde sus infecciones iniciales hasta los primeros recuentos, así que el R₀ ajustado sale empujado hacia arriba. Una simulación más larga da al ajuste los días que necesita.",
+    },
+    unsettled: "La búsqueda no se estabilizó en un único mejor valor, así que los valores ajustados pueden no ser el mejor ajuste.",
+    startSearchCut: {
+      counted: (tries: number, day: number) => `La búsqueda del día de inicio se detuvo por falta de tiempo tras ${commaInt(tries)} ${intentos(tries)}, así que el día ${day} puede estar desviado unos días.`,
+      uncounted: (day: number) => `La búsqueda del día de inicio se detuvo por falta de tiempo tras varios intentos, así que el día ${day} puede estar desviado unos días.`,
+    },
+    withoutInterval: {
+      skipped: "Sin intervalo: cada simulación del modelo de este escenario es lenta, y el intervalo necesita miles de simulaciones.",
+      at_bound: "Sin intervalo: un valor ajustado está en el límite del rango de búsqueda, y ahí no se puede calcular un intervalo.",
+      too_few: "Sin intervalo: no hay más recuentos que valores ajustados a ellos, así que la curva puede pasar por todos los recuentos y no queda nada con que juzgarla.",
+      flat: "Sin intervalo: alrededor del mejor ajuste, los recuentos no precisan lo suficiente los valores ajustados para calcularlo, o la búsqueda se detuvo antes de llegar al mejor ajuste.",
+    },
+    rateFitted: {
+      plain: "La proporción de notificación se ajustó junto con el R₀.",
+      withInterval: (low: string, high: string) => `La proporción de notificación se ajustó junto con el R₀ (intervalo del 95 %: ${low} a ${high}).`,
+      besideDeaths: "Las defunciones fijan el tamaño de la epidemia, así que es tan fiable como la proporción de infectados que mueren: si esa proporción es la mitad de la real, la proporción de notificación ajustada también es la mitad.",
+      alone: "Los recuentos de una sola ola dicen poco sobre ella, así que tómala como poco determinada; una proporción de notificación conocida da un R₀ más firme.",
+    },
+    immune: {
+      plain: (r0: number, rStart: number) => inmunes(r0, rStart, ""),
+      withInterval: (r0: number, rStart: number, low: number, high: number) => inmunes(r0, rStart, ` (intervalo del 95 %: ${fmtValue(low)} a ${fmtValue(high)})`),
+    },
+    seedRaised: (seed: string, raisedTo: string) =>
+      `La proporción ajustada de infectados el día 0 (${seed}) es menos de un agente, así que la simulación empezó con un agente (${raisedTo}): con más agentes, o en una simulación compartimental, se empezaría con la proporción ajustada.`,
+    standIn: {
+      wellMixed:
+        "El ajuste se hizo con un modelo compartimental de contacto homogéneo con el mismo R₀, porque un ajuste necesita miles de simulaciones; la simulación misma es con agentes en la red de contactos propia del escenario con el R₀ ajustado, así que su curva puede diferir algo de la ajustada.",
+      lasting: "Con contactos que duran días, una simulación se propaga menos de lo que indica su R₀, así que espera que la simulación quede por debajo de los recuentos.",
+      compartmental: "El ajuste se hizo con el escenario como modelo compartimental, porque un ajuste necesita miles de simulaciones; la simulación misma es con agentes con el R₀ ajustado.",
+    },
+    generation: (days: number) =>
+      `El R₀ se deduce de la rapidez con que cambian los recuentos y del tiempo entre una infección y la siguiente, que en este modelo es en promedio de unos ${fmtValue(days)} ${dias(days)}. Si se sabe que el intervalo serial de la enfermedad es distinto, el R₀ cambia con él: para recuentos que crecen, un tiempo más corto implica un R₀ más bajo.`,
+    near: { counts: cerca("Los recuentos"), caseCounts: cerca("Los recuentos de casos"), deathCounts: cerca("Los recuentos de defunciones") },
+    normal: {
+      plain: "El intervalo es una aproximación normal alrededor del mejor ajuste. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada.",
+      widened: (df: number) =>
+        `El intervalo es una aproximación normal alrededor del mejor ajuste, ampliada como lo hace la t de Student con ${commaInt(df)} ${recuentos(df)} más que valores ajustados. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada.`,
+      notCovered: (settings: string[]) => `No incluye el azar de la propia epidemia, la incertidumbre sobre el modelo, ${settings.join(", ")} ni los demás parámetros.`,
+    },
+    settings: { infectiousPeriod: "el período infeccioso", reportingRate: "la proporción de notificación", deathShare: "la proporción de infectados que mueren" },
+    sampler: {
+      covers: {
+        plain: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo.",
+        fewerDraws: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo y es aproximado (se hizo con menos muestras, porque cada simulación del modelo de este escenario es lenta).",
+        unsettled: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo y es aproximado (su muestreador no se había estabilizado del todo).",
+      },
+      coversHeld: {
+        plain: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada.",
+        fewerDraws:
+          "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada, y es aproximado (se hizo con menos muestras, porque cada simulación del modelo de este escenario es lenta).",
+        unsettled: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada, y es aproximado (su muestreador no se había estabilizado del todo).",
+      },
+      notCovered: (settings: string[]) => `No incluye la incertidumbre sobre el propio modelo, ${settings.join(", ")} ni los demás parámetros.`,
+    },
+  },
 };

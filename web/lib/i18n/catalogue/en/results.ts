@@ -1,5 +1,6 @@
 import type { HeadlineId } from "../../../sim/headline";
 import { commaInt, fmtValue } from "../../../sim/pyformat";
+import { plural } from "../../plural";
 
 // A run's numbers (lib/sim/headline.ts): the tiles on its card in the conversation and in the Runs section, the notes
 // under them, and the chart of a fit to reported counts (components/FitChart.tsx, lib/sim/calibration.ts). The report and
@@ -96,7 +97,7 @@ export const results = {
       reportingRate: (share: string) => `reporting rate ${share}`,
       seed: (share: string) => `${share} infected on day 0`,
       start: (day: number) => `counts starting on day ${day}`,
-      deathDelay: (days: number) => `a death reported on average ${fmtValue(days)} days after the infectious period`,
+      deathDelay: (days: number) => `a death reported on average ${fmtValue(days)} ${plural("en", days, { one: "day", other: "days" })} after the infectious period`,
     },
   },
 };
