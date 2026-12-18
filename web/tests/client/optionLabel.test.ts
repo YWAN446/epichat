@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { optionLabel } from "@/lib/client/optionLabel";
@@ -32,6 +33,17 @@ describe("an option under a run, in the page's language (multi-language stage 3)
   it("rebuilds every option the service sends, letter for letter, in English", () => {
     expect(new Set(LEVERS.map((l) => `${l.interventions![0].type} ${l.interventions![0].layer ?? ""}`)).size).toBe(6);
     for (const l of LEVERS) expect(optionLabel(en, l)).toBe(l.label);
+  });
+
+  it("copies in tests/helpers/whatIf.ts the fixed words of each option the service writes (epichat/sim/diagnostics.py), every one of them", () => {
+    const source = readFileSync("../epichat/sim/diagnostics.py", "utf8");
+    const start = source.indexOf("\ndef _what_if(");
+    const labels = [...source.slice(start, source.indexOf("\ndef ", start + 1)).matchAll(/"([^"]* and rerun)"/g)].map((match) => match[1]);
+    expect(labels).toHaveLength(5);
+    // what the service writes from its values ({anchor}, {where}…) may be anything; the rest is the label's fixed words
+    const patterns = labels.map((label) => new RegExp(`^${label.split(/\{[^}]*\}/).map((words) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*?")}$`));
+    for (const l of LEVERS) expect(patterns.filter((pattern) => pattern.test(l.label!)).map(String), l.label!).toHaveLength(1);
+    for (const pattern of patterns) expect(LEVERS.some((l) => pattern.test(l.label!)), String(pattern)).toBe(true);
   });
 
   it("rebuilds, letter for letter, every option of the service's own fixture that adds one measure, so a change of its wording fails here", () => {

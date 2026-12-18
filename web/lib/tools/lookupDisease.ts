@@ -10,8 +10,8 @@ export type LookupDiseaseArgs = z.infer<typeof LookupDiseaseInput>;
 export const OUTSIDE_DATABASE = "If it spreads between people, follow \"A disease outside the database\": offer the user to give the values or to have you search the web for them, and configure nothing until they choose. If it is not infectious, decline.";
 
 /** Ported from epichat/agent.py lookup_disease; the summaries come pre-computed from Python. */
-export async function lookupDisease(input: LookupDiseaseArgs, _deps: ToolDeps): Promise<ToolOutcome> {
-  const { key: canonical, near } = resolveDisease(input.disease_name);
+export async function lookupDisease(input: LookupDiseaseArgs, deps: ToolDeps): Promise<ToolOutcome> {
+  const { key: canonical, near } = resolveDisease(input.disease_name, deps.texts.locale);
   const entry = canonical ? lookup(canonical) : null;
   if (!entry) {
     // a name that contains a database term without being that disease ("avian influenza"): the assistant tells them apart

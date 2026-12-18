@@ -363,9 +363,15 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
   first steps. Before adding a language to `OFFERED_LANGUAGES`:
   1. Its fluent reader has read and approved the readers' page of that
      language (in the Researcher view, `/admin/texts?lang=es` and so on),
-     and their corrections are in the catalogue. Stage 3's texts were read
-     once in each language by the assistant (Claude) before the merge; no
-     fluent human reader has read them yet. The owner has also decided the
+     and their corrections are in the catalogue. The same reader has
+     checked that language's names of the diseases in
+     `web/lib/disease/otherNames.ts`, which the app reads in what a person
+     writes: the common names are all there, and a word that contains
+     another disease's name is read as the disease it names (rubella's
+     "sarampión alemán" holds measles' "sarampión"; 荨麻疹, hives, holds
+     麻疹, measles). Stage 3's texts were read once in each language by
+     the assistant (Claude) before the merge; no fluent human reader has
+     read them yet. The owner has also decided the
      names of the places the Unicode list names otherwise than the UN
      (Taiwan, Palestine, Kosovo, the Falklands, the Holy See, Saint-Martin,
      Hong Kong, Macao and the two Congos: `OWNER_DECIDES` in

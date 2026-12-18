@@ -66,7 +66,7 @@ export async function fetchVaccinationCoverage(input: FetchVaccinationCoverageAr
   if (!scenario.params) return errorOutcome(NEEDS_CONFIG);
   const iso3 = input.country_iso3.trim().toUpperCase();
   try {
-    const canonical = detectDisease(input.disease) ?? input.disease.toLowerCase();
+    const canonical = detectDisease(input.disease, deps.texts.locale) ?? input.disease.toLowerCase();
     const codes = VACCINE_CODES[canonical];
     if (!codes) return { content: `NO VACCINE INDICATOR: no routine-immunization coverage indicator is available for ${canonical}.` };
     const own = stateCoverageField(scenario, iso3, canonical);

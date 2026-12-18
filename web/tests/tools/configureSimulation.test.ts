@@ -210,6 +210,15 @@ describe("configure_simulation", () => {
     expect(JSON.parse((await run(makeDeps(said("en")), { r0: 25, dur_inf_days: 8 })).content).disease_note).toBe(NO_DISEASE_NOTE);
   });
 
+  it("takes the disease named in the call in the page's language: \"rubeola\" is rubella on a Spanish page, measles on an English one", async () => {
+    const spanish = makeDeps({ texts: catalogueFor("es") });
+    await run(spanish, { disease: "rubeola", model: "sir" });
+    expect(spanish.scenario.disease).toBe("rubella");
+    const english = makeDeps();
+    await run(english, { disease: "rubeola", model: "sir" });
+    expect(english.scenario.disease).toBe("measles");
+  });
+
   it("a new scenario with no disease named is not read against the earlier scenario's disease", async () => {
     // found in testing, 2026-12-11: the conversation's text still names the first scenario's disease
     const deps = makeDeps({ contextText: "please model whooping cough in Kenya. Now a new scenario for an unnamed infection" });

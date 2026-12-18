@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { createElement as h, type ReactNode } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
+import { Markdown } from "@/components/Markdown";
 import type { DisplayTurn } from "@/components/Turn";
 import { EnTexts } from "@/components/i18n/EnTexts";
 import { toolDetail } from "@/lib/client/toolLine";
@@ -162,7 +163,7 @@ function stringsUnder(value: unknown, pick: (key: string) => boolean, key = ""):
 /** What the screens are made of, for KEPT: what the tools returned, the reports, and the words of the person and of the assistant. Filled before the checks. */
 const BEHIND = {
   sources: [] as string[], fields: new Set<string>(), details: new Set<string>(), repairs: new Set<string>(), service: new Set<string>(), options: new Set<string>(), report: new Set<string>(),
-  storedNotes: [] as string[], person: [] as string[], assistant: [] as string[],
+  storedNotes: [] as string[], person: new Set<string>(), assistant: new Set<string>(),
 };
 /** The screens of what was stored in English: before this stage or from an English page, and the tutorial's recorded conversation. */
 const STORED_SCREENS = /^(?:details-panel-stored|run-stored-\d+|chat-recorded-conversation|shared-conversation)$/;
@@ -192,13 +193,15 @@ async function gather(): Promise<void> {
   BEHIND.report = new Set(stringsUnder([...reports, ...payloads.filter((payload) => payload.kind === "report")], (key) => key === "heading" || key === "subtitle"));
   const storedEnglish = [...english.steps.flatMap(({ outcome }) => (outcome.payload ? [outcome.payload] : [])), ...payloadsOf([...recording.turns, ...stored(english.turns)])];
   BEHIND.storedNotes = stringsUnder(storedEnglish, (key) => key === "warnings" || key.endsWith("_note"));
-  BEHIND.person = [...turns.map((turn) => turn.userText), ...CONVERSATIONS.map((item) => item.title), ...MEMORIES.map((memory) => memory.text)];
-  BEHIND.assistant = [
+  BEHIND.person = new Set([...turns.map((turn) => turn.userText), ...CONVERSATIONS.map((item) => item.title), ...MEMORIES.map((memory) => memory.text)].map((words) => words.trim()));
+  const assistant = [
     recording.title,
     ...stringsUnder(reports, (key) => key === "title"),
     ...stringsUnder(payloads.filter((payload) => payload.kind === "report"), (key) => key === "title"),
     ...turns.flatMap((turn) => turn.blocks.flatMap((block) => (["text", "suggestions", "recap", "web_search", "web_fetch"].includes(block.kind) ? stringsUnder(block, (key) => key !== "kind") : []))),
   ];
+  // each whole, and each text of it as its Markdown shows it: a paragraph, an item, a word in bold
+  BEHIND.assistant = new Set(assistant.flatMap((words) => [words, ...textsWithLang(renderIn("en", h(Markdown, { text: words }))).map(({ text }) => text)]).map((text) => text.trim()));
 }
 
 /** Whether a text is a source's, or begins one, or is one that a longer text begins with (a study's title before its year). */
@@ -241,11 +244,11 @@ const KEPT: Kept[] = [
     marked: ["en"],
     takes: (text, screen) => STORED_SCREENS.test(screen) && BEHIND.storedNotes.some((note) => text.includes(note)),
   },
-  { why: "The person's words: their messages, the titles of their conversations and the memories (the test's data, in English).", marked: [""], takes: (text) => BEHIND.person.some((words) => words.includes(text)) },
+  { why: "The person's words: their messages, the titles of their conversations and the memories (the test's data, in English), each whole.", marked: [""], takes: (text) => BEHIND.person.has(text) },
   {
-    why: "The assistant's words: its replies, suggestions and recaps, a report's title, what it searched for and the titles of the pages it read (the test's data, in English; the tutorial's recorded conversation too).",
+    why: "The assistant's words: its replies, suggestions and recaps, a report's title, what it searched for and the titles of the pages it read (the test's data, in English; the tutorial's recorded conversation too), each whole or a whole text of its Markdown.",
     marked: [""],
-    takes: (text) => BEHIND.assistant.some((words) => words.includes(text)),
+    takes: (text) => BEHIND.assistant.has(text),
   },
   // English, and no screen here shows it
   { why: "The titles of a run's automatic checks: English until stage 4; only the report shows them.", marked: null, takes: null },

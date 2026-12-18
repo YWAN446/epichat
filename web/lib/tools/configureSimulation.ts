@@ -281,7 +281,7 @@ async function configure(input: ConfigureSimulationArgs, deps: ToolDeps, seen: s
   const areaChanged = (nextArea?.name ?? null) !== (scenario.area?.name ?? null) || (nextArea?.population ?? null) !== (scenario.area?.population ?? null);
 
   if (given(input.disease)) {
-    scenario.disease = resolveDisease(input.disease).key ?? input.disease.trim().toLowerCase();
+    scenario.disease = resolveDisease(input.disease, deps.texts.locale).key ?? input.disease.trim().toLowerCase();
     applied.disease = scenario.disease;
   }
   const model = given(input.model) ? input.model : input.disease_type;

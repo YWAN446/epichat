@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { lookupDisease } from "@/lib/tools/lookupDisease";
 import { makeDeps } from "./helpers";
 
@@ -20,6 +21,13 @@ describe("lookup_disease", () => {
     const polio = JSON.parse((await lookupDisease({ disease_name: "poliomyelitis" }, makeDeps())).content);   // dengue is complete since Annie's October port
     expect(polio.canonical_name).toBe("polio");
     expect(Object.keys(polio.parameters)).toEqual(["r0", "incubation_days", "infectious_days"]);
+  });
+
+  it("resolves a name in the page's language: \"rubeola\" is rubella on a Spanish page, and measles, the database's English alias, on an English one", async () => {
+    const canonical = async (name: string, locale: "en" | "es") => JSON.parse((await lookupDisease({ disease_name: name }, makeDeps({ texts: catalogueFor(locale) }))).content).canonical_name;
+    expect(await canonical("rubeola", "es")).toBe("rubella");
+    expect(await canonical("sarampión", "es")).toBe("measles");
+    expect(await canonical("rubeola", "en")).toBe("measles");
   });
 
   it("lists the known diseases for an unknown name", async () => {

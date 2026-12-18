@@ -107,8 +107,8 @@ describe("the names of the diseases", () => {
       const inText = t.names.diseasesInText[key as keyof typeof t.names.diseasesInText];
       expect([label, detectDisease(label, locale)]).toEqual([label, key]);
       expect([inText, detectDisease(inText, locale)]).toEqual([inText, key]);
-      expect([label, resolveDisease(label).key]).toEqual([label, key]);
-      expect([inText, resolveDisease(inText).key]).toEqual([inText, key]);
+      expect([label, resolveDisease(label, locale).key]).toEqual([label, key]);
+      expect([inText, resolveDisease(inText, locale).key]).toEqual([inText, key]);
     }
     expect(new Set(Object.values(t.names.diseases)).size).toBe(knownDiseases().length);
   });

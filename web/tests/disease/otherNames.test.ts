@@ -53,6 +53,59 @@ describe("a disease named in another language", () => {
     expect(detectDisease("una gripe", "fr")).toBe(null);
   });
 
+  // Review of the whole branch: rubella's common names that hold measles' name, as English "German measles" and Chinese 德国麻疹 do
+  it.each([
+    ["es", "un brote de sarampión alemán"], ["es", "rubéola, también conocida como sarampión alemán"], ["es", "sarampion aleman"],
+    ["fr", "la rougeole allemande (rubéole)"], ["fr", "une épidémie de rougeole allemande"], ["en", "sarampión alemán"], ["en", "rougeole allemande"],
+  ])("in %s, takes a common name of rubella that holds measles' name for rubella: %s", (locale, text) => expect(detectDisease(text, locale as Locale)).toBe("rubella"));
+
+  it("resolves rubella's common names that hold measles' name to rubella", () => {
+    for (const name of ["sarampión alemán", "Sarampion aleman", "brote de sarampión alemán", "rougeole allemande", "la rougeole allemande"]) {
+      for (const locale of LOCALES) expect([name, locale, resolveDisease(name, locale)]).toEqual([name, locale, { key: "rubella", near: null }]);
+    }
+  });
+
+  // Review of the whole branch, decided: in Spanish and French "a" is a word ("a menudo", "a tué"); there hepatitis A's name ends in a
+  // capital A, or in a small a with nothing after it but punctuation. English and Chinese read it as before.
+  it.each([
+    ["es", "la hepatitis a menudo no da síntomas", null],
+    ["fr", "L'hépatite a tué des milliers de personnes", null],
+    ["fr", "l'hepatite a tue des milliers de personnes", null],
+    ["es", "Simula la hepatitis A en Perú", "hepatitis_a"],
+    ["fr", "simule l'hépatite A au Mali", "hepatitis_a"],
+    ["es", "hepatitis a", "hepatitis_a"],
+    ["fr", "hepatitis a", "hepatitis_a"],
+    ["fr", "l'hépatite a", "hepatitis_a"],
+    ["es", "¿y la hepatitis a?", "hepatitis_a"],
+    ["fr", "et l'hépatite a ?", "hepatitis_a"],
+    ["es", "la hepatitis a, en Perú", "hepatitis_a"],
+    ["en", "la hepatitis a menudo no da síntomas", "hepatitis_a"],
+    ["zh", "L'hépatite a tué des milliers de personnes", "hepatitis_a"],
+  ])("in %s, reads hepatitis A's A as the page's language writes it: %s", (locale, text, key) => expect(detectDisease(text, locale as Locale)).toBe(key));
+
+  it("finds influenza's 流感 alone and in a longer name of it, but not in 血流感染 (bloodstream infection) nor across 交流 and 感想", () => {
+    for (const locale of LOCALES) {
+      for (const text of ["血流感染的模拟", "我想交流感想"]) expect([text, locale, detectDisease(text, locale)]).toEqual([text, locale, null]);
+      for (const text of ["流感", "季节性流感"]) expect([text, locale, detectDisease(text, locale)]).toEqual([text, locale, "influenza"]);
+    }
+  });
+
+  it("resolves a name in the page's language, as detectDisease reads one: that language's word before the English name it is written as", () => {
+    const rubella = { key: "rubella", near: null };
+    const measles = { key: "measles", near: null };
+    for (const name of ["rubeola", "rubéola", "Rubeola", "brote de rubeola"]) expect([name, resolveDisease(name, "es")]).toEqual([name, rubella]);
+    expect(resolveDisease("sarampión", "es")).toEqual(measles);
+    expect(resolveDisease("measles", "es")).toEqual(measles);
+    // on an English page as today, and on the others' too: "rubeola" is the database's English alias of measles
+    for (const locale of ["en", "fr", "zh"] as const) expect([locale, resolveDisease("rubeola", locale)]).toEqual([locale, measles]);
+    expect(resolveDisease("brote de rubeola")).toEqual(measles);
+  });
+
+  it("asks, before a language is offered, that its fluent reader check the language's names of the diseases here", () => {
+    const offering = readFileSync("docs/DEPLOY.md", "utf8").split("- **Offering a language:**")[1].split("\n- **")[0].replace(/\s+/g, " ");
+    expect(offering).toContain("`web/lib/disease/otherNames.ts`");
+  });
+
   it("finds a name in Latin letters written against Chinese characters, bounded by Latin letters, digits and the underscore as before", () => {
     for (const [text, key] of [["RSV感染", "rsv"], ["TB患者", "tuberculosis"], ["mpox疫情", "mpox"], ["measles疫情", "measles"], ["模拟rsv在中国", "rsv"], ["肯尼亚sarampión", "measles"]]) {
       for (const locale of LOCALES) expect([text, locale, detectDisease(text, locale)]).toEqual([text, locale, key]);

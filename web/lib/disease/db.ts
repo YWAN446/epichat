@@ -83,8 +83,8 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** A name to look for in a text in lower case: where it is found first, or null. */
-type Term = { key: string; name: string; length: number; at: (text: string) => { index: number; length: number } | null };
+/** A name to look for in a text in lower case (and as written, in NFC, for a name whose capitals count): where it is found first, or null. */
+type Term = { key: string; name: string; length: number; at: (text: string, written: string) => { index: number; length: number } | null };
 
 const HAN = /\p{Script=Han}/u;
 const unaccented = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
@@ -118,6 +118,27 @@ function termFor(key: string, written: string, not: string[] = []): Term {
   };
 }
 
+/**
+ * In Spanish and French "a" is a word of its own ("la hepatitis a menudo…", "l'hépatite a tué…"): on their pages a name that ends
+ * in it (hepatitis A's, none of which has `not` words) is the name where its A is a capital, or a small a with nothing after it
+ * but punctuation (review of the whole branch, decided). Read in the text as written, for its capitals.
+ */
+function withCapitalA(term: Term): Term {
+  const word = new RegExp(`(?<![\\p{Script=Latin}0-9_])${escapeRegExp(term.name)}(?![\\p{Script=Latin}0-9_])`, "giu");
+  return {
+    ...term,
+    at(_text, written) {
+      for (const match of written.matchAll(word)) {
+        const end = match.index + match[0].length;
+        if (written[end - 1] === "A" || /^\s*(?:\p{P}|$)/u.test(written.slice(end))) return { index: match.index, length: match[0].length };
+      }
+      return null;
+    },
+  };
+}
+const A_IS_A_WORD: readonly Locale[] = ["es", "fr"];
+const endsInA = (term: Term): boolean => / a$/.test(term.name);
+
 // Longest term first, so "german measles" wins over "measles"; the sort is stable, so file order breaks ties.
 const longestFirst = (terms: Term[]): Term[] => terms.sort((a, b) => b.length - a.length);
 const ENGLISH = longestFirst(ENTRIES.flatMap((entry) => [entry.key, ...entry.aliases].map((term) => termFor(entry.key, term))));
@@ -140,20 +161,27 @@ const onlyIn = (locale: Locale): Term[] => OTHERS.filter((other) => other.only =
  * then every other language's, longest first; a word of one language only ("gripe") is not looked for. In another language:
  * one list of all of them, longest first, as English has always read its own; that language's words of its own are ranked in
  * it like the rest, each in the place of the English name it is written as ("rubeola", English measles, is Spanish rubella).
+ * In Spanish and French, hepatitis A's A is read as withCapitalA says.
  */
 function namesFor(locale: Locale): Term[] {
   if (locale === "en") return [...ENGLISH, ...inAnyLanguage];
+  const english = ENGLISH.map(ownOr(locale));
   const own = onlyIn(locale);
-  const ownFor = (english: Term) => own.find((term) => term.name === english.name);
-  const english = ENGLISH.map((term) => ownFor(term) ?? term);
-  return longestFirst([...english, ...inAnyLanguage, ...own.filter((term) => !english.includes(term))]);
+  const names = longestFirst([...english, ...inAnyLanguage, ...own.filter((term) => !english.includes(term))]);
+  return A_IS_A_WORD.includes(locale) ? names.map((term) => (endsInA(term) ? withCapitalA(term) : term)) : names;
+}
+/** An English name, or in its place the word of the page's language that is written as it ("rubeola" on a Spanish page). */
+function ownOr(locale: Locale): (english: Term) => Term {
+  const own = onlyIn(locale);
+  return (english) => own.find((term) => term.name === english.name) ?? english;
 }
 const BY_LANGUAGE = Object.fromEntries(LOCALES.map((locale) => [locale, namesFor(locale)])) as Record<Locale, Term[]>;
 
 /** The first disease, in the page's order of names (namesFor), whose name appears in the text as a word of its own. */
 export function detectDisease(text: string, locale: Locale = "en"): string | null {
-  const lower = lowered(text);
-  return BY_LANGUAGE[locale].find((term) => term.at(lower) !== null)?.key ?? null;
+  const written = text.normalize("NFC");
+  const lower = lowered(written);
+  return BY_LANGUAGE[locale].find((term) => term.at(lower, written) !== null)?.key ?? null;
 }
 
 /** Words that may stand beside a disease's name without making it another disease ("measles outbreak", "influenza A", "covid omicron variant"). */
@@ -167,8 +195,11 @@ const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "")
 const withoutElisions = (s: string): string => s.replace(/(?<!\p{L})[dl]['’](?=\p{L})/giu, "");
 /** As squash, for a name in any language: accents, case, spaces and punctuation aside. */
 const folded = (s: string): string => unaccented(lowered(s)).replace(/[^\p{L}\p{N}]+/gu, "");
-/** Every name of every language, a word of one language's included: a name is no conversation, so it is read in any. */
-const ANY_NAME = [...ENGLISH, ...longestFirst(OTHERS.map((other) => other.term))];
+/**
+ * Every name of every language, a word of one language's included: a name is no conversation, so it is read in any; on a page in
+ * another language than English, that language's words in the place of the English names they are written as, as detectDisease.
+ */
+const ANY_NAME = Object.fromEntries(LOCALES.map((locale) => [locale, [...ENGLISH.map(ownOr(locale)), ...longestFirst(OTHERS.map((other) => other.term))]])) as Record<Locale, Term[]>;
 
 export type ResolvedName = { key: string | null; near: string | null };
 
@@ -178,22 +209,26 @@ export type ResolvedName = { key: string | null; near: string | null };
  * meningococcal disease. A name resolves when it is a key or an alias (ignoring case, spaces and punctuation: "SARS-CoV2"), or a
  * name in another language (accents aside too: "Sarampion"), or one of them with only qualifiers beside it ("brote de sarampión",
  * "麻疹疫情"). Otherwise key is null and near names the entry whose term the name contains ("gripe aviar", 禽流感), for the
- * assistant to tell apart.
+ * assistant to tell apart. On a page in another language than English, that language's words come before the English names they
+ * are written as, as in detectDisease: "rubeola" is rubella on a Spanish page and measles on the others.
  */
-export function resolveDisease(name: string): ResolvedName {
+export function resolveDisease(name: string, locale: Locale = "en"): ResolvedName {
+  const bare = withoutElisions(name);
+  const plain = folded(bare);
+  const own = plain && locale !== "en" ? OTHERS.find((other) => other.only === locale && folded(other.form) === plain) : undefined;
+  if (own) return { key: own.key, near: null };
   const exact = lookup(name);
   if (exact) return { key: exact.key, near: null };
   const squashed = squash(name);
   if (squashed) {
     for (const entry of ENTRIES) if (squash(entry.key) === squashed || entry.aliases.some((alias) => squash(alias) === squashed)) return { key: entry.key, near: null };
   }
-  const bare = withoutElisions(name);
-  const plain = folded(bare);
   const other = plain ? OTHERS.find(({ form }) => folded(form) === plain) : undefined;
   if (other) return { key: other.key, near: null };
-  const lower = lowered(bare);
-  for (const term of ANY_NAME) {
-    const found = term.at(lower);
+  const written = bare.normalize("NFC");
+  const lower = lowered(written);
+  for (const term of ANY_NAME[locale]) {
+    const found = term.at(lower, written);
     if (!found) continue;
     const rest = `${lower.slice(0, found.index)} ${lower.slice(found.index + found.length)}`.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     return rest.every((word) => QUALIFIERS.has(word) || /^\d+$/.test(word)) ? { key: term.key, near: null } : { key: null, near: term.key };

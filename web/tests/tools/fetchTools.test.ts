@@ -12,6 +12,7 @@ import { VACCINE_CODES, fetchVaccinationCoverage, stateCoverageField } from "@/l
 import { sourceOfCitation } from "@/lib/client/format";
 import { makeDeps, rf } from "./helpers";
 import { en } from "@/lib/i18n/catalogue/en";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 
 async function configured(deps: ReturnType<typeof makeDeps>, input: Record<string, unknown>) {
   await configureSimulation({ model: "sir", ...input } as never, deps);                // these tests are not about the disease's default model
@@ -250,6 +251,18 @@ describe("fetch_vaccination_coverage", () => {
     expect(own.scenario.params!.disease.initial_immune_frac).toBe(0);
     expect(own.scenario.params!.interventions).toEqual([expect.objectContaining({ coverage: 0.6, efficacy: 0.9, start_day: 0, end_day: 0 })]);
     expect(own.scenario.dataSources.some((f) => f.field === "mcv1_coverage")).toBe(true);
+  });
+
+  it("reads the disease in the page's language: \"gripe\" is influenza on a Spanish page", async () => {
+    const spanish = await configured(makeDeps({ texts: catalogueFor("es") }), { disease: "influenza" });
+    expect((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "gripe" }, spanish)).content).toBe("NO VACCINE INDICATOR: no routine-immunization coverage indicator is available for influenza.");
+    // and rubella's Spanish name without its accent, which is the database's English alias of measles
+    const rubella = await configured(makeDeps({ texts: catalogueFor("es"), unicef: [rf("rcv1_coverage", 80, "WHO/UNICEF estimates, KEN, 2025")] }), { disease: "rubella" });
+    await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "rubeola" }, rubella);
+    expect(rubella.queries[0]).toEqual({ source: "unicef", indicatorCodes: ["IM_RCV1"], locationCode: "KEN" });
+    // an English page as before
+    const english = await configured(makeDeps(), { disease: "influenza" });
+    expect((await fetchVaccinationCoverage({ country_iso3: "KEN", disease: "gripe" }, english)).content).toBe("NO VACCINE INDICATOR: no routine-immunization coverage indicator is available for gripe.");
   });
 
   it("adds a vaccine intervention once", async () => {
