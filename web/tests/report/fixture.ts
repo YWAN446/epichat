@@ -210,8 +210,9 @@ export function namedBranches(): [name: string, input: ComposeInput][] {
   const PEOPLE: Shape = { peak: 300_000, day: 56, total: 1_200_000, deaths: 4000 };
   const routine = { type: "vaccine", coverage: 0.4, start_day: 10 };
   return [
-    // one run, the title made from the scenario, the recap as the decisions, the literature with each status, one Starsim version
-    ["one-run", branch({ runs: [branchRun(1, BASE)], recap: ["Measles in Kenya, SIR model, 182 days", "UN demographics applied"], literature: EVERY_STATUS })],
+    // one run, the title made from the scenario, the recap as the decisions, the literature with each status, one Starsim version;
+    // its Rt, unshaded and drawn for every run
+    ["one-run", branch({ runs: [branchRun(1, BASE, { series: { rt: cumulativeAndRt(BASE).rt! } })], recap: ["Measles in Kenya, SIR model, 182 days", "UN demographics applied"], literature: EVERY_STATUS })],
     // a baseline without interventions against four measures: a difference of days and of none, of one day, with and without a
     // share; the measures shaded, a measure in two runs shaded once; cumulative infections, Rt missing for a run; a run without a
     // curve; a title and decisions given; no data fetched
@@ -227,12 +228,12 @@ export function namedBranches(): [name: string, input: ComposeInput][] {
       ],
     })],
     // every run with interventions, so the first is the baseline, and a measure in both runs shaded once; people infected again
-    // in every run; compartmental runs
+    // in every run; compartmental runs; cumulative infections and Rt shaded, Rt drawn for every run
     ["baseline-measures", branch({
       narrative: { ...NARRATIVE, decisions: ["Vaccinated 40% of people from day 10 in every run"] }, recap: ["A recap the decisions replace"],
       runs: [
-        branchRun(1, M1, { params: settings({ interventions: [routine] }), stats: { repeat_infections: true, solver: "ode" } }),
-        branchRun(2, M2, { params: settings({ interventions: [routine, { type: "transmission_reduction", scale: 0.3, start_day: 30 }] }), stats: { repeat_infections: true, solver: "ode" } }),
+        branchRun(1, M1, { params: settings({ interventions: [routine] }), stats: { repeat_infections: true, solver: "ode" }, series: cumulativeAndRt(M1) }),
+        branchRun(2, M2, { params: settings({ interventions: [routine, { type: "transmission_reduction", scale: 0.3, start_day: 30 }] }), stats: { repeat_infections: true, solver: "ode" }, series: cumulativeAndRt(M2) }),
       ],
     })],
     // Starsim's library model with hospital and intensive care, people infected again in some runs, each of the five measures

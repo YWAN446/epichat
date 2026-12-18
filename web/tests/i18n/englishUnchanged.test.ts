@@ -651,7 +651,7 @@ describe("what English says today, word for word", () => {
     });
 
     it("has every sentence of the catalogue's problems recorded, as a route or the chat answers with it", () => {
-      const messages = readFileSync(new URL("../fixtures/english/messages.txt", import.meta.url), "utf8").split("\n").map((line) => line.slice(line.indexOf(": ") + 2));
+      const messages = readFileSync(new URL("../fixtures/english/messages.txt", import.meta.url), "utf8").split(/\r?\n/).map((line) => line.slice(line.indexOf(": ") + 2));
       const examples = examplesFor(en).problems as unknown as Record<string, unknown>;
       const at = (root: unknown, key: string) => key.split(".").reduce<unknown>((value, part) => (value as Record<string, unknown> | undefined)?.[part], root);
       // the heading above a failed step's detail is shown outside English only (components/panel/ActivitySection.tsx)

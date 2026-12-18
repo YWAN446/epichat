@@ -156,6 +156,192 @@
        "label": "Run 2: transmission reduction, days 30 to 182 (to the end)"
       }
      ]
+    },
+    {
+     "kind": "figure",
+     "id": "cumulative",
+     "caption": "Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then. Shaded: Run 1: vaccination, days 10 to 182 (to the end); Run 2: transmission reduction, days 30 to 182 (to the end).",
+     "xLabel": "Day",
+     "yLabel": "Cumulative infections",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        220,
+        897,
+        2520,
+        5553,
+        9965,
+        14965,
+        19377,
+        22410,
+        24033,
+        24710,
+        24930,
+        24986,
+        24997,
+        24999
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        99,
+        444,
+        1381,
+        3365,
+        6636,
+        10836,
+        15036,
+        18307,
+        20291,
+        21228,
+        21573,
+        21672,
+        21694,
+        21698
+       ]
+      }
+     ],
+     "spans": [
+      {
+       "start": 10,
+       "end": 182,
+       "label": "Run 1: vaccination, days 10 to 182 (to the end)"
+      },
+      {
+       "start": 30,
+       "end": 182,
+       "label": "Run 2: transmission reduction, days 30 to 182 (to the end)"
+      }
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "rt",
+     "xLabel": "Day",
+     "yLabel": "Reproduction number (Rt)",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2.4,
+        1.96,
+        1.61,
+        1.32,
+        1.08,
+        0.88,
+        0.72,
+        0.59,
+        0.48,
+        0.4,
+        0.32,
+        0.27,
+        0.22,
+        0.18
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2.4,
+        1.96,
+        1.61,
+        1.32,
+        1.08,
+        0.88,
+        0.72,
+        0.59,
+        0.48,
+        0.4,
+        0.32,
+        0.27,
+        0.22,
+        0.18
+       ]
+      }
+     ],
+     "spans": [
+      {
+       "start": 10,
+       "end": 182,
+       "label": "Run 1: vaccination, days 10 to 182 (to the end)"
+      },
+      {
+       "start": 30,
+       "end": 182,
+       "label": "Run 2: transmission reduction, days 30 to 182 (to the end)"
+      }
+     ],
+     "level": {
+      "value": 1,
+      "label": "Rt = 1"
+     },
+     "caption": "The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it. Shaded: Run 1: vaccination, days 10 to 182 (to the end); Run 2: transmission reduction, days 30 to 182 (to the end)."
     }
    ]
   },

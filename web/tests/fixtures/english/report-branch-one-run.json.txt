@@ -82,6 +82,54 @@
        ]
       }
      ]
+    },
+    {
+     "kind": "figure",
+     "id": "rt",
+     "xLabel": "Day",
+     "yLabel": "Reproduction number (Rt)",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2.4,
+        1.96,
+        1.61,
+        1.32,
+        1.08,
+        0.88,
+        0.72,
+        0.59,
+        0.48,
+        0.4,
+        0.32,
+        0.27,
+        0.22,
+        0.18
+       ]
+      }
+     ],
+     "level": {
+      "value": 1,
+      "label": "Rt = 1"
+     },
+     "caption": "The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it."
     }
    ]
   },
