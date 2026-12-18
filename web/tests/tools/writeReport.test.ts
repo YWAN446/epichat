@@ -129,6 +129,60 @@ describe("the runs a report's text names, in each language of the pages (stage 4
   });
 });
 
+/** How long namedRuns takes on a text, in milliseconds, and what it reads. */
+function timed(text: string, highest: number): { ms: number; runs: number[] } {
+  const start = performance.now();
+  const runs = namedRuns(text, highest);
+  return { ms: performance.now() - start, runs };
+}
+
+describe("the runs a report's text names, read in a bounded time (Task 5, fix round 1)", () => {
+  const forty = Array.from({ length: 40 }, (_, i) => i + 1);
+  const upTo39 = forty.slice(0, -1);
+
+  it("reads a list of forty numbers that ends in a count at once, in every language's list", () => {
+    // review: each item of the Chinese list could take its spaces two ways, which doubled the time with every item
+    const cases: [text: string, runs: number[]][] = [
+      [`Runs ${forty.join(" and ")} days`, upTo39],
+      [`Runs ${forty.join(", ")} days`, upTo39],
+      [`Simulaciones ${forty.join(" y ")} días`, upTo39],
+      [`Simulations ${forty.join(" et ")} jours`, upTo39],
+      [`simulations ${forty.join(", ")} jours`, []],
+      [`第 ${forty.join(" 和 ")} 天`, []],
+      [`第 ${forty.join(" 、 ")} 天`, []],
+      [`第 ${forty.join(" 和第 ")} 天`, []],
+      [`第 ${forty.join(" 次 和 第 ")} 天`, []],
+      [`运行 ${forty.join(" 和 ")} 天`, upTo39],
+    ];
+    for (const [text, runs] of cases) {
+      const read = timed(text, 100);
+      expect(read.runs, text.slice(0, 16)).toEqual(runs);
+      expect(read.ms, text.slice(0, 16)).toBeLessThan(50);
+    }
+  });
+
+  it("reads a range only up to the highest run, however far it goes", () => {
+    for (const text of ["Runs 1 to 999999999999", "Simulaciones 1 a 999999999999", "Simulations 1 à 999999999999", "第 1 至 999999999999 次运行", "运行 1 至 999999999999"]) {
+      const read = timed(text, 5);
+      expect(read.runs, text).toEqual([1, 2, 3, 4, 5]);
+      expect(read.ms, text).toBeLessThan(50);
+    }
+  });
+
+  it("reads a capital \"Simulation\", the word of French and of English, followed by an English unit as a count", () => {
+    expect(namedRuns("Simulation 2 years later", 6)).toEqual([]);
+    expect(namedRuns("Simulation 3 times longer", 6)).toEqual([]);
+    expect(namedRuns("Simulations 2 days apart", 6)).toEqual([]);
+    expect(namedRuns("Simulation 3 fois", 6)).toEqual([]);
+    expect(namedRuns("Simulation 3", 6)).toEqual([3]);
+  });
+
+  it("reads a Chinese range written with ～, ~, - or —, where 次运行 closes it", () => {
+    for (const text of ["第 3～5 次运行", "第 3~5 次运行", "第 3-5 次运行", "第 3—5 次运行", "第 3 ～ 5 次运行"]) expect(namedRuns(text, 6), text).toEqual([3, 4, 5]);
+    expect(namedRuns("第 3～9 次运行", 5)).toEqual([3, 4, 5]);
+  });
+});
+
 describe("write_report", () => {
   it("offers the model every field the tool takes (review)", () => {
     const schema = TOOLS.find((t) => t.name === "write_report")!.input_schema as { properties: Record<string, unknown> };

@@ -33,8 +33,10 @@ function literatureFor(disease: string | null): DiseasePayload | null {
   return { kind: "disease", canonical_name: entry.key, display_name: entry.display_name, parameters };
 }
 
+/** The words after a number that make it a count in English. */
+const ENGLISH_UNITS = "replicates?|days?|weeks?|months?|years?|more|times|agents|people|fewer";
 /** A number after "Run" that is a count, not a run: "Run 20 replicates", "Run 30 more days", "Run 5, 39,699 people", "Run 6-40%". */
-const NOT_A_RUN = String.raw`(?!\d|[,.]\d|%| ?(?:replicates?|days?|weeks?|months?|years?|more|times|agents|people|fewer)\b)`;
+const NOT_A_RUN = String.raw`(?!\d|[,.]\d|%| ?(?:${ENGLISH_UNITS})\b)`;
 const RUN_LIST = new RegExp(String.raw`\bRuns?[ \u00a0]#?(\d+)${NOT_A_RUN}((?:(?:,? and |, | to |–)\d+${NOT_A_RUN})*)`, "g");
 
 // The other languages' word for a numbered run (common.run): "Simulación 3", "Simulation 3", "第 3 次运行". In Spanish and French
@@ -48,7 +50,8 @@ const NUMBER_SIGN = String.raw`(?:[nN]\.?[º°]${SPACE}?|#)?`;
 const notACount = (units: string) => String.raw`(?!\d|[,.]\d|${SPACE}?%|${SPACE}?(?:${units})${WORD_END})`;
 const ES_NOT_A_RUN = notACount("réplicas?|días?|semanas?|mes(?:es)?|años?|más|menos|veces|vez|agentes?|personas?|habitantes?");
 const ES_RUN_LIST = new RegExp(String.raw`${WORD_START}[Ss]imulaci(?:ón|ones)${SPACE}${NUMBER_SIGN}(\d+)${ES_NOT_A_RUN}((?:(?:,? y |, | a |–)\d+${ES_NOT_A_RUN})*)`, "gu");
-const FR_NOT_A_RUN = notACount("répétitions?|jours?|semaines?|mois|ans?|années?|plus|moins|fois|agents?|personnes?|habitants?");
+/** French units, and English's: the capital "Simulation" is a word of both languages ("Simulation 2 years later" is a count). */
+const FR_NOT_A_RUN = notACount(`répétitions?|jours?|semaines?|mois|ans?|années?|plus|moins|fois|agents?|personnes?|habitants?|${ENGLISH_UNITS}`);
 const FR_NUMBER = String.raw`\d+${FR_NOT_A_RUN}`;
 /**
  * French "simulation" in lower case is also English's: it counts after an article ("la simulation 3", "les simulations 3 et 5")
@@ -58,8 +61,14 @@ const FR_LOWER = String.raw`(?:(?:[Ll]a|[Ll]es|[Dd]es|[Aa]ux|[Cc]es|[Cc]ette)${S
 const FR_RUN_LIST = new RegExp(String.raw`${WORD_START}(?:Simulations?${SPACE}|${FR_LOWER})${NUMBER_SIGN}(\d+)${FR_NOT_A_RUN}((?:(?:,? et |, | à |–)${FR_NUMBER})*)`, "gu");
 /** The words between two numbers in Chinese: those of a list, then those of a range (至, 到, –). */
 const ZH_BETWEEN = "(?:、|，|和|与|及|至|到|–)";
-/** "第 3 次运行", "第 3、4 和 5 次运行", "第 3 次和第 5 次运行", "第 3 到第 5 次运行": the numbers are between 第 and 次运行, so none is a count. */
-const ZH_RUN_LIST = new RegExp(String.raw`第 ?(\d+)((?: ?次? ?${ZH_BETWEEN} ?第? ?\d+)*) ?次运行`, "g");
+/** More marks of a range, read only where 次运行 closes the list: "第 3～5 次运行", "第 3-5 次运行". */
+const ZH_RANGE_MARKS = "(?:～|~|-|—)";
+/**
+ * "第 3 次运行", "第 3、4 和 5 次运行", "第 3 次和第 5 次运行", "第 3 到第 5 次运行": the numbers are between 第 and 次运行, so none is a
+ * count. Each space of an item has one place to go (" ?" before 次 and after it, never two optional spaces side by side), so a
+ * long list that does not end in 次运行 fails in a time that grows with its length, not with two to the power of it.
+ */
+const ZH_RUN_LIST = new RegExp(String.raw`第 ?(\d+)((?: ?(?:次 ?)?(?:${ZH_BETWEEN}|${ZH_RANGE_MARKS}) ?(?:第 ?)?\d+)*) ?次运行`, "g");
 const ZH_NOT_A_RUN = String.raw`(?!\d|[,.]\d| ?(?:%|％|天|日|周|星期|个|月|年|次|遍|倍|轮|回|人|名|位|例|万|千|百|亿|小时|分钟|种|组|套|批|份|条|场|岁|多|余))`;
 /** The short form, "运行 3", "运行 3 和 5": not the 运行 of "第 3 次运行", which ZH_RUN_LIST reads; "运行 30 天" is a count. */
 const ZH_RUN_SHORT = new RegExp(String.raw`(?<!次)运行 ?#?(\d+)${ZH_NOT_A_RUN}((?: ?${ZH_BETWEEN} ?\d+${ZH_NOT_A_RUN})*)`, "g");
@@ -69,7 +78,7 @@ const RUN_WORDS: { list: RegExp; range: RegExp }[] = [
   { list: RUN_LIST, range: /^(?: to |–)$/ },
   { list: ES_RUN_LIST, range: /^(?: a |–)$/ },
   { list: FR_RUN_LIST, range: /^(?: à |–)$/ },
-  { list: ZH_RUN_LIST, range: /至|到|–/ },
+  { list: ZH_RUN_LIST, range: /至|到|–|～|~|-|—/ },
   { list: ZH_RUN_SHORT, range: /至|到|–/ },
 ];
 
@@ -86,7 +95,8 @@ export function namedRuns(text: string, highest: number): number[] {
       const runs = [last];
       for (const more of match[2].matchAll(/(\D+)(\d+)/g)) {
         const n = Number(more[2]);
-        if (range.test(more[1])) for (let k = last + 1; k < n; k++) runs.push(k);
+        // a number above the highest run is a count: the runs between stop there ("Runs 1 to 999999999999")
+        if (range.test(more[1])) for (let k = last + 1; k < Math.min(n, highest + 1); k++) runs.push(k);
         runs.push(n);
         last = n;
       }
