@@ -34,9 +34,9 @@ const dispersion = (counts: string) =>
   `El ajuste dio a ${counts} la mayor dispersión alrededor de su curva que permite la búsqueda, que es lo que hace un ajuste cuando su curva no sigue los recuentos: da el R₀ por no ajustado.`;
 const fuera = (series: string, one: string) => {
   const uno = (first: string) =>
-    `Se dejó fuera del ajuste el recuento de ${series} ${first}: con el retraso, ${one} entonces procede de una infección anterior al inicio de la simulación, que el modelo no incluye. Para usarlo, ajusta el día de inicio.`;
+    `Se dejó fuera del ajuste el recuento de ${series} ${first}: con el retraso, ${one} entonces procede de una infección anterior al inicio de la simulación, que el modelo no incluye. Para usarlo, ajusta el día en que empiezan los recuentos.`;
   const varios = (first: string) =>
-    `Se dejaron fuera del ajuste los recuentos de ${series} ${first}: con el retraso, ${one} entonces procede de una infección anterior al inicio de la simulación, que el modelo no incluye. Para usarlos, ajusta el día de inicio.`;
+    `Se dejaron fuera del ajuste los recuentos de ${series} ${first}: con el retraso, ${one} entonces procede de una infección anterior al inicio de la simulación, que el modelo no incluye. Para usarlos, ajusta el día en que empiezan los recuentos.`;
   return {
     day: uno("del primer día"),
     week: uno("de la primera semana"),
@@ -172,7 +172,7 @@ export const notes: Catalogue["notes"] = {
     intervalSaysNothing: "Su intervalo no dice nada, por estrecho que sea.",
     consider: (options: string[]) => `Considera ${either(options)}.`,
     options: {
-      seedOrStart: "ajustar las infecciones iniciales o el día de inicio",
+      seedOrStart: "ajustar las infecciones iniciales o el día en que empiezan los recuentos",
       reportingRate: "comprobar la proporción de notificación",
       deathShares: "comprobar la proporción de infectados que mueren y la proporción de defunciones notificadas",
     },
@@ -244,16 +244,16 @@ export const notes: Catalogue["notes"] = {
     },
     startDay: {
       earliest:
-        "El día de inicio ajustado es el día 0, el primero posible: el modelo empieza donde empiezan los recuentos. O bien los recuentos empiezan con el propio brote, o bien las infecciones iniciales son más de las que tenía el brote en ese momento: unas infecciones iniciales menores (los primeros casos del brote) permiten al ajuste situar los recuentos más tarde.",
+        "El ajuste sitúa el día en que empiezan los recuentos en el día 0, el primero posible: el modelo empieza a la vez que los recuentos. O bien los recuentos empiezan con el propio brote, o bien las infecciones iniciales son más de las que tenía el brote en ese momento: unas infecciones iniciales menores (los primeros casos del brote) permiten al ajuste situar los recuentos más tarde.",
       latestFalling:
-        "El día de inicio ajustado es el último que permite la duración de la simulación, y el R₀ ajustado es menor que 1: el modelo solo puede bajar desde sus infecciones iniciales hacia los recuentos, así que las infecciones iniciales son más de las que tenía el brote cuando empezaron los recuentos. Fija las infecciones iniciales en los primeros casos del brote y vuelve a ajustar.",
+        "El ajuste sitúa el día en que empiezan los recuentos tan tarde como lo permite la duración de la simulación, y el R₀ ajustado es menor que 1: el modelo solo puede bajar desde sus infecciones iniciales hacia los recuentos, así que las infecciones iniciales son más de las que tenía el brote cuando empezaron los recuentos. Fija las infecciones iniciales en los primeros casos del brote y vuelve a ajustar.",
       latest:
-        "El día de inicio ajustado es el último que permite la duración de la simulación: para entonces el modelo no ha crecido desde sus infecciones iniciales hasta los primeros recuentos, así que el R₀ ajustado sale empujado hacia arriba. Una simulación más larga da al ajuste los días que necesita.",
+        "El ajuste sitúa el día en que empiezan los recuentos tan tarde como lo permite la duración de la simulación: para entonces el modelo no ha crecido desde sus infecciones iniciales hasta los primeros recuentos, así que el R₀ ajustado sale empujado hacia arriba. Una simulación más larga da al ajuste los días que necesita.",
     },
     unsettled: "La búsqueda no se estabilizó en un único mejor valor, así que los valores ajustados pueden no ser el mejor ajuste.",
     startSearchCut: {
-      counted: (tries: number, day: number) => `La búsqueda del día de inicio se detuvo por falta de tiempo tras ${commaInt(tries)} ${intentos(tries)}, así que el día ${day} puede estar desviado unos días.`,
-      uncounted: (day: number) => `La búsqueda del día de inicio se detuvo por falta de tiempo tras varios intentos, así que el día ${day} puede estar desviado unos días.`,
+      counted: (tries: number, day: number) => `La búsqueda del día en que empiezan los recuentos se detuvo por falta de tiempo tras ${commaInt(tries)} ${intentos(tries)}, así que el día ${day} puede estar desviado unos días.`,
+      uncounted: (day: number) => `La búsqueda del día en que empiezan los recuentos se detuvo por falta de tiempo tras varios intentos, así que el día ${day} puede estar desviado unos días.`,
     },
     withoutInterval: {
       skipped: "Sin intervalo: cada simulación del modelo de este escenario es lenta, y el intervalo necesita miles de simulaciones.",
@@ -264,20 +264,20 @@ export const notes: Catalogue["notes"] = {
     rateFitted: {
       plain: "La proporción de notificación se ajustó junto con el R₀.",
       withInterval: (low: string, high: string) => `La proporción de notificación se ajustó junto con el R₀ (intervalo del 95 %: ${low} a ${high}).`,
-      besideDeaths: "Las defunciones fijan el tamaño de la epidemia, así que es tan fiable como la proporción de infectados que mueren: si esa proporción es la mitad de la real, la proporción de notificación ajustada también es la mitad.",
-      alone: "Los recuentos de una sola ola dicen poco sobre ella, así que tómala como poco determinada; una proporción de notificación conocida da un R₀ más firme.",
+      besideDeaths: "Las defunciones fijan el tamaño de la epidemia, así que la proporción de notificación es tan fiable como la proporción de infectados que mueren: si esta es la mitad de la real, la proporción de notificación ajustada también es la mitad.",
+      alone: "Los recuentos de una sola ola dicen poco sobre la proporción de notificación, así que tómala como poco determinada; una proporción de notificación conocida da un R₀ más firme.",
     },
     immune: {
       plain: (r0: number, rStart: number) => inmunes(r0, rStart, ""),
       withInterval: (r0: number, rStart: number, low: number, high: number) => inmunes(r0, rStart, ` (intervalo del 95 %: ${fmtValue(low)} a ${fmtValue(high)})`),
     },
     seedRaised: (seed: string, raisedTo: string) =>
-      `La proporción ajustada de infectados el día 0 (${seed}) es menos de un agente, así que la simulación empezó con un agente (${raisedTo}): con más agentes, o en una simulación compartimental, se empezaría con la proporción ajustada.`,
+      `La proporción ajustada de infectados el día 0 (${seed}) corresponde a menos de un agente, así que la simulación empezó con un agente (${raisedTo}): con más agentes, o en una simulación compartimental, se empezaría con la proporción ajustada.`,
     standIn: {
       wellMixed:
-        "El ajuste se hizo con un modelo compartimental de contacto homogéneo con el mismo R₀, porque un ajuste necesita miles de simulaciones; la simulación misma es con agentes en la red de contactos propia del escenario con el R₀ ajustado, así que su curva puede diferir algo de la ajustada.",
+        "El ajuste se hizo con un modelo compartimental de mezcla homogénea con el mismo R₀, porque un ajuste necesita miles de simulaciones; la simulación misma se hace con agentes en la red de contactos propia del escenario con el R₀ ajustado, así que su curva puede diferir algo de la ajustada.",
       lasting: "Con contactos que duran días, una simulación se propaga menos de lo que indica su R₀, así que espera que la simulación quede por debajo de los recuentos.",
-      compartmental: "El ajuste se hizo con el escenario como modelo compartimental, porque un ajuste necesita miles de simulaciones; la simulación misma es con agentes con el R₀ ajustado.",
+      compartmental: "El ajuste se hizo con el escenario como modelo compartimental, porque un ajuste necesita miles de simulaciones; la simulación misma se hace con agentes con el R₀ ajustado.",
     },
     generation: (days: number) =>
       `El R₀ se deduce de la rapidez con que cambian los recuentos y del tiempo entre una infección y la siguiente, que en este modelo es en promedio de unos ${fmtValue(days)} ${dias(days)}. Si se sabe que el intervalo serial de la enfermedad es distinto, el R₀ cambia con él: para recuentos que crecen, un tiempo más corto implica un R₀ más bajo.`,

@@ -308,6 +308,20 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("the %s catalogue", (
   });
 });
 
+describe("the French catalogue", () => {
+  // French spaces : ; ! ? from the word before and « » from their words with a no-break space, so a line never starts with one;
+  // the names of countries and areas are written by scripts/countryNames.mjs, the United Nations' groups as the UN names them
+  it("has a no-break space, never a plain one, before : ; ! ? and inside « »", () => {
+    const texts = [
+      ...leaves(catalogueFor("fr")).flatMap(([key, value]): [string, string][] => (typeof value === "string" ? [[key, value]] : [])),
+      ...callsIn("fr").flatMap(({ key, entry, examples }) => examples.map((args): [string, string] => [shown(key, args), entry(...args)])),
+    ];
+    expect(texts.length).toBeGreaterThan(1000);
+    const plain = texts.filter(([key, text]) => / [:;!?]|« | »/.test(text) && !key.startsWith("names.countries."));
+    expect(plain.map(([key, text]) => `${key}: ${text}`)).toEqual([]);
+  });
+});
+
 describe("the texts in the browser", () => {
   function Probe() {
     return `${useLocale()}:${useTexts().languageMenu.label}`;

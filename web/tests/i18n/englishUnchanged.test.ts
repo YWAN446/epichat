@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { COUNTS_CALLS, COUNTS_CASES, FIT_BRANCHES, FIT_RUNS, FULL_PROFILE, MEMORIES, REFERENCE_CASES, TOOL_STEPS, WHAT_IF_PAYLOADS, conversation, markup, recorded, screens } from "../helpers/screens";
 import { fakeAdmin } from "../helpers/fakeAdmin";
-import { leaves } from "../helpers/i18n";
+import { BARE_NUMBERS, NARROW_COUNTS, leaves } from "../helpers/i18n";
 import { searchError } from "../chat/helpers";
 import { FIXTURE } from "../report/fixture";
 import { POST as readCounts } from "@/app/api/counts/read/route";
@@ -121,8 +121,10 @@ function literalPieces(source: string): string[] {
 }
 
 const CALIBRATION_SOURCE = readFileSync(new URL("../../lib/sim/calibration.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-/** calibrationNotes: from its comment to calibrationTold's. */
-const NOTES_SOURCE = CALIBRATION_SOURCE.slice(CALIBRATION_SOURCE.indexOf("/** What a reader needs beside the fitted numbers"), CALIBRATION_SOURCE.indexOf("/** What the assistant reads after a run"));
+/** calibrationNotes: from its comment to calibrationTold's (each found, checked below). */
+const NOTES_FROM = CALIBRATION_SOURCE.indexOf("/** What a reader needs beside the fitted numbers");
+const NOTES_TO = CALIBRATION_SOURCE.indexOf("/** What the assistant reads after a run");
+const NOTES_SOURCE = CALIBRATION_SOURCE.slice(NOTES_FROM, NOTES_TO);
 
 /**
  * The forms an entry of a fit's notes writes: a text as it is, a function called with each of its examples
@@ -139,6 +141,30 @@ function formsOf(key: string, entry: unknown, examples: unknown, own: ReadonlySe
     const form = write(...args.map((value) => (Array.isArray(value) ? value.map(mark) : mark(value))));
     if (!forms.has(form)) forms.set(form, `${key}#${i + 1}`);
   });
+  return [...forms].map(([form, label]) => [label, form]);
+}
+
+/** Lists of numbers by entry and place, read at any key. */
+type Places = Record<string, Record<number, string> | undefined>;
+
+/**
+ * The forms of an entry of a fit's notes with each number it counts at 1, the other values marks as in formsOf: the singular
+ * of the noun after it ("1 day"), which a mark does not write. A number of NARROW_COUNTS (never 1) or BARE_NUMBERS (no noun)
+ * has none. Each form is labelled by its key and the place of the number.
+ */
+function onesOf(key: string, entry: unknown, examples: unknown, own: ReadonlySet<string>): [label: string, form: string][] {
+  if (typeof entry === "string") return [];
+  const write = entry as (...values: unknown[]) => string;
+  const mark = (value: unknown) => (typeof value === "string" && own.has(value) ? value : MARK_OPEN);
+  const at = `notes.fit.${key}`;
+  const forms = new Map<string, string>();
+  for (const args of examples as unknown[][]) {
+    args.forEach((value, place) => {
+      if (typeof value !== "number" || (NARROW_COUNTS as Places)[at]?.[place] !== undefined || (BARE_NUMBERS as Places)[at]?.[place] !== undefined) return;
+      const form = write(...args.map((other, i) => (i === place ? 1 : Array.isArray(other) ? other.map(mark) : mark(other))));
+      if (!forms.has(form)) forms.set(form, `${key}(${place})`);
+    });
+  }
   return [...forms].map(([form, label]) => [label, form]);
 }
 
@@ -162,6 +188,12 @@ const NOTES_ONLY = [
   ...["edge.text#3", "edge.text#4"],
   // a sampler's interval, by whether it held the scatter and how approximate it was, and the settings it does not cover
   ...["sampler.covers.fewerDraws", "sampler.coversHeld.unsettled", "sampler.notCovered#1", "sampler.notCovered#4"],
+];
+
+/** The numbers the fit's notes count, each recorded at 1 in notes.txt (onesOf). */
+const COUNTED_AT_ONE = [
+  "caseDelay.mean(0)", "caseDelay.spread(0)", "deaths.delayFitted.mean(0)", "deaths.delayFitted.spread(0)", "deaths.delaySet.mean(0)", "deaths.delaySet.spread(0)",
+  "generation(0)", "normal.widened(0)",
 ];
 
 /** The forms of a counted noun the English entries choose between, each as the notes write it. */
@@ -215,8 +247,14 @@ describe("what English says today, word for word", () => {
     });
 
     // every entry of the fit's notes (notes.fit) in each of its forms, both in notes.txt and, but NOTES_ONLY, in what the
-    // assistant reads after a fitted run; calibrationNotes itself writes no text, only the keys it compares and picks (caseCounts)
+    // assistant reads after a fitted run; calibrationNotes itself writes no text, only the keys it compares and picks (caseCounts),
+    // and pushes its notes in 23 places, so a new place (a new condition, even for entries already reached) needs its count here
+    // and a result in notes.txt
     it("reaches every entry in each of its forms, both in notes.txt and in what the assistant reads after a fitted run", async () => {
+      expect(NOTES_FROM).toBeGreaterThan(0);
+      expect(NOTES_TO).toBeGreaterThan(NOTES_FROM);
+      expect(NOTES_SOURCE).toContain("export function calibrationNotes(t: Catalogue, c: CalibrationResult): string[] {");
+      expect(NOTES_SOURCE.match(/notes\.push\(/g)).toHaveLength(23);
       expect(literalPieces(NOTES_SOURCE).filter((piece) => !/^[a-z][A-Za-z0-9_]*$/.test(piece))).toEqual([]);
       const entries = leaves(en.notes.fit);
       const own = new Set(entries.flatMap(([, entry]) => (typeof entry === "string" ? [entry] : [])));
@@ -234,7 +272,33 @@ describe("what English says today, word for word", () => {
         expect(notes, words).toContain(words);
         expect(told, words).toContain(words);
       }
+      const ones = entries.flatMap(([key, entry]) => onesOf(key, entry, examplesOf(key), own));
+      expect(ones.map(([label]) => label)).toEqual(COUNTED_AT_ONE);
+      expect(ones.filter(([, form]) => !asPattern(form).test(notes)).map(([label, form]) => `${label}: ${form}`)).toEqual([]);
     });
+  });
+
+  // a day counted as one, which no recording shows in these entries (the fit's notes have theirs in notes.txt); the
+  // literature's notes write "1 days" as Python's check_params does, which tests/sim/parity.test.ts holds them to
+  it("a delay and a measure's start of one day", () => {
+    const late = "after a person becomes infectious, but the infectious period is 1 day on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.";
+    expect([
+      en.parameters.calibration.caseDelay(1),
+      en.parameters.calibration.deathDelay(1),
+      en.data.calibration.caseDelay(1),
+      en.data.calibration.caseDelaySpread(1, 0.5),
+      en.data.calibration.deathDelaySpread(1, 0.5),
+      en.notes.late.treatment(1, 1),
+      en.notes.late.isolation(1, 1),
+    ]).toEqual([
+      "cases 1 day after infection",
+      "deaths 1 day after the infectious period",
+      "cases reported 1 day after infection",
+      "cases reported 1 day after infection (sd 0.5)",
+      "deaths 1 day after the infectious period (sd 0.5)",
+      `The treatment starts 1 day ${late}`,
+      `The isolation starts 1 day ${late}`,
+    ]);
   });
 
   // no configure_simulation reaches this ending of rateNotInCounts: a calibration needs at least four counts, and weekly counts give a step each

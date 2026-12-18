@@ -130,12 +130,12 @@ export const data = {
     counts: (counts: number) => `${commaInt(counts)} counts`,
     countsOfCases: (counts: number) => `${commaInt(counts)} counts of cases`,
     countsOfDeaths: (counts: number) => `${commaInt(counts)} counts of deaths`,
-    caseDelay: (days: number) => `cases reported ${fmtValue(days)} days after infection`,
+    caseDelay: (days: number) => `cases reported ${fmtValue(days)} ${plural("en", days, { one: "day", other: "days" })} after infection`,
     /** `sd` is the delay's standard deviation, in days. */
-    caseDelaySpread: (days: number, sd: number) => `cases reported ${fmtValue(days)} days after infection (sd ${fmtValue(sd)})`,
+    caseDelaySpread: (days: number, sd: number) => `cases reported ${fmtValue(days)} ${plural("en", days, { one: "day", other: "days" })} after infection (sd ${fmtValue(sd)})`,
     noCaseDelay: "no case delay",
     /** The delay of the deaths without its spread is parameters.calibration.deathDelay. */
-    deathDelaySpread: (days: number, sd: number) => `deaths ${fmtValue(days)} days after the infectious period (sd ${fmtValue(sd)})`,
+    deathDelaySpread: (days: number, sd: number) => `deaths ${fmtValue(days)} ${plural("en", days, { one: "day", other: "days" })} after the infectious period (sd ${fmtValue(sd)})`,
     noDeathDelay: "no death delay",
     weekly: "weekly",
     daily: "daily",

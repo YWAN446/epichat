@@ -9,7 +9,7 @@ import { commaInt, fmtValue } from "../../../sim/pyformat";
 // in the screen's words. A value written as Python wrote it (f1, g4, a range as the literature file writes it), a share
 // already in percent and an R to two decimals are strings, written by the caller.
 
-// A fit's notes (notes.fit): a day counted, and the sentences that differ only by the counts or the series they name.
+// A day counted (notes.late, notes.fit); then, for a fit's notes, the sentences that differ only by the counts or the series they name.
 const dayWord = (n: number) => plural("en", n, { one: "day", other: "days" });
 const far = (counts: string) => (share: string, options: string[]) =>
   `The fitted curve is far from the ${counts} (on average ${share} of the mean count away), so this R₀ is not a good description of them${options.length > 0 ? `: consider ${options.join(", or ")}` : ""}.`;
@@ -153,9 +153,9 @@ export const notes = {
   /** A treatment or an isolation that starts once most people have recovered: its delay and the infectious period, in days. */
   late: {
     treatment: (delay: number, infectious: number) =>
-      `The treatment starts ${delay} days after a person becomes infectious, but the infectious period is ${infectious} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`,
+      `The treatment starts ${delay} ${dayWord(delay)} after a person becomes infectious, but the infectious period is ${infectious} ${dayWord(infectious)} on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`,
     isolation: (delay: number, infectious: number) =>
-      `The isolation starts ${delay} days after a person becomes infectious, but the infectious period is ${infectious} days on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`,
+      `The isolation starts ${delay} ${dayWord(delay)} after a person becomes infectious, but the infectious period is ${infectious} ${dayWord(infectious)} on average: most people recover first, so it changes little. A shorter delay (delay_days) would let it act.`,
   },
   /** A chosen reference or values found on the web that kept the transmission rate, so R0 moved: two or three sentences. */
   keptBeta: {

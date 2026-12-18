@@ -671,8 +671,8 @@ function fitOf(...branches: Partial<CalibrationResult>[]): CalibrationResult {
 }
 
 /*
- * Every combination of the choices inside one sentence of a note, for the sentences with more than one choice (notes.txt only: the
- * runs above carry each piece of them to the assistant).
+ * Every combination of the choices inside one sentence of a note, for the sentences with more than one choice, and a day counted
+ * as one in each note that counts days (notes.txt only: the runs above carry each piece of them to the assistant).
  */
 type Series = "cases" | "deaths";
 /** The counts a curve is far from, and the options the note offers, which the values fitted take away. */
@@ -712,6 +712,13 @@ const COMBINATIONS: [string, Partial<CalibrationResult>][] = [
   ["a sampler's interval, the reporting rate fitted", { ...SAMPLER, fitted: ["reporting_rate"] }],
   ["a sampler's interval of deaths alone", { ...SAMPLER, ...DEATHS_ALONE }],
   ["a sampler's interval of cases and deaths", { ...SAMPLER, ...DEATHS_TOO }],
+  // a day counted as one in each note that counts days (the singular, which the other results do not reach)
+  ["a delay of the cases of a day", { case_delay_days: 1 }],
+  ["a delay of the cases of a day on average, with a spread", { case_delay_days: 1, case_delay_sd_days: 0.5 }],
+  ["a delay of the deaths of a day", { ...DEATHS_TOO, death_delay_days: 1 }],
+  ["a delay of the deaths of a day on average, with a spread", { ...DEATHS_TOO, death_delay_days: 1, death_delay_sd_days: 0.5 }],
+  ["the deaths' delay fitted at a day on average, with a spread", { ...DEATHS_TOO, fitted: ["death_delay"], at_bound: ["death_delay"], death_delay_days: 1, death_delay_sd_days: 0.5 }],
+  ["a day from one infection to the next", { generation_days: 1 }],
 ];
 
 /** One result for each branch of calibrationNotes, under its name, then one for each combination of choices in a sentence (notes.txt). */

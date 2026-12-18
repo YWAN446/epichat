@@ -113,7 +113,7 @@ export const fr: Catalogue = {
       length: (min: number) => `Au moins ${commaInt(min)} ${plural("fr", min, { one: "caractère", many: "de caractères", other: "caractères" })}`,
       letter: "Une lettre (de a à z)",
       digit: "Un chiffre",
-      special: "Un caractère spécial, par exemple ! @ # -",
+      special: "Un caractère spécial, par exemple ! @ # -",
       met: "(respectée)",
       notMet: "(pas encore respectée)",
     },

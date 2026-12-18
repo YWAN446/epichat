@@ -379,3 +379,22 @@
 == a sampler's interval of cases and deaths
 - The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, so the model fixes the gap between the cases and the deaths; where real deaths come later than that, the deaths fit poorly: give the delay (death_delay_days) or have it fitted (fit_death_delay).
 - The interval covers the scatter of the counts around this model. It does not cover doubt about the model itself, the infectious period, the reporting rate, the share of infections that die or the other settings.
+
+== a delay of the cases of a day
+- A reported case was taken to come 1 day after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.
+
+== a delay of the cases of a day on average, with a spread
+- A reported case was taken to come on average 1 day (sd 0.5) after the infection, as set; the run's own curves count an infection on the day it happens, so they are that much earlier than the reported cases.
+
+== a delay of the deaths of a day
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and a reported death was taken to come 1 day after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+
+== a delay of the deaths of a day on average, with a spread
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and a reported death was taken to come on average 1 day (sd 0.5) after that, as set; the run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+
+== the deaths' delay fitted at a day on average, with a spread
+- The deaths are fitted with the share of infections that die taken as set: the deaths cannot tell a larger epidemic from a deadlier disease, so an error in that share moves the fitted R₀. In the model a death comes at the end of the infectious period, and the time from then to the reported death was fitted with the R₀, from the gap between the cases and the deaths: on average 1 day (sd 0.5), a spread that was set as a share of the mean and not fitted. It is the best-fitting value and has no interval. It is read from the first deaths too, so it holds only if the counts begin with the outbreak: for counts that begin later, fit the start day as well (fit_start), or the delay comes out too short. The run's own curve of deaths has no such delay, so it is that much earlier than the reported one.
+- The fitted delay of the reported deaths is the shortest the search allows (a day): the reported deaths come as early as the model's own deaths, or earlier, so the counts give no delay. Check that the cases and the deaths are of the same periods, and the infectious period, since the model's deaths fall at its end.
+
+== a day from one infection to the next
+- The R₀ is read from how fast the counts change and from the time between one infection and the next, which in this model averages about 1 day. Where the disease's serial interval is known to differ, the R₀ differs with it: for counts that grow, a shorter time means a lower R₀.
