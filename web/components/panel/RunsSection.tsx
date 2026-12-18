@@ -9,7 +9,6 @@ import { bandRuns } from "@/lib/sim/headline";
 import { defaultRows } from "@/lib/client/parameters";
 import { runNumbersSkip, type RunArtifact } from "@/lib/client/artifacts";
 import { viewsFor, type ChartView } from "@/lib/client/chart";
-import { storedSentences } from "@/lib/client/format";
 import { CHART_VIEWS } from "@/lib/enums";
 import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import { entryOf } from "@/lib/records";
@@ -171,9 +170,10 @@ function RunEntry({ run, open: initiallyOpen, onChartView, view: forced }: { run
             </details>
           )}
           {p.warnings.length > 0 && (
-            // stored with the run, in the language of the page it was made on (English before stage 3)
+            // stored with the run, in the language of the page it was made on (English before stage 3); a space between whole
+            // warnings, in every language, so that none runs into the next
             <p className="text-xs text-warn-ink" {...stored(p.language)}>
-              {storedSentences(texts, p.warnings, p.language)}
+              {p.warnings.join(" ")}
             </p>
           )}
         </div>

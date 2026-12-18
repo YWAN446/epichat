@@ -5,7 +5,6 @@
  * The builders take the catalogue first: the screen passes the page's, the tools, the report and the script pass `en`.
  */
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
-import type { Locale } from "@/lib/i18n/locales";
 import { libraryModel } from "@/lib/sim/library";
 import type { Duration, Seed, SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
@@ -425,14 +424,6 @@ function calibrationFieldText(t: Catalogue, value: unknown): string {
     c.interval === false ? w.noInterval : null,
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? t.quantities.phrases(parts) : w.set;
-}
-
-/**
- * A tool's warnings as one paragraph: joined as the page's language joins sentences when they were stored in it, else by a space
- * (English, the language of everything stored before stage 3, joins so; the stored language's own catalogue is not at hand).
- */
-export function storedSentences(t: Catalogue, warnings: string[], written: Locale | undefined): string {
-  return (written ?? "en") === t.locale ? t.notes.sentences(warnings) : warnings.join(" ");
 }
 
 /** The simulation's unit of each database parameter a chosen reference sets (lib/tools/chosenReference.ts converts into it). */

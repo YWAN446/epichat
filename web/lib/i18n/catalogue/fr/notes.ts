@@ -9,7 +9,8 @@ const label = quantities.parameterLabels;
 const personnes = (n: number) => plural("fr", n, { one: "personne", many: "de personnes", other: "personnes" });
 const infections = (n: number) => plural("fr", n, { one: "infection", many: "d'infections", other: "infections" });
 const jours = (n: number) => plural("fr", n, { one: "jour", many: "de jours", other: "jours" });
-const outside = (named: string, disease: string, range: string, source: string) => `${named}, hors de la fourchette de la littérature (${disease} : ${range}). Source : ${source}`;
+// the source in the brackets, so that the sentence closes after its address
+const outside = (named: string, disease: string, range: string, source: string) => `${named}, hors de la fourchette de la littérature (${disease} : ${range} ; source : ${source}).`;
 const seedMakes = (made: number, inFirst: string) => `Ces infections initiales causent environ ${commaInt(made)} ${infections(made)} ${inFirst}, avant même que la flambée ne progresse`;
 const startsAbove = "le modèle commence donc au-dessus des décomptes, et l'ajustement peut alors maintenir le début au jour 0 ou donner un R₀ trop bas";
 const rise = "Les décomptes montent jusqu'à un pic puis redescendent, et jusqu'au pic ils totalisent";
@@ -130,9 +131,9 @@ export const notes: Catalogue["notes"] = {
     `La population de la zone (${area} : ${commaInt(population)}) est supérieure à celle du pays (${country} : ${commaInt(countryPopulation)}) ; vérifiez ce chiffre.`,
   noMatrix: {
     backToDefault: (country: string) =>
-      `${noMatrix} : les contacts par âge reviennent donc à la matrice par défaut, à titre d'illustration (auparavant ceux d'un autre pays : ${country}), avec les âges propres au lieu.`,
+      `${noMatrix} : les contacts par âge reviennent donc à la matrice d'illustration par défaut (auparavant ceux d'un autre pays : ${country}), avec les âges propres au lieu.`,
     keptByHand: `${noMatrix} : les contacts par âge restent ceux définis dans la conversation, avec les âges propres au lieu.`,
-    keptDefault: `${noMatrix} : les contacts par âge restent ceux de la matrice par défaut, à titre d'illustration, avec les âges propres au lieu.`,
+    keptDefault: `${noMatrix} : les contacts par âge restent ceux de la matrice d'illustration par défaut, avec les âges propres au lieu.`,
   },
   heldForChoice: "Pas encore simulé : les cas initiaux sont moins nombreux que les personnes représentées par un agent, EpiChat vous demande donc comment les simuler.",
 };

@@ -9,7 +9,8 @@ const label = quantities.parameterLabels;
 const personas = (n: number) => plural("es", n, { one: "persona", many: "de personas", other: "personas" });
 const infecciones = (n: number) => plural("es", n, { one: "infección", many: "de infecciones", other: "infecciones" });
 const dias = (n: number) => plural("es", n, { one: "día", many: "de días", other: "días" });
-const outside = (named: string, disease: string, range: string, source: string) => `${named}, fuera del rango de la bibliografía (${disease}: ${range}). Fuente: ${source}`;
+// the source in the brackets, so that the sentence closes after its address
+const outside = (named: string, disease: string, range: string, source: string) => `${named}, fuera del rango de la bibliografía (${disease}: ${range}; fuente: ${source}).`;
 const seedMakes = (made: number, inFirst: string) => `Esas infecciones iniciales causan alrededor de ${commaInt(made)} ${infecciones(made)} ${inFirst}, antes incluso de que crezca el brote`;
 const startsAbove = "así que el modelo empieza por encima de los recuentos: el ajuste puede entonces dejar el inicio en el día 0 o dar un R₀ demasiado bajo";
 const rise = "Los recuentos suben hasta un pico y vuelven a bajar, y hasta el pico suman";
@@ -104,9 +105,9 @@ export const notes: Catalogue["notes"] = {
   diseaseDeathsOnly: "Las defunciones de esta simulación son solo las defunciones por la enfermedad; las de todas las causas, incluida la enfermedad, no aparecen en ningún gráfico.",
   late: {
     treatment: (delay: number, infectious: number) =>
-      `El tratamiento empieza ${delay} ${dias(delay)} después de que una persona se vuelve infecciosa, pero el período infeccioso dura de media ${infectious} ${dias(infectious)}: la mayoría se recupera antes, así que cambia poco. Un retraso más corto le permitiría actuar.`,
+      `El tratamiento empieza ${delay} ${dias(delay)} después de que una persona se vuelva infecciosa, pero el período infeccioso dura de media ${infectious} ${dias(infectious)}: la mayoría se recupera antes, así que cambia poco. Un retraso más corto le permitiría actuar.`,
     isolation: (delay: number, infectious: number) =>
-      `El aislamiento empieza ${delay} ${dias(delay)} después de que una persona se vuelve infecciosa, pero el período infeccioso dura de media ${infectious} ${dias(infectious)}: la mayoría se recupera antes, así que cambia poco. Un retraso más corto le permitiría actuar.`,
+      `El aislamiento empieza ${delay} ${dias(delay)} después de que una persona se vuelva infecciosa, pero el período infeccioso dura de media ${infectious} ${dias(infectious)}: la mayoría se recupera antes, así que cambia poco. Un retraso más corto le permitiría actuar.`,
   },
   keptBeta: {
     reference: (from: number, to: number) => `Al aplicar esta referencia se mantuvo la tasa de transmisión (β), así que el R₀ pasó de ${from} a ${to}.`,
@@ -118,9 +119,9 @@ export const notes: Catalogue["notes"] = {
   },
   fitEnded: {
     fit: (fit: string, lever: string, value: number) =>
-      `Este cambio en las intervenciones terminó el ajuste (${fit}) y conservó el valor ajustado (${lever}: ${fmtValue(value)}), así que la próxima simulación muestra el cambio frente a la simulación de referencia ajustada.`,
+      `Este cambio en las intervenciones puso fin al ajuste (${fit}) y conservó el valor ajustado (${lever}: ${fmtValue(value)}), así que la próxima simulación muestra el cambio frente a la simulación de referencia ajustada.`,
     fitAgain: "Para volver a ajustar con el cambio aplicado, pide de nuevo el ajuste.",
-    calibration: (found: string) => `Este cambio en las intervenciones terminó la calibración y conservó lo que encontró (${found}), así que la próxima simulación muestra el cambio frente a la simulación de referencia calibrada.`,
+    calibration: (found: string) => `Este cambio en las intervenciones puso fin a la calibración y conservó lo que encontró (${found}), así que la próxima simulación muestra el cambio frente a la simulación de referencia calibrada.`,
     calibrationAgain: "Para volver a ajustar con el cambio aplicado, pide de nuevo la calibración (lo adecuado si la medida ya estaba en vigor mientras se contaban los casos).",
     levers: { beta: "tasa de transmisión", network_beta: "multiplicador de la red", rel_sus_cv: "variación de la susceptibilidad", behavior_response: "respuesta conductual" },
   },

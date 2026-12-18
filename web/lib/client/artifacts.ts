@@ -6,6 +6,7 @@
 import type { Block } from "@/lib/chat/events";
 import type { ReportPayload } from "@/lib/report/document";
 import { coerceParams, type SimParams } from "@/lib/sim/params";
+import type { Locale } from "@/lib/i18n/locales";
 import type { ChosenSource, ConfigPayload, DataPayload, DiseasePayload, PopulationView, RunPayload } from "@/lib/tools/types";
 import { toolDetail } from "./toolLine";
 
@@ -19,6 +20,8 @@ export type ActivityItem = {
   ok: boolean;
   detail: string;
   durationMs: number | null;
+  /** The language of a held run's message in `detail`, when not English (ToolErrorPayload.language); any other tool's detail is English. */
+  language?: Locale;
 };
 export type Artifacts = {
   /** The latest successful disease lookup. */
@@ -94,7 +97,8 @@ export function deriveArtifacts(turns: { id: string; blocks: Block[] }[]): Artif
       }
       if (block.kind !== "tool_result") continue;
       const duration = block.payload?.duration_ms;
-      out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, detail: toolDetail(block.payload), durationMs: typeof duration === "number" ? duration : null });
+      const language = block.payload?.kind === "tool_error" ? block.payload.language : undefined;
+      out.activity.push({ turnId: turn.id, kind: "tool", name: block.name, ok: block.ok, detail: toolDetail(block.payload), durationMs: typeof duration === "number" ? duration : null, ...(language ? { language } : {}) });
       if (!block.ok) continue;
       const payload = block.payload;
       if (payload.kind === "disease") {

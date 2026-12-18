@@ -33,8 +33,8 @@ export function toolName(t: Catalogue, name: string): { icon: string; name: stri
 }
 
 const MAX_CHARS = 160;
-/** The card's own bookkeeping, never part of the line; `changed` is a list of objects the line could not read. */
-const HIDDEN = new Set(["kind", "duration_ms", "series", "changed"]);
+/** The card's own bookkeeping, never part of the line; `changed` is a list of objects the line could not read, `language` the language of a payload's notes. */
+const HIDDEN = new Set(["kind", "duration_ms", "series", "changed", "language"]);
 
 /** The technical detail of a tool call: Python's format_agent_tool_line over the payload's first four fields, in no language. */
 export function toolDetail(payload: CardPayload | undefined): string {

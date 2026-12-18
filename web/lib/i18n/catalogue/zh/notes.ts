@@ -4,7 +4,8 @@ import { quantities } from "./quantities";
 
 // The parameters by the names the screen gives them.
 const label = quantities.parameterLabels;
-const outside = (named: string, disease: string, range: string, source: string) => `${named}，超出文献范围（${disease}：${range}）。来源：${source}`;
+// the source in the brackets, so that the sentence closes after its address
+const outside = (named: string, disease: string, range: string, source: string) => `${named}，超出文献范围（${disease}：${range}；来源：${source}）。`;
 const seedMakes = (made: number, inFirst: string) => `这些初始感染在暴发增长之前，${inFirst}就会造成约 ${commaInt(made)} 例感染`;
 const startsAbove = "因此模型一开始就高于计数：拟合可能会把起始日停在第 0 天，或给出偏低的 R₀";
 const poor = "因此拟合只能跟上上升或下降其中之一，无法兼顾，拟合效果会很差";
@@ -41,8 +42,8 @@ export const notes: Catalogue["notes"] = {
         aboveZero: (made: number, inFirst: string, count: number) => `${seedMakes(made, inFirst)}，而第一个大于零的计数是 ${fmtValue(count)}，${startsAbove}。`,
       },
       rateFitted: {
-        first: (made: number, inFirst: string, count: number) => `${seedMakes(made, inFirst)}，而第一个计数是 ${fmtValue(count)}，${startsAbove}或偏低的报告率。`,
-        aboveZero: (made: number, inFirst: string, count: number) => `${seedMakes(made, inFirst)}，而第一个大于零的计数是 ${fmtValue(count)}，${startsAbove}或偏低的报告率。`,
+        first: (made: number, inFirst: string, count: number) => `${seedMakes(made, inFirst)}，而第一个计数是 ${fmtValue(count)}，${startsAbove} 或偏低的报告率。`,
+        aboveZero: (made: number, inFirst: string, count: number) => `${seedMakes(made, inFirst)}，而第一个大于零的计数是 ${fmtValue(count)}，${startsAbove} 或偏低的报告率。`,
       },
     },
     setSeed: "请将初始感染设为此次暴发的最初病例数（如不清楚，则设为 1）。",
@@ -63,7 +64,7 @@ export const notes: Catalogue["notes"] = {
       },
     },
     turnsDown: (share: string, r: string, days: number) =>
-      `计数期间此情景中没有任何变化，因此模型中的暴发只有在易感者不足时才会回落；而在 ${share} 的易感者被感染时就回落的暴发，其开始时的再生数约为 ${r}，需要 ${commaInt(days)} 天或更长时间才能翻倍。`,
+      `计数期间此情景中没有任何变化，因此模型中的暴发只有在易感者不足时才会回落；而在 ${share} 的易感者被感染时就回落的暴发，其开始时的有效再生数约为 ${r}，需要 ${commaInt(days)} 天或更长时间才能翻倍。`,
     climb: {
       week: (from: number, peak: number, days: number) => `计数在 ${days} 天内从每周 ${fmtValue(from)} 升至每周 ${fmtValue(peak)}，${poor}。`,
       perDays: (from: number, peak: number, step: number, days: number) => `计数在 ${days} 天内从每 ${commaInt(step)} 天 ${fmtValue(from)} 升至 ${fmtValue(peak)}，${poor}。`,
@@ -95,9 +96,9 @@ export const notes: Catalogue["notes"] = {
   diseaseDeathsOnly: "此次运行中的死亡只计因病死亡；所有原因的死亡（包括该病）不在任何图表中显示。",
   late: {
     treatment: (delay: number, infectious: number) =>
-      `治疗在感染者具有传染性 ${delay} 天后才开始，但传染期平均只有 ${infectious} 天：大多数人会先康复，因此作用很小。缩短延迟才能让它发挥作用。`,
+      `治疗在感染者具有传染性 ${delay} 天后才开始，但传染期平均只有 ${infectious} 天：大多数人会先康复，因此作用很小。缩短延迟可以让它发挥作用。`,
     isolation: (delay: number, infectious: number) =>
-      `隔离在感染者具有传染性 ${delay} 天后才开始，但传染期平均只有 ${infectious} 天：大多数人会先康复，因此作用很小。缩短延迟才能让它发挥作用。`,
+      `隔离在感染者具有传染性 ${delay} 天后才开始，但传染期平均只有 ${infectious} 天：大多数人会先康复，因此作用很小。缩短延迟可以让它发挥作用。`,
   },
   keptBeta: {
     reference: (from: number, to: number) => `应用此参考文献时保持了传播率（β）不变，因此 R₀ 从 ${from} 变为 ${to}。`,

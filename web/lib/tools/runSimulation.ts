@@ -182,7 +182,7 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const popScale = popScaleFor(scalingPopulation(scenario), scenario.params.run.n_agents);
   // owner's test 2026-12-04: initial cases below one agent are the user's call before anything runs
   const small = seedHold(scenario, input, deps.limits.maxAgentYears);
-  if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: deps.texts.notes.heldForChoice } };
+  if (small) return { content: JSON.stringify({ not_run: true, small_seed: small, instruction: SMALL_SEED_ASK }), payload: { kind: "tool_error", message: deps.texts.notes.heldForChoice, ...notesLanguage(deps) } };
   if (scenario.params.run.solver === null) scenario.params = { ...scenario.params, run: { ...scenario.params.run, solver: recommendSolver(ruleView(scenario.params, popScale)).recommended } };
   // The owner's decision of 2026-12-05: a compartmental run uses the real population itself. It is sent the population as its
   // size and its counts in people, so nothing is rounded to agents and nothing is scaled back; the scenario keeps its agents for
@@ -200,11 +200,12 @@ export async function runSimulation(input: RunSimulationArgs, deps: ToolDeps): P
   const previous = scenario.hasRun ? await deps.previousRun() : null;
   const result = inPeople(await deps.sim.simulate(toAgentUnits(params, scale), scale, deps.contextText, disease), scale, params);
   // what the counts and the calibration's settings call for is said with the run too: the population can be fetched after the
-  // last configure call. The assistant reads the warnings in English; the run is stored with the person's, which its card shows.
+  // last configure call. The assistant reads the warnings in English, and the run is stored with them (the row has no language,
+  // and the report and the Researcher view read it in English); the payload, which the run's card reads, has the person's.
   const counted = scenario.params;
   const { told: warnings, shown } = inBoth(deps, (t) => [...paramWarnings(t, scenario, params, deps), ...runNotes(t, params), ...calibrationWarnings(t, counted, population ?? counted.run.n_agents)]);
   const dataSources = [...scenario.dataSources];
-  const runId = await deps.onRun({ params, popScale: scale, result, warnings: shown, dataSources });
+  const runId = await deps.onRun({ params, popScale: scale, result, warnings, dataSources });
 
   if (!result.ok) {
     const detail = result.kind === "timeout" ? `${result.detail} ${whole ? "A shorter duration" : "Fewer agents or a shorter duration"} usually fixes this.` : result.detail;

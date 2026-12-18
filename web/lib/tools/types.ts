@@ -182,7 +182,8 @@ export type RunPayload = {
   /** The chosen references behind the reference tags that survive the run (see ConfigPayload.references). */
   references?: Record<string, string>;
 };
-export type ToolErrorPayload = { kind: "tool_error"; message: string };
+/** A tool's failure, or a run held back; `language` as on ConfigPayload: set only for a message written in another language than English (the held run's). */
+export type ToolErrorPayload = { kind: "tool_error"; message: string; language?: Locale };
 /** A remember call (profile spec, section 9). */
 export type MemoryPayload = { kind: "memory"; memory_id: string; memory_kind: MemoryKind; text: string; replaced: boolean };
 /** A describe_parameters call (sim-parameters spec 9.2): the list itself is the tool's content for the model. */
@@ -192,7 +193,7 @@ export type CardPayload = (DiseasePayload | ConfigPayload | DataPayload | RunPay
 /** What a tool sends back: `content` for the model, `payload` for the card and the event store. */
 export type ToolOutcome = { content: string; isError?: boolean; payload?: CardPayload };
 
-/** A run as stored; its warnings are the person's, in the page's language, as the payload shows them. */
+/** A run as stored; its warnings are English, as the report and the Researcher view read them (the payload has the person's). */
 export type RunRecord = { params: SimParams; popScale: number; result: SimResult; warnings: string[]; dataSources: ResolvedField[] };
 
 /** What write_report reads and writes; built by the chat handler from the stores (report spec, section 7.2). */
