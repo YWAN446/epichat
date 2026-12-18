@@ -2,6 +2,7 @@ import { z } from "zod";
 import { supabaseReportStore, type ReportRow } from "@/lib/db/reports";
 import { problemsFor } from "@/lib/i18n/routeProblems";
 import { requireParticipant } from "@/lib/participant.server";
+import { attachment, fileName } from "@/lib/report/fileName";
 import { renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { createSimClient } from "@/lib/sim/client";
@@ -11,11 +12,6 @@ export const runtime = "nodejs";
 
 const FORMATS = ["md", "html", "docx", "pdf"] as const;
 const CACHE = "private, max-age=3600";
-
-/** "measles-in-kenya-sir-model", at most 60 characters; "report" when nothing is left. */
-export function slugOf(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "report";
-}
 
 /** One report in one of four formats, for the participant who owns it (report spec, section 11). */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -39,15 +35,15 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   }
   if (!row || row.user_id !== gate.user.id) return gone();
 
-  const name = `${slugOf(row.title)}-v${row.version}`;
-  const attachment = (ext: string) => `attachment; filename="${name}.${ext}"`;
+  // the title's own letters as filename*, beside a name in ASCII
+  const name = fileName(row.title, row.version);
   if (format === "md") {
-    return new Response(renderMarkdown(row.document), { headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": attachment("md"), "Cache-Control": CACHE } });
+    return new Response(renderMarkdown(row.document), { headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": attachment(name, "md"), "Cache-Control": CACHE } });
   }
   if (format === "html") {
     const download = url.searchParams.get("download") === "1";
     return new Response(renderHtml(row.document), {
-      headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": download ? attachment("html") : "inline", "Cache-Control": CACHE },
+      headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": download ? attachment(name, "html") : "inline", "Cache-Control": CACHE },
     });
   }
   const sim = createSimClient({ baseUrl: gate.settings.simInternalUrl, secret: gate.settings.simSharedSecret });
@@ -56,5 +52,5 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     console.error("report export failed", result.kind, result.detail);
     return Response.json({ code: "export_unavailable", message: (await said()).exportsUnavailable }, { status: 503 });
   }
-  return new Response(result.bytes as BodyInit, { headers: { "Content-Type": result.contentType, "Content-Disposition": attachment(format), "Cache-Control": CACHE } });
+  return new Response(result.bytes as BodyInit, { headers: { "Content-Type": result.contentType, "Content-Disposition": attachment(name, format), "Cache-Control": CACHE } });
 }
