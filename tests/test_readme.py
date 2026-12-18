@@ -153,7 +153,7 @@ def test_the_runbook_verifies_the_follow_up_through_the_shipped_strings():
         "Behaviour response: transmission falls by up to": ("web", "lib", "i18n", "catalogue", "en", "interventions.ts"),
         "by moving": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
         "the variation in susceptibility": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
-        "ended the fit": ("web", "lib", "tools", "configureSimulation.ts"),
+        "ended the fit": ("web", "lib", "i18n", "catalogue", "en", "notes.ts"),
         "Show all (": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
         "R₀ (approx.)": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
         "Fitted to": ("web", "lib", "i18n", "catalogue", "en", "parameters.ts"),
@@ -164,7 +164,7 @@ def test_the_runbook_verifies_the_follow_up_through_the_shipped_strings():
         "No real data was fetched": ("web", "lib", "report", "compose.ts"),
         "diagnostic_id": ("web", "lib", "chat", "handleChat.ts"),
         "Use this value": ("web", "lib", "i18n", "catalogue", "en", "data.ts"),
-        "R0 moved from": ("web", "lib", "tools", "configureSimulation.ts"),
+        "R0 moved from": ("web", "lib", "i18n", "catalogue", "en", "notes.ts"),
         "use_reference": ("web", "lib", "tools", "configureSimulation.ts"),
         "Literature": ("web", "lib", "report", "compose.ts"),
         "what_if": ("epichat", "sim", "diagnostics.py"),
@@ -198,7 +198,7 @@ def test_the_runbook_verifies_the_follow_up_through_the_shipped_strings():
     for title in ("Disease", "Contact network", "Demographics", "Interventions", "Run"):
         assert f'title: "{title}"' in groups and title in section, title
     # the message of the button, in the form the panel sends it
-    assert "Use Measles reference" in section and "Use ${disease" in source("web", "lib", "client", "references.ts")
+    assert "Use Measles reference" in section and "Use ${disease" in source("web", "lib", "i18n", "catalogue", "en", "suggestions.ts")
     # the sources of a pressed button and of a chosen reference
     enums = source("web", "lib", "enums.ts")
     assert '"option", "reference"' in enums and '{"source": "option"}' in section and '{"source": "reference"}' in section
