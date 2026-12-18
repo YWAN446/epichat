@@ -165,6 +165,9 @@ export const DASHBOARD_TARGETS: ReadonlySet<Target> = new Set<Target>([
   "panel-report", "practice-report", "view-incidence", "chart", "tab-profile", "panel-profile",
 ]);
 
+/** What the practice report route answers for a format it does not have. */
+export const PRACTICE_REPORT_NOT_FOUND = { code: "not_found", message: "The practice report is available as HTML or Markdown." };
+
 export const OPEN_DASHBOARD_TEXT = "Press Dashboard to open it.";
 
 /** The part as the card shows it: a tour card whose column is folded away points at the button that opens it. */

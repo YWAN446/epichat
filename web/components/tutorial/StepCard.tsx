@@ -14,11 +14,16 @@ export type StepCardProps = {
   primary?: { label: string; onPress: () => void };
 };
 
+/** The card's own button labels. */
+export const END_LABEL = "End tutorial";
+export const SKIP_STEP_LABEL = "Skip step";
+export const NEXT_LABEL = "Next";
+
 const OUTLINE = "rounded-full border border-accent px-3 py-1 text-xs font-semibold text-accent hover:bg-accent-wash";
 const WAY_OUT = "rounded-full px-2.5 py-1 text-xs font-medium text-accent underline-offset-2 hover:text-accent-deep hover:underline";
 
 /** One tutorial card: a coloured band with the step count, what to do, and always a way out. */
-export function StepCard({ step, text, onSkip, onEnd, endLabel = "End tutorial", primary, style, cardRef }: StepCardProps & { style?: CSSProperties; cardRef?: Ref<HTMLDivElement> }) {
+export function StepCard({ step, text, onSkip, onEnd, endLabel = END_LABEL, primary, style, cardRef }: StepCardProps & { style?: CSSProperties; cardRef?: Ref<HTMLDivElement> }) {
   const textId = useId();
   const band = step === 0 ? "Practice run" : step < TUTORIAL_LAST_STEP ? `Step ${step} of ${TUTORIAL_LAST_STEP}` : "Finished";
   return (
@@ -43,7 +48,7 @@ export function StepCard({ step, text, onSkip, onEnd, endLabel = "End tutorial",
         )}
         {onSkip && (
           <button type="button" onClick={onSkip} className={OUTLINE}>
-            Skip step
+            {SKIP_STEP_LABEL}
           </button>
         )}
         <button type="button" onClick={onEnd} className={WAY_OUT}>

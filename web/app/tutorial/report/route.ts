@@ -2,8 +2,7 @@ import { requireParticipant } from "@/lib/participant.server";
 import { renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { loadRecording } from "@/lib/tutorial/recording";
-
-const NOT_FOUND = { code: "not_found", message: "The practice report is available as HTML or Markdown." };
+import { PRACTICE_REPORT_NOT_FOUND as NOT_FOUND } from "@/lib/tutorial/steps";
 
 /** The tutorial's recorded report, rendered by the app's own renderers. Nothing is read from the database. */
 export async function GET(request: Request): Promise<Response> {

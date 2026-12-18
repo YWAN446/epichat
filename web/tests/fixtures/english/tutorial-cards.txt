@@ -68,3 +68,5 @@ placeholder: Typing is off in the practice run.
 list title: Practice run
 list note: A recorded example. Your own conversations will be listed here.
 report before there is one: Ask the assistant for a report and it appears here, with downloads.
+practice report, a wrong format: The practice report is available as HTML or Markdown.
+buttons: Start | Skip the tutorial | Next | Start my own conversation | End tutorial | Skip step

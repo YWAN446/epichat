@@ -31,7 +31,7 @@ import { WorkspaceShell } from "../WorkspaceShell";
 import type { Locale } from "@/lib/i18n/locales";
 import { ProfileSummary } from "./ProfileSummary";
 import { Spotlight } from "./Spotlight";
-import type { StepCardProps } from "./StepCard";
+import { NEXT_LABEL, type StepCardProps } from "./StepCard";
 
 type Props = {
   recording: Recording;
@@ -53,6 +53,9 @@ const NOTHING = () => {};
 /** The words the workspace holds itself, which no static render of it reaches. */
 export const ANSWERING_TEXT = "The assistant is answering…";
 export const COMPOSER_PLACEHOLDER = "Typing is off in the practice run.";
+export const START_LABEL = "Start";
+export const SKIP_TUTORIAL_LABEL = "Skip the tutorial";
+export const FINISH_LABEL = "Start my own conversation";
 export const LIST_TITLE = "Practice run";
 export const LIST_NOTE = "A recorded example. Your own conversations will be listed here.";
 export const REPORT_PLACEHOLDER = "Ask the assistant for a report and it appears here, with downloads.";
@@ -165,12 +168,12 @@ export function TutorialWorkspace({ recording, profile, replay, entry, contactEm
     ? // The next card waits for the answer: its target may not be there yet, and a press would be lost.
       { step: state.step, text: ANSWERING_TEXT, onEnd: end }
     : state.step === 0 && state.part === 0
-      ? { step: 0, text: part.text, onEnd: end, endLabel: "Skip the tutorial", primary: { label: "Start", onPress: () => did({ type: "start" }) } }
+      ? { step: 0, text: part.text, onEnd: end, endLabel: SKIP_TUTORIAL_LABEL, primary: { label: START_LABEL, onPress: () => did({ type: "start" }) } }
       : part.completes.type === "finish"
-        ? { step: state.step, text: part.text, onEnd: end, primary: { label: "Start my own conversation", onPress: () => did({ type: "finish" }) } }
+        ? { step: state.step, text: part.text, onEnd: end, primary: { label: FINISH_LABEL, onPress: () => did({ type: "finish" }) } }
         : isLook(part)
           ? // A look only waits for Next, so it has no Skip step.
-            { step: state.step, text: part.text, onEnd: end, primary: { label: "Next", onPress: () => did({ type: "next" }) } }
+            { step: state.step, text: part.text, onEnd: end, primary: { label: NEXT_LABEL, onPress: () => did({ type: "next" }) } }
           : { step: state.step, text: part.text, onSkip: skipStep, onEnd: end };
 
   const stage = lastStage(settled);

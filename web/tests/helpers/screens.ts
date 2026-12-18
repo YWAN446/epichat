@@ -38,8 +38,8 @@ import { ReportSection } from "@/components/panel/ReportSection";
 import { RunsSection } from "@/components/panel/RunsSection";
 import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
 import { PracticeReport } from "@/components/panel/ReportSection";
-import { StepCard, type StepCardProps } from "@/components/tutorial/StepCard";
-import { ANSWERING_TEXT, COMPOSER_PLACEHOLDER, LIST_NOTE, LIST_TITLE, REPORT_PLACEHOLDER, TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
+import { END_LABEL, NEXT_LABEL, SKIP_STEP_LABEL, StepCard, type StepCardProps } from "@/components/tutorial/StepCard";
+import { ANSWERING_TEXT, COMPOSER_PLACEHOLDER, FINISH_LABEL, SKIP_TUTORIAL_LABEL, START_LABEL, LIST_NOTE, LIST_TITLE, REPORT_PLACEHOLDER, TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { COMPARE_VIEWS } from "@/lib/client/compare";
@@ -73,7 +73,7 @@ import { runSimulation } from "@/lib/tools/runSimulation";
 import type { CardPayload, RunPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
 import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
-import { OPEN_DASHBOARD_TEXT, STEPS } from "@/lib/tutorial/steps";
+import { OPEN_DASHBOARD_TEXT, PRACTICE_REPORT_NOT_FOUND as NOT_FOUND, STEPS } from "@/lib/tutorial/steps";
 import { renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { renderIn } from "./i18n";
@@ -1022,7 +1022,7 @@ export function tutorialCardsText(): string {
   lines.push(`open the dashboard: ${OPEN_DASHBOARD_TEXT}`);
   return [
     lines.join("\n"),
-    ["the workspace's own texts", `answering: ${ANSWERING_TEXT}`, `placeholder: ${COMPOSER_PLACEHOLDER}`, `list title: ${LIST_TITLE}`, `list note: ${LIST_NOTE}`, `report before there is one: ${REPORT_PLACEHOLDER}`].join("\n"),
+    ["the workspace's own texts", `answering: ${ANSWERING_TEXT}`, `placeholder: ${COMPOSER_PLACEHOLDER}`, `list title: ${LIST_TITLE}`, `list note: ${LIST_NOTE}`, `report before there is one: ${REPORT_PLACEHOLDER}`, `practice report, a wrong format: ${NOT_FOUND.message}`, `buttons: ${[START_LABEL, SKIP_TUTORIAL_LABEL, NEXT_LABEL, FINISH_LABEL, END_LABEL, SKIP_STEP_LABEL].join(" | ")}`].join("\n"),
   ].join("\n\n");
 }
 
@@ -1031,13 +1031,13 @@ export function tutorialCardScreens(): Record<string, ReactNode> {
   const card = (props: Partial<StepCardProps> & Pick<StepCardProps, "step" | "text">) => h(StepCard, { onEnd: NOTHING, ...props });
   const text = (number: number, index: number) => STEPS[number].parts[index].text;
   const out: Record<string, ReactNode> = {
-    "tutorial-card-first": card({ step: 0, text: text(0, 0), endLabel: "Skip the tutorial", primary: { label: "Start", onPress: NOTHING } }),
+    "tutorial-card-first": card({ step: 0, text: text(0, 0), endLabel: SKIP_TUTORIAL_LABEL, primary: { label: START_LABEL, onPress: NOTHING } }),
     "tutorial-card-press": card({ step: 1, text: text(1, 0), onSkip: NOTHING }),
-    "tutorial-card-look": card({ step: 1, text: text(1, 1), primary: { label: "Next", onPress: NOTHING } }),
+    "tutorial-card-look": card({ step: 1, text: text(1, 1), primary: { label: NEXT_LABEL, onPress: NOTHING } }),
     "tutorial-card-answering": card({ step: 1, text: ANSWERING_TEXT }),
     // a press card whose target is not on the screen: Spotlight adds Next
-    "tutorial-card-missing": card({ step: 1, text: text(1, 0), onSkip: NOTHING, primary: { label: "Next", onPress: NOTHING } }),
-    "tutorial-card-last": card({ step: 10, text: text(10, 0), primary: { label: "Start my own conversation", onPress: NOTHING } }),
+    "tutorial-card-missing": card({ step: 1, text: text(1, 0), onSkip: NOTHING, primary: { label: NEXT_LABEL, onPress: NOTHING } }),
+    "tutorial-card-last": card({ step: 10, text: text(10, 0), primary: { label: FINISH_LABEL, onPress: NOTHING } }),
     "tutorial-profile-summary-empty": h(ProfileSummary, { profile: EMPTY_PROFILE }),
     "tutorial-profile-summary-full": h(ProfileSummary, { profile: FULL_PROFILE }),
   };
