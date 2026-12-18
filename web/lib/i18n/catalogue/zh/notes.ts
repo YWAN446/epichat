@@ -153,7 +153,7 @@ export const notes: Catalogue["notes"] = {
     keptByHand: `${noMatrix}：按年龄划分的接触仍为对话中设定的值，并使用此地自己的年龄结构。`,
     keptDefault: `${noMatrix}：按年龄划分的接触仍为示例默认值，并使用此地自己的年龄结构。`,
   },
-  heldForChoice: "尚未运行：初始病例少于一个个体所代表的人数，因此 EpiChat 会询问您如何运行。",
+  heldForChoice: "尚未运行：初始感染少于一个个体所代表的人数，因此 EpiChat 会询问您如何运行。",
   fit: {
     far: { counts: farFrom("计数"), caseCounts: farFrom("病例计数"), deathCounts: farFrom("死亡计数") },
     away: { counts: away("计数"), caseCounts: away("病例计数"), deathCounts: away("死亡计数") },

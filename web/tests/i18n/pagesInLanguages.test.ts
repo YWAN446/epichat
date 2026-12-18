@@ -13,13 +13,13 @@ import { fmtValue } from "@/lib/sim/pyformat";
 import type { CardPayload } from "@/lib/tools/types";
 import { loadRecording } from "@/lib/tutorial/recording";
 import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, shownTexts, textsWithLang, withoutKeptText } from "../helpers/i18n";
-import { CONVERSATIONS, MEMORIES, conversation, screens, stepScreens, stored } from "../helpers/screens";
+import { CONVERSATIONS, MEMORIES, SERVICE_OPTION, conversation, screens, stepScreens, stored } from "../helpers/screens";
 
 // Every screen of tests/helpers/screens.ts in each language, read as a reader of that language reads it: what stays
 // English (lang="en") and what a person or the assistant wrote (lang="") is taken out, and what is left must be the
 // language's own. The conversations are made on a page in that language (stage 3), as a person there makes them: their
-// warnings, a fit's notes, the options under a run, the notices and the failures are written in it; those stored before
-// some of their parts stay English's. What stays English is listed in KEPT, each with why, and nothing else may. The
+// warnings, a fit's notes, an option under a run that the page rebuilds (the last run of chat-every-step), the notices and
+// the failures are written in it; those stored before some of their parts stay English's. What stays English is listed in KEPT, each with why, and nothing else may. The
 // checks of each area (tests/i18n/frame.test.ts, dashboard.test.ts, tests/client/*Render.test.ts) cover the states a
 // screen does not reach.
 
@@ -161,7 +161,7 @@ function stringsUnder(value: unknown, pick: (key: string) => boolean, key = ""):
 
 /** What the screens are made of, for KEPT: what the tools returned, the reports, and the words of the person and of the assistant. Filled before the checks. */
 const BEHIND = {
-  sources: [] as string[], details: new Set<string>(), repairs: new Set<string>(), service: new Set<string>(), options: new Set<string>(), report: new Set<string>(),
+  sources: [] as string[], fields: new Set<string>(), details: new Set<string>(), repairs: new Set<string>(), service: new Set<string>(), options: new Set<string>(), report: new Set<string>(),
   storedNotes: [] as string[], person: [] as string[], assistant: [] as string[],
 };
 /** The screens of what was stored in English: before this stage or from an English page, and the tutorial's recorded conversation. */
@@ -182,7 +182,9 @@ async function gather(): Promise<void> {
   }
   payloads.push(...payloadsOf(turns));
   const runs = payloads.flatMap((payload) => (payload.kind === "run" ? [payload] : []));
-  BEHIND.sources = stringsUnder(payloads, (key) => key === "citation" || key === "citations");
+  // no empty citation: every text begins with one
+  BEHIND.sources = stringsUnder(payloads, (key) => key === "citation" || key === "citations").filter((source) => source.trim() !== "");
+  BEHIND.fields = new Set(runs.flatMap((run) => run.data_sources.map((source) => source.field)));
   BEHIND.details = new Set(payloads.map((payload) => toolDetail(payload).trim()));
   BEHIND.repairs = new Set(runs.flatMap((run) => run.repairs.flatMap((repair) => [repair.error, ...(repair.changes?.length ? [`→ ${repair.changes.map((change) => `${change.field}: ${fmtValue(change.from)} → ${fmtValue(change.to)}`).join("; ")}`] : [])])));
   BEHIND.service = new Set(stringsUnder(runs.map((run) => run.stats.diagram), (key) => key === "detail"));
@@ -201,8 +203,8 @@ async function gather(): Promise<void> {
 
 /** Whether a text is a source's, or begins one, or is one that a longer text begins with (a study's title before its year). */
 const ofSources = (text: string) => BEHIND.sources.some((source) => text.startsWith(source) || (text.length >= 12 && source.startsWith(text)));
-/** A field of a run's data sources, by its code name: age_distribution_pct, ref:infectious_days, web:past_infection. */
-const CODE_NAME = /^(?:(?:ref|web):)?[a-z0-9]+(?:_[a-z0-9]+)*$/;
+/** A source's address, shown as a link: one that a source holds. */
+const ofAddresses = (text: string) => /^https?:\/\/\S+$/.test(text) && BEHIND.sources.some((source) => source.includes(text));
 
 type Kept = {
   why: string;
@@ -222,11 +224,11 @@ const KEPT: Kept[] = [
   {
     why: "The sources: a citation, the stored title and address of a data source, a study's title as published, and a run's data sources (each field by its code name, its value and its citation).",
     marked: ["en"],
-    takes: (text) => ofSources(text) || /^https?:\/\/\S+$/.test(text) || CODE_NAME.test(text) || BEHIND.sources.some((source) => text.startsWith("= ") && text.endsWith(` — ${source}`)),
+    takes: (text) => ofSources(text) || ofAddresses(text) || BEHIND.fields.has(text) || BEHIND.sources.some((source) => text.startsWith("= ") && text.endsWith(` — ${source}`)),
   },
   { why: "The technical detail of a failure: CONFIG ERROR, FETCH ERROR or SIMULATION ERROR and what follows, as the tools and the simulation service write it; headed in the page's language.", marked: ["en"], takes: (text) => /^message: (?:CONFIG|FETCH|SIMULATION) ERROR: /.test(text) },
   {
-    why: "A step's detail in the Activity section: the first fields of what the tool returned, by their code names (lib/client/toolLine.ts). A warning among them keeps the language it was written in, under the English mark.",
+    why: "A step's detail in the Activity section: the first fields of what the tool returned, by their code names (lib/client/toolLine.ts). The mark is known to be wrong in two places: a translated warning inside a configure step's detail is marked English with the rest of it, and a held run's line, marked as its note's language, leaves the code name before the note (\"message\", in LATIN_NAMES) unmarked. The fix, the detail in marked pieces, is not done.",
     marked: ["en"],
     takes: (text) => BEHIND.details.has(text),
   },
@@ -321,6 +323,16 @@ describe("each screen in each language, as a reader of that language sees it", (
         .map(({ text, lang }) => `${name} [lang="${lang}"]: ${text}`),
     );
     expect([...new Set(found)]).toEqual([]);
+  });
+
+  it.each(LOCALES)("in %s, shows under the latest run an option the service labels as the page rebuilds it, in the page's language and not marked English", (locale) => {
+    const html = PAGES.get(`${locale} chat-every-step`)!;
+    const own = escaped(catalogueFor(locale).suggestions.options.campaign(90, 20, 50));
+    const at = html.indexOf(`>${own}</button>`);
+    expect(at).toBeGreaterThan(-1);
+    expect(html.slice(html.lastIndexOf("<button", at), at)).not.toContain(" lang=");
+    if (locale === "en") expect(own).toBe(escaped(SERVICE_OPTION));
+    else expect(html).not.toContain(escaped(SERVICE_OPTION));
   });
 
   it("lists nothing in KEPT that no page shows, and the rest as shown nowhere", () => {

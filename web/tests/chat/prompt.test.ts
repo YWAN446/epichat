@@ -339,7 +339,7 @@ describe("the interface language block", () => {
       const { reference: r, counts: n, options: o } = c.suggestions;
       return [
         r.use("<disease>", 3, "<parameter>", "<value>", "<paper>"), r.useWithoutDisease(3, "<parameter>", "<value>", "<paper>"),
-        n.fromFile("<name>", 12), n.fromPicture("<name>", 12), n.column(2), n.span("<first>", "<last>"), n.gaps, n.odd,
+        n.fromFile("<name>", 12), n.fromPicture("<name>", 12), n.column(2), n.span("<first>", "<last>"), n.line(n.column(2), "4, 9"), n.gaps, n.odd,
         o.campaign(70, 23, 53), o.closeSchools(23), o.cutContacts(30, 23), o.cutCommunityContacts(30, 23), o.masks(20, 23), o.careful,
       ];
     };
@@ -348,6 +348,9 @@ describe("the interface language block", () => {
     forms(t).forEach((shown, index) => expect(block).toContain(`\n  - ${shown} [in English: ${english[index]}]`));
     expect(english[0]).toBe("Use <disease> reference 3 for <parameter>: <value> (<paper>).");
     expect(english.at(-1)).toBe("Let people become careful as cases rise and rerun");
+    // a column's line, as the message holds it: in French with a no-break space before its colon
+    expect(english).toContain("column 2: 4, 9");
+    if (locale === "fr") expect(block).toContain("\n  - colonne 2\u00a0: 4, 9 [in English: column 2: 4, 9]");
     // a lever's label in the language is the lever with the same numbers; one the page cannot write comes as the tool result has it
     expect(block).toContain(`Each means what its English form means: an option under a run in ${ENGLISH_NAMES[locale]} is the what_if lever of the latest run with the same kind and numbers, whose English label the tool result gives. An option the page cannot write in ${ENGLISH_NAMES[locale]} comes as that English label.`);
   });

@@ -67,7 +67,7 @@ import { fetchHealthSystem } from "@/lib/tools/fetchHealthSystem";
 import { fetchVaccinationCoverage } from "@/lib/tools/fetchVaccinationCoverage";
 import { lookupDisease } from "@/lib/tools/lookupDisease";
 import { runSimulation } from "@/lib/tools/runSimulation";
-import type { CardPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
+import type { CardPayload, RunPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
 import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
 import { renderIn } from "./i18n";
@@ -154,10 +154,17 @@ const CALIBRATION = {
   days: CASES.map((_, i) => i * 7), observed: CASES, expected: CASES.map((v) => Math.round(v * 1.05)), expected_low: CASES.map((v) => Math.round(v * 0.85)), expected_high: CASES.map((v) => Math.round(v * 1.25)), error: 0.08,
   deaths_observed: DEATHS, deaths_expected: DEATHS.map((v) => v * 1.1), deaths_expected_low: DEATHS.map((v) => v * 0.7), deaths_expected_high: DEATHS.map((v) => v * 1.5), deaths_error: 0.2,
 } as CalibrationResult;
+/** An option under a run whose label is not the service's own wording: the page cannot rebuild it, so it stays English (KEPT). */
 const WHAT_IF: Diagnostic[] = [{
   id: "what_if", severity: "info", title: "Interventions to try", evidence: {},
   levers: [{ patch: {}, current: {}, direction: "change", rationale: "A campaign early in the epidemic", basis: "rule", interventions: [{ type: "vaccine", kind: "campaign", coverage: 0.9, start_day: 20, end_day: 50 }], label: "Vaccinate 90% from day 20" }],
 } as unknown as Diagnostic];
+/**
+ * The same option as the simulation service labels it (epichat/sim/diagnostics.py _what_if): the page rebuilds this label letter
+ * for letter from the campaign (lib/client/optionLabel.ts), so a page in another language shows and sends it in its own.
+ */
+export const SERVICE_OPTION = "Vaccinate 90% in a campaign from day 20 to day 50 and rerun";
+const SERVICE_WHAT_IF: Diagnostic[] = [{ ...WHAT_IF[0], levers: WHAT_IF[0].levers!.map((lever) => ({ ...lever, label: SERVICE_OPTION })) } as Diagnostic];
 
 type Shape = { peak: number; day: number; total: number; deaths: number; solver: "ode" | "abm"; stats?: Partial<SimStats>; series?: Record<string, number[]>; replicates?: SimSuccess["replicates"]; diagnostics?: Diagnostic[]; repairs?: SimSuccess["repairs"] };
 
@@ -883,17 +890,17 @@ async function pageFor(render: () => Promise<ReactNode>, participant: Participan
   return render();
 }
 
-/**
- * Every screen of the interface by name, as React nodes, in the state a static render reaches; what it cannot reach is
- * rendered through the inner component. A page the server renders is made in `locale`, the language of its request; the
- * rest take theirs from the provider they are rendered in (renderIn).
- */
 /** The chat page as it opens, with what is said. */
 const chat = (over: Partial<Parameters<typeof Chat>[0]>) => h(Chat, {
   email: EMAIL, accountId: "u-1", conversations: CONVERSATIONS, initial: null, maxMessageChars: 6000, contactEmail: CONTACT, websiteUrl: WEBSITE, initialShare: null, initialProfile: FULL_PROFILE,
   tutorialOffer: false, researcher: false, languages: [...LANGUAGES], ...over,
 });
 
+/**
+ * Every screen of the interface by name, as React nodes, in the state a static render reaches; what it cannot reach is
+ * rendered through the inner component. A page the server renders is made in `locale`, the language of its request; the
+ * rest take theirs from the provider they are rendered in (renderIn).
+ */
 export async function screens(locale: Locale): Promise<Record<string, ReactNode>> {
   // the conversations as they are made on a page in this language; those stored before some of their parts, as English's were
   const { turns, state, library } = await conversation(locale);
@@ -960,18 +967,24 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
 
 /**
  * Every step the conversations recorded, as one reply made on a page in `locale`: each tool's card with its warnings, notes
- * and failures, a fit's notes, the runs cut short and the one held for the person's choice, and the notices a reply can end
- * with. No English recording holds these two screens (each step's text is recorded on its own):
+ * and failures, a fit's notes, the runs cut short and the one held for the person's choice, a last run with an option the page
+ * writes in its own language, and the notices a reply can end with. No English recording holds these two screens (each step's text is recorded on its own):
  * tests/i18n/pagesInLanguages.test.ts reads them in each language beside the same made in English.
  */
 export async function stepScreens(locale: Locale): Promise<Record<string, ReactNode>> {
   const t = catalogueFor(locale);
   const language = locale === "en" ? {} : { language: locale };
-  const blocks = (await conversation(locale)).steps.flatMap(({ label, outcome }, i): Block[] => {
+  const made = await conversation(locale);
+  const blocks = made.steps.flatMap(({ label, outcome }, i): Block[] => {
     const id = `toolu_step_${String(i + 1).padStart(3, "0")}`;
     const name = label.split("-")[0];
     return [{ kind: "tool_use", id, name, input: {} }, ...(outcome.payload ? [{ kind: "tool_result" as const, id, name, ok: !outcome.isError, payload: outcome.payload }] : [])];
   });
+  // the reply's latest run, which the options go under: its last run again, offered the option as the service labels it (its
+  // scenario and its detail stay those of that run)
+  const last = made.steps.flatMap(({ outcome }) => (outcome.payload?.kind === "run" && !outcome.isError ? [outcome.payload] : [])).at(-1)!;
+  const option: RunPayload = { ...last, diagnostics: SERVICE_WHAT_IF };
+  blocks.push({ kind: "tool_use", id: "toolu_step_option", name: "run_simulation", input: {} }, { kind: "tool_result", id: "toolu_step_option", name: "run_simulation", ok: true, payload: option });
   // cut off by the length limit, after the time limit's notice: both in the page's language, as the chat handler stores them
   const turn: DisplayTurn = {
     id: "turn-steps", userText: "Measles is spreading in Nairobi. What would an epidemic look like?", notice: t.problems.cutOff, ...(locale === "en" ? {} : { noticeLanguage: locale }),

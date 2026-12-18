@@ -41,7 +41,7 @@ export function Welcome({ disabled, contactEmail, error, onPick, target, offer, 
           </div>
         </div>
       )}
-      <h1 id="welcome-heading" className="mb-6 text-center text-2xl font-semibold text-ink sm:text-3xl">{t.heading}</h1>
+      <h1 id="welcome-heading" className="mb-6 text-center text-2xl font-semibold text-balance text-ink sm:text-3xl">{t.heading}</h1>
       {error && (
         <p role="alert" className="mb-3 rounded-r-lg border-l-[3px] border-warn bg-warn-wash px-3.5 py-2.5 text-sm text-warn-ink">
           {error.text}

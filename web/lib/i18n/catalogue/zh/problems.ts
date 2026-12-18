@@ -10,7 +10,7 @@ export const problems: Catalogue["problems"] = {
   webError: (code: string) => `网络搜索或阅读网页出错：${code}`,
   discards: {
     refusal: "我无法协助处理该请求。我们回到疫情模拟上来吧：您想模拟什么？",
-    paused: "该搜索耗时过长，超出了我在一轮中能继续的范围。请再问我一次，我会接着进行。",
+    paused: "该搜索耗时过长，超出了我在一次回复中能继续的范围。请再问我一次，我会接着进行。",
     tool_limit: "这需要的步骤超出了一条消息所允许的数量。请尝试提出更具体的问题。",
     max_tokens: "该回复在完成前超出了长度上限。请尝试一次少问一些。",
     empty: "没有收到回复，请重试。",

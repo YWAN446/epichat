@@ -14,8 +14,8 @@ import { fileURLToPath } from "node:url";
 export const LANGUAGES = ["es", "fr", "zh"];
 
 /**
- * The Unicode list each language's names come from. Spanish takes Latin America's (es-419: "Arabia Saudita", "Rumania", "Costa
- * de Marfil"), the neutral Spanish of the UN's and PAHO's texts, not Spain's (es: "Arabia Saudí", "Rumanía").
+ * The Unicode list each language's names come from. Spanish takes es-419, Latin America's Spanish ("Arabia Saudita", "Rumania",
+ * "Costa de Marfil"), not Spain's es ("Arabia Saudí", "Rumanía").
  */
 export const UNICODE_LISTS = { es: "es-419", fr: "fr", zh: "zh" };
 

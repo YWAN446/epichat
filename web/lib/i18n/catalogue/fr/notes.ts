@@ -166,7 +166,7 @@ export const notes: Catalogue["notes"] = {
     keptByHand: `${noMatrix} : les contacts par âge restent ceux définis dans la conversation, avec les âges propres au lieu.`,
     keptDefault: `${noMatrix} : les contacts par âge restent ceux de la matrice par défaut, donnée à titre d'illustration, avec les âges propres au lieu.`,
   },
-  heldForChoice: "Pas encore simulé : les cas initiaux sont moins nombreux que les personnes représentées par un agent, EpiChat vous demande donc comment les simuler.",
+  heldForChoice: "Pas encore simulé : il y a moins d'infections initiales que de personnes représentées par un agent, EpiChat vous demande donc comment les simuler.",
   fit: {
     far: { counts: loin("des décomptes"), caseCounts: loin("des décomptes de cas"), deathCounts: loin("des décomptes de décès") },
     away: { counts: ecart("des décomptes"), caseCounts: ecart("des décomptes de cas"), deathCounts: ecart("des décomptes de décès") },

@@ -271,7 +271,7 @@ function appForms(t: Catalogue): string[] {
     const { reference: r, counts: n, options: o } = c.suggestions;
     return [
       r.use("<disease>", 3, "<parameter>", "<value>", "<paper>"), r.useWithoutDisease(3, "<parameter>", "<value>", "<paper>"),
-      n.fromFile("<name>", 12), n.fromPicture("<name>", 12), n.column(2), n.span("<first>", "<last>"), n.gaps, n.odd,
+      n.fromFile("<name>", 12), n.fromPicture("<name>", 12), n.column(2), n.span("<first>", "<last>"), n.line(n.column(2), "4, 9"), n.gaps, n.odd,
       o.campaign(70, 23, 53), o.closeSchools(23), o.cutContacts(30, 23), o.cutCommunityContacts(30, 23), o.masks(20, 23), o.careful,
     ];
   };
