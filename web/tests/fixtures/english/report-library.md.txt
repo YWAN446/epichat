@@ -67,7 +67,7 @@ COVID-19 in Lombardy, run with Starsim's library model and then with the standar
 | Country | Italy |
 | Population | 10,000,000, Lombardy (ISTAT, 2024) |
 | Agents | 20,000 |
-| Duration | Run 1: 0.5 years; Run 2: 0.5 years; Run 3: 0.25 years |
+| Duration | Run 1: 182 days; Run 2: 182 days; Run 3: 91 days |
 | R₀ | 2.5 (approx.) |
 | Calibrated to | R₀ 2.4 (95% interval 2.2 to 2.6) fitted to 10 weeks of reported cases, with reporting rate 22% and 0.04% infected on day 0 fitted too (Run 3) |
 | Infectious period | Run 1: —; Run 2: 7 days; Run 3: 7 days |
@@ -121,7 +121,7 @@ Extend Run 3 to see the end of the epidemic.
 | Births and deaths | not modelled | not modelled | not modelled |
 | Country | Italy | Italy | Italy |
 | Agents | 20,000 | 20,000 | 20,000 |
-| Duration | 0.5 years | 0.5 years | 0.25 years |
+| Duration | 182 days | 182 days | 91 days |
 | Replicates | 3 | 3 | 3 |
 | Run as | agents (simulated people) | agents (simulated people) | agents (simulated people) |
 | Calibrated to | not calibrated | 10 weeks of reported cases and deaths (7,290 cases and 215 deaths in all), 30% of infections reported, cases 5 days after infection, 90% of deaths reported; also fitted: the day the counts start on, the delay of the reported deaths | 10 weeks of reported cases and deaths from day 0 (7,290 cases and 215 deaths in all), cases 5 days after infection, 90% of deaths reported; also fitted: the reporting rate, the seed |

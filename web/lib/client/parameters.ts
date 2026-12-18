@@ -15,7 +15,7 @@ import { calibrationSetting } from "@/lib/sim/calibration";
 import { appliesOn, appliesTo, specFor } from "@/lib/sim/registry";
 import { libraryLabel, libraryModel, libraryValueText } from "@/lib/sim/library";
 import { entryOf } from "@/lib/records";
-import { ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, importsText, interventionLines, libraryModelName, networkLabel, seedText } from "./format";
+import { ageStructure, contactsSourceLabel, countryName, durationText, fitText, formatQuantity, importsText, interventionLines, libraryModelName, networkLabel, runDuration, seedText } from "./format";
 
 /**
  * Where a value came from (spec 8.4), as a code the section shows in plain words (t.parameters.sourceTags). chat ("set in chat")
@@ -211,7 +211,7 @@ const DEMOGRAPHICS: RowSpec[] = [
 
 const RUN: RowSpec[] = [
   { id: "agents", paths: ["run.n_agents"], text: (t, p) => (p.run.solver === "ode" && !agentsRequired(p) ? t.parameters.values.noAgents : commaInt(p.run.n_agents)) },
-  { id: "duration", paths: ["run.sim_dur_years"], text: (t, p) => formatQuantity(t, p.run.sim_dur_years, "years") },
+  { id: "duration", paths: ["run.sim_dur_years"], text: (t, p) => runDuration(t, p.run.sim_dur_years) },
   {
     id: "replicates", paths: ["run.n_replicates"],
     text: (t, p) => (p.run.n_replicates > 1 && p.run.solver === "ode" && !agentsRequired(p) ? t.parameters.values.replicatesUnused(p.run.n_replicates) : fmtValue(p.run.n_replicates)),

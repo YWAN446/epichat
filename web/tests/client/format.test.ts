@@ -9,7 +9,7 @@ import { WB_INDICATOR_MAP } from "@/lib/data/wbData360";
 import { HEALTH_CODES } from "@/lib/tools/fetchHealthSystem";
 import {
   FIELD_KEYS, ageStructure, configurationRows, contactsSourceLabel, countryName, describeField, durationText, fitText, fitValueText, formatQuantity, formatRange, importsText, interventionLines, nationalNote,
-  networkLabel, populationText, parameterLabel, populationRow, scenarioRows, seedText, sourceLabel, sourceOfCitation, type ViewRow,
+  networkLabel, populationText, parameterLabel, populationRow, runDuration, scenarioRows, seedText, sourceLabel, sourceOfCitation, type ViewRow,
 } from "@/lib/client/format";
 import { defaultRows, parameterGroups } from "@/lib/client/parameters";
 import { catalogueFor } from "@/lib/i18n/catalogue";
@@ -440,6 +440,35 @@ describe("quantities and periods in each language", () => {
     expect(formatRange(catalogueFor("fr"), 7, 21, "days")).toBe("7\u201321\u00a0jours");
     expect(formatRange(catalogueFor("zh"), 0.1, 0.3, "fraction")).toBe("10%\u201330%");
     expect(formatRange(catalogueFor("fr"), 0.1, 0.3, "fraction")).toBe("10\u201330\u00a0%");
+  });
+});
+
+describe("a run's duration (multi-language stage 3)", () => {
+  // the run's days, a year, a year and a half, and 1,000 days, which two decimals of a year do not hold
+  const YEARS = [0.4932, 0.0027, 1, 1.5, 2.7397];
+  const written: Record<"en" | Other, string[]> = {
+    en: ["180 days", "1 day", "1 year", "1.5 years", "1,000 days"],
+    es: ["180 días", "1 día", "1 año", "1.5 años", "1,000 días"],
+    fr: ["180\u00a0jours", "1\u00a0jour", "1\u00a0an", "1.5\u00a0an", "1,000\u00a0jours"],
+    zh: ["180 天", "1 天", "1 年", "1.5 年", "1,000 天"],
+  };
+
+  it.each(["en", ...OTHERS] as const)("%s: days below a year, years from a year up when two decimals hold them, else days", (locale) => {
+    expect(YEARS.map((years) => runDuration(catalogueFor(locale), years))).toEqual(written[locale]);
+  });
+
+  it("counts the days as the simulation does (half a day to the even day), and a round quarter below a year is days too", () => {
+    expect([0.5, 0.25, 1.1, 2, 1.005].map((years) => runDuration(en, years))).toEqual(["182 days", "91 days", "1.1 years", "2 years", "367 days"]);
+  });
+
+  it("is what the Scenario and Parameters sections show, in the page's language", () => {
+    const config = { disease: "measles", disease_type: "sir", country: "KEN", n_agents: 10000, sim_dur_years: 0.4932, dur_inf: 8, dur_exp: null, interventions: [] as string[] };
+    const p = params({ sim_dur_years: 0.4932 });
+    for (const locale of ["en", ...OTHERS] as const) {
+      const t = catalogueFor(locale);
+      const duration = (rows: { id: string; value: string }[]) => rows.find((row) => row.id === "duration")?.value;
+      expect([duration(scenarioRows(t, config, "Measles")), duration(configurationRows(t, config, 12, "Measles")), duration(defaultRows(t, p))]).toEqual(Array(3).fill(written[locale][0]));
+    }
   });
 });
 

@@ -32,6 +32,17 @@ export function useRunSeries(payload: RunPayload): Series | null | "loading" {
   return state;
 }
 
+/**
+ * The tiles' columns by the width they are given (a container query), for values in 16 px monospace (9.6 px a character) in
+ * tiles 8 px apart with 8 px of padding. Values of up to FOUR_IN_A_ROW characters sit four in a row from 30rem, as in the usual
+ * card in the chat (about 494 px), two below; a longer value (1,380,004,385 people) two in a row from 19rem, one below.
+ */
+const COLUMNS = { short: "grid-cols-2 @min-[30rem]:grid-cols-4", long: "grid-cols-1 @min-[19rem]:grid-cols-2" };
+/** Eight digits and their commas. */
+const FOUR_IN_A_ROW = 10;
+/** A value's width in the monospace characters: a Chinese character is about as wide as two. */
+const charactersWide = (value: string): number => [...value].reduce((width, ch) => width + (ch.codePointAt(0)! >= 0x2e80 ? 2 : 1), 0);
+
 /** Peak day, peak infections, attack rate, deaths: of the run, or the means over its replicates with the lowest and highest. */
 export function StatTiles({ payload }: { payload: RunPayload }) {
   const texts = useTexts();
@@ -39,11 +50,12 @@ export function StatTiles({ payload }: { payload: RunPayload }) {
   // a run with replicates shows their means and ranges; one stored before the summary was is summarised from its payload
   const scale = runScale(texts, payload.stats.solver, payload.pop_scale);
   const { replicates, note, cells } = headline(texts, payload.stats, payload.attack_rate_pct, { stats: payload.replicates?.stats, population: payload.population }, payload.pop_scale, unfinished);
+  const columns = cells.some(({ value }) => charactersWide(value) > FOUR_IN_A_ROW) ? COLUMNS.long : COLUMNS.short;
   return (
-    <div>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="@container">
+      <dl className={`grid gap-2 ${columns}`}>
         {cells.map(({ id, label, value, range }) => (
-          <div key={id} className="rounded-lg bg-paper-2 px-3 py-2">
+          <div key={id} className="rounded-lg bg-paper-2 p-2">
             <dt className="text-xs text-ink-faint">{label}</dt>
             <dd className="font-mono text-base font-semibold">{value}</dd>
             {range && <dd className="font-mono text-xs text-ink-faint">{range}</dd>}

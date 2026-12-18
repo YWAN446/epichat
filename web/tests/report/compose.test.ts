@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { en } from "@/lib/i18n/catalogue/en";
-import { composeReport, durationText, runLabels } from "@/lib/report/compose";
+import { composeReport, runLabels } from "@/lib/report/compose";
 import { params } from "../tools/helpers";
 import { FIXTURE } from "./fixture";
 
@@ -198,11 +198,11 @@ describe("composeReport", () => {
     expect(diff({ ...cut, stats: { ...cut.stats, replicate_summary: summary(1) } })).toEqual(["+2 days", "−938 (−6.3%)", "−850 (−1.7 points of attack rate)", "no change"]);      // the medians of those that took off
     expect(diff({ ...cut, stats: { ...cut.stats, replicate_summary: summary(4) } })).toBeNull();          // all died out
     expect(composeReport({ ...FIXTURE, scenario: { ...FIXTURE.scenario, params: params({ n_agents: 10000, sim_dur_years: 0.329 }) }, narrative: { ...FIXTURE.narrative, title: undefined } }, NOW).title).toContain("120 days");
-    expect(durationText(1.1)).toBe("1.1 years");
+    // the panel's words for a run's duration (runDuration): days below a year, years from a year up when two decimals hold them
+    const titled = (years: number) => composeReport({ ...FIXTURE, scenario: { ...FIXTURE.scenario, params: params({ n_agents: 10000, sim_dur_years: years }) }, narrative: { ...FIXTURE.narrative, title: undefined } }, NOW).title;
+    expect([1.1, 2, 0.5, 2.7397].map(titled)).toEqual(["1.1 years", "2 years", "182 days", "1,000 days"].map((duration) => `Measles in Kenya, SIR model, ${duration}`));
     expect(rows.get("Interventions")).toBe("Run 6: All contacts reduced by 40% from day 20 to day 60; Run 5: none");
     expect(report.sections.find((s) => s.id === "decisions")!.blocks).toEqual([{ kind: "bullets", items: ["A fixed infectious period of 3 days", "Run as a compartmental model"] }]);
-    expect(durationText(2)).toBe("2 years");
-    expect(durationText(0.5)).toBe("0.5 years");
     // a run of another population is not compared
     const other = composeReport({ ...FIXTURE, runs: [base, { ...cut, statsAgents: { ...cut.statsAgents, n_agents: 80_000 } }] }, NOW).sections.find((s) => s.id === "results")!;
     expect(other.blocks.some((b) => b.kind === "table" && b.caption?.startsWith("Difference"))).toBe(false);

@@ -6,7 +6,7 @@
  */
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { libraryModel } from "@/lib/sim/library";
-import type { Duration, Seed, SimParams } from "@/lib/sim/params";
+import { simDays, type Duration, type Seed, type SimParams } from "@/lib/sim/params";
 import { commaInt, fmtValue } from "@/lib/sim/pyformat";
 import { entryOf } from "@/lib/records";
 import type { ConfigPayload, PopulationView } from "@/lib/tools/types";
@@ -71,6 +71,16 @@ export function libraryModelName(t: Catalogue, key: string | null | undefined): 
 
 const modelLabel = (t: Catalogue, c: ConfigPayload["config"]): string => libraryModelName(t, c.library) ?? c.disease_type.toUpperCase();
 
+/**
+ * A run's length as a person reads it: below a year in days, as the simulation counts them; from a year up in years when two
+ * decimals hold the value, else in days ("180 days", "1 year", "1.5 years", "1,000 days"). What the assistant reads and the
+ * downloaded script keep the years.
+ */
+export function runDuration(t: Catalogue, years: number): string {
+  const units = t.quantities.units;
+  return years >= 1 && Number(years.toFixed(2)) === years ? units.years(years) : units.days(simDays(years));
+}
+
 /** The rows of the Scenario section and of the report's "What was modelled", by their id (t.parameters.scenario names each). */
 export type ViewRowId = "disease" | "model" | "country" | "population" | "agents" | "duration" | "r0" | "infectious_period" | "exposed_period" | "interventions" | "fitted_to" | "calibrated_to" | "ran_as";
 /** A row of words: the code finds a row by its id, a person reads its label. */
@@ -88,7 +98,7 @@ export function configurationRows(t: Catalogue, c: ConfigPayload["config"], appr
     { id: "model", label: label.model, value: modelLabel(t, c) },
     { id: "country", label: label.country, value: c.country ? countryName(t, c.country) : "—" },
     { id: "agents", label: label.agents, value: c.compartmental ? t.parameters.values.noAgents : commaInt(c.n_agents) },
-    { id: "duration", label: label.duration, value: formatQuantity(t, c.sim_dur_years, "years") },
+    { id: "duration", label: label.duration, value: runDuration(t, c.sim_dur_years) },
     { id: "r0", label: label.r0, value: approxR0.toFixed(1) },
     // a library model keeps its own durations (the Parameters section and the report's table list them)
     ...(c.library ? [] : [{ id: "infectious_period" as const, label: label.infectious_period, value: formatQuantity(t, c.dur_inf, "days") }]),
@@ -104,7 +114,7 @@ export function scenarioRows(t: Catalogue, c: ConfigPayload["config"], diseaseNa
     { id: "disease", label: label.disease, value: diseaseName },
     { id: "model", label: label.model, value: modelLabel(t, c) },
     { id: "country", label: label.country, value: c.country ? countryName(t, c.country) : "—" },
-    { id: "duration", label: label.duration, value: formatQuantity(t, c.sim_dur_years, "years") },
+    { id: "duration", label: label.duration, value: runDuration(t, c.sim_dur_years) },
     { id: "interventions", label: label.interventions, value: interventionKinds(t, c.interventions) },
   ];
 }

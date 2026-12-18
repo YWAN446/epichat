@@ -3,13 +3,13 @@
  * summaries, and the model's narrative (report spec, section 5). Pure: numbers
  * are formatted here, once, and the renderers never touch them again.
  */
-import { configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, type ViewRow, type ViewRowId } from "@/lib/client/format";
+import { configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, runDuration, type ViewRow, type ViewRowId } from "@/lib/client/format";
 import { parameterTable } from "@/lib/client/parameters";
 import { en } from "@/lib/i18n/catalogue/en";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
 import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
-import { approxR0, r0IsApproximate, simDays, type SimParams } from "@/lib/sim/params";
+import { approxR0, r0IsApproximate, type SimParams } from "@/lib/sim/params";
 import { headline, headlineStats, isUnfinished, posteriorBrackets, type HeadlineId } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
 import { seedRanAs, startsDifferByDefault } from "@/lib/sim/units";
@@ -49,7 +49,7 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
   const where = place ? ` in ${place}` : "";
   const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";
-  const years = scenario.params ? `, ${durationText(scenario.params.run.sim_dur_years)}` : "";
+  const years = scenario.params ? `, ${runDuration(en, scenario.params.run.sim_dur_years)}` : "";
   return `${name}${where}${model}${years}`;
 }
 
@@ -291,7 +291,6 @@ function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBl
   const rowsFor = (p: SimParams, solver?: "ode" | "abm"): ViewRow[] => {
     // audit 2026-12-07: in words, as the appendix has them, not as settings ("Epidemic", "0.329 years", "contact_reduction")
     const rows = configurationRows(en, configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map((row): ViewRow => {
-      if (row.id === "duration") return { ...row, value: durationText(p.run.sim_dur_years) };
       if (row.id === "interventions") return { ...row, value: parameterTable(en, [p]).find((r) => r.id === "interventions")?.values[0] ?? "none" };
       if (row.id === "country" && row.value === "—") return { ...row, value: "not set" };
       // a compartmental run has the formula's R0 exactly, unless the formula itself is approximate (hybrid, Poisson contacts)
@@ -408,11 +407,6 @@ function nationalBlock(scenario: Scenario): ReportBlock[] {
   const view = populationView(scenario);
   const note = view && scenario.countryIso3 ? nationalNote(en, view, scenario.countryIso3) : null;
   return note ? [{ kind: "paragraph", text: note }] : [];
-}
-
-/** "2 years", "1.1 years", "0.5 years", and "120 days" for under a year that is not a round quarter. */
-export function durationText(years: number): string {
-  return years >= 1 || Number.isInteger(years * 4) ? formatQuantity(en, years, "years") : formatQuantity(en, simDays(years), "days");
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
