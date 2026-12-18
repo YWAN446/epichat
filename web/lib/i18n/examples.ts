@@ -85,6 +85,7 @@ export function examplesFor(t: Catalogue): Examples {
         fromPicture: [["table.png", 5], ["Screenshot 2026-12-17.png", 1], ["photo.jpg", 400]],
         column: [[1], [2]],
         span: [["2024-W01", "2024-W04"], ["Kibera", "Mathare"]],
+        line: [["cases", "12, 30, 75"], [t.suggestions.counts.column(1), t.suggestions.counts.span("2024-W01", "2024-W04")]],
       },
     },
     sidebar: {

@@ -124,13 +124,13 @@ export const data: Catalogue["data"] = {
     fitting: {
       reporting_rate: "avec ajustement du taux de déclaration",
       seed: "avec ajustement des infections initiales",
-      start: "avec ajustement du jour de début",
+      start: "avec ajustement du jour où commencent les décomptes",
       death_delay: "avec ajustement du délai des décès déclarés",
     },
     notFitting: {
       reporting_rate: "sans ajustement du taux de déclaration",
       seed: "sans ajustement des infections initiales",
-      start: "sans ajustement du jour de début",
+      start: "sans ajustement du jour où commencent les décomptes",
       death_delay: "sans ajustement du délai des décès déclarés",
     },
     noInterval: "sans intervalle",

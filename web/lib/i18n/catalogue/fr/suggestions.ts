@@ -59,6 +59,7 @@ export const suggestions: Catalogue["suggestions"] = {
     unnamedPicture: "sans nom",
     column: (n: number) => `colonne ${n}`,
     span: (first: string, last: string) => `${first} à ${last}`,
+    line: (name: string, values: string) => `${name} : ${values}`,
     gaps: "(« ? » est une cellule vide.)",
     odd: "(Une cellule qui n'est pas un simple nombre est écrite telle quelle.)",
   },

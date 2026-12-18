@@ -13,7 +13,7 @@ export const problems: Catalogue["problems"] = {
   webError: (code: string) => `ERREUR WEB : ${code}`,
   discards: {
     refusal: "Je ne peux pas vous aider avec cette demande. Revenons aux simulations d'épidémies : que souhaitez-vous modéliser ?",
-    paused: "Cette recherche a duré plus longtemps que je ne peux continuer en un seul tour. Reposez-moi la question et je la reprendrai.",
+    paused: "Cette recherche a pris plus de temps que je ne peux en consacrer en une seule réponse. Reposez-moi la question et je la reprendrai.",
     tool_limit: "Cela demandait plus d'étapes qu'un seul message ne le permet. Essayez une question plus précise.",
     max_tokens: "Cette réponse a dépassé la limite de longueur avant d'être terminée. Essayez d'en demander moins à la fois.",
     empty: "Aucune réponse n'est arrivée. Veuillez réessayer.",
@@ -27,8 +27,8 @@ export const problems: Catalogue["problems"] = {
     conversationNotFound: "Cette conversation n'est plus disponible. Veuillez en commencer une nouvelle.",
   },
   limits: {
-    daily: (count: number) => `Vous avez atteint la limite du jour, ${commaInt(count)} ${messages(count)}. Elle est remise à zéro à minuit, heure de l'Est des États-Unis.`,
-    monthlyBudget: "EpiChat a utilisé son budget pour ce mois-ci. Le service sera de nouveau disponible le 1er du mois.",
+    daily: (count: number) => `Vous avez atteint la limite quotidienne de ${commaInt(count)} ${messages(count)}. Elle est remise à zéro à minuit, heure de l'Est des États-Unis.`,
+    monthlyBudget: "EpiChat a utilisé son budget pour ce mois-ci. Le service sera de nouveau disponible le 1er du mois prochain.",
   },
   refusals: {
     sign_in: "Veuillez vous connecter.",
@@ -45,7 +45,7 @@ export const problems: Catalogue["problems"] = {
   routes: {
     failed: "Une erreur s'est produite. Veuillez réessayer.",
     tryAgain: "Veuillez réessayer.",
-    noSuchDisease: "Cette maladie n'existe pas.",
+    noSuchDisease: "Maladie introuvable.",
     memoryFull: (cap: number) => `Votre liste d'éléments mémorisés est pleine (${commaInt(cap)}). Retirez-en un pour en ajouter un autre.`,
     memoryGone: "Cet élément mémorisé n'existe plus.",
     badFormat: "format doit valoir md, html, docx ou pdf.",

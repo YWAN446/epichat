@@ -39,9 +39,9 @@ export const results: Catalogue["results"] = {
   posterior: {
     of: { r0: "R₀", r0AndSeed: "R₀ et des infections initiales" },
     held: {
-      start_day: "y compris le jour de début ajusté",
+      start_day: "y compris le jour ajusté où commencent les décomptes",
       death_delay: "y compris le délai ajusté des décès déclarés",
-      both: "y compris le jour de début ajusté et le délai ajusté des décès déclarés",
+      both: "y compris le jour ajusté où commencent les décomptes et le délai ajusté des décès déclarés",
     },
     note: {
       plain: (level: number, runs: number, of: string) =>

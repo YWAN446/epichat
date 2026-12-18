@@ -12,7 +12,7 @@ const jours = (n: number) => plural("fr", n, { one: "jour", many: "de jours", ot
 // the source in the brackets, so that the sentence closes after its address
 const outside = (named: string, disease: string, range: string, source: string) => `${named}, hors de la fourchette de la littérature (${disease} : ${range} ; source : ${source}).`;
 const seedMakes = (made: number, inFirst: string) => `Ces infections initiales causent environ ${commaInt(made)} ${infections(made)} ${inFirst}, avant même que la flambée ne progresse`;
-const startsAbove = "le modèle commence donc au-dessus des décomptes, et l'ajustement peut alors maintenir le début au jour 0 ou donner un R₀ trop bas";
+const startsAbove = "le modèle commence donc au-dessus des décomptes, et l'ajustement peut alors laisser les décomptes commencer au jour 0 ou donner un R₀ trop bas";
 const rise = "Les décomptes montent jusqu'à un pic puis redescendent, et jusqu'au pic ils totalisent";
 const poor = "l'ajustement peut suivre la montée ou la descente, mais pas les deux, et il sera médiocre";
 const notDown = "Le taux de déclaration est ajusté, mais les décomptes ne se terminent pas nettement en dessous de leur pic";
@@ -57,11 +57,11 @@ export const notes: Catalogue["notes"] = {
     r0: (value: string, disease: string, range: string, source: string) => outside(`${label.r0} ≈ ${value}`, disease, range, source),
     infectiousPeriod: (value: string, disease: string, range: string, source: string) => outside(`${label.infectious_days} (jours) : ${value}`, disease, range, source),
     incubationPeriod: (value: string, disease: string, range: string, source: string) => outside(`${label.incubation_days} (jours) : ${value}`, disease, range, source),
-    fatalityPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.fatality_rate} : ${value} %`, disease, `${range} %`, source),
+    fatalityPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.fatality_rate} : ${value} %`, disease, `${range} %`, source),
     fatalityShare: (value: string, disease: string, range: string, source: string) => outside(`${label.fatality_rate} : ${value}`, disease, range, source),
     contacts: (value: string, disease: string, range: string, source: string) => outside(`${label.average_contacts_daily} : ${value}`, disease, range, source),
     immunityDuration: (value: string, disease: string, range: string, source: string) => outside(`${label.immunity_duration} (jours) : ${value}`, disease, range, source),
-    asymptomaticPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.asymptomatic_fraction} : ${value}`, disease, `${range} %`, source),
+    asymptomaticPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.asymptomatic_fraction} : ${value}`, disease, `${range} %`, source),
     asymptomaticFraction: (value: string, disease: string, range: string, source: string) => outside(`${label.asymptomatic_fraction} : ${value}`, disease, range, source),
     asymptomaticInUnit: (value: string, disease: string, range: string, unit: string, source: string) => outside(`${label.asymptomatic_fraction} : ${value}`, disease, `${range} ${unit}`, source),
   },
@@ -86,7 +86,7 @@ export const notes: Catalogue["notes"] = {
           `${seedMakes(made, inFirst)}, et le premier décompte supérieur à zéro est de ${fmtValue(count)} : ${startsAbove} ou un taux de déclaration trop bas.`,
       },
     },
-    setSeed: "Fixez les infections initiales aux premiers cas de la flambée (1 si vous ne les connaissez pas).",
+    setSeed: "Réglez les infections initiales sur les premiers cas de la flambée (1 si vous ne les connaissez pas).",
   },
   turn: {
     rise: {
@@ -104,7 +104,7 @@ export const notes: Catalogue["notes"] = {
       },
     },
     turnsDown: (share: string, r: string, days: number) =>
-      `Rien dans ce scénario ne change pendant la période des décomptes : la flambée du modèle ne recule donc que lorsque les personnes susceptibles viennent à manquer, et une flambée qui recule avec ${share} d'entre elles infectées a au départ un nombre de reproduction d'environ ${r}, qui met ${commaInt(days)} ${jours(days)} ou plus à doubler.`,
+      `Rien dans ce scénario ne change pendant la période des décomptes : la flambée du modèle ne recule donc que lorsque les personnes susceptibles viennent à manquer, et une flambée qui recule avec ${share} d'entre elles infectées a au départ un nombre de reproduction d'environ ${r} et met ${commaInt(days)} ${jours(days)} ou plus à doubler.`,
     climb: {
       week: (from: number, peak: number, days: number) => `Les décomptes sont passés de ${fmtValue(from)} à ${fmtValue(peak)} par semaine en ${days} ${jours(days)} : ${poor}.`,
       perDays: (from: number, peak: number, step: number, days: number) =>
@@ -162,9 +162,9 @@ export const notes: Catalogue["notes"] = {
     `La population de la zone (${area} : ${commaInt(population)}) est supérieure à celle du pays (${country} : ${commaInt(countryPopulation)}) ; vérifiez ce chiffre.`,
   noMatrix: {
     backToDefault: (country: string) =>
-      `${noMatrix} : les contacts par âge reviennent donc à la matrice d'illustration par défaut (auparavant ceux d'un autre pays : ${country}), avec les âges propres au lieu.`,
+      `${noMatrix} : les contacts par âge reviennent donc à la matrice par défaut, donnée à titre d'illustration (auparavant ceux d'un autre pays : ${country}), avec les âges propres au lieu.`,
     keptByHand: `${noMatrix} : les contacts par âge restent ceux définis dans la conversation, avec les âges propres au lieu.`,
-    keptDefault: `${noMatrix} : les contacts par âge restent ceux de la matrice d'illustration par défaut, avec les âges propres au lieu.`,
+    keptDefault: `${noMatrix} : les contacts par âge restent ceux de la matrice par défaut, donnée à titre d'illustration, avec les âges propres au lieu.`,
   },
   heldForChoice: "Pas encore simulé : les cas initiaux sont moins nombreux que les personnes représentées par un agent, EpiChat vous demande donc comment les simuler.",
   fit: {
@@ -250,7 +250,7 @@ export const notes: Catalogue["notes"] = {
       latestFalling:
         "L'ajustement place le jour où commencent les décomptes aussi tard que le permet la durée de la simulation, et le R₀ ajusté est inférieur à 1 : le modèle ne peut que descendre de ses infections initiales vers les décomptes, donc les infections initiales dépassent ce que la flambée comptait quand les décomptes ont commencé. Réglez les infections initiales sur les premiers cas de la flambée et relancez l'ajustement.",
       latest:
-        "L'ajustement place le jour où commencent les décomptes aussi tard que le permet la durée de la simulation : à ce moment, le modèle n'a pas encore grandi de ses infections initiales jusqu'aux premiers décomptes, donc le R₀ ajusté est poussé vers le haut. Une simulation plus longue donne à l'ajustement les jours dont il a besoin.",
+        "L'ajustement place le jour où commencent les décomptes aussi tard que le permet la durée de la simulation : à ce moment-là, la flambée du modèle n'est pas encore passée de ses infections initiales au niveau des premiers décomptes, donc le R₀ ajusté est poussé vers le haut. Une simulation plus longue donne à l'ajustement les jours dont il a besoin.",
     },
     unsettled: "La recherche ne s'est pas fixée sur une seule meilleure valeur, donc les valeurs ajustées ne sont peut-être pas le meilleur ajustement.",
     startSearchCut: {
@@ -266,8 +266,8 @@ export const notes: Catalogue["notes"] = {
     rateFitted: {
       plain: "Le taux de déclaration a été ajusté avec le R₀.",
       withInterval: (low: string, high: string) => `Le taux de déclaration a été ajusté avec le R₀ (intervalle à 95 % : ${low} à ${high}).`,
-      besideDeaths: "Les décès fixent la taille de l'épidémie, donc il ne vaut que ce que vaut la proportion des infectés qui décèdent : si cette proportion est la moitié de la vraie, le taux de déclaration ajusté l'est aussi.",
-      alone: "Les décomptes d'une seule vague en disent peu sur lui, considérez-le donc comme faiblement déterminé ; un taux de déclaration connu donne un R₀ plus solide.",
+      besideDeaths: "Les décès fixent la taille de l'épidémie, donc le taux de déclaration ne vaut que ce que vaut la proportion des infectés qui décèdent : si cette proportion est la moitié de la vraie, le taux de déclaration ajusté est lui aussi la moitié du vrai.",
+      alone: "Les décomptes d'une seule vague en disent peu sur le taux de déclaration : considérez-le donc comme faiblement déterminé ; un taux de déclaration connu donne un R₀ plus solide.",
     },
     immune: {
       plain: (r0: number, rStart: number) => immunises(r0, rStart, ""),
@@ -278,7 +278,7 @@ export const notes: Catalogue["notes"] = {
     standIn: {
       wellMixed:
         "L'ajustement a été fait sur un modèle compartimental à mélange homogène avec le même R₀, car un ajustement demande des milliers de simulations ; la simulation elle-même se fait avec des agents sur le réseau de contacts propre au scénario, avec le R₀ ajusté, donc sa courbe peut différer quelque peu de la courbe ajustée.",
-      lasting: "Avec des contacts qui durent plusieurs jours, une simulation se propage moins que ne l'indique son R₀ : attendez-vous à ce qu'elle reste sous les décomptes.",
+      lasting: "Avec des contacts qui durent plusieurs jours, l'infection se propage moins dans une simulation que ne l'indique son R₀ : attendez-vous à ce que la courbe simulée reste sous les décomptes.",
       compartmental: "L'ajustement a été fait sur le scénario en tant que modèle compartimental, car un ajustement demande des milliers de simulations ; la simulation elle-même se fait avec des agents, avec le R₀ ajusté.",
     },
     generation: (days: number) =>

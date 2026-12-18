@@ -65,7 +65,7 @@ describe("the Scenario section in every language (multi-language stage 2)", () =
     expect(renderIn(locale, createElement(ScenarioSection, { config: null, disease: null }))).toContain(t.parameters.scenarioEmpty);
   });
 
-  it.each(OTHERS)("in %s, keeps the warnings stored with a configuration in English and says so", (locale) => {
+  it.each(OTHERS)("in %s, keeps a configuration's warnings stored in English (before stage 3, with no language) in English and says so; tests/tools/notesInLanguages.test.ts has those stored in the page's language", (locale) => {
     const html = renderIn(locale, createElement(ScenarioSection, { config: WARNED, disease: null, population: null }));
     expect(html).toMatch(/<ul lang="en"[^>]*><li>The infectious period is long for measles\.<\/li><\/ul>/);
   });

@@ -1,5 +1,5 @@
 // Written by scripts/countryNames.mjs (Unicode CLDR 47.0, ICU 77.1): run it again rather than edit this file.
-// The countries and areas as the Unicode list names them, the United Nations' groups of countries by hand; in the language's order.
+// The countries and areas as the Unicode list names them (zh), the United Nations' groups of countries by hand; in the language's order.
 export const countries: Record<string, string> = {
   ALB: "阿尔巴尼亚",
   DZA: "阿尔及利亚",
@@ -58,8 +58,8 @@ export const countries: Record<string, string> = {
   DNK: "丹麦",
   DEU: "德国",
   LIC: "低收入国家",
+  LLM: "低收入和中等偏下收入国家",
   LMC: "低收入和中等收入国家",
-  LLM: "低收入和中低收入国家",
   TLS: "东帝汶",
   EAF: "东非",
   SEA: "东南亚",
@@ -249,7 +249,7 @@ export const countries: Record<string, string> = {
   UKR: "乌克兰",
   URY: "乌拉圭",
   UZB: "乌兹别克斯坦",
-  NIG: "无可用收入组别",
+  NIG: "无收入组别数据",
   ESP: "西班牙",
   WAF: "西非",
   WEU: "西欧",

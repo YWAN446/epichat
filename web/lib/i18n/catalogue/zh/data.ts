@@ -110,8 +110,8 @@ export const data: Catalogue["data"] = {
     daily: "每天",
     every: (days: number) => `每 ${fmtValue(days)} 天`,
     fromDay: (day: number) => `从第 ${day} 天起`,
-    fitting: { reporting_rate: "拟合报告率", seed: "拟合初始感染", start: "拟合起始日", death_delay: "拟合死亡延迟" },
-    notFitting: { reporting_rate: "不拟合报告率", seed: "不拟合初始感染", start: "不拟合起始日", death_delay: "不拟合死亡延迟" },
+    fitting: { reporting_rate: "拟合报告率", seed: "拟合初始感染", start: "拟合计数起始日", death_delay: "拟合死亡延迟" },
+    notFitting: { reporting_rate: "不拟合报告率", seed: "不拟合初始感染", start: "不拟合计数起始日", death_delay: "不拟合死亡延迟" },
     noInterval: "不计算区间",
   },
   literature: {

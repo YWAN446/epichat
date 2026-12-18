@@ -7,7 +7,7 @@ const label = quantities.parameterLabels;
 // the source in the brackets, so that the sentence closes after its address
 const outside = (named: string, disease: string, range: string, source: string) => `${named}，超出文献范围（${disease}：${range}；来源：${source}）。`;
 const seedMakes = (made: number, inFirst: string) => `这些初始感染在暴发增长之前，${inFirst}就会造成约 ${commaInt(made)} 例感染`;
-const startsAbove = "因此模型一开始就高于计数：拟合可能会把起始日停在第 0 天，或给出偏低的 R₀";
+const startsAbove = "因此模型一开始就高于计数：拟合可能会把计数起始日停在第 0 天，或给出偏低的 R₀";
 const poor = "因此拟合只能跟上上升或下降其中之一，无法兼顾，拟合效果会很差";
 const notDown = "报告率是拟合得到的，但计数在结束时并未远低于高峰";
 const sameCounts = "只有在暴发因易感者不足而回落时，计数才能反映报告的比例：在此之前，以低报告率报告的大暴发和以高报告率报告的小暴发会给出相同的计数";
@@ -21,9 +21,9 @@ const and = (items: string[]) => new Intl.ListFormat("zh-Hans", { type: "conjunc
 const farFrom = (counts: string) => (share: string, options: string[]) =>
   `拟合曲线与${counts}相差很远（平均偏离计数均值的 ${share}），因此这个 R₀ 不能很好地描述它们${options.length > 0 ? `：您可以考虑${either(options)}` : ""}。`;
 const away = (counts: string) => (share: string) =>
-  `拟合曲线与${counts}的平均距离为计数均值的 ${share}：比它们自身的均值还远，而跟随计数的曲线不会这样。请将这个 R₀ 视为未经拟合。`;
+  `拟合曲线与${counts}的平均距离为计数均值的 ${share}：比它们自身的均值还远，而跟随计数的曲线不会这样。请将这个 R₀ 视为没有拟合成功。`;
 const scatter = (counts: string) =>
-  `拟合给${counts}设定了搜索允许的最大离散程度，这正是拟合曲线不跟随计数时会出现的情况：请将这个 R₀ 视为未经拟合。`;
+  `拟合给${counts}设定了搜索允许的最大离散程度，这正是拟合曲线不跟随计数时会出现的情况：请将这个 R₀ 视为没有拟合成功。`;
 const leftOut = (series: string) => {
   const one = (first: string) =>
     `${first}的${series}计数未纳入拟合：由于存在延迟，那时报告的${series}来自运行开始之前的感染，而模型中没有这些感染。如需使用该计数，请拟合计数起始日。`;
@@ -97,9 +97,9 @@ export const notes: Catalogue["notes"] = {
       `计数期间此情景中没有任何变化，因此模型中的暴发只有在易感者不足时才会回落；而在 ${share} 的易感者被感染时就回落的暴发，其开始时的有效再生数约为 ${r}，需要 ${commaInt(days)} 天或更长时间才能翻倍。`,
     climb: {
       week: (from: number, peak: number, days: number) => `计数在 ${days} 天内从每周 ${fmtValue(from)} 升至每周 ${fmtValue(peak)}，${poor}。`,
-      perDays: (from: number, peak: number, step: number, days: number) => `计数在 ${days} 天内从每 ${commaInt(step)} 天 ${fmtValue(from)} 升至 ${fmtValue(peak)}，${poor}。`,
+      perDays: (from: number, peak: number, step: number, days: number) => `计数在 ${days} 天内从 ${fmtValue(from)} 升至 ${fmtValue(peak)}（按每 ${commaInt(step)} 天计），${poor}。`,
       addedUp: (from: number, peak: number, step: number, counts: number, days: number) =>
-        `计数在 ${days} 天内从每 ${commaInt(step)} 天 ${fmtValue(from)} 升至 ${fmtValue(peak)}（${commaInt(counts)} 个计数相加），${poor}。`,
+        `计数在 ${days} 天内从 ${fmtValue(from)} 升至 ${fmtValue(peak)}（按每 ${commaInt(step)} 天计，${commaInt(counts)} 个计数相加），${poor}。`,
     },
     missing: {
       atRate: "可能缺少的是：开始时已免疫的人（因既往感染或接种疫苗），低于给定值的报告率，或使暴发回落的措施（带开始日的干预措施）。",
@@ -120,10 +120,10 @@ export const notes: Catalogue["notes"] = {
       seed: `${sameCounts}，而初始感染会被拟合得与之吻合。`,
       start: `${sameCounts}，而计数起始日会被拟合得与之吻合。`,
     },
-    anywhere: "因此，拟合得到的报告率可能落在任何值，也可能落在搜索允许的最低值，同时大部分人口被感染。",
-    giveRate: "请给定一个报告率（1 表示每例感染都已报告）并且不拟合它，只用涵盖下降阶段的计数来拟合报告率。",
+    anywhere: "因此，拟合得到的报告率可能是任何值，也可能是搜索允许的最低值，而此时大部分人口都已被感染。",
+    giveRate: "请给定一个报告率（1 表示每例感染都已报告）并且不拟合它；只有当计数涵盖了高峰之后的下降阶段时，才拟合报告率。",
   },
-  diseaseDeathsOnly: "此次运行中的死亡只计因病死亡；所有原因的死亡（包括该病）不在任何图表中显示。",
+  diseaseDeathsOnly: "此次运行中的死亡只计因病死亡；全因死亡（包括因该病死亡）不在任何图表中显示。",
   late: {
     treatment: (delay: number, infectious: number) =>
       `治疗在感染者具有传染性 ${delay} 天后才开始，但传染期平均只有 ${infectious} 天：大多数人会先康复，因此作用很小。缩短延迟可以让它发挥作用。`,
@@ -149,9 +149,9 @@ export const notes: Catalogue["notes"] = {
     // the area as the person named it, often in Latin letters: in brackets, so that no Chinese word runs into it
     `该地区的人口（${area}：${commaInt(population)}）多于该国的人口（${country}：${commaInt(countryPopulation)}）；请核对这一数字。`,
   noMatrix: {
-    backToDefault: (country: string) => `${noMatrix}，因此按年龄的接触已恢复为示例默认值（此前为另一国家${country}的数据），并使用此地自己的年龄结构。`,
-    keptByHand: `${noMatrix}：按年龄的接触仍为对话中设定的值，并使用此地自己的年龄结构。`,
-    keptDefault: `${noMatrix}：按年龄的接触仍为示例默认值，并使用此地自己的年龄结构。`,
+    backToDefault: (country: string) => `${noMatrix}，因此按年龄划分的接触已恢复为示例默认值（此前使用的是${country}的数据），并使用此地自己的年龄结构。`,
+    keptByHand: `${noMatrix}：按年龄划分的接触仍为对话中设定的值，并使用此地自己的年龄结构。`,
+    keptDefault: `${noMatrix}：按年龄划分的接触仍为示例默认值，并使用此地自己的年龄结构。`,
   },
   heldForChoice: "尚未运行：初始病例少于一个个体所代表的人数，因此 EpiChat 会询问您如何运行。",
   fit: {
@@ -174,12 +174,12 @@ export const notes: Catalogue["notes"] = {
     },
     deaths: {
       taken: {
-        infections: "拟合死亡时，感染者的死亡比例按设定取值：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。",
-        symptomatic: "拟合死亡时，有症状感染者的死亡比例按设定取值：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。",
+        infections: "拟合死亡时，感染者的死亡比例按设定取值：死亡计数无法区分是疫情更大还是疾病更致命，因此这一比例的误差会改变拟合得到的 R₀。",
+        symptomatic: "拟合死亡时，有症状感染者的死亡比例按设定取值：死亡计数无法区分是疫情更大还是疾病更致命，因此这一比例的误差会改变拟合得到的 R₀。",
       },
       takenReported: {
-        infections: (share: string) => `拟合死亡时，感染者的死亡比例按设定取值，并将 ${share} 的死亡视为已报告：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。`,
-        symptomatic: (share: string) => `拟合死亡时，有症状感染者的死亡比例按设定取值，并将 ${share} 的死亡视为已报告：死亡无法区分更大的疫情和更致命的疾病，因此这一比例的误差会改变拟合得到的 R₀。`,
+        infections: (share: string) => `拟合死亡时，感染者的死亡比例按设定取值，并将 ${share} 的死亡视为已报告：死亡计数无法区分是疫情更大还是疾病更致命，因此感染者死亡比例的误差会改变拟合得到的 R₀。`,
+        symptomatic: (share: string) => `拟合死亡时，有症状感染者的死亡比例按设定取值，并将 ${share} 的死亡视为已报告：死亡计数无法区分是疫情更大还是疾病更致命，因此有症状感染者死亡比例的误差会改变拟合得到的 R₀。`,
       },
       delayFitted: {
         mean: (days: number) => `在模型中，死亡发生在传染期结束时，而从那时到报告死亡的时间是根据病例与死亡之间的间隔与 R₀ 一起拟合的：${fmtValue(days)} 天，其离散程度按均值的一定比例设定，未经拟合。`,
@@ -206,9 +206,9 @@ export const notes: Catalogue["notes"] = {
     },
     rateFloor: {
       besideDeaths: (share: string) =>
-        `拟合得到的报告率是搜索允许的最低值（${share}）：死亡通过感染者的死亡比例决定了暴发的规模，相比之下，病例在暴发中所占的部分小得不合常理。请不要从这次拟合中读取报告率；请检查感染者的死亡比例（设得过低会使暴发过大），并检查病例和死亡是否属于同一次暴发和相同的时段。`,
+        `拟合得到的报告率是搜索允许的最低值（${share}）：死亡通过感染者的死亡比例决定了暴发的规模，相比之下，病例在暴发中所占的部分小得不合常理。请不要采信这次拟合得到的报告率；请检查感染者的死亡比例（设得过低会使暴发过大），并检查病例和死亡是否属于同一次暴发和相同的时段。`,
       alone: (share: string) =>
-        `拟合得到的报告率是搜索允许的最低值（${share}）：拟合把暴发设得尽可能大。让易感者耗尽是该模型弯折一条趋于平稳的曲线的唯一方式，因此请不要从这次拟合中读取报告率、暴发规模或 R₀。请给定一个报告率，或去掉计数趋于平稳的时段。`,
+        `拟合得到的报告率是搜索允许的最低值（${share}）：拟合把暴发设得尽可能大。在该模型中，要让一条趋于平稳的曲线弯下来，唯一的办法是让易感者不足，因此请不要采信这次拟合得到的报告率、暴发规模或 R₀。请给定一个报告率，或去掉计数趋于平稳的时段。`,
     },
     r0Top: (r0: number, rStart: number) =>
       `拟合得到的 R₀ 是搜索允许的最高值（${fmtValue(r0)}）。按照设定的开始时免疫比例，这相当于开始时的有效再生数为 ${fmtValue(rStart)}，而计数至少需要这么高，因此在这一免疫比例下，R₀ 还会更高。请检查开始时的免疫比例：较低的比例会以较低的 R₀ 得到相同的开始时有效再生数。`,
@@ -239,7 +239,7 @@ export const notes: Catalogue["notes"] = {
       plain: "报告率与 R₀ 一起拟合。",
       withInterval: (low: string, high: string) => `报告率与 R₀ 一起拟合（95% 区间 ${low} 至 ${high}）。`,
       besideDeaths: "死亡决定了疫情的规模，因此报告率的可靠程度取决于感染者的死亡比例：如果这一比例是真实值的一半，拟合得到的报告率也会是一半。",
-      alone: "单一波次的计数对报告率说明不了多少，因此请把它视为确定性较弱；已知的报告率能让 R₀ 更可靠。",
+      alone: "单一波次的计数对报告率说明不了多少，因此请把它看作只是粗略确定的值；已知的报告率能让 R₀ 更可靠。",
     },
     immune: {
       plain: (r0: number, rStart: number) => immune(r0, rStart, ""),
@@ -258,7 +258,7 @@ export const notes: Catalogue["notes"] = {
     near: { counts: near("计数"), caseCounts: near("病例计数"), deathCounts: near("死亡计数") },
     normal: {
       plain: "该区间是最佳拟合附近的正态近似。它涵盖计数在该模型周围的离散，离散程度按拟合值取定。",
-      widened: (df: number) => `该区间是最佳拟合附近的正态近似，并按学生 t 分布对比拟合值多出的 ${commaInt(df)} 个计数作了放宽。它涵盖计数在该模型周围的离散，离散程度按拟合值取定。`,
+      widened: (df: number) => `该区间是最佳拟合附近的正态近似，并按学生 t 分布作了放宽（计数比拟合的值多 ${commaInt(df)} 个）。它涵盖计数在该模型周围的离散，离散程度按拟合值取定。`,
       notCovered: (settings: string[]) => `它不涵盖疫情本身的随机性、对模型的疑问、${settings.join("、")}或其他设置。`,
     },
     settings: { infectiousPeriod: "传染期", reportingRate: "报告率", deathShare: "感染者的死亡比例" },

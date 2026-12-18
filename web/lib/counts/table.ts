@@ -242,12 +242,12 @@ export function countsBlock(t: Catalogue, table: Table, from: { name: string; so
         odd = true;
         return short(v, PICTURE_ODD_CHARS);
       });
-      return `${title}: ${values.join(", ")}`;
+      return c.line(title, values.join(", "));
     }
     const filled = column.values.filter((v) => v !== "");
     if (filled.length === 0) return null;
     const [first, last] = [short(filled[0], PICTURE_LABEL_CHARS), short(filled[filled.length - 1], PICTURE_LABEL_CHARS)];
-    return `${title}: ${first === last ? first : c.span(first, last)}`;
+    return c.line(title, first === last ? first : c.span(first, last));
   }).filter((line): line is string => line !== null);
   const head = picture ? c.fromPicture(name, table.rows) : c.fromFile(name, table.rows);
   const notes = [...(gaps ? [c.gaps] : []), ...(odd ? [c.odd] : [])];

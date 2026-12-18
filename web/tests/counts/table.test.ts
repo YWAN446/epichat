@@ -203,10 +203,10 @@ describe("the lines a table adds to a message", () => {
       ["3\n5\n", { name: "", source: "picture" }],
     ];
     for (const [raw, from] of cases) expect(digits(write(t, raw, from)), raw).toEqual(digits(write(en, raw, from)));
-    expect(write(t, CSV, { name: "liberia.csv", source: "file" }).split("\n")).toEqual([c.fromFile("liberia.csv", 3), `week: ${c.span("2014-06-08", "2014-06-22")}`, "cases: 12, 15, 21", "deaths: 3, 4, ?", c.gaps]);
-    expect(write(t, cases[1][0], cases[1][1]).split("\n")).toEqual([c.fromPicture("table.png", 4), "week: 1, 2, 3, 4", "cases: 1234, ?, <5, 12", c.gaps, c.odd]);
-    expect(write(t, cases[2][0], cases[2][1]).split("\n")).toEqual([c.fromFile(c.unnamedFile, 2), `${c.column(1)}: ${c.span("2024-01-01", "2024-01-08")}`, `${c.column(2)}: 7, 9`]);
-    expect(write(t, cases[3][0], cases[3][1]).split("\n")).toEqual([c.fromPicture(c.unnamedPicture, 2), `${c.column(1)}: 3, 5`]);
+    expect(write(t, CSV, { name: "liberia.csv", source: "file" }).split("\n")).toEqual([c.fromFile("liberia.csv", 3), c.line("week", c.span("2014-06-08", "2014-06-22")), c.line("cases", "12, 15, 21"), c.line("deaths", "3, 4, ?"), c.gaps]);
+    expect(write(t, cases[1][0], cases[1][1]).split("\n")).toEqual([c.fromPicture("table.png", 4), c.line("week", "1, 2, 3, 4"), c.line("cases", "1234, ?, <5, 12"), c.gaps, c.odd]);
+    expect(write(t, cases[2][0], cases[2][1]).split("\n")).toEqual([c.fromFile(c.unnamedFile, 2), c.line(c.column(1), c.span("2024-01-01", "2024-01-08")), c.line(c.column(2), "7, 9")]);
+    expect(write(t, cases[3][0], cases[3][1]).split("\n")).toEqual([c.fromPicture(c.unnamedPicture, 2), c.line(c.column(1), "3, 5")]);
   });
 
   it.each(["en", "es", "fr", "zh"] as const)("in %s, names a picture's nameless column the same way whether the server writes it empty or, as the version before did, 'column N' (a deploy)", (locale) => {
@@ -214,14 +214,15 @@ describe("the lines a table adds to a message", () => {
     const read = parseTable("3,day 1\n5,day 2\n")!;
     const table = (names: string[]) => ({ ...read, columns: read.columns.map((column, i) => ({ ...column, name: names[i] })) });
     const from = { name: "table.png", source: "picture" as const };
+    const c = t.suggestions.counts;
     const now = countsBlock(t, table(["", ""]), from);
-    expect(now.ok && now.text.split("\n").slice(1)).toEqual([`${t.suggestions.counts.column(1)}: 3, 5`, `${t.suggestions.counts.column(2)}: ${t.suggestions.counts.span("day 1", "day 2")}`]);
+    expect(now.ok && now.text.split("\n").slice(1)).toEqual([c.line(c.column(1), "3, 5"), c.line(c.column(2), c.span("day 1", "day 2"))]);
     expect(countsBlock(t, table(["column 1", "column 2"]), from)).toEqual(now);
     // a picture's own heading that says so at another place, and any name of a file, stay as they are
     const kept = countsBlock(t, table(["column 2", "cases"]), from);
-    expect(kept.ok && kept.text.split("\n")[1]).toBe("column 2: 3, 5");
+    expect(kept.ok && kept.text.split("\n")[1]).toBe(c.line("column 2", "3, 5"));
     const file = countsBlock(t, table(["column 1", ""]), { name: "a.csv", source: "file" });
-    expect(file.ok && file.text.split("\n")[1]).toBe("column 1: 3, 5");
+    expect(file.ok && file.text.split("\n")[1]).toBe(c.line("column 1", "3, 5"));
   });
 
   it("goes under what is typed, or alone in an empty box, and says when the message would be too long", () => {

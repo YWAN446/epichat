@@ -62,6 +62,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "results.fit.sentence", // "… ajustado a 12 semanas de casos notificados.": what was fitted and a full stop, no word of its own
     "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
     "quantities.population.areaIn", // "Example County, Kenia": an area and its country, no word of its own
+    "suggestions.counts.line", // "cases: 12, 30, 75": a column's name and its values after a colon, no word of its own
     "names.diseases.hepatitis_a", // "Hepatitis A" is also the Spanish name
     "names.diseases.dengue", // "Dengue" is also the Spanish name
     "names.diseases.tuberculosis", // "Tuberculosis" is also the Spanish name
@@ -112,6 +113,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "charts.byAge.share", // "97.4%": Chinese writes the percent sign after the number with no space, as English does
     "charts.card.withCoverage", // "疫苗接种 80%": a measure and its coverage side by side, no word of its own
     "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
+    "suggestions.counts.line", // "cases: 12, 30, 75": a column's name and its values after a colon, as the file's own name stands, no word of its own
   ],
 };
 

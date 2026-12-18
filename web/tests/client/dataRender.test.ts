@@ -107,7 +107,7 @@ describe("the Data section in every language (multi-language stage 2)", () => {
     for (const status of statuses) expect(full).toContain(t.data.literature.status[status as keyof typeof t.data.literature.status]);
   });
 
-  it.each(OTHERS)("in %s, keeps the citations and a tool's warnings in English, and says so", async (locale) => {
+  it.each(OTHERS)("in %s, keeps the citations, and a tool's warnings stored in English (with no language), in English, and says so", async (locale) => {
     const [full] = await renders(locale);
     expect(full).toContain('<p lang="en" class="mt-1 text-xs text-warn-ink">The contact matrix is Kenya&#x27;s.</p>');
     expect(full.match(/<ul lang="en" class="mt-1 text-xs text-ink-soft">/g)).toHaveLength(DATA.length);

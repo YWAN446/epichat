@@ -55,6 +55,7 @@ export const suggestions: Catalogue["suggestions"] = {
     unnamedPicture: "未命名",
     column: (n: number) => `第 ${n} 列`,
     span: (first: string, last: string) => `${first} 至 ${last}`,
+    line: (name: string, values: string) => `${name}: ${values}`,
     gaps: "（“?”表示空单元格。）",
     odd: "（不是普通数字的单元格按原样写出。）",
   },

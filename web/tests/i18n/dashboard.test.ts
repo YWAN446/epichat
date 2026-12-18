@@ -112,9 +112,7 @@ function dashboard(locale: Locale): [string, ReactNode][] {
 const AREAS = { dashboard: en.dashboard, activity: en.activity, header: en.header, parameters: en.parameters, quantities: en.quantities, data: en.data, charts: en.charts, results: en.results, share: { page: en.share.page } };
 /** The test's own data, the same on every page: each with why. */
 const SAMPLES: Record<string, string> = {
-  Measles: "the disease's name in the Scenario section, as the disease database writes it (its own names are Task 8's)",
   SIR: "the model's name in the Scenario section: the letters of its compartments, the same in every language",
-  Kenya: "the country's name in the Scenario section, as the UN writes it in English (UN country names are not translated yet)",
   something_new: "a tool the catalogue has no word for is named by its own name: after the wrench, and alone in the line that sums up the steps",
   "Show all (12)": "the label of the rest of a list, given by the section that has the list (Data and Parameters, translated in Tasks 7 and 8)",
   ABOUT: "what the list is of, for a screen reader, a stand-in: given by the same section",

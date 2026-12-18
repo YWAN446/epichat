@@ -80,6 +80,8 @@ export const suggestions = {
     column: (n: number) => `column ${n}`,
     /** A column of labels (dates, weeks, a place) by its first and last value. */
     span: (first: string, last: string) => `${first} to ${last}`,
+    /** A column's line: its name (or column), then its values or span. */
+    line: (name: string, values: string) => `${name}: ${values}`,
     gaps: '("?" is an empty cell.)',
     odd: "(A cell that is not a plain number is written as it stands.)",
   },

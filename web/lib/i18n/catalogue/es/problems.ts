@@ -27,8 +27,8 @@ export const problems: Catalogue["problems"] = {
     conversationNotFound: "Esa conversación ya no está disponible. Empieza una nueva.",
   },
   limits: {
-    daily: (messages: number) => `Alcanzaste el límite de hoy: ${commaInt(messages)} ${mensajes(messages)}. Se reinicia a medianoche, hora del este de EE. UU.`,
-    monthlyBudget: "EpiChat agotó su presupuesto de este mes. Volverá a estar disponible el día 1.",
+    daily: (messages: number) => `Has alcanzado el límite de hoy: ${commaInt(messages)} ${mensajes(messages)}. Se reinicia a medianoche, hora del este de EE. UU.`,
+    monthlyBudget: "EpiChat ha agotado su presupuesto de este mes. Volverá a estar disponible el día 1 del mes próximo.",
   },
   refusals: {
     sign_in: "Inicia sesión.",
@@ -52,7 +52,7 @@ export const problems: Catalogue["problems"] = {
     reportGone: "Ese informe ya no está disponible.",
     exportsUnavailable: "Las exportaciones a Word y PDF no están disponibles por ahora. Markdown y HTML siguen funcionando.",
     runGone: "Esa simulación ya no está disponible.",
-    scriptUnsupported: "Esta simulación se guardó en una forma de la que ya no se puede escribir su código de Starsim. Simula el escenario de nuevo para descargar su código.",
+    scriptUnsupported: "Esta simulación se guardó en un formato a partir del cual ya no se puede generar su código de Starsim. Vuelve a simular el escenario para descargar su código.",
     scriptUnavailable: "El código de Starsim de esta simulación no está disponible por ahora. Vuelve a intentarlo.",
     conversationRequired: "conversationId es obligatorio.",
     conversationGone: "Esa conversación ya no está disponible.",

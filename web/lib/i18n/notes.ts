@@ -66,6 +66,8 @@ export const NOTES: Record<string, string> = {
   "suggestions.counts.unnamedPicture": "In the heading, in place of the name of a picture that came without one (some pasted ones).",
   "suggestions.counts.column": "In place of the name of a column the table gives none, at the start of its line.",
   "suggestions.counts.span": "After the name of a column of labels (dates, weeks, a place): its first and last value.",
+  "suggestions.counts.line":
+    "A column's line under the heading: its name as the table gives it (or column), a colon, and its values or span. The language's own spacing before the colon; nothing else of its own.",
 
   sidebar: "The left column: a button for a new conversation, the person's conversations under the day they were last written in, and the account menu at its foot.",
   "sidebar.today": "Above the conversations of the day, in small capitals; older days are dates.",
@@ -473,5 +475,5 @@ export const NOTES: Record<string, string> = {
   names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. The report and what the assistant reads keep the English names.",
   "names.diseases": "A disease's name on its own: in a suggestion list, in the Scenario section's row, at the head of the literature table. Written as the language begins a name on its own (Sarampión, Rougeole).",
   "names.diseasesInText": "The same name inside a sentence, as the language writes it there (un brote de sarampión, une épidémie de rougeole); also after a colon, as in the line that sums up a reply's steps.",
-  "names.countries": "A country's or an area's name, and the names of the United Nations' groups of countries (regions, income groups), which a simulation can be about too. A country's or an area's name is the Unicode list's, as it is, written by a script (scripts/countryNames.mjs): a change goes to the owner rather than into the file. A group's name is by hand, after the UN's name in the language. English keeps the UN's names.",
+  "names.countries": "A country's or an area's name, and the names of the United Nations' groups of countries (regions, income groups), which a simulation can be about too. A country's or an area's name is the Unicode list's, as it is (in Spanish, Latin America's list, es-419, the neutral Spanish of the UN and PAHO), written by a script (scripts/countryNames.mjs): a change goes to the owner rather than into the file. A group's name is by hand, after the UN's name in the language. English keeps the UN's names.",
 };

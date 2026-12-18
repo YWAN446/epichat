@@ -40,7 +40,7 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(await attachCounts(zh, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: "来自文件“liberia.csv”的计数（2 行）：\nweek: 1, 2\ncases: 4, 9" });
     // a column the picture's table gives no name is named in the page's language, here and not on the server
     const fr = catalogueFor("fr");
-    expect(await attachCounts(fr, file("…", "table.png", "image/png"), { readPicture })).toEqual({ ok: true, kind: "picture", rows: 2, text: `${fr.suggestions.counts.fromPicture("table.png", 2)}\ncolonne 1: 4, 9` });
+    expect(await attachCounts(fr, file("…", "table.png", "image/png"), { readPicture })).toEqual({ ok: true, kind: "picture", rows: 2, text: `${fr.suggestions.counts.fromPicture("table.png", 2)}\ncolonne 1\u00a0: 4, 9` });
     expect((await attachCounts(en, file("…", "table.png", "image/png"), { readPicture })).ok && readPicture.mock.calls.length).toBe(2);
   });
 
@@ -86,7 +86,7 @@ describe("counts attached in the message box (the owner, 2026-12-14)", () => {
     expect(await attachCounts(t, file("PK", "book.xlsx"), { readPicture })).toEqual({ ok: false, problem: { text: t.chat.attach.unsupported } });
     expect(await attachCounts(t, file("hello there\n", "notes.txt"), { readPicture })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans notes.txt." } });
     expect(await attachCounts(t, file("date,cases\n2024-01-01,1,234\n", "raw.csv"), { readPicture })).toMatchObject({ ok: false, problem: { text: expect.stringMatching(/^La ligne 2 de raw\.csv /) } });
-    expect(await attachCounts(t, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: "Décomptes du fichier «\u00a0liberia.csv\u00a0» (2 lignes)\u00a0:\nweek: 1, 2\ncases: 4, 9" });
+    expect(await attachCounts(t, file("week,cases\n1,4\n2,9\n", "liberia.csv", "text/csv"), { readPicture })).toEqual({ ok: true, kind: "table", rows: 2, text: "Décomptes du fichier «\u00a0liberia.csv\u00a0» (2 lignes)\u00a0:\nweek\u00a0: 1, 2\ncases\u00a0: 4, 9" });
     // a picture that came without a name: the refusal has the picture as its subject, in the page's language
     const words = vi.fn(async () => ({ ok: true as const, table: { rows: 2, decimalComma: false, columns: [{ name: "note", values: ["a", "b"] }] } }));
     expect(await attachCounts(t, file("…", "", "image/png"), { readPicture: words })).toEqual({ ok: false, problem: { text: "Aucune colonne de nombres n'a été trouvée dans l'image." } });

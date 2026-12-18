@@ -12,7 +12,7 @@ const dias = (n: number) => plural("es", n, { one: "día", many: "de días", oth
 // the source in the brackets, so that the sentence closes after its address
 const outside = (named: string, disease: string, range: string, source: string) => `${named}, fuera del rango de la bibliografía (${disease}: ${range}; fuente: ${source}).`;
 const seedMakes = (made: number, inFirst: string) => `Esas infecciones iniciales causan alrededor de ${commaInt(made)} ${infecciones(made)} ${inFirst}, antes incluso de que crezca el brote`;
-const startsAbove = "así que el modelo empieza por encima de los recuentos: el ajuste puede entonces dejar el inicio en el día 0 o dar un R₀ demasiado bajo";
+const startsAbove = "así que el modelo empieza por encima de los recuentos: el ajuste puede entonces dejar que los recuentos empiecen en el día 0 o dar un R₀ demasiado bajo";
 const rise = "Los recuentos suben hasta un pico y vuelven a bajar, y hasta el pico suman";
 const poor = "así que el ajuste puede seguir el ascenso o el descenso, pero no ambos, y será deficiente";
 const notDown = "Se ajusta la proporción de notificación, pero los recuentos no terminan muy por debajo de su pico";
@@ -47,7 +47,7 @@ const fuera = (series: string, one: string) => {
   };
 };
 const inmunes = (r0: number, rStart: number, interval: string) =>
-  `Con la proporción de inmunes al inicio tal como está fijada, el R₀ ajustado de ${fmtValue(r0)} equivale a un número de reproducción al inicio de ${fmtValue(rStart)}${interval}: el R₀ por la proporción que sigue siendo susceptible. Los recuentos fijan ese número de reproducción con mucha más firmeza que el propio R₀, ya que los mismos recuentos con otra proporción de inmunes dan otro R₀, así que el R₀ solo es tan bueno como la proporción de inmunes.`;
+  `Con la proporción de inmunes al inicio tal como está fijada, el R₀ ajustado de ${fmtValue(r0)} equivale a un número de reproducción al inicio de ${fmtValue(rStart)}${interval}: el R₀ por la proporción que sigue siendo susceptible. Los recuentos fijan ese número de reproducción con mucha más firmeza que el propio R₀, ya que los mismos recuentos con otra proporción de inmunes dan otro R₀, así que el R₀ solo es tan fiable como la proporción de inmunes.`;
 const cerca = (counts: string) =>
   `${counts} están casi sobre la curva ajustada, así que el intervalo es estrecho. Su única incertidumbre es la distancia de los recuentos a la curva: el azar de la propia epidemia (quién llega a infectar a quién) no está incluido, y con recuentos tan regulares esa es la parte mayor. En pruebas con recuentos de brotes simulados, un intervalo así contuvo el R₀ verdadero aproximadamente la mitad de las veces, así que considera el R₀ menos seguro de lo que indica el intervalo.`;
 
@@ -57,11 +57,11 @@ export const notes: Catalogue["notes"] = {
     r0: (value: string, disease: string, range: string, source: string) => outside(`${label.r0} ≈ ${value}`, disease, range, source),
     infectiousPeriod: (value: string, disease: string, range: string, source: string) => outside(`${label.infectious_days} (días): ${value}`, disease, range, source),
     incubationPeriod: (value: string, disease: string, range: string, source: string) => outside(`${label.incubation_days} (días): ${value}`, disease, range, source),
-    fatalityPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.fatality_rate}: ${value} %`, disease, `${range} %`, source),
+    fatalityPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.fatality_rate}: ${value} %`, disease, `${range} %`, source),
     fatalityShare: (value: string, disease: string, range: string, source: string) => outside(`${label.fatality_rate}: ${value}`, disease, range, source),
     contacts: (value: string, disease: string, range: string, source: string) => outside(`${label.average_contacts_daily}: ${value}`, disease, range, source),
     immunityDuration: (value: string, disease: string, range: string, source: string) => outside(`${label.immunity_duration} (días): ${value}`, disease, range, source),
-    asymptomaticPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.asymptomatic_fraction}: ${value}`, disease, `${range} %`, source),
+    asymptomaticPercent: (value: string, disease: string, range: string, source: string) => outside(`${label.asymptomatic_fraction}: ${value}`, disease, `${range} %`, source),
     asymptomaticFraction: (value: string, disease: string, range: string, source: string) => outside(`${label.asymptomatic_fraction}: ${value}`, disease, range, source),
     asymptomaticInUnit: (value: string, disease: string, range: string, unit: string, source: string) => outside(`${label.asymptomatic_fraction}: ${value}`, disease, `${range} ${unit}`, source),
   },
@@ -104,7 +104,7 @@ export const notes: Catalogue["notes"] = {
       },
     },
     turnsDown: (share: string, r: string, days: number) =>
-      `Nada en este escenario cambia mientras duran los recuentos, así que el brote del modelo solo baja cuando escasean las personas susceptibles, y uno que baja con el ${share} de ellas infectadas tiene al inicio un número de reproducción de alrededor de ${r}, que tarda ${commaInt(days)} ${dias(days)} o más en duplicarse.`,
+      `Nada en este escenario cambia mientras duran los recuentos, así que el brote del modelo solo baja cuando escasean las personas susceptibles, y uno que baja con el ${share} de ellas infectadas tiene al inicio un número de reproducción de alrededor de ${r}, con el que tarda ${commaInt(days)} ${dias(days)} o más en duplicarse.`,
     climb: {
       week: (from: number, peak: number, days: number) => `Los recuentos pasaron de ${fmtValue(from)} a ${fmtValue(peak)} por semana en ${days} ${dias(days)}, ${poor}.`,
       perDays: (from: number, peak: number, step: number, days: number) => `Los recuentos pasaron de ${fmtValue(from)} a ${fmtValue(peak)} cada ${commaInt(step)} días en ${days} ${dias(days)}, ${poor}.`,
@@ -112,8 +112,8 @@ export const notes: Catalogue["notes"] = {
         `Los recuentos pasaron de ${fmtValue(from)} a ${fmtValue(peak)} cada ${commaInt(step)} días (${commaInt(counts)} recuentos sumados) en ${days} ${dias(days)}, ${poor}.`,
     },
     missing: {
-      atRate: "Puede faltar: personas inmunes al inicio (por una infección previa o por la vacunación), una proporción de notificación más baja que la indicada o la medida que hizo bajar el brote (una intervención con su día de inicio).",
-      allReported: "Puede faltar: personas inmunes al inicio (por una infección previa o por la vacunación), una proporción de notificación menor que 1 o la medida que hizo bajar el brote (una intervención con su día de inicio).",
+      atRate: "Lo que puede faltar: personas inmunes al inicio (por una infección previa o por la vacunación), una proporción de notificación más baja que la indicada o la medida que hizo bajar el brote (una intervención con su día de inicio).",
+      allReported: "Lo que puede faltar: personas inmunes al inicio (por una infección previa o por la vacunación), una proporción de notificación menor que 1 o la medida que hizo bajar el brote (una intervención con su día de inicio).",
     },
     riseAlone: "Para obtener el R₀ solo del ascenso, usa únicamente los recuentos hasta el pico.",
   },
@@ -164,11 +164,11 @@ export const notes: Catalogue["notes"] = {
     keptByHand: `${noMatrix}: los contactos por edad siguen siendo los fijados en la conversación, con las edades propias del lugar.`,
     keptDefault: `${noMatrix}: los contactos por edad siguen siendo los de la matriz ilustrativa por defecto, con las edades propias del lugar.`,
   },
-  heldForChoice: "Aún no se ha simulado: los casos iniciales son menos que las personas que representa un agente, así que EpiChat te pregunta cómo simularlos.",
+  heldForChoice: "Aún no se ha simulado: las infecciones iniciales son menos que las personas que representa un agente, así que EpiChat te pregunta cómo simularlas.",
   fit: {
     far: { counts: lejos("los recuentos"), caseCounts: lejos("los recuentos de casos"), deathCounts: lejos("los recuentos de defunciones") },
     away: { counts: aleja("los recuentos"), caseCounts: aleja("los recuentos de casos"), deathCounts: aleja("los recuentos de defunciones") },
-    noInterval: "No se calculó ningún intervalo para él.",
+    noInterval: "No se calculó ningún intervalo para este R₀.",
     intervalSaysNothing: "Su intervalo no dice nada, por estrecho que sea.",
     consider: (options: string[]) => `Considera ${either(options)}.`,
     options: {
@@ -229,17 +229,17 @@ export const notes: Catalogue["notes"] = {
     },
     rateFloor: {
       besideDeaths: (share: string) =>
-        `La proporción de notificación ajustada es la más baja que permite la búsqueda (${share}): junto a las defunciones, que fijan el tamaño del brote a través de la proporción de infectados que mueren, los casos resultan una parte del brote mucho menor de lo que es plausible. No leas la proporción de notificación en este ajuste; comprueba la proporción de infectados que mueren (fijada demasiado baja, hace el brote demasiado grande) y que los casos y las defunciones corresponden al mismo brote y a los mismos períodos.`,
+        `La proporción de notificación ajustada es la más baja que permite la búsqueda (${share}): junto a las defunciones, que fijan el tamaño del brote a través de la proporción de infectados que mueren, los casos resultan una parte del brote mucho menor de lo que es plausible. No te fíes de la proporción de notificación que da este ajuste; comprueba la proporción de infectados que mueren (fijada demasiado baja, hace el brote demasiado grande) y que los casos y las defunciones corresponden al mismo brote y a los mismos períodos.`,
       alone: (share: string) =>
-        `La proporción de notificación ajustada es la más baja que permite la búsqueda (${share}): el ajuste hizo el brote tan grande como pudo. Agotar las personas susceptibles es la única forma que tiene este modelo de doblar una curva que se estabiliza, así que no leas en este ajuste la proporción de notificación, el tamaño del brote ni el R₀. Indica una proporción de notificación, o deja fuera los períodos en que los recuentos se estabilizan.`,
+        `La proporción de notificación ajustada es la más baja que permite la búsqueda (${share}): el ajuste hizo el brote tan grande como pudo. La única forma que tiene este modelo de hacer que una curva se estabilice es que escaseen las personas susceptibles, así que no te fíes de la proporción de notificación, el tamaño del brote ni el R₀ que da este ajuste. Indica una proporción de notificación, o deja fuera los períodos en que los recuentos se estabilizan.`,
     },
     r0Top: (r0: number, rStart: number) =>
       `El R₀ ajustado es el más alto que permite la búsqueda (${fmtValue(r0)}). Con la proporción de inmunes al inicio tal como está fijada, eso equivale a un número de reproducción al inicio de ${fmtValue(rStart)}, y los recuentos piden al menos eso, así que con esta proporción de inmunes el R₀ sería aún mayor. Comprueba la proporción de inmunes al inicio: una proporción menor da el mismo número de reproducción al inicio con un R₀ menor.`,
     edge: {
       text: (names: string[]) =>
         names.length > 1
-          ? `Los valores ajustados (${and(names)}) están en el límite del rango de búsqueda: con el resto de la configuración tal como está, los recuentos no los precisan.`
-          : `El valor ajustado (${and(names)}) está en el límite del rango de búsqueda: con el resto de la configuración tal como está, los recuentos no lo precisan.`,
+          ? `Los valores ajustados (${and(names)}) están en el límite del rango de búsqueda: con el resto de la configuración tal como está, los recuentos no permiten determinarlos.`
+          : `El valor ajustado (${and(names)}) está en el límite del rango de búsqueda: con el resto de la configuración tal como está, los recuentos no permiten determinarlo.`,
       names: { r0: "R₀", reporting_rate: "proporción de notificación", seed: "infecciones iniciales" },
     },
     startDay: {
@@ -248,7 +248,7 @@ export const notes: Catalogue["notes"] = {
       latestFalling:
         "El ajuste sitúa el día en que empiezan los recuentos tan tarde como lo permite la duración de la simulación, y el R₀ ajustado es menor que 1: el modelo solo puede bajar desde sus infecciones iniciales hacia los recuentos, así que las infecciones iniciales son más de las que tenía el brote cuando empezaron los recuentos. Fija las infecciones iniciales en los primeros casos del brote y vuelve a ajustar.",
       latest:
-        "El ajuste sitúa el día en que empiezan los recuentos tan tarde como lo permite la duración de la simulación: para entonces el modelo no ha crecido desde sus infecciones iniciales hasta los primeros recuentos, así que el R₀ ajustado sale empujado hacia arriba. Una simulación más larga da al ajuste los días que necesita.",
+        "El ajuste sitúa el día en que empiezan los recuentos tan tarde como lo permite la duración de la simulación: para entonces el modelo no ha crecido desde sus infecciones iniciales hasta los primeros recuentos, así que el R₀ ajustado sale más alto de lo que debería. Una simulación más larga da al ajuste los días que necesita.",
     },
     unsettled: "La búsqueda no se estabilizó en un único mejor valor, así que los valores ajustados pueden no ser el mejor ajuste.",
     startSearchCut: {
@@ -259,7 +259,7 @@ export const notes: Catalogue["notes"] = {
       skipped: "Sin intervalo: cada simulación del modelo de este escenario es lenta, y el intervalo necesita miles de simulaciones.",
       at_bound: "Sin intervalo: un valor ajustado está en el límite del rango de búsqueda, y ahí no se puede calcular un intervalo.",
       too_few: "Sin intervalo: no hay más recuentos que valores ajustados a ellos, así que la curva puede pasar por todos los recuentos y no queda nada con que juzgarla.",
-      flat: "Sin intervalo: alrededor del mejor ajuste, los recuentos no precisan lo suficiente los valores ajustados para calcularlo, o la búsqueda se detuvo antes de llegar al mejor ajuste.",
+      flat: "Sin intervalo: alrededor del mejor ajuste, los recuentos no determinan los valores ajustados con la precisión suficiente para calcularlo, o la búsqueda se detuvo antes de llegar al mejor ajuste.",
     },
     rateFitted: {
       plain: "La proporción de notificación se ajustó junto con el R₀.",
@@ -276,16 +276,16 @@ export const notes: Catalogue["notes"] = {
     standIn: {
       wellMixed:
         "El ajuste se hizo con un modelo compartimental de mezcla homogénea con el mismo R₀, porque un ajuste necesita miles de simulaciones; la simulación misma se hace con agentes en la red de contactos propia del escenario con el R₀ ajustado, así que su curva puede diferir algo de la ajustada.",
-      lasting: "Con contactos que duran días, una simulación se propaga menos de lo que indica su R₀, así que espera que la simulación quede por debajo de los recuentos.",
+      lasting: "Con contactos que duran días, la infección se propaga en la simulación menos de lo que indica su R₀, así que es de esperar que la simulación quede por debajo de los recuentos.",
       compartmental: "El ajuste se hizo con el escenario como modelo compartimental, porque un ajuste necesita miles de simulaciones; la simulación misma se hace con agentes con el R₀ ajustado.",
     },
     generation: (days: number) =>
       `El R₀ se deduce de la rapidez con que cambian los recuentos y del tiempo entre una infección y la siguiente, que en este modelo es en promedio de unos ${fmtValue(days)} ${dias(days)}. Si se sabe que el intervalo serial de la enfermedad es distinto, el R₀ cambia con él: para recuentos que crecen, un tiempo más corto implica un R₀ más bajo.`,
     near: { counts: cerca("Los recuentos"), caseCounts: cerca("Los recuentos de casos"), deathCounts: cerca("Los recuentos de defunciones") },
     normal: {
-      plain: "El intervalo es una aproximación normal alrededor del mejor ajuste. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada.",
+      plain: "El intervalo es una aproximación normal alrededor del mejor ajuste. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado.",
       widened: (df: number) =>
-        `El intervalo es una aproximación normal alrededor del mejor ajuste, ampliada como lo hace la t de Student con ${commaInt(df)} ${recuentos(df)} más que valores ajustados. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada.`,
+        `El intervalo es una aproximación normal alrededor del mejor ajuste, ampliada como lo hace la t de Student con ${commaInt(df)} ${recuentos(df)} más que valores ajustados. Incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado.`,
       notCovered: (settings: string[]) => `No incluye el azar de la propia epidemia, la incertidumbre sobre el modelo, ${settings.join(", ")} ni los demás parámetros.`,
     },
     settings: { infectiousPeriod: "el período infeccioso", reportingRate: "la proporción de notificación", deathShare: "la proporción de infectados que mueren" },
@@ -296,10 +296,10 @@ export const notes: Catalogue["notes"] = {
         unsettled: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo y es aproximado (su muestreador no se había estabilizado del todo).",
       },
       coversHeld: {
-        plain: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada.",
+        plain: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado.",
         fewerDraws:
-          "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada, y es aproximado (se hizo con menos muestras, porque cada simulación del modelo de este escenario es lenta).",
-        unsettled: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión tomada como ajustada, y es aproximado (su muestreador no se había estabilizado del todo).",
+          "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado, y es aproximado (se hizo con menos muestras, porque cada simulación del modelo de este escenario es lenta).",
+        unsettled: "El intervalo incluye la dispersión de los recuentos alrededor de este modelo, con la cantidad de dispersión fijada en su valor ajustado, y es aproximado (su muestreador no se había estabilizado del todo).",
       },
       notCovered: (settings: string[]) => `No incluye la incertidumbre sobre el propio modelo, ${settings.join(", ")} ni los demás parámetros.`,
     },
