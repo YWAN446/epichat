@@ -49,8 +49,8 @@ export function scenarioTitle(scenario: Scenario, name: string): string {
   const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
   const where = place ? ` in ${place}` : "";
   const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";
-  const years = scenario.params ? `, ${runDuration(en, scenario.params.run.sim_dur_years)}` : "";
-  return `${name}${where}${model}${years}`;
+  const duration = scenario.params ? `, ${runDuration(en, scenario.params.run.sim_dur_years)}` : "";
+  return `${name}${where}${model}${duration}`;
 }
 
 /** "Run 1", "Run 3": numbered as the Runs section numbers them (round-1 spec 8). What differs between runs is in "What was modelled" (owner's test 2026-12-04: a label that named a change for one run and not the other read as uneven). */

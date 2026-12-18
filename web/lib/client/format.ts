@@ -73,12 +73,13 @@ const modelLabel = (t: Catalogue, c: ConfigPayload["config"]): string => library
 
 /**
  * A run's length as a person reads it: below a year in days, as the simulation counts them; from a year up in years when two
- * decimals hold the value, else in days ("180 days", "1 year", "1.5 years", "1,000 days"). What the assistant reads and the
- * downloaded script keep the years.
+ * decimals hold the value, else in days ("180 days", "1 year", "1.5 years", "1,000 days"). A float's noise (1.2000000000000002)
+ * does not count. What the assistant reads and the downloaded script keep the years.
  */
 export function runDuration(t: Catalogue, years: number): string {
   const units = t.quantities.units;
-  return years >= 1 && Number(years.toFixed(2)) === years ? units.years(years) : units.days(simDays(years));
+  const hundredths = Math.round(years * 100);
+  return years >= 1 && Math.abs(years * 100 - hundredths) < 1e-9 ? units.years(hundredths / 100) : units.days(simDays(years));
 }
 
 /** The rows of the Scenario section and of the report's "What was modelled", by their id (t.parameters.scenario names each). */

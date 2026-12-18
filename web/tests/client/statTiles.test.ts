@@ -24,8 +24,13 @@ const REM = 16;
 /** The values' font: 16 px JetBrains Mono, 0.6 em a character; a Chinese character, from another face, 1 em. A range is 12 px. */
 const valueWidth = (text: string): number => [...text].reduce((width, ch) => width + (ch.codePointAt(0)! >= 0x2e80 ? 16 : 9.6), 0);
 const RANGE_SIZE = 12 / 16;
-/** The usual card in the chat is about 494 px inside; the cards of the Dashboard are narrower. */
-const WIDTHS = [280, 328, 360, 494, 560];
+/**
+ * The usual card in the chat is about 494 px inside, 477 beside a scrollbar, and about 678 on a wide screen; the cards of the
+ * Dashboard are narrower. With the widths at which the columns change, and a pixel below.
+ */
+const WIDTHS = [280, 303, 304, 328, 360, 475, 476, 477, 494, 560, 591, 592, 678];
+/** What a value needs beside its width: a pixel to spare. */
+const SPARE = 1;
 
 const classesOf = (shape: Shape): string[] => String(shape.props.className ?? "").split(/\s+/);
 const textOf = (shape: Shape): string => (Array.isArray(shape.children) ? shape.children.join("") : String(shape.children));
@@ -58,7 +63,7 @@ describe("the result tiles: a large number stays inside its tile (multi-language
     expect(Math.max(...tilesOf("en", SHORT).values.map((value) => value.length))).toBe("12,345,678".length);
   });
 
-  it.each(LOCALES)("%s: by the card's width, four in a row up to eight digits in the usual card, two for a longer value, one where two do not hold it", (locale) => {
+  it.each(LOCALES)("%s: by the card's width, four in a row where four hold the values, else two, else one", (locale) => {
     const short = tilesOf(locale, SHORT);
     const long = tilesOf(locale, LONG);
     // the columns answer to the width the tiles are given (a container query), not to the window's
@@ -66,16 +71,21 @@ describe("the result tiles: a large number stays inside its tile (multi-language
       expect(tiles.container).toContain("@container");
       expect(tiles.grid.filter((c) => c.includes("grid-cols") && !/^(@min-\[[\d.]+rem\]:)?grid-cols-\d+$/.test(c))).toEqual([]);
     }
-    expect(WIDTHS.map((width) => columnsAt(short.grid, width))).toEqual([2, 2, 2, 4, 4]);
-    expect(WIDTHS.map((width) => columnsAt(long.grid, width))).toEqual([1, 2, 2, 2, 2]);
+    expect(WIDTHS.map((width) => columnsAt(short.grid, width))).toEqual([2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4]);
+    expect(WIDTHS.map((width) => columnsAt(long.grid, width))).toEqual([1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4]);
     for (const tiles of [short, long]) {
+      const inside = (width: number, columns: number) => (width - tiles.gap * (columns - 1)) / columns - 2 * tiles.padding;
       for (const width of WIDTHS) {
-        const columns = columnsAt(tiles.grid, width);
-        const inside = (width - tiles.gap * (columns - 1)) / columns - 2 * tiles.padding;
-        for (const value of tiles.values) expect(valueWidth(value), `${value} at ${width} px`).toBeLessThanOrEqual(inside);
-        // a range wraps between its words
-        for (const word of tiles.ranges.flatMap((range) => range.split(/\s+/))) expect(valueWidth(word) * RANGE_SIZE, `${word} at ${width} px`).toBeLessThanOrEqual(inside);
+        const room = inside(width, columnsAt(tiles.grid, width));
+        for (const value of tiles.values) expect(valueWidth(value) + SPARE, `${value} at ${width} px`).toBeLessThanOrEqual(room);
+        // a range wraps at its spaces, not at a no-break space
+        for (const word of tiles.ranges.flatMap((range) => range.split(" "))) expect(valueWidth(word) * RANGE_SIZE + SPARE, `${word} at ${width} px`).toBeLessThanOrEqual(room);
       }
+      // four in a row starts at the narrowest width that holds the widest value of its kind (ten characters, and thirteen:
+      // 2,000,000,000 people at most) with a pixel to spare: a pixel narrower, four would not
+      const widest = Math.max(...tiles.values.map(valueWidth));
+      const four = WIDTHS.find((width) => columnsAt(tiles.grid, width) === 4)!;
+      expect(widest + SPARE).toBeGreaterThan(inside(four - 1, 4));
     }
   });
 });

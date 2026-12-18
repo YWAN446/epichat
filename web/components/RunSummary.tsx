@@ -34,10 +34,11 @@ export function useRunSeries(payload: RunPayload): Series | null | "loading" {
 
 /**
  * The tiles' columns by the width they are given (a container query), for values in 16 px monospace (9.6 px a character) in
- * tiles 8 px apart with 8 px of padding. Values of up to FOUR_IN_A_ROW characters sit four in a row from 30rem, as in the usual
- * card in the chat (about 494 px), two below; a longer value (1,380,004,385 people) two in a row from 19rem, one below.
+ * tiles 8 px apart with 8 px of padding, each from the narrowest width that holds the widest value with a pixel to spare.
+ * Values of up to FOUR_IN_A_ROW characters sit four in a row from 29.75rem (the usual card in the chat is about 494 px, less
+ * a scrollbar's 17), two below; a longer value (1,380,004,385 people) four in a row from 37rem, two from 19rem, one below.
  */
-const COLUMNS = { short: "grid-cols-2 @min-[30rem]:grid-cols-4", long: "grid-cols-1 @min-[19rem]:grid-cols-2" };
+const COLUMNS = { short: "grid-cols-2 @min-[29.75rem]:grid-cols-4", long: "grid-cols-1 @min-[19rem]:grid-cols-2 @min-[37rem]:grid-cols-4" };
 /** Eight digits and their commas. */
 const FOUR_IN_A_ROW = 10;
 /** A value's width in the monospace characters: a Chinese character is about as wide as two. */

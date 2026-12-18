@@ -461,6 +461,11 @@ describe("a run's duration (multi-language stage 3)", () => {
     expect([0.5, 0.25, 1.1, 2, 1.005].map((years) => runDuration(en, years))).toEqual(["182 days", "91 days", "1.1 years", "2 years", "367 days"]);
   });
 
+  it("reads a stored value through a float's noise: years that two decimals hold, and the simulation's days below a year", () => {
+    // 365 × 0.30000000000000004 is 109.50000000000001, which the simulation rounds to 110 days (round(365 * years))
+    expect([1.2000000000000002, 0.30000000000000004, 1.1999999999999997].map((years) => runDuration(en, years))).toEqual(["1.2 years", "110 days", "1.2 years"]);
+  });
+
   it("is what the Scenario and Parameters sections show, in the page's language", () => {
     const config = { disease: "measles", disease_type: "sir", country: "KEN", n_agents: 10000, sim_dur_years: 0.4932, dur_inf: 8, dur_exp: null, interventions: [] as string[] };
     const p = params({ sim_dur_years: 0.4932 });
