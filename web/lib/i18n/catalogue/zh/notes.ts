@@ -109,9 +109,9 @@ export const notes: Catalogue["notes"] = {
     setByWeb: "如需设定，请给出 R₀，或再次提供网上数值中的 R₀。",
   },
   fitEnded: {
-    fit: (fit: string, lever: string, value: number) => `对干预措施的这一更改结束了拟合（${fit}），并保留了拟合值（${lever}：${fmtValue(value)}），因此下一次运行将相对于拟合后的基线显示这一更改。`,
+    fit: (fit: string, lever: string, value: number) => `对干预措施的这一更改终止了拟合（${fit}），并保留了拟合值（${lever}：${fmtValue(value)}），因此下一次运行将相对于拟合后的基线显示这一更改。`,
     fitAgain: "如需在更改后重新拟合，请再次要求拟合。",
-    calibration: (found: string) => `对干预措施的这一更改结束了校准，并保留了校准结果（${found}），因此下一次运行将相对于校准后的基线显示这一更改。`,
+    calibration: (found: string) => `对干预措施的这一更改终止了校准，并保留了校准结果（${found}），因此下一次运行将相对于校准后的基线显示这一更改。`,
     calibrationAgain: "如需在更改后重新拟合，请再次要求校准（如果计数病例期间该措施已经实施，就应这样做）。",
     levers: { beta: "传播率", network_beta: "网络传播乘数", rel_sus_cv: "易感性差异", behavior_response: "行为反应" },
   },
