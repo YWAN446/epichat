@@ -13,9 +13,78 @@ const eteintes = (n: number) => plural("fr", n, { one: "s'est éteinte tôt et e
 /** The runs a note is about, as the subject of its sentence after the colon. */
 const terminees = (runs: string[]) => plural("fr", runs.length, { one: "la simulation s'est terminée", other: "les simulations se sont terminées" });
 const enregistrees = (runs: string[]) => plural("fr", runs.length, { one: "enregistrée", other: "enregistrées" });
+const agents = (n: number) => plural("fr", n, { one: "agent", many: "d'agents", other: "agents" });
+const personnes = (n: number) => plural("fr", n, { one: "personne", many: "de personnes", other: "personnes" });
+/** A caption as a sentence: with its own full stop, or one added. */
+const closed = (caption: string) => (/[.!?]$/.test(caption) ? caption : `${caption}.`);
 
 export const report: Catalogue["report"] = {
   list,
+  sections: {
+    summary: "Résumé",
+    results: "Principaux résultats",
+    meaning: "Interprétation des résultats",
+    modelled: "Ce qui a été modélisé",
+    decisions: "Décisions prises",
+    limitations: "Limites et hypothèses",
+    next_steps: "Prochaines étapes proposées",
+    appendix: "Annexe",
+  },
+  // the place in brackets: before a country's name French writes en, au or aux by its gender and number
+  title: {
+    in: (disease: string, place: string) => `${disease} (${place})`,
+    model: (disease: string, model: string, duration: string) => `${disease}, modèle ${model}, ${duration}`,
+    modelIn: (disease: string, place: string, model: string, duration: string) => `${disease} (${place}), modèle ${model}, ${duration}`,
+    library: (disease: string, duration: string) => `${disease}, modèle de la bibliothèque de Starsim, ${duration}`,
+    libraryIn: (disease: string, place: string, duration: string) => `${disease} (${place}), modèle de la bibliothèque de Starsim, ${duration}`,
+    unnamed: "Épidémie",
+  },
+  subtitle: (version: number, date: string) => `Rapport EpiChat · version ${version} · ${date}`,
+  modelled: {
+    notNamed: "non précisée",
+    notSet: "non défini",
+    r0: "R₀",
+    approx: (value: string) => `${value} (approx.)`,
+    userSet: "fixée par l'utilisateur",
+    ofRun: (run: string, value: string) => `${run} : ${value}`,
+    fitted: (target: string, reached: string, runs: number) => `${target} (valeur atteinte : ${reached} en ${commaInt(runs)} ${simulations(runs)})`,
+    calibrated: (fit: string, run: string) => `${fit} (${run})`,
+    sources: {
+      caption: "Sources de données",
+      columns: { source: "Source", field: "Champ", value: "Valeur", citation: "Référence" },
+      literature: "Littérature",
+      web: "Source web",
+    },
+    noData: "Aucune donnée réelle n'a été récupérée ; chaque valeur a été fixée par l'utilisateur, provient de la littérature ou est une hypothèse.",
+    noDataWeb:
+      "Aucune donnée réelle n'a été récupérée ; chaque valeur a été fixée par l'utilisateur, provient d'une source web confirmée par l'utilisateur ou de la littérature, ou est une hypothèse.",
+  },
+  structure: {
+    diagram: (run: string) =>
+      `Diagramme du modèle (${run}) : les états par lesquels passe une personne, d'après le diagramme du modèle fourni par Starsim. En pointillés : la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées.`,
+    diagramBirths: (run: string) =>
+      `Diagramme du modèle (${run}) : les états par lesquels passe une personne, d'après le diagramme du modèle fourni par Starsim. En pointillés : la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées, pas plus que les naissances et les décès dus à d'autres causes, que comporte chaque état.`,
+    table: (run: string) =>
+      `Structure du modèle (${run}) : chaque transition entre états, avec son taux ou sa durée tels que Starsim les indique. Les mesures telles que la vaccination et le traitement agissent sur ces transitions et sont énumérées plus haut.`,
+    columns: { transition: "Transition", from: "De", to: "Vers", rate: "Taux ou durée" },
+  },
+  appendix: {
+    parameters: { caption: "Paramètres effectifs", parameter: "Paramètre" },
+    seedRanAs: (asked: string, n: number, people: number) =>
+      `demandé : ${asked} ; simulé avec ${commaInt(n)} ${agents(n)}, soit environ ${commaInt(people)} ${personnes(people)}`,
+    repairs: { caption: "Corrections", columns: { run: "Simulation", attempt: "Tentative", error: "Erreur", changes: "Modifications" } },
+    literature: { caption: "Paramètres de la littérature", status: "Statut", source: "Source du consensus", ok: "valeur de consensus" },
+    version: (version: string, runs: string) => `${version} (${runs})`,
+    notRecorded: "non enregistrée",
+    format: "Format du rapport",
+  },
+  decisions: { none: "La conversation n'a consigné aucune décision." },
+  renderers: {
+    setting: "Paramètre",
+    value: "Valeur",
+    figure: (caption: string) => `Figure : ${closed(caption)} Le graphique figure dans les versions HTML et PDF de ce rapport.`,
+    diagram: (caption: string) => `Diagramme : ${closed(caption)} Le dessin figure dans les versions HTML, Word et PDF de ce rapport.`,
+  },
   results: {
     caption: "Résultats par simulation",
     columns: {

@@ -1,22 +1,11 @@
 /** The report as one structured document (report spec, section 4). Every renderer reads this; nothing else. */
 import { thinPoints } from "@/lib/client/chart";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locales";
 
 export const DOCUMENT_VERSION = 1 as const;
 export const MAX_FIGURE_POINTS = 400;
 
 export type SectionId = "summary" | "results" | "meaning" | "modelled" | "decisions" | "limitations" | "next_steps" | "appendix";
-
-/** Reader order. */
-export const SECTION_HEADINGS: Record<SectionId, string> = {
-  summary: "Summary",
-  results: "Key results",
-  meaning: "What the results mean",
-  modelled: "What was modelled",
-  decisions: "Decisions made",
-  limitations: "Limitations and assumptions",
-  next_steps: "Suggested next steps",
-  appendix: "Appendix",
-};
 
 /** `band`: a replicate run's 10th and 90th percentiles on the same days as the line, drawn as shading under it. */
 export type FigureLine = { label: string; x: number[]; y: number[]; band?: { lower: number[]; upper: number[] } };
@@ -40,7 +29,7 @@ export type ReportBlock =
   | { kind: "paragraph"; text: string; runs?: TextRun[] }
   | { kind: "bullets"; items: string[]; itemRuns?: TextRun[][] }
   | { kind: "table"; caption?: string; columns: string[]; rows: string[][] }
-  | { kind: "keyValues"; items: [string, string][] }
+  | { kind: "keyValues"; items: [string, string][]; /** Its two columns' headers, in a report not in English (report.renderers); a renderer without them takes its language's. */ columns?: [string, string] }
   | { kind: "figure"; id: string; caption: string; xLabel: string; yLabel: string; lines: FigureLine[]; spans?: FigureSpan[]; level?: { value: number; label: string } }
   | { kind: "diagram"; id: string; caption: string; width: number; height: number; nodes: DiagramNode[]; arrows: DiagramArrow[] }
   | { kind: "note"; text: string };
@@ -52,9 +41,15 @@ export type ReportDocument = {
   title: string;
   subtitle: string;
   generatedAt: string;
+  /** The language it was written in, a code of LOCALES; a document stored before stage 4 says "en" (languageOf). */
   language: string;
   sections: ReportSection[];
 };
+
+/** The language of a stored document: its own when it names one of LOCALES, English when it names none or another. */
+export function languageOf(doc: { language?: string }): Locale {
+  return isLocale(doc.language) ? doc.language : DEFAULT_LOCALE;
+}
 
 /** The model's part, validated by the tool's schema. */
 export type ReportNarrative = { title?: string; decisions?: string[]; summary: string; meaning: string; limitations: string; next_steps: string };

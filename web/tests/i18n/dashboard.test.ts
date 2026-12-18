@@ -21,7 +21,7 @@ import { statusText } from "@/lib/client/turn";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
-import { SECTION_HEADINGS, type ReportDocument, type ReportPayload, type SectionId } from "@/lib/report/document";
+import type { ReportDocument, ReportPayload, SectionId } from "@/lib/report/document";
 import type { CardPayload } from "@/lib/tools/types";
 import { loadRecording } from "@/lib/tutorial/recording";
 import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
@@ -36,7 +36,7 @@ const ALL_OPEN: Record<DetailsSection, boolean> = { scenario: true, data: true, 
 const result = (name: string, payload: CardPayload, ok = true): Block => ({ kind: "tool_result", id: `tu-${name}`, name, ok, payload });
 const REPORT: ReportPayload = {
   kind: "report", report_id: "rep-1", version: 2, title: "Measles in Nairobi", words: 1500,
-  sections: (Object.keys(SECTION_HEADINGS) as SectionId[]).map((id) => ({ id, heading: SECTION_HEADINGS[id] })),
+  sections: (Object.keys(en.report.sections) as SectionId[]).map((id) => ({ id, heading: en.report.sections[id] })),
 };
 const QUERY = "measles cases Kenya 2026";
 const PAGE = { url: "https://www.who.int/news-room/fact-sheets/detail/measles", title: "Measles fact sheet" };

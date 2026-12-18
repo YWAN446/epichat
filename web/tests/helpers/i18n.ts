@@ -70,6 +70,10 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "report.results.withRange", // "Día 42 (38 a 47)": a report's number and its range in brackets, no word of its own
     "report.results.posterior", // "Simulación 1: los paréntesis …": a run's name and a sentence after a colon, no word of its own
     "report.results.rt.level", // "Rt = 1": the figure's dashed level, a symbol and its value, no word of its own
+    "report.modelled.ofRun", // "Simulación 1: 500,000 personas": a run's name and its value after a colon, no word of its own
+    "report.modelled.calibrated", // "R₀ 1.81 ajustado a … (Simulación 2)": a fit and its run in brackets, no word of its own
+    "report.appendix.version", // "4.0.0 (Simulación 1)": a version and its runs in brackets, no word of its own
+    "report.appendix.repairs.columns.error", // "Error" is also the Spanish word
     ...countriesAsInEnglish("es"), // the Unicode list's Spanish name, as it is (scripts/countryNames.mjs)
   ],
   fr: [
@@ -110,6 +114,11 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "report.results.withRange", // "Jour 42 (38 à 47)": a report's number and its range in brackets, no word of its own
     "report.results.difference.columns.infections", // "Infections" is also the French word, the one fr.ts uses throughout
     "report.results.rt.level", // "Rt = 1": the figure's dashed level, a symbol and its value, no word of its own
+    "report.modelled.approx", // "2.5 (approx.)": "approx." is also the French abbreviation of "approximativement", as parameters.rows.r0 writes it
+    "report.modelled.calibrated", // "R₀ 1.81 ajusté sur … (Simulation 2)": a fit and its run in brackets, no word of its own
+    "report.modelled.sources.columns.source", // "Source" is also the French word, the one the glossary gives
+    "report.structure.columns.transition", // "Transition" is also the French word for a passage from one state to another
+    "report.appendix.version", // "4.0.0 (Simulation 1)": a version and its runs in brackets, no word of its own
     ...countriesAsInEnglish("fr"), // the Unicode list's French name, as it is (scripts/countryNames.mjs)
   ],
   zh: [
@@ -155,6 +164,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
     1: "the longest message, bare as English writes it today: a message holds 6000",
   },
   "activity.summary.wroteVersion": { 0: "a report's version is named by its number, as the report writes it: version 12345" },
+  "report.subtitle": { 0: "a report's version is named by its number, as the report writes it: version 12345" },
   "dashboard.report.facts": {
     0: "a report's version is named by its number, as the report writes it: Version 12345",
     2: "the report's words, bare as English writes them today: about 1500 words of narrative",
@@ -288,6 +298,7 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "results.posterior.brackets.held": { 0: FIT_LEVEL, 1: FIT_DRAWS },
   "results.posterior.brackets.approximateHeld": { 0: FIT_LEVEL, 1: FIT_DRAWS },
   "results.fit.r0": { 0: R0 },
+  "report.modelled.fitted": { 2: "the runs of a fit's search, 1 to 8 (MAX_RUNS in sim/fit.py): never none, never a million" },
   "results.fit.r0Interval": { 0: R0, 1: R0, 2: R0 },
   "results.fit.text": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "results.fit.textAlso": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
@@ -501,7 +512,7 @@ function englishExamples(key: string): unknown[][] {
 }
 
 /** The English of the entries `locale` may write as in English (SAME_AS_ENGLISH): a text, or what a function writes with its English examples. */
-const keptAsEnglish = (locale: Locale): string[] =>
+export const keptAsEnglish = (locale: Locale): string[] =>
   leaves(en)
     .filter(([key]) => SAME_AS_ENGLISH[locale]?.includes(key))
     .flatMap(([key, value]) => (typeof value === "string" ? [value] : typeof value === "function" ? englishExamples(key).map((args) => (value as (...args: unknown[]) => string)(...args)) : []));

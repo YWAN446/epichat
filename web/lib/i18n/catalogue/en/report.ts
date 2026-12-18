@@ -1,11 +1,13 @@
+import type { SectionId } from "../../../report/document";
 import { commaInt } from "../../../sim/pyformat";
 import { plural } from "../../plural";
 
-// The report a person downloads (lib/report/compose.ts), in the language of the page it was asked from. So far its results
-// section ("Key results"): its tables, notes and figures; the rest is still English. A run is named as the Runs
-// section names it (common.run), and a list of runs is joined by list, whole names only; an entry that names several runs
-// takes them as a list, so that its verb can agree with how many. Numbers are written one way in every language: a change
-// signed with + or −, a share with one decimal as the report has always written it, already written by the caller.
+// The report a person downloads (lib/report/compose.ts, lib/report/markdown.ts, lib/report/html.ts), in the language of the
+// page it was asked from: every word but the assistant's own, the citations, the names of data sources, Starsim's statement of
+// a rate or duration, a repair's error and its field names. A run is named as the Runs section names it (common.run), and a
+// list of runs is joined by list, whole names only; an entry that names several runs takes them as a list, so that its verb
+// can agree with how many. Numbers are written one way in every language: a change signed with + or −, a share with one
+// decimal as the report has always written it, already written by the caller.
 
 /** "Run 3", "Run 3 and Run 5", "Run 1, Run 3 and Run 5": whole items, the last joined by "and". */
 const list = (items: string[]) => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
@@ -16,6 +18,112 @@ export type WarningCheckId = "early_fadeout" | "instant_peak" | "sub_person_rebo
 
 export const report = {
   list,
+  /** The headings of the report's sections, in the order a reader meets them. */
+  sections: {
+    summary: "Summary",
+    results: "Key results",
+    meaning: "What the results mean",
+    modelled: "What was modelled",
+    decisions: "Decisions made",
+    limitations: "Limitations and assumptions",
+    next_steps: "Suggested next steps",
+    appendix: "Appendix",
+  } satisfies Record<SectionId, string>,
+  /**
+   * The report's title when the assistant gives none, made from the scenario: the disease (names.diseases), where (a country,
+   * or an area and its country, quantities.population.areaIn), and, once the scenario is set, its kind of model (SIR, SEIR…,
+   * as it is) and how long a run lasts (quantities.units). With neither a place nor settings, the title is the disease alone.
+   */
+  title: {
+    in: (disease: string, place: string) => `${disease} in ${place}`,
+    model: (disease: string, model: string, duration: string) => `${disease}, ${model} model, ${duration}`,
+    modelIn: (disease: string, place: string, model: string, duration: string) => `${disease} in ${place}, ${model} model, ${duration}`,
+    /** A model of Starsim's own library (COVID-19). */
+    library: (disease: string, duration: string) => `${disease}, Starsim library model, ${duration}`,
+    libraryIn: (disease: string, place: string, duration: string) => `${disease} in ${place}, Starsim library model, ${duration}`,
+    /** The disease when the conversation named none. */
+    unnamed: "Epidemic",
+  },
+  /** Under the title: the report's version, a number that stays as it is, and the day it was written (a date as the language writes it). */
+  subtitle: (version: number, date: string) => `EpiChat report · version ${version} · ${date}`,
+  /** "What was modelled": the scenario's rows (parameters.scenario names them), the data behind it, and whether any was fetched. */
+  modelled: {
+    /** The Disease row when the conversation named none. */
+    notNamed: "not named",
+    /** The Country row when the scenario has none. */
+    notSet: "not set",
+    /** The row of the basic reproduction number: its value with approx when it is approximate. */
+    r0: "R₀",
+    approx: (value: string) => `${value} (approx.)`,
+    /** The source of an area's population the user gave (quantities.population.inBrackets). English keeps the panel's words; a report addresses nobody. */
+    userSet: "you set it",
+    /** A row whose value differs between runs: each run's, joined by parameters.values.parts. */
+    ofRun: (run: string, value: string) => `${run}: ${value}`,
+    /**
+     * The Fitted to row: the target (quantities.fit), what the search reached, and in how many simulations (one to eight).
+     * English writes "runs" for one too, as it always has.
+     */
+    fitted: (target: string, reached: string, runs: number) => `${target} (reached ${reached} in ${commaInt(runs)} runs)`,
+    /** The Calibrated to row: what the fit found (results.fit.text) and the run it is of. */
+    calibrated: (fit: string, run: string) => `${fit} (${run})`,
+    /** The table of the values the conversation took from data and the literature. */
+    sources: {
+      caption: "Data sources",
+      columns: { source: "Source", field: "Field", value: "Value", citation: "Citation" },
+      /** In the Source column: a value from a study of the literature, or from the web, that the user chose. */
+      literature: "Literature",
+      web: "Web",
+    },
+    /** Under the table, or in its place, when no value came from a data source. */
+    noData: "No real data was fetched; every value is one the user set, a literature value or an assumption.",
+    noDataWeb: "No real data was fetched; every value is one the user set, a web-sourced value the user confirmed, a literature value or an assumption.",
+  },
+  /** The model's states and transitions, as Starsim's own diagram gives them (the latest run's): its drawing and its table. */
+  structure: {
+    /** The drawing's caption; diagramBirths when the model has births and deaths from other causes, which are not drawn. */
+    diagram: (run: string) =>
+      `Model diagram (${run}): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn.`,
+    diagramBirths: (run: string) =>
+      `Model diagram (${run}): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn; nor are births and deaths from other causes, which every state has.`,
+    table: (run: string) =>
+      `Model structure (${run}): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.`,
+    /** The table's columns; the last holds Starsim's own words, which stay English. */
+    columns: { transition: "Transition", from: "From", to: "To", rate: "Rate or duration" },
+  },
+  /** The appendix: every parameter each run ran with, its repairs, the literature's values, and what wrote the report. */
+  appendix: {
+    parameters: { caption: "Effective parameters", parameter: "Parameter" },
+    /** Initial cases that ran as something else: the people asked (quantities.units.people), the agents they ran as, and the people those stand for. English writes "people" for one too, as it always has. */
+    seedRanAs: (asked: string, agents: number, people: number) =>
+      `${asked} asked; ran as ${commaInt(agents)} ${plural("en", agents, { one: "agent", other: "agents" })}, about ${commaInt(people)} people`,
+    /** The fixes made to a run's settings before it ran; the error and the settings' names stay as the service wrote them. */
+    repairs: { caption: "Repairs", columns: { run: "Run", attempt: "Attempt", error: "Error", changes: "Changes" } },
+    /** The database's values for the disease; the columns Parameter, Typical and Range are data.literature.columns. */
+    literature: {
+      caption: "Literature parameters",
+      status: "Status",
+      source: "Consensus source",
+      /** The Status of a value the database has adopted; the others are data.literature.status. */
+      ok: "ok",
+    },
+    /** The Starsim version that ran each run: the version, with the runs it ran when the versions differ (quantities.names). */
+    version: (version: string, runs: string) => `${version} (${runs})`,
+    /** A run stored before its Starsim version was kept. */
+    notRecorded: "not recorded",
+    /** The row of the report's own format, a number. */
+    format: "Report format",
+  },
+  /** "Decisions made" when the conversation listed none. */
+  decisions: { none: "The conversation recorded no decisions." },
+  /** The words the downloads add themselves. */
+  renderers: {
+    /** The two columns of a table of settings, in Markdown. */
+    setting: "Setting",
+    value: "Value",
+    /** In Markdown, in place of a figure and of the model's diagram: the caption, and where the drawing is. */
+    figure: (caption: string) => `Figure: ${caption}. The chart is in the HTML and PDF versions of this report.`,
+    diagram: (caption: string) => `Diagram: ${caption} The drawing is in the HTML, Word and PDF versions of this report.`,
+  },
   /** The results section ("Key results"). */
   results: {
     /** The table of each run's numbers. */

@@ -1,13 +1,23 @@
 /** The report as one self-contained HTML page: no script, no external resource, prints cleanly (report spec, section 11). */
-import type { ReportBlock, ReportDocument, TextRun } from "./document";
+import { HTML_LANG, type Locale } from "@/lib/i18n/locales";
+import { languageOf, type ReportBlock, type ReportDocument, type TextRun } from "./document";
 import { escapeHtml } from "./escape";
 import { diagramSvg, figureSvg } from "./svg";
 
 export { escapeHtml };
 
-const STYLE = `
+const LATIN = 'Georgia, "Source Serif Pro", serif';
+/** The page's fonts: Georgia, and for Chinese the pages' Chinese serif fonts after it (app/globals.css, :lang(zh-Hans)), from the reader's own system. */
+const FONTS: Record<Locale, string> = {
+  en: LATIN,
+  es: LATIN,
+  fr: LATIN,
+  zh: 'Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, "Source Serif Pro", serif',
+};
+
+const style = (locale: Locale) => `
 :root { --paper: #faf7f2; --ink: #2d2622; --soft: #5a504a; --faint: #8a8078; --line: #ddd6cc; --accent: #8c3b2a; }
-html { background: var(--paper); color: var(--ink); font: 16px/1.5 Georgia, "Source Serif Pro", serif; }
+html { background: var(--paper); color: var(--ink); font: 16px/1.5 ${FONTS[locale]}; }
 body { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
 h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .25rem; }
 .subtitle { color: var(--faint); margin: 0 0 2rem; font-style: italic; }
@@ -62,11 +72,13 @@ function block(b: ReportBlock): string {
   }
 }
 
+/** In the document's language: the tag the pages use (HTML_LANG) and, for Chinese, its fonts. */
 export function renderHtml(doc: ReportDocument): string {
+  const locale = languageOf(doc);
   const sections = doc.sections.map((section) => `<section id="${escapeHtml(section.id)}"><h2>${escapeHtml(section.heading)}</h2>${section.blocks.map(block).join("")}</section>`).join("");
   return (
-    `<!doctype html><html lang="${escapeHtml(doc.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>${escapeHtml(doc.title)}</title><style>${STYLE}</style></head>` +
+    `<!doctype html><html lang="${HTML_LANG[locale]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>${escapeHtml(doc.title)}</title><style>${style(locale)}</style></head>` +
     `<body><h1>${escapeHtml(doc.title)}</h1><p class="subtitle">${escapeHtml(doc.subtitle)}</p>${sections}</body></html>`
   );
 }

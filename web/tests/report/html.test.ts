@@ -1,10 +1,12 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { composeReport } from "@/lib/report/compose";
 import { narrativeBlocks, type ReportBlock, type ReportDocument } from "@/lib/report/document";
 import { escapeHtml, renderHtml } from "@/lib/report/html";
-import { FIXTURE } from "./fixture";
+import { FIXTURE, namedBranches } from "./fixture";
 
 const docOf = (blocks: ReportBlock[]): ReportDocument => ({ version: 1, title: "T", subtitle: "S", generatedAt: "2026-11-21T00:00:00Z", language: "en", sections: [{ id: "summary", heading: "Summary", blocks }] });
 
@@ -48,5 +50,50 @@ describe("renderHtml", () => {
     expect(text).toContain("Tom &amp; Jerry &lt;3");
     expect(text).not.toContain("<script>alert");
     expect(escapeHtml(`"quoted" & 'single'`)).toBe("&quot;quoted&quot; &amp; &#39;single&#39;");
+  });
+});
+
+/** The words the renderers write themselves, in English. */
+const OWN_WORDS = ["Setting", "Value", "Figure:", "Diagram:", "The chart is in", "The drawing is in"];
+const NOW = new Date("2026-10-09T15:00:00Z");
+/** A recording of tests/fixtures/english, its line endings as written. */
+const recording = (name: string) => readFileSync(new URL(`../fixtures/english/${name}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+/** The fonts of the page's text, as the style sets them. */
+const fontsOf = (html: string) => /html \{[^}]*font: 16px\/1\.5 ([^;]*);/.exec(html)?.[1];
+
+describe("renderHtml in the document's language (multi-language stage 4)", () => {
+  it.each<["es" | "fr" | "zh", string]>([["es", "es"], ["fr", "fr"], ["zh", "zh-Hans"]])("in %s, says its language as the pages do (lang=\"%s\") and writes none of its own English words", (locale, lang) => {
+    for (const [name, input] of namedBranches()) {
+      const html = renderHtml(composeReport(input, NOW, catalogueFor(locale)));
+      expect(html.startsWith(`<!doctype html><html lang="${lang}">`), name).toBe(true);
+      expect(OWN_WORDS.filter((words) => html.includes(words)), name).toEqual([]);
+    }
+  });
+
+  it("sets Chinese in the pages' Chinese serif fonts after Georgia, and the other languages in Georgia as before", () => {
+    const fonts = (locale: "en" | "es" | "fr" | "zh") => fontsOf(renderHtml(composeReport(FIXTURE, NOW, catalogueFor(locale))));
+    expect(fonts("en")).toBe('Georgia, "Source Serif Pro", serif');
+    expect(fonts("es")).toBe(fonts("en"));
+    expect(fonts("fr")).toBe(fonts("en"));
+    expect(fonts("zh")).toBe('Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, "Source Serif Pro", serif');
+  });
+
+  it("writes an English document as it always did, lang=\"en\"", () => {
+    const html = renderHtml(composeReport(FIXTURE, NOW, en));
+    expect(html).toBe(recording("report.html.txt"));
+    expect(html.startsWith('<!doctype html><html lang="en">')).toBe(true);
+  });
+
+  it.each(["differences", "replicates", "diagram"])("renders the recorded English document of %s, read back, as recorded", (name) => {
+    const stored = JSON.parse(recording(`report-branch-${name}.json.txt`)) as ReportDocument;
+    expect(renderHtml(stored)).toBe(recording(`report-branch-${name}.html.txt`));
+  });
+
+  it("reads a document that names no language, or one it does not know, as English", () => {
+    const doc = composeReport(FIXTURE, NOW, en);
+    const unnamed: Partial<ReportDocument> = { ...doc };
+    delete unnamed.language;
+    expect(renderHtml(unnamed as ReportDocument)).toBe(renderHtml(doc));
+    expect(renderHtml({ ...doc, language: "de" })).toBe(renderHtml(doc));
   });
 });

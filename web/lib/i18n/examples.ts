@@ -477,9 +477,56 @@ export function examplesFor(t: Catalogue): Examples {
       const runs: [[string[]], ...[string[]][]] = [[[run(1)]], [[run(1), run(3)]], [[run(2), run(4), run(5)]]];
       // a run and the names in a list of the same sentence are among each other in a report ("Run 1: … for Run 1"); the examples
       // name them apart, as the check that each text given is written once needs
+      const measles = t.names.diseases.measles;
+      const kenya = t.names.countries.KEN;
+      const area = t.quantities.population.areaIn("Example County", kenya);
+      const units = t.quantities.units;
+      const percentage = units.percentage;
       return {
         // (a list of one is the name alone, in every language)
         list: [[[run(1), run(3)]], [[run(2), run(4), run(5)]]],
+        title: {
+          in: [[measles, kenya], [measles, area], [t.names.diseases.covid19, t.names.countries.ITA]],
+          model: [[measles, "SIR", units.years(1)], [t.report.title.unnamed, "SEIR", units.days(182)]],
+          modelIn: [[measles, kenya, "SIR", units.years(1)], [measles, area, "SEIRS", units.years(2)]],
+          library: [[t.names.diseases.covid19, units.days(182)]],
+          libraryIn: [[t.names.diseases.covid19, t.names.countries.ITA, units.days(182)], [measles, area, units.years(1)]],
+        },
+        // a report's version, and the day it was written
+        subtitle: [[1, longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))], [3, longDate(t.locale, new Date(Date.UTC(2026, 11, 18)))]],
+        modelled: {
+          approx: [["2.5"], ["14"]],
+          ofRun: [[run(1), units.people(500_000)], [run(3), t.report.modelled.notSet]],
+          // what was asked for, what the search reached, in its runs: 1 to 8
+          fitted: [
+            [t.quantities.fit.attack_rate(percentage(40)), percentage(39.6), 1],
+            [t.quantities.fit.attack_rate(percentage(40)), percentage(39.6), 2],
+            [t.quantities.fit.peak_day("60"), "61", 5],
+            [t.quantities.fit.peak_infections(units.people(500)), units.people(512), 8],
+          ],
+          calibrated: [[t.results.fit.text(t.results.fit.r0(1.81), 12, t.parameters.periods.weeks, t.parameters.calibration.series.cases), run(2)]],
+        },
+        structure: {
+          diagram: [[run(1)], [run(3)]],
+          diagramBirths: [[run(1)], [run(3)]],
+          table: [[run(1)], [run(3)]],
+        },
+        appendix: {
+          // initial cases that ran as something else: the agents and the people they stand for in each plural class, never the same number twice
+          seedRanAs: [
+            [units.people(20), 1, 1_170],
+            [units.people(3_000), 3, 3_510],
+            [units.people(0.4), 0, 2],
+            [units.people(7), 2, 1],
+            [units.people(50_000_000), 1_000_000, 50_000_021],
+            [units.people(40), 21, 1_000_000],
+          ],
+          version: [["4.0.0", run(1)], ["4.0.1", t.quantities.names([run(2), run(3)])]],
+        },
+        renderers: {
+          figure: [[r.infected.alone], [r.cumulative.caption]],
+          diagram: [[t.report.structure.diagram(run(2))], [t.report.structure.diagramBirths(run(1))]],
+        },
         results: {
           withRange: [[t.charts.day(42), range("38", "47")], ["950", range("800", "1,100")], [share("41.0"), range(share("39.0"), share("43.0"))]],
           soFar: [[t.charts.day(40)], ["900"], [share("40.0")], [r.withRange("950", range("800", "1,100"))]],

@@ -127,7 +127,7 @@ export const NOTES: Record<string, string> = {
   "activity.seconds": "How long a step took, under a minute: whole seconds, in the language's short unit. Under a reply, in the Activity section, and on a run's card in the Runs section.",
   "activity.minutes": "How long a step took, a minute or more: minutes with one decimal, in the language's short unit.",
 
-  quantities: "Values with their units and the words around them, in the Dashboard's sections: the literature table at the top of the Data section, the note on national figures, and some rows of the Parameters section. What the assistant reads stays in English; a report's results use some of these too (report).",
+  quantities: "Values with their units and the words around them, in the Dashboard's sections: the literature table at the top of the Data section, the note on national figures, and some rows of the Parameters section. What the assistant reads stays in English; a report uses many of these too (report): in its results, What was modelled and the appendix.",
   "quantities.units": "A value in its unit, by the unit's name in EpiChat's data: \"10 days\", \"15%\", \"3.2 contacts/day\". Wherever a value is shown with its unit; the noun agrees with the number.",
   "quantities.ranges": "A range of values in the literature table, lowest to highest, the unit once: \"7–21 days\". The noun agrees with the highest number.",
   "quantities.distributions": "The name of a period's statistical distribution, as the language's textbooks write it, after the mean (quantities.distributed).",
@@ -166,7 +166,7 @@ export const NOTES: Record<string, string> = {
   "interventions.spans": "The names of the shaded stretches of a run's chart, in its tooltip and legend: the measure, then its days, which stay as they are. Short: they share a chart's width.",
   "interventions.spans.toTheEnd": "After a stretch that lasts to the end of the run.",
 
-  parameters: "The Dashboard's Scenario and Parameters sections: what is modelled, and every value the next run uses, in groups, each with a tag of where it came from. Also the list of a run's parameters on its card in the Runs section, and the line under a run's numbers in the conversation that says how it ran. What the assistant reads keeps the English; a report's results use the fitted series and the periods (report).",
+  parameters: "The Dashboard's Scenario and Parameters sections: what is modelled, and every value the next run uses, in groups, each with a tag of where it came from. Also the list of a run's parameters on its card in the Runs section, and the line under a run's numbers in the conversation that says how it ran. What the assistant reads keeps the English; a report's What was modelled and its appendix use the rows and their values, and its results the fitted series and the periods (report).",
   "parameters.empty": "The Parameters section before any scenario is set up.",
   "parameters.notRecorded": "The Parameters section of a scenario saved before its values were kept with it.",
   "parameters.intro": "A small line at the top of the Parameters section; introWithTags when the values carry tags of where they came from.",
@@ -210,7 +210,7 @@ export const NOTES: Record<string, string> = {
   "parameters.populationAndScale": "That row's value: the people the run stands for, and in brackets the scale, the factor from the population simulated to them. On a run of agents it is the people each agent stands for; a compartmental run, which has no agents, is scaled the same way, so the words must be true of both.",
   "parameters.ranAs": "A small line under a run's numbers in the conversation: how the run was made (parameters.solvers).",
 
-  data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The report and the downloaded script keep the English. A study's title and notes, a citation and a source's own title stay as they are; a country's name is the page's (names.countries).",
+  data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The downloaded script keeps the English; a report uses the fields' names and the literature's statuses (report). A study's title and notes, a citation and a source's own title stay as they are; a country's name is the page's (names.countries).",
   "data.empty": "The Data section before the assistant has looked up any data.",
   "data.nothingFetched": "The same, under the values from sources the person chose, when nothing has been fetched yet.",
   "data.chosen": "The heading of the values the person chose in the conversation: from a study in the literature, or confirmed from a web page.",
@@ -249,7 +249,7 @@ export const NOTES: Record<string, string> = {
   "data.references.specialValues": "Under a study's title, in place of a number: an estimate the study gives in words. One not named here is shown as the study writes it, marked English.",
   "data.references.sourceTypes": "Under a study's title, after its year, country and population: the kind of study.",
 
-  charts: "A run's charts: on its card in the Dashboard's Runs section, where buttons switch between views, and on its card in the conversation, which draws the first view. Also the chart that compares runs at the top of the Runs section, the table by age, the model's diagram, and the words of the Runs section around the runs. A legend is narrow: short words. A replicate is one repetition inside a run; where the English says \"runs\" for them, write the glossary's word for a replicate, never the word for a numbered run. What the assistant reads keeps the English; a report's results use some of these too (report): the table by age, the measures shaded.",
+  charts: "A run's charts: on its card in the Dashboard's Runs section, where buttons switch between views, and on its card in the conversation, which draws the first view. Also the chart that compares runs at the top of the Runs section, the table by age, the model's diagram, and the words of the Runs section around the runs. A legend is narrow: short words. A replicate is one repetition inside a run; where the English says \"runs\" for them, write the glossary's word for a replicate, never the word for a numbered run. What the assistant reads keeps the English; a report uses some of these too (report): the table by age, the measures shaded, and the model's states and arrows.",
   "charts.views": "The buttons above a run's chart in the Runs section, one per view, a word or two each; also the list of views under a run's chart in the conversation (moreViews).",
   "charts.modelDiagram": "A heading on a run's card in the Runs section, in small capitals, closed until pressed; and the last of the views listed under a run's chart in the conversation.",
   "charts.compareViews": "The buttons of the chart that compares runs, at the top of the Runs section, one per view.",
@@ -317,7 +317,7 @@ export const NOTES: Record<string, string> = {
   "results.fit.figure": "Not shown: a chart's name, read by a screen reader.",
   "results.fit.band": "The legend, beside the shaded band around the fitted line.",
   "results.fit.sentence": "Under the charts: what was fitted (text or textAlso) as a sentence of its own.",
-  "results.fit.text": "What was fitted: the R₀ found (r0, or r0Interval with its interval), and the counts it was fitted to. Also, in English, the value of the row Calibrated to in the report.",
+  "results.fit.text": "What was fitted: the R₀ found (r0, or r0Interval with its interval), and the counts it was fitted to. Also the value of the row Calibrated to in the report (report.modelled.calibrated).",
   "results.fit.textAlso": "The same, with the other values the fit found (also), joined by the language's \"and\".",
   "results.fit.also": "Each a value the fit found besides the R₀, in a list of them.",
 
@@ -471,8 +471,22 @@ export const NOTES: Record<string, string> = {
   "problems.technicalDetail": "In the Dashboard's Activity section, above a failed step's detail, on a page in another language: the detail stays English, as the service wrote it.",
 
   report:
-    "The report a person downloads from the Dashboard's Report section (Word, PDF, HTML, Markdown), written once in the language of the page it was asked from. A document for epidemiologists: formal, impersonal, whole sentences. In this stage its results (\"Key results\": the tables, notes and figures after the summary); the rest of the report is still English. A run is named as the Runs section names it (common.run), as a name, and a list of runs is joined by list. Numbers are written as on the screen: 12,345.6 in every language.",
+    "The report a person downloads from the Dashboard's Report section (Word, PDF, HTML, Markdown), written once in the language of the page it was asked from. A document for epidemiologists: formal, impersonal, whole sentences. Every word is the language's but the assistant's own (the summary, what the results mean, the limitations, the next steps, the decisions it listed), the citations and the names of data sources, Starsim's statement of a rate or duration, and a repair's error and its field names, which stay as they are. A run is named as the Runs section names it (common.run), as a name, and a list of runs is joined by list. Numbers are written as on the screen: 12,345.6 in every language.",
   "report.list": "Joins whole names in a report's sentence, the last by the language's \"and\": \"Run 1, Run 3 and Run 5\".",
+  "report.sections": "The headings of the report's eight sections, in order: what a reader sees first of each part, the headings an epidemiologist expects in a report of this kind.",
+  "report.title":
+    "The report's title when the assistant gave none: the disease (names.diseases, or unnamed when the conversation named none), where (a country, or an area and its country as quantities.population.areaIn writes them), the model (SIR, SEIR and so on, or a model of Starsim's library) and how long the run lasted (quantities.units). A title, not a sentence: no full stop.",
+  "report.subtitle": "The line under the report's title: what wrote it, its version (a number that stays as it is) and the day it was written, as the language writes a date.",
+  "report.modelled":
+    "The section What was modelled: a table of settings, a row each, named as the Scenario section names them (parameters.scenario); then the data sources, and a paragraph when no real data was fetched. notNamed and notSet stand in a row's value; approx follows an R₀ that is approximate. userSet is where an area's population came from when the person set it, in brackets after the number: impersonal, \"the user\", as the paragraphs say it. ofRun is the value of one run among several, joined by parameters.values.parts. fitted: what a fit was asked for, what its search reached and in how many runs (the simulations of the search, 1 to 8). calibrated: what was fitted (results.fit.text) and its run, in brackets.",
+  "report.modelled.sources": "The table of data sources: each value with where it came from (a data source by its own name, which stays as it is; the literature; the web), its field, its value and its citation, which stays as it is.",
+  "report.structure":
+    "The model's drawing and its table, from Starsim's own diagram, after the run they are from: the states a person passes through and each transition, with its rate or duration in Starsim's words, which stay English. diagramBirths when the model has births and deaths from other causes, which are not drawn.",
+  "report.appendix":
+    "The appendix: every parameter each run ran with, named as the Parameters section names them; its repairs (the error and the settings changed stay as the service wrote them); the literature's values with their status (data.literature.status; ok for a value the database adopted) and their consensus source, which stays as it is; then the versions that wrote the report: EpiChat (\"web\", the build's name), Starsim, and the report's own format. seedRanAs: initial infections that ran as something else, the people asked, the agents they ran as and the people those stand for.",
+  "report.decisions": "In the section Decisions made when the conversation recorded none.",
+  "report.renderers":
+    "The words the downloads add themselves. setting and value head a table of settings in Markdown. figure and diagram stand in Markdown in place of a figure and of the model's drawing, which Markdown cannot show: the caption, a sentence of its own, and which versions of the report have the drawing.",
   "report.results.caption": "The caption of the report's first table: each run's numbers, a row each.",
   "report.results.columns": "The headings of that table, short. attackRate becomes perPerson when every run counts people infected more than once, and someAgain when some do. delivered: what the measures gave, a column for each kind of measure a run has.",
   "report.results.withRange": "A cell of that table: its number and, in brackets, its lowest and highest (results.range), over the run's replicates or a fit's band.",
@@ -502,7 +516,7 @@ export const NOTES: Record<string, string> = {
 
   legal: "Above the parts of the first steps that stay in English: the terms of use and the consent to the study.",
 
-  names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. The report and what the assistant reads keep the English names.",
+  names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. A report uses them too (report); what the assistant reads keeps the English names.",
   "names.diseases": "A disease's name on its own: in a suggestion list, in the Scenario section's row, at the head of the literature table. Written as the language begins a name on its own (Sarampión, Rougeole).",
   "names.diseasesInText": "The same name inside a sentence, as the language writes it there (un brote de sarampión, une épidémie de rougeole); also after a colon, as in the line that sums up a reply's steps.",
   "names.countries": "A country's or an area's name, and the names of the United Nations' groups of countries (regions, income groups), which a simulation can be about too. A country's or an area's name is the Unicode list's, as it is (in Spanish, es-419's: Latin America's Spanish), written by a script (scripts/countryNames.mjs): a change goes to the owner rather than into the file. A group's name is by hand, after the UN's name in the language. English keeps the UN's names.",

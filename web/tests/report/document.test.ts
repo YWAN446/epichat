@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_FIGURE_POINTS, SECTION_HEADINGS, figureLine, narrativeBlocks, textRuns, wordCount } from "@/lib/report/document";
+import { en } from "@/lib/i18n/catalogue/en";
+import { MAX_FIGURE_POINTS, figureLine, narrativeBlocks, textRuns, wordCount } from "@/lib/report/document";
 
 describe("narrative text", () => {
   it("splits on blank lines into paragraphs, and a block of dash lines into bullets", () => {
@@ -49,7 +50,7 @@ describe("narrative text", () => {
   });
 
   it("names every section in reader order", () => {
-    expect(Object.keys(SECTION_HEADINGS)).toEqual(["summary", "results", "meaning", "modelled", "decisions", "limitations", "next_steps", "appendix"]);
+    expect(Object.keys(en.report.sections)).toEqual(["summary", "results", "meaning", "modelled", "decisions", "limitations", "next_steps", "appendix"]);
   });
 });
 

@@ -1,15 +1,17 @@
 /**
  * The report's document from the scenario, its runs, the recap, the literature
  * summaries, and the model's narrative (report spec, section 5). Pure: numbers
- * are formatted here, once, and the renderers never touch them again.
+ * are formatted here, once, and the renderers never touch them again. Every word
+ * is the catalogue's, in the report's language (multi-language stage 4).
  */
-import { configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, runDuration, type ViewRow, type ViewRowId } from "@/lib/client/format";
+import { configurationRows, nationalNote, populationText, sourceOfCitation, countryName, describeField, diseaseName, fitText, fitValueText, formatQuantity, formatRange, parameterLabel, runDuration, type ViewRow, type ViewRowId } from "@/lib/client/format";
 import { parameterTable } from "@/lib/client/parameters";
 import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import { longDate } from "@/lib/i18n/dates";
 import type { ReportRun } from "@/lib/db/runs";
 import { lookup } from "@/lib/disease/db";
-import { DIAGRAM_LIMITS, DOCUMENT_VERSION, SECTION_HEADINGS, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
+import { entryOf } from "@/lib/records";
+import { DIAGRAM_LIMITS, DOCUMENT_VERSION, figureLine, narrativeBlocks, type ReportBlock, type ReportDocument, type ReportNarrative, type ReportSection, type SectionId } from "@/lib/report/document";
 import { approxR0, r0IsApproximate, type SimParams } from "@/lib/sim/params";
 import { headline, headlineStats, isUnfinished, posteriorBrackets, soFarCells } from "@/lib/sim/headline";
 import { commaInt, fmtValue, pyRound } from "@/lib/sim/pyformat";
@@ -38,21 +40,27 @@ export type ComposeInput = {
 };
 
 
-function diseaseName(scenario: Scenario, literature: DiseasePayload | null): string {
-  if (literature && scenario.disease && literature.canonical_name === scenario.disease) return literature.display_name;
-  const entry = scenario.disease ? lookup(scenario.disease) : null;
-  if (entry) return entry.display_name;
-  return scenario.disease ? scenario.disease.charAt(0).toUpperCase() + scenario.disease.slice(1) : "Epidemic";
+/**
+ * The disease's name on its own, in the report's language (names.diseases); one the database does not know as the
+ * conversation named it, its first letter capital; "Epidemic" (report.title.unnamed) when it named none.
+ */
+function diseaseOf(t: Catalogue, scenario: Scenario, literature: DiseasePayload | null): string {
+  if (!scenario.disease) return t.report.title.unnamed;
+  const named = literature && literature.canonical_name === scenario.disease ? literature.display_name : lookup(scenario.disease)?.display_name;
+  return diseaseName(t, scenario.disease, named ?? scenario.disease.charAt(0).toUpperCase() + scenario.disease.slice(1));
 }
 
-/** "Measles in Kenya, SIR model, 1 year", or "Measles in Example County, Kenya, …" for an area (round-1 spec 1). */
-export function scenarioTitle(scenario: Scenario, name: string): string {
-  const country = scenario.countryIso3 ? countryName(en, scenario.countryIso3) : null;
-  const place = scenario.area ? (country ? `${scenario.area.name}, ${country}` : scenario.area.name) : country;
-  const where = place ? ` in ${place}` : "";
-  const model = scenario.params ? (scenario.params.disease.library !== null ? ", Starsim library model" : `, ${scenario.params.disease.model.toUpperCase()} model`) : "";
-  const duration = scenario.params ? `, ${runDuration(en, scenario.params.run.sim_dur_years)}` : "";
-  return `${name}${where}${model}${duration}`;
+/** "Measles in Kenya, SIR model, 1 year", or "Measles in Example County, Kenya, …" for an area (round-1 spec 1): one entry of report.title per shape. */
+export function scenarioTitle(t: Catalogue, scenario: Scenario, name: string): string {
+  const country = scenario.countryIso3 ? countryName(t, scenario.countryIso3) : null;
+  const place = scenario.area ? (country ? t.quantities.population.areaIn(scenario.area.name, country) : scenario.area.name) : country;
+  const title = t.report.title;
+  const p = scenario.params;
+  if (!p) return place ? title.in(name, place) : name;
+  const duration = runDuration(t, p.run.sim_dur_years);
+  if (p.disease.library !== null) return place ? title.libraryIn(name, place, duration) : title.library(name, duration);
+  const model = p.disease.model.toUpperCase();
+  return place ? title.modelIn(name, place, model, duration) : title.model(name, model, duration);
 }
 
 /** "Run 1", "Run 3": numbered as the Runs section numbers them (round-1 spec 8), in the report's language (common.run). What differs between runs is in "What was modelled" (owner's test 2026-12-04: a label that named a change for one run and not the other read as uneven). */
@@ -297,7 +305,7 @@ function results(t: Catalogue, runs: ReportRun[], labels: string[]): ReportBlock
  * Live test 2026-11-21: one row per id, in the order the runs give them; a value every run shares once, otherwise each
  * run's ("Run 1: 500,000; Run 3: 100,000"), "—" for a run without the row.
  */
-function mergeRows(perRun: { name: string; rows: ViewRow[] }[]): ViewRow[] {
+function mergeRows(t: Catalogue, perRun: { name: string; rows: ViewRow[] }[]): ViewRow[] {
   const ids: ViewRowId[] = [];
   const labels = new Map<ViewRowId, string>();
   for (const { rows } of perRun) {
@@ -309,157 +317,201 @@ function mergeRows(perRun: { name: string; rows: ViewRow[] }[]): ViewRow[] {
   }
   return ids.map((id) => {
     const values = perRun.map(({ rows }) => rows.find((row) => row.id === id)?.value ?? "—");
-    return { id, label: labels.get(id)!, value: values.every((v) => v === values[0]) ? values[0] : perRun.map(({ name }, i) => `${name}: ${values[i]}`).join("; ") };
+    return { id, label: labels.get(id)!, value: values.every((v) => v === values[0]) ? values[0] : t.parameters.values.parts(perRun.map(({ name }, i) => t.report.modelled.ofRun(name, values[i]))) };
   });
 }
 
-function modelled(scenario: Scenario, name: string, runs: ReportRun[]): ReportBlock[] {
+/**
+ * A table of settings. In a report not in English it names its two columns, which the Markdown heads it with; an English
+ * document keeps none, as it always has, and the renderers take English's.
+ */
+const keyValues = (t: Catalogue, items: [string, string][]): ReportBlock =>
+  t.locale === "en" ? { kind: "keyValues", items } : { kind: "keyValues", items, columns: [t.report.renderers.setting, t.report.renderers.value] };
+
+/** Where the Population row goes: after the Country row, or after the Model row when there is none. */
+function afterPlace(rows: ViewRow[]): number {
+  const country = rows.findIndex((row) => row.id === "country");
+  return (country >= 0 ? country : rows.findIndex((row) => row.id === "model")) + 1;
+}
+
+/**
+ * Which data source a citation is from, by its name, which stays English (sourceOfCitation); a source EpiChat does not name
+ * is a source in the report's language.
+ */
+function sourceOf(t: Catalogue, citation: string): string {
+  const named = sourceOfCitation(citation);
+  return named === en.parameters.populationView.source ? t.parameters.populationView.source : named;
+}
+
+function modelled(t: Catalogue, scenario: Scenario, name: string, runs: ReportRun[]): ReportBlock[] {
   const blocks: ReportBlock[] = [];
+  const m = t.report.modelled;
+  const label = t.parameters.scenario;
   const rowsFor = (p: SimParams, solver?: "ode" | "abm"): ViewRow[] => {
+    const config = configView(p, scenario.disease);
     // audit 2026-12-07: in words, as the appendix has them, not as settings ("Epidemic", "0.329 years", "contact_reduction")
-    const rows = configurationRows(en, configView(p, scenario.disease), approxR0(p), scenario.disease ? name : "not named").map((row): ViewRow => {
-      if (row.id === "interventions") return { ...row, value: parameterTable(en, [p]).find((r) => r.id === "interventions")?.values[0] ?? "none" };
-      if (row.id === "country" && row.value === "—") return { ...row, value: "not set" };
+    const rows = configurationRows(t, config, approxR0(p), scenario.disease ? name : m.notNamed).map((row): ViewRow => {
+      if (row.id === "interventions") return { ...row, value: parameterTable(t, [p]).find((r) => r.id === "interventions")?.values[0] ?? t.parameters.values.none };
+      if (row.id === "country" && !config.country) return { ...row, value: m.notSet };
       // a compartmental run has the formula's R0 exactly, unless the formula itself is approximate (hybrid, Poisson contacts)
       // (one label for runs of both modes, the value saying which is approximate)
-      if (row.id === "r0") return { ...row, label: "R₀", value: solver === "ode" && !r0IsApproximate(p) ? row.value : `${row.value} (approx.)` };
+      if (row.id === "r0") return { ...row, label: m.r0, value: solver === "ode" && !r0IsApproximate(p) ? row.value : m.approx(row.value) };
       return row;
     });
     // how Starsim ran it: compartments (deterministic, one run) or agents on a network
-    if (solver) rows.push({ id: "ran_as", label: en.parameters.scenario.ran_as, value: en.parameters.solvers[solver] });
+    if (solver) rows.push({ id: "ran_as", label: label.ran_as, value: t.parameters.solvers[solver] });
     return rows;
   };
   // live test 2026-11-21: what the covered runs ran, not the configuration as it stands now
-  const merged = runs.length > 0 ? mergeRows(runs.map((run) => ({ name: `Run ${run.index}`, rows: rowsFor(run.effectiveParams, run.stats.solver) }))) : null;
+  const merged = runs.length > 0 ? mergeRows(t, runs.map((run) => ({ name: t.common.run(run.index), rows: rowsFor(run.effectiveParams, run.stats.solver) }))) : null;
   const rows = merged ?? (scenario.params ? rowsFor(scenario.params) : null);
   if (rows) {
-    // round-1 spec 1: an area's population and where it came from; otherwise the country's total
+    // round-1 spec 1: an area's population and where it came from (lib/tools/population.ts writes EpiChat's own words in
+    // English: the user's is the report's); otherwise the country's total
     const view = populationView(scenario);
-    if (view && !view.national && scenario.area) rows.splice(3, 0, { id: "population", label: en.parameters.scenario.population, value: populationText(en, view.value, scenario.area.name, view.origin) });
-    else if (scenario.totalPopulation) rows.splice(3, 0, { id: "population", label: en.parameters.scenario.population, value: commaInt(scenario.totalPopulation) });
+    if (view && !view.national && scenario.area) {
+      const origin = view.origin === en.parameters.populationView.user ? m.userSet : view.origin;
+      rows.splice(afterPlace(rows), 0, { id: "population", label: label.population, value: populationText(t, view.value, scenario.area.name, origin) });
+    } else if (scenario.totalPopulation) rows.splice(afterPlace(rows), 0, { id: "population", label: label.population, value: commaInt(scenario.totalPopulation) });
     // Part 2, 7.7: the latest run's fit, after the R0 rows: what was asked for, what the search reached, in how many runs.
     const fit = runs.at(-1)?.stats.fit;
     if (fit) {
       const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
-      rows.splice(after, 0, { id: "fitted_to", label: en.parameters.scenario.fitted_to, value: `${fitText(en, fit.target, fit.wanted)} (reached ${fitValueText(en, fit.target, fit.achieved)} in ${fit.runs} runs)` });
+      rows.splice(after, 0, { id: "fitted_to", label: label.fitted_to, value: m.fitted(fitText(t, fit.target, fit.wanted), fitValueText(t, fit.target, fit.achieved), fit.runs) });
     }
     // the latest calibrated run: what its R0 was fitted to and what the fit found
     const calibrated = runs.findLast((run) => run.stats.calibration);
     if (calibrated) {
       const after = rows.map((row) => row.id === "r0").lastIndexOf(true) + 1;
-      rows.splice(after, 0, { id: "calibrated_to", label: en.parameters.scenario.calibrated_to, value: `${calibrationText(en, calibrated.stats.calibration!)} (Run ${calibrated.index})` });
+      rows.splice(after, 0, { id: "calibrated_to", label: label.calibrated_to, value: m.calibrated(calibrationText(t, calibrated.stats.calibration!), t.common.run(calibrated.index)) });
     }
-    blocks.push({ kind: "keyValues", items: rows.map((row): [string, string] => [row.label, row.value]) });
+    blocks.push(keyValues(t, rows.map((row): [string, string] => [row.label, row.value])));
   }
   if (scenario.dataSources.length > 0) {
+    const s = m.sources;
     blocks.push({
       kind: "table",
-      caption: "Data sources",
-      columns: ["Source", "Field", "Value", "Citation"],
+      caption: s.caption,
+      columns: [s.columns.source, s.columns.field, s.columns.value, s.columns.citation],
       rows: scenario.dataSources.map((f) => {
-        const d = describeField(en, f.field, f.value);
-        return [f.field.startsWith("ref:") ? "Literature" : f.field.startsWith("web:") ? "Web" : sourceOfCitation(f.citation), d.label, d.value, f.citation];
+        const d = describeField(t, f.field, f.value);
+        return [f.field.startsWith("ref:") ? s.literature : f.field.startsWith("web:") ? s.web : sourceOf(t, f.citation), d.label, d.value, f.citation];
       }),
     });
   }
   // a chosen literature reference is a row of that table, and still no real data
   if (!scenario.dataSources.some((f) => !f.field.startsWith("ref:") && !f.field.startsWith("web:"))) {
     const web = scenario.dataSources.some((f) => f.field.startsWith("web:"));
-    blocks.push({ kind: "paragraph", text: web ? "No real data was fetched; every value is one the user set, a web-sourced value the user confirmed, a literature value or an assumption." : "No real data was fetched; every value is one the user set, a literature value or an assumption." });
+    blocks.push({ kind: "paragraph", text: web ? m.noDataWeb : m.noData });
   }
   return blocks;
 }
 
-/** Live test 2026-11-21: the version each covered run was stored with; one value when they agree, else grouped by run. */
 /** The model's states and transitions as Starsim's own diagram gives them (the latest run's), as a table: what the Dashboard draws. */
-function structure(runs: ReportRun[], labels: string[]): ReportBlock[] {
+function structure(t: Catalogue, runs: ReportRun[], labels: string[]): ReportBlock[] {
   const run = runs.findLast((r) => r.stats.diagram);
   if (!run) return [];
   const diagram = run.stats.diagram!;
-  const rows = diagram.flows.map((flow) => { const words = flowWords(en, flow); return [words.name, words.from, words.to, flow.detail]; });
-  const layout = layoutDiagram(en, diagram);
+  const s = t.report.structure;
+  const label = labels[runs.indexOf(run)];
+  // the names of the states and arrows in the report's language; Starsim's statement of a rate or duration stays as it is
+  const rows = diagram.flows.map((flow) => { const words = flowWords(t, flow); return [words.name, words.from, words.to, flow.detail]; });
+  const layout = layoutDiagram(t, diagram);
   const drawn: ReportBlock = {
     kind: "diagram", id: "model-diagram", width: layout.width, height: layout.height,
-    caption: `Model diagram (${labels[runs.indexOf(run)]}): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn${diagram.flows.some(isBackgroundDeath) ? "; nor are births and deaths from other causes, which every state has" : ""}.`,
+    caption: diagram.flows.some(isBackgroundDeath) ? s.diagramBirths(label) : s.diagram(label),
     nodes: layout.nodes.map((node) => ({ label: node.label, x: node.x, y: node.y, w: NODE.w, h: NODE.h })),
     arrows: layout.flows.map((flow) => ({ from: flow.from_xy, to: flow.to_xy, ...(flow.via_xy ? { via: flow.via_xy } : {}), label: flow.label, at: [flow.lx, flow.ly] as [number, number], anchor: labelAnchor(flow, layout.width), ...(flow.transmission ? { dashed: true as const } : {}) })),
   };
   // a model too large for the renderer's limits keeps its table and loses the drawing, not the whole Word or PDF export
   const fits = layout.nodes.length > 0 && layout.nodes.length <= DIAGRAM_LIMITS.nodes && layout.flows.length <= DIAGRAM_LIMITS.arrows && layout.width <= DIAGRAM_LIMITS.size && layout.height <= DIAGRAM_LIMITS.size;
-  return [...(fits ? [drawn] : []), { kind: "table", caption: `Model structure (${labels[runs.indexOf(run)]}): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.`, columns: ["Transition", "From", "To", "Rate or duration"], rows }];
+  return [...(fits ? [drawn] : []), { kind: "table", caption: s.table(label), columns: [s.columns.transition, s.columns.from, s.columns.to, s.columns.rate], rows }];
 }
 
-function starsimText(runs: ReportRun[]): string {
+/** Live test 2026-11-21: the version each covered run was stored with; one value when they agree, else grouped by run. */
+function starsimText(t: Catalogue, runs: ReportRun[]): string {
+  const a = t.report.appendix;
   const groups = new Map<string, number[]>();
   for (const run of runs) {
-    const version = run.stats.starsim_version ?? "not recorded";
+    const version = run.stats.starsim_version ?? a.notRecorded;
     groups.set(version, [...(groups.get(version) ?? []), run.index]);
   }
-  if (groups.size === 0) return "not recorded";
+  if (groups.size === 0) return a.notRecorded;
   if (groups.size === 1) return [...groups.keys()][0];
-  return [...groups].map(([version, indexes]) => `${version} (${indexes.map((i) => `Run ${i}`).join(", ")})`).join("; ");
+  return t.parameters.values.parts([...groups].map(([version, indexes]) => a.version(version, t.quantities.names(indexes.map((i) => t.common.run(i))))));
 }
 
-function appendix(runs: ReportRun[], labels: string[], literature: DiseasePayload | null): ReportBlock[] {
+/** A literature value's status: "ok" for one the database adopted, else the catalogue's words; a status it does not name, by its code. */
+const statusText = (t: Catalogue, status: string): string =>
+  status === "ok" ? t.report.appendix.literature.ok : (entryOf<string>(t.data.literature.status, status) ?? status.replace(/_/g, " "));
+
+function appendix(t: Catalogue, runs: ReportRun[], labels: string[], literature: DiseasePayload | null): ReportBlock[] {
   const blocks: ReportBlock[] = [];
+  const a = t.report.appendix;
   if (runs.length > 0) {
     // follow-up spec 8.5: the Parameters section's rows (core, and whatever a run changed from the defaults), not a fixed list of paths
-    const table = parameterTable(en, runs.map((run) => run.effectiveParams));
+    const table = parameterTable(t, runs.map((run) => run.effectiveParams));
     // owner's test 2026-12-04: initial cases that ran as something else (fewer than one agent, say) are shown as what ran
     const ran = runs.map((run) => seedRanAs(run.effectiveParams, run.popScale));
     const shown = (id: string, value: string | null, k: number): string => {
-      const as = id === "initial_infections" && value !== null ? ran[k] : null;
-      return as ? `${value} asked; ran as ${commaInt(as.agents)} ${as.agents === 1 ? "agent" : "agents"}, about ${commaInt(as.people)} people` : (value ?? "—");
+      const as = id === "initial_infections" ? ran[k] : null;
+      return as && value !== null ? a.seedRanAs(value, as.agents, as.people) : (value ?? "—");
     };
-    blocks.push({ kind: "table", caption: "Effective parameters", columns: ["Parameter", ...labels], rows: table.map((row) => [row.label, ...row.values.map((value, k) => shown(row.id, value, k))]) });
+    blocks.push({ kind: "table", caption: a.parameters.caption, columns: [a.parameters.parameter, ...labels], rows: table.map((row) => [row.label, ...row.values.map((value, k) => shown(row.id, value, k))]) });
+    // a repair's error and the settings it changed stay as the service wrote them
     const repairs = runs.flatMap((run, i) => run.repairs.map((r) => [labels[i], String(r.attempt), r.error, (r.changes ?? []).map((c) => `${c.field}: ${fmtValue(c.from)} → ${fmtValue(c.to)}`).join("; ")]));
-    if (repairs.length > 0) blocks.push({ kind: "table", caption: "Repairs", columns: ["Run", "Attempt", "Error", "Changes"], rows: repairs });
+    const r = a.repairs;
+    if (repairs.length > 0) blocks.push({ kind: "table", caption: r.caption, columns: [r.columns.run, r.columns.attempt, r.columns.error, r.columns.changes], rows: repairs });
   }
   if (literature) {
+    // the consensus source stays as the database cites it
     const rows = Object.entries(literature.parameters).map(([name, p]) => [
-      parameterLabel(en, name),
-      p.typical !== undefined ? formatQuantity(en, p.typical, p.unit) : "—",
-      p.min !== undefined && p.max !== undefined ? formatRange(en, p.min, p.max, p.unit) : "—",
-      p.status.replace(/_/g, " "),
+      parameterLabel(t, name),
+      p.typical !== undefined ? formatQuantity(t, p.typical, p.unit) : "—",
+      p.min !== undefined && p.max !== undefined ? formatRange(t, p.min, p.max, p.unit) : "—",
+      statusText(t, p.status),
       p.source ?? "—",
     ]);
-    if (rows.length > 0) blocks.push({ kind: "table", caption: "Literature parameters", columns: ["Parameter", "Typical", "Range", "Status", "Consensus source"], rows });
+    const columns = t.data.literature.columns;
+    if (rows.length > 0) blocks.push({ kind: "table", caption: a.literature.caption, columns: [columns.parameter, columns.typical, columns.range, a.literature.status, a.literature.source], rows });
   }
-  blocks.push({ kind: "keyValues", items: [["EpiChat", "web"], ["Starsim", starsimText(runs)], ["Report format", String(DOCUMENT_VERSION)]] });
+  // EpiChat's build ("web", the web app) and Starsim are names, beside their versions
+  blocks.push(keyValues(t, [["EpiChat", "web"], ["Starsim", starsimText(t, runs)], [a.format, String(DOCUMENT_VERSION)]]));
   return blocks;
 }
 
 /** Round-1 spec 1: an area scenario's limitations always say what stays national. */
-function nationalBlock(scenario: Scenario): ReportBlock[] {
+function nationalBlock(t: Catalogue, scenario: Scenario): ReportBlock[] {
   const view = populationView(scenario);
-  const note = view && scenario.countryIso3 ? nationalNote(en, view, scenario.countryIso3) : null;
+  const note = view && scenario.countryIso3 ? nationalNote(t, view, scenario.countryIso3) : null;
   return note ? [{ kind: "paragraph", text: note }] : [];
 }
 
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
-/** The report in the catalogue's language: so far its results (multi-language stage 4); the rest is English. */
+/**
+ * The report in the catalogue's language (multi-language stage 4): every word but the assistant's own, the citations, the
+ * names of data sources, Starsim's statement of a rate or duration, and a repair's error and its field names.
+ */
 export function composeReport(input: ComposeInput, now: Date, t: Catalogue): ReportDocument {
-  const name = diseaseName(input.scenario, input.literature);
+  const name = diseaseOf(t, input.scenario, input.literature);
   const labels = runLabels(t, input.runs);
   // audit 2026-12-07: the scenario's decisions as the model lists them; the conversation's recap (other scenarios, results) only without them
   const decisions = input.narrative.decisions?.length ? input.narrative.decisions : input.recap;
-  const section = (id: SectionId, blocks: ReportBlock[]): ReportSection => ({ id, heading: SECTION_HEADINGS[id], blocks });
+  const section = (id: SectionId, blocks: ReportBlock[]): ReportSection => ({ id, heading: t.report.sections[id], blocks });
   return {
     version: DOCUMENT_VERSION,
-    title: input.narrative.title?.trim() || scenarioTitle(input.scenario, name),
-    subtitle: `EpiChat report · version ${input.version} · ${DATE.format(now)}`,
+    title: input.narrative.title?.trim() || scenarioTitle(t, input.scenario, name),
+    subtitle: t.report.subtitle(input.version, longDate(t.locale, now)),
     generatedAt: now.toISOString(),
-    language: "en",
+    language: t.locale,
     sections: [
       section("summary", narrativeBlocks(input.narrative.summary)),
       section("results", results(t, input.runs, labels)),
       section("meaning", narrativeBlocks(input.narrative.meaning)),
-      section("modelled", [...modelled(input.scenario, name, input.runs), ...structure(input.runs, labels)]),
-      section("decisions", decisions.length > 0 ? [{ kind: "bullets", items: decisions }] : [{ kind: "paragraph", text: "The conversation recorded no decisions." }]),
-      section("limitations", [...narrativeBlocks(input.narrative.limitations), ...nationalBlock(input.scenario)]),
+      section("modelled", [...modelled(t, input.scenario, name, input.runs), ...structure(t, input.runs, labels)]),
+      section("decisions", decisions.length > 0 ? [{ kind: "bullets", items: decisions }] : [{ kind: "paragraph", text: t.report.decisions.none }]),
+      section("limitations", [...narrativeBlocks(input.narrative.limitations), ...nationalBlock(t, input.scenario)]),
       section("next_steps", narrativeBlocks(input.narrative.next_steps)),
-      section("appendix", appendix(input.runs, labels, input.literature)),
+      section("appendix", appendix(t, input.runs, labels, input.literature)),
     ],
   };
 }

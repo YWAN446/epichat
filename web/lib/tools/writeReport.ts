@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PARAMETERS, lookup, type ParameterSummary } from "@/lib/disease/db";
 import { en } from "@/lib/i18n/catalogue/en";
 import { composeReport } from "@/lib/report/compose";
-import { SECTION_HEADINGS, wordCount, type ReportPayload } from "@/lib/report/document";
+import { wordCount, type ReportPayload } from "@/lib/report/document";
 import type { DiseasePayload, ToolDeps, ToolOutcome } from "./types";
 
 export const WriteReportInput = z.strictObject({
@@ -94,7 +94,7 @@ export async function writeReport(input: WriteReportArgs, deps: ToolDeps): Promi
     report_id: id,
     version,
     title: document.title,
-    sections: document.sections.map((s) => ({ id: s.id, heading: SECTION_HEADINGS[s.id] })),
+    sections: document.sections.map((s) => ({ id: s.id, heading: s.heading })),
     words,
   };
   return {

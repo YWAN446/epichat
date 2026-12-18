@@ -73,87 +73,36 @@ const OTHERS = ["system.txt", "about.txt", "status.txt", "report.md.txt", "repor
   ...BRANCH_NAMES.flatMap((name) => [`report-branch-${name}.json.txt`, ...(RENDERED.includes(name) ? [`report-branch-${name}.md.txt`, `report-branch-${name}.html.txt`] : [])])];
 
 const COMPOSE_SOURCE = readFileSync(new URL("../../lib/report/compose.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-/** A literal as COMPOSE_WORDS and COMPOSE_CODE write it: its pieces, each `${…}` between them written {}. */
+/** A literal as COMPOSE_CODE and COMPOSE_KEPT write it: its pieces, each `${…}` between them written {}. */
 const literalText = (pieces: string[]) => pieces.join("{}");
 
 /**
  * The literals of lib/report/compose.ts that are code, not words a reader sees: module paths, the keys of series, stats and
- * rows, the fields of a run's check, the ids and kinds of blocks and sections, a type's name, a date's options, the
- * document's language. Each is in the file.
+ * rows, the fields of a run's check, the ids and kinds of blocks and sections, a type's name, a literature value's status,
+ * the document's language. Each is in the file.
  */
 const COMPOSE_CODE = new Set([
-  "@/lib/client/format", "@/lib/client/parameters", "@/lib/i18n/catalogue/en", "@/lib/db/runs", "@/lib/disease/db", "@/lib/report/document", "@/lib/sim/params",
+  "@/lib/client/format", "@/lib/client/parameters", "@/lib/i18n/catalogue/en", "@/lib/db/runs", "@/lib/disease/db", "@/lib/records", "@/lib/report/document", "@/lib/sim/params",
   "@/lib/sim/headline", "@/lib/sim/pyformat", "@/lib/sim/units", "@/lib/client/spans", "@/lib/client/diagram", "@/lib/client/byAge", "@/lib/client/chart",
   "@/lib/sim/calibration", "@/lib/tools/configView", "@/lib/tools/population", "@/lib/tools/types", "@/lib/i18n/dates", "@/lib/sim/client",
   "n_infectious", "n_infected", "{}_p10", "{}_p90", "{}_low95", "{}_high95", "cum_infections", "rt", "number",
   "vaccine", "treatment", "testing", "cured_testing", "isolation",
   "unfinished", "most_died_out", "warning", "id", "evidence", "string", "cases", "ode", "abm",
-  "interventions", "country", "r0", "ran_as", "population", "fitted_to", "calibrated_to", "initial_infections", "ref:", "web:",
+  "interventions", "country", "model", "r0", "ran_as", "population", "fitted_to", "calibrated_to", "initial_infections", "ref:", "web:", "ok",
   "table", "note", "figure", "paragraph", "keyValues", "bullets", "diagram", "infected", "cumulative", "calibration", "calibration-deaths", "by-age", "model-diagram",
   "summary", "results", "meaning", "modelled", "decisions", "limitations", "next_steps", "appendix",
-  "en-GB", "numeric", "long", "UTC", "en",
+  "en",
 ]);
 
 /**
- * The literals of lib/report/compose.ts that hold words a reader sees, in the order they stand, by a short key: each with the
- * input of everyBranch() whose document holds it and, for a literal whose words could stand anywhere, a part of the text of
- * that document it stands in. A literal whose words move to the catalogue leaves this list.
+ * The literals of lib/report/compose.ts that hold words a reader sees and stay as they are in every language, each with
+ * why, and the input of everyBranch() whose document holds it. Every other word of a report is the catalogue's.
  */
-const COMPOSE_WORDS: [key: string, literal: string, reachedBy: string, seen?: string][] = [
-  ["title.unnamedDisease", "Epidemic", "no-disease", "Epidemic in Example City"],
-  ["title.in", " in {}", "one-run", "Measles in Kenya, SIR"],
-  ["title.library", ", Starsim library model", "library-and-measures"],
-  ["title.model", ", {} model", "one-run", "Kenya, SIR model, 182 days"],
-  ["modelled.diseaseNotNamed", "not named", "no-disease"],
-  ["modelled.noInterventions", "none", "one-run"],
-  ["modelled.countryNotSet", "not set", "no-disease"],
-  ["modelled.r0", "R₀", "one-run"],
-  ["modelled.approx", "{} (approx.)", "one-run", "2.5 (approx.)"],
-  ["modelled.run", "Run {}", "differences", "Run 1: none; Run 2: Vaccination campaign"],
-  ["modelled.fittedTo", "{} (reached {} in {} runs)", "area-and-fit", "attack rate 60% (reached 59% in 5 runs)"],
-  ["modelled.calibratedTo", "{} (Run {})", "calibration", "reported cases and deaths (Run 1)"],
-  ["sources.caption", "Data sources", "one-run"],
-  ["sources.columns.source", "Source", "one-run"],
-  ["sources.columns.field", "Field", "one-run"],
-  ["sources.columns.value", "Value", "one-run"],
-  ["sources.columns.citation", "Citation", "one-run"],
-  ["sources.literature", "Literature", "data-sources"],
-  ["sources.web", "Web", "data-sources"],
-  ["noData.web", "No real data was fetched; every value is one the user set, a web-sourced value the user confirmed, a literature value or an assumption.", "web-values"],
-  ["noData", "No real data was fetched; every value is one the user set, a literature value or an assumption.", "differences"],
-  ["structure.diagram", "Model diagram ({}): the states a person passes through, from Starsim's own diagram of the model. Dashed: transmission. Measures such as vaccination and treatment act on these arrows and are not drawn{}.", "calibration", "Model diagram (Run 1): the states"],
-  ["structure.diagram.births", "; nor are births and deaths from other causes, which every state has", "diagram"],
-  ["structure.table", "Model structure ({}): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.", "calibration", "Model structure (Run 1): each"],
-  ["structure.columns.transition", "Transition", "calibration"],
-  ["structure.columns.from", "From", "calibration"],
-  ["structure.columns.to", "To", "calibration"],
-  ["structure.columns.rate", "Rate or duration", "calibration"],
-  ["starsim.notRecorded", "not recorded", "stored-before", "not recorded (Run 2)"],
-  ["starsim.noRuns", "not recorded", "no-runs"],
-  ["starsim.run", "Run {}", "stored-before", "3.3.2 (Run 1); not recorded"],
-  ["appendix.seed", "{} asked; ran as {} {}, about {} people", "diagram", "20 people asked; ran as 1 agent, about 1,170 people"],
-  ["appendix.seed.agent", "agent", "diagram", "ran as 1 agent, about"],
-  ["appendix.seed.agents", "agents", "diagram", "ran as 3 agents, about"],
-  ["appendix.parameters", "Effective parameters", "one-run"],
-  ["appendix.parameters.column", "Parameter", "one-run"],
-  ["appendix.repairs", "Repairs", "diagram"],
-  ["appendix.repairs.run", "Run", "diagram"],
-  ["appendix.repairs.attempt", "Attempt", "diagram"],
-  ["appendix.repairs.error", "Error", "diagram"],
-  ["appendix.repairs.changes", "Changes", "diagram"],
-  ["appendix.literature", "Literature parameters", "one-run"],
-  ["appendix.literature.parameter", "Parameter", "one-run"],
-  ["appendix.literature.typical", "Typical", "one-run"],
-  ["appendix.literature.range", "Range", "one-run"],
-  ["appendix.literature.status", "Status", "one-run"],
-  ["appendix.literature.source", "Consensus source", "one-run"],
-  ["appendix.epichat", "EpiChat", "one-run"],
-  ["appendix.web", "web", "one-run"],
-  ["appendix.starsim", "Starsim", "one-run"],
-  ["appendix.format", "Report format", "one-run"],
-  ["subtitle", "EpiChat report · version {} · {}", "one-run", "EpiChat report · version 1 · 9 October 2026"],
-  ["decisions.none", "The conversation recorded no decisions.", "warnings"],
-];
+const COMPOSE_KEPT: Record<string, [why: string, reachedBy: string]> = {
+  EpiChat: ["the app's name, in the appendix's table of versions", "one-run"],
+  web: ["the build's name beside EpiChat, as its version: the web app (not the Streamlit one)", "one-run"],
+  Starsim: ["the simulator's name, beside its version", "one-run"],
+};
 
 /** Every string a document holds, in its blocks and their lines and cells. */
 function textsOf(value: unknown): string[] {
@@ -161,8 +110,6 @@ function textsOf(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(textsOf);
   return value && typeof value === "object" ? Object.values(value).flatMap(textsOf) : [];
 }
-/** A literal as a pattern: its words in order, anything where its `${…}` stand. */
-const asWords = (literal: string) => new RegExp(literal.split("{}").map((words) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*?"));
 
 /** The run numbers a text names (namedRuns), with the highest run of the conversation: each form of a list, each unit of a count. */
 const NAMED_RUNS: [text: string, highest: number][] = [
@@ -397,22 +344,16 @@ describe("what English says today, word for word", () => {
     });
   });
 
-  // 174 literals of lib/report/compose.ts hold a letter: 121 are code (COMPOSE_CODE: 20 module paths and 59 keys, ids and
-  // options, some used more than once), and 53 hold words a reader sees (COMPOSE_WORDS). Each of the 53 is reached by the
-  // input of everyBranch() named beside it, whose recording holds it: no sentence of compose.ts is left unreached. As the words
-  // move to the catalogue, their entries leave COMPOSE_WORDS and the count falls by as many.
-  it("reaches every literal of compose.ts that holds words, each in an input of everyBranch()", () => {
+  // Every literal of lib/report/compose.ts that holds a letter is code (COMPOSE_CODE) or a name that stays as it is in every
+  // language (COMPOSE_KEPT, each with why): the report's words are the catalogue's (multi-language stage 4). A literal with
+  // words added to compose.ts fails here; its words belong in the catalogue (lib/i18n/catalogue/*/report.ts).
+  it("holds no words of its own in compose.ts, but the names it keeps, each in an input of everyBranch()", () => {
     const lettered = literalsOf(COMPOSE_SOURCE).map(literalText).filter((text) => /[A-Za-z]/.test(text));
-    expect(lettered).toHaveLength(174);
-    expect([...COMPOSE_CODE].filter((code) => !lettered.includes(code))).toEqual([]);
-    expect(lettered.filter((text) => !COMPOSE_CODE.has(text))).toEqual(COMPOSE_WORDS.map(([, literal]) => literal));
-    expect(new Set(COMPOSE_WORDS.map(([key]) => key)).size).toBe(COMPOSE_WORDS.length);
+    expect(lettered.filter((text) => !COMPOSE_CODE.has(text) && !Object.hasOwn(COMPOSE_KEPT, text))).toEqual([]);
+    expect([...COMPOSE_CODE, ...Object.keys(COMPOSE_KEPT)].filter((code) => !lettered.includes(code))).toEqual([]);
     const texts = new Map(BRANCHES.map(([name, input]) => [name, textsOf(composeReport(input, BRANCH_NOW, en))]));
-    const unreached = COMPOSE_WORDS.filter(([, literal, by, seen]) => {
-      const held = texts.get(by) ?? [];
-      return !held.some((text) => asWords(literal).test(text) && (seen === undefined || text.includes(seen)));
-    });
-    expect(unreached.map(([key, , by]) => `${key} (${by})`)).toEqual([]);
+    const unreached = Object.entries(COMPOSE_KEPT).filter(([literal, [, by]]) => !(texts.get(by) ?? []).includes(literal));
+    expect(unreached.map(([literal, [, by]]) => `${literal} (${by})`)).toEqual([]);
   });
 
   it("the words around a report: the runs a text names, its words counted, the file it downloads as, write_report's answers, the instructions with the menu", async () => {

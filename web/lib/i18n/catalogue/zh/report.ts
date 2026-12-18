@@ -4,9 +4,74 @@ import type { Catalogue } from "../en";
 // A run is named as the Runs section names it ("第 3 次运行", common.run). "runs" for a run's replicates is 次重复; for the
 // simulations behind a fit's band, 次模拟 (glossary: run).
 const list = (items: string[]) => new Intl.ListFormat("zh-Hans", { type: "conjunction" }).format(items);
+/** A caption as a sentence: with its own full stop, or one added. */
+const closed = (caption: string) => (/[。.！？!?]$/.test(caption) ? caption : `${caption}。`);
 
 export const report: Catalogue["report"] = {
   list,
+  sections: {
+    summary: "摘要",
+    results: "主要结果",
+    meaning: "结果解读",
+    modelled: "模拟内容",
+    decisions: "所做决定",
+    limitations: "局限性与假设",
+    next_steps: "建议的后续步骤",
+    appendix: "附录",
+  },
+  // the place in brackets after the disease, as a title reads "麻疹（肯尼亚）"
+  title: {
+    in: (disease: string, place: string) => `${disease}（${place}）`,
+    model: (disease: string, model: string, duration: string) => `${disease}，${model} 模型，${duration}`,
+    modelIn: (disease: string, place: string, model: string, duration: string) => `${disease}（${place}），${model} 模型，${duration}`,
+    library: (disease: string, duration: string) => `${disease}，Starsim 模型库中的模型，${duration}`,
+    libraryIn: (disease: string, place: string, duration: string) => `${disease}（${place}），Starsim 模型库中的模型，${duration}`,
+    unnamed: "疫情",
+  },
+  subtitle: (version: number, date: string) => `EpiChat 报告 · 第 ${version} 版 · ${date}`,
+  modelled: {
+    notNamed: "未指定",
+    notSet: "未设定",
+    r0: "R₀",
+    approx: (value: string) => `${value}（近似值）`,
+    userSet: "由用户设定",
+    ofRun: (run: string, value: string) => `${run}：${value}`,
+    fitted: (target: string, reached: string, runs: number) => `${target}（经 ${commaInt(runs)} 次模拟达到 ${reached}）`,
+    calibrated: (fit: string, run: string) => `${fit}（${run}）`,
+    sources: {
+      caption: "数据来源",
+      columns: { source: "来源", field: "字段", value: "取值", citation: "参考文献" },
+      literature: "文献",
+      web: "网络来源",
+    },
+    noData: "未获取任何真实数据；所有取值均为用户设定的值、文献值或假设。",
+    noDataWeb: "未获取任何真实数据；所有取值均为用户设定的值、经用户确认的网络来源值、文献值或假设。",
+  },
+  structure: {
+    diagram: (run: string) =>
+      `模型图（${run}）：一个人所经历的各个状态，依据 Starsim 自身给出的模型图绘制。虚线表示传播。疫苗接种和治疗等措施作用于这些箭头，图中未画出。`,
+    diagramBirths: (run: string) =>
+      `模型图（${run}）：一个人所经历的各个状态，依据 Starsim 自身给出的模型图绘制。虚线表示传播。疫苗接种和治疗等措施作用于这些箭头，图中未画出；每个状态都有的出生和其他原因导致的死亡也未画出。`,
+    table: (run: string) =>
+      `模型结构（${run}）：状态之间的每一次转换，及 Starsim 给出的转换速率或持续时间。疫苗接种和治疗等措施作用于这些转换，已在上文列出。`,
+    columns: { transition: "转换", from: "起始状态", to: "目标状态", rate: "速率或持续时间" },
+  },
+  appendix: {
+    parameters: { caption: "实际参数", parameter: "参数" },
+    seedRanAs: (asked: string, agents: number, people: number) => `设定为 ${asked}；实际以 ${commaInt(agents)} 个个体运行，约合 ${commaInt(people)} 人`,
+    repairs: { caption: "修正", columns: { run: "运行", attempt: "尝试", error: "错误", changes: "修改" } },
+    literature: { caption: "文献参数", status: "状态", source: "共识来源", ok: "共识值" },
+    version: (version: string, runs: string) => `${version}（${runs}）`,
+    notRecorded: "未记录",
+    format: "报告格式",
+  },
+  decisions: { none: "对话中没有记录任何决定。" },
+  renderers: {
+    setting: "项目",
+    value: "取值",
+    figure: (caption: string) => `图：${closed(caption)}图表见本报告的 HTML 和 PDF 版本。`,
+    diagram: (caption: string) => `示意图：${closed(caption)}图形见本报告的 HTML、Word 和 PDF 版本。`,
+  },
   results: {
     caption: "各次运行的结果",
     columns: {

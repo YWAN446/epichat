@@ -14,9 +14,76 @@ const quedan = (n: number) => plural("es", n, { one: "queda", other: "quedan" })
 /** The runs a note is about, as the subject of its sentence after the colon. */
 const terminaron = (runs: string[]) => plural("es", runs.length, { one: "la simulación terminó", other: "las simulaciones terminaron" });
 const guardadas = (runs: string[]) => plural("es", runs.length, { one: "guardada", other: "guardadas" });
+const agentes = (n: number) => plural("es", n, { one: "agente", many: "de agentes", other: "agentes" });
+const personas = (n: number) => plural("es", n, { one: "persona", many: "de personas", other: "personas" });
+/** A caption as a sentence: with its own full stop, or one added. */
+const closed = (caption: string) => (/[.!?]$/.test(caption) ? caption : `${caption}.`);
 
 export const report: Catalogue["report"] = {
   list,
+  sections: {
+    summary: "Resumen",
+    results: "Resultados principales",
+    meaning: "Interpretación de los resultados",
+    modelled: "Qué se modeló",
+    decisions: "Decisiones tomadas",
+    limitations: "Limitaciones y supuestos",
+    next_steps: "Próximos pasos sugeridos",
+    appendix: "Anexo",
+  },
+  title: {
+    in: (disease: string, place: string) => `${disease} en ${place}`,
+    model: (disease: string, model: string, duration: string) => `${disease}, modelo ${model}, ${duration}`,
+    modelIn: (disease: string, place: string, model: string, duration: string) => `${disease} en ${place}, modelo ${model}, ${duration}`,
+    library: (disease: string, duration: string) => `${disease}, modelo de la biblioteca de Starsim, ${duration}`,
+    libraryIn: (disease: string, place: string, duration: string) => `${disease} en ${place}, modelo de la biblioteca de Starsim, ${duration}`,
+    unnamed: "Epidemia",
+  },
+  subtitle: (version: number, date: string) => `Informe de EpiChat · versión ${version} · ${date}`,
+  modelled: {
+    notNamed: "sin especificar",
+    notSet: "sin definir",
+    r0: "R₀",
+    approx: (value: string) => `${value} (aprox.)`,
+    userSet: "fijada por el usuario",
+    ofRun: (run: string, value: string) => `${run}: ${value}`,
+    fitted: (target: string, reached: string, runs: number) => `${target} (se alcanzó ${reached} en ${commaInt(runs)} ${simulaciones(runs)})`,
+    calibrated: (fit: string, run: string) => `${fit} (${run})`,
+    sources: {
+      caption: "Fuentes de datos",
+      columns: { source: "Fuente", field: "Campo", value: "Valor", citation: "Referencia" },
+      literature: "Bibliografía",
+      web: "Fuente web",
+    },
+    noData: "No se obtuvieron datos reales; cada valor es uno que fijó el usuario, un valor de la bibliografía o un supuesto.",
+    noDataWeb: "No se obtuvieron datos reales; cada valor es uno que fijó el usuario, un valor de una fuente web que el usuario confirmó, un valor de la bibliografía o un supuesto.",
+  },
+  structure: {
+    diagram: (run: string) =>
+      `Diagrama del modelo (${run}): los estados por los que pasa una persona, según el propio diagrama del modelo de Starsim. Línea discontinua: transmisión. Las medidas como la vacunación y el tratamiento actúan sobre estas flechas y no se dibujan.`,
+    diagramBirths: (run: string) =>
+      `Diagrama del modelo (${run}): los estados por los que pasa una persona, según el propio diagrama del modelo de Starsim. Línea discontinua: transmisión. Las medidas como la vacunación y el tratamiento actúan sobre estas flechas y no se dibujan; tampoco se dibujan los nacimientos ni las defunciones por otras causas, que tiene cada estado.`,
+    table: (run: string) =>
+      `Estructura del modelo (${run}): cada transición entre estados, con su tasa o duración tal como la expresa Starsim. Las medidas como la vacunación y el tratamiento actúan sobre ellas y se enumeran más arriba.`,
+    columns: { transition: "Transición", from: "Desde", to: "Hacia", rate: "Tasa o duración" },
+  },
+  appendix: {
+    parameters: { caption: "Parámetros aplicados", parameter: "Parámetro" },
+    seedRanAs: (asked: string, agents: number, people: number) =>
+      `indicado: ${asked}; simulado con ${commaInt(agents)} ${agentes(agents)}, unas ${commaInt(people)} ${personas(people)}`,
+    repairs: { caption: "Correcciones", columns: { run: "Simulación", attempt: "Intento", error: "Error", changes: "Cambios" } },
+    literature: { caption: "Parámetros de la bibliografía", status: "Estado", source: "Fuente del consenso", ok: "valor de consenso" },
+    version: (version: string, runs: string) => `${version} (${runs})`,
+    notRecorded: "no registrada",
+    format: "Formato del informe",
+  },
+  decisions: { none: "La conversación no registró ninguna decisión." },
+  renderers: {
+    setting: "Parámetro",
+    value: "Valor",
+    figure: (caption: string) => `Figura: ${closed(caption)} El gráfico está en las versiones HTML y PDF de este informe.`,
+    diagram: (caption: string) => `Diagrama: ${closed(caption)} El dibujo está en las versiones HTML, Word y PDF de este informe.`,
+  },
   results: {
     caption: "Resultados por simulación",
     columns: {
