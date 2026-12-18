@@ -66,7 +66,8 @@ const ZH_RANGE_MARKS = "(?:～|~|-|—)";
 /**
  * "第 3 次运行", "第 3、4 和 5 次运行", "第 3 次和第 5 次运行", "第 3 到第 5 次运行": the numbers are between 第 and 次运行, so none is a
  * count. Each space of an item has one place to go (" ?" before 次 and after it, never two optional spaces side by side), so a
- * long list that does not end in 次运行 fails in a time that grows with its length, not with two to the power of it.
+ * long list that does not end in 次运行 fails in a time that grows with the square of its length at worst (第 before every
+ * number: about 35 ms at the field limit, 4,000 characters), not with two to the power of it.
  */
 const ZH_RUN_LIST = new RegExp(String.raw`第 ?(\d+)((?: ?(?:次 ?)?(?:${ZH_BETWEEN}|${ZH_RANGE_MARKS}) ?(?:第 ?)?\d+)*) ?次运行`, "g");
 const ZH_NOT_A_RUN = String.raw`(?!\d|[,.]\d| ?(?:%|％|天|日|周|星期|个|月|年|次|遍|倍|轮|回|人|名|位|例|万|千|百|亿|小时|分钟|种|组|套|批|份|条|场|岁|多|余))`;

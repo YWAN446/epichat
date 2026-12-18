@@ -83,7 +83,7 @@ export const report: Catalogue["report"] = {
     setting: "Paramètre",
     value: "Valeur",
     figure: (caption: string) => `Figure : ${closed(caption)} Le graphique se trouve dans les versions HTML et PDF de ce rapport.`,
-    diagram: (caption: string) => `Schéma : ${closed(caption)} Le schéma se trouve dans les versions HTML, Word et PDF de ce rapport.`,
+    diagram: (caption: string) => `${closed(caption)} Le schéma se trouve dans les versions HTML, Word et PDF de ce rapport.`,
   },
   results: {
     caption: "Résultats par simulation",

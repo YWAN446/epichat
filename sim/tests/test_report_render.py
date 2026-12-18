@@ -580,6 +580,8 @@ def test_two_pictures_drawn_at_once_keep_their_fonts(monkeypatch):
         chinese.start()
         english.join(20)
         chinese.join(20)
+    assert not english.is_alive() and not chinese.is_alive()  # both ended
+    assert b_inside.is_set()                                  # the Chinese figure was drawn
     assert errors == []
     assert [str(w.message) for w in caught if "missing from font" in str(w.message)] == []
     assert matplotlib.rcParams["font.family"] == before

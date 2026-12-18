@@ -407,7 +407,7 @@ describe("the interface language block", () => {
   it.each(OTHERS)("knows the app's messages in the app's other languages, from a page shown in one of them earlier (%s)", (locale) => {
     const others = LOCALES.filter((code) => code !== "en" && code !== locale).map((code) => LOCALE_NAMES[code]);
     expect(others).toHaveLength(2);
-    expect(told(locale)).toContain(`\n- A conversation may also hold the app's messages in ${others.join(" or ")}, from a page shown in that language earlier; such a message means what the same message means in ${ENGLISH_NAMES[locale]}.\n`);
+    expect(told(locale)).toContain(`\n- A conversation may also hold the app's messages in ${others.join(" or ")}, from a page shown in that language earlier; such a message is the app's too, and means what the same message means in ${ENGLISH_NAMES[locale]}.\n`);
     // with the lines on the app's messages, before what to do with one of "Use this value"
     const lines = told(locale).split("\n");
     const at = lines.findIndex((line) => line.startsWith("- A conversation may also hold the app's messages"));

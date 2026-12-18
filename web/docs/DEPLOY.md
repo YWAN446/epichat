@@ -412,12 +412,17 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      its field names; a check of a run whose title the catalogue does not
      have letter for letter, which keeps its whole note in English rather
      than a sentence half in one language; and what the assistant wrote, as
-     it wrote it. A report stored before stage 4 has no language and stays
-     English. `web/tests/report/reportInLanguages.test.ts` lists each with
-     why (`KEPT`, `KEPT_IN`). A download is named by the report's title in
-     its own letters (`filename*`, RFC 5987), with an ASCII name without
-     accents beside it (`filename`) for a browser that reads only that; a
-     title in ASCII gives the name it always did. In the Word and PDF files
+     it wrote it. A report stored before stage 4 stays English: its row and
+     its document say `en`, as they have for every report since the first,
+     and the tool's payload names no language.
+     `web/tests/report/reportInLanguages.test.ts` lists each with why
+     (`KEPT`, `KEPT_IN`). The report's fixed texts in Spanish, French and
+     Chinese were read once in each language by the assistant (Claude)
+     before the merge; no fluent human reader has read them yet. A download
+     is named by the report's title in its own letters (`filename*`, RFC
+     5987), with an ASCII name without accents beside it (`filename`) for a
+     browser that reads only that; a title in ASCII gives the name it always
+     did. In the Word and PDF files
      a table of two columns takes its two headers from the document; an
      English one keeps Setting and Value. Chinese in the figures and the
      model's diagram, and the text of a Chinese PDF, are set in
@@ -427,9 +432,11 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      upstream font at the commit `sim/fonts/README.md` names. It ships in
      the repository because the service downloads nothing when it runs. A
      figure keeps its Latin text in DejaVu Sans and takes from the subset
-     only what DejaVu Sans lacks; a Chinese PDF embeds the subset and sets a
-     character it lacks in DejaVu Sans, and a character in neither font (a
-     Han character outside GB 2312, say) sends the whole PDF to reportlab's
+     only what DejaVu Sans lacks; a PDF whose document holds a Chinese (CJK)
+     character, an English report with one Chinese word too, embeds the
+     subset and sets a character it lacks in DejaVu Sans, and a character in
+     neither font (a Han character outside GB 2312, say) sends the whole PDF
+     to reportlab's
      STSong-Light, which is not embedded. The Word file names no font. When
      the Chinese catalogue gains a character the subset lacks,
      `sim/tests/test_report_render.py` fails and names it: make the font

@@ -320,3 +320,18 @@ describe("the language's list", () => {
     expect([1, 2, 3].map((n) => t.report.list(runs.slice(0, n)))).toEqual(lists);
   });
 });
+
+describe("the French change in percentage points", () => {
+  it("takes the singular below 2 and the plural from 2, read from the signed share as the report writes it", () => {
+    const points = catalogueFor("fr").report.results.difference.points;
+    // signedShare (lib/report/compose.ts): a sign, a minus sign U+2212 below zero, one decimal, no thousands separator
+    expect([["+12", "+0.1"], ["+120", "+1.0"], ["+180", "+1.5"], ["+240", "+2.0"], ["\u22121,800", "\u221215.0"], ["+399", "+39900.0"]].map(([change, share]) => points(change, share))).toEqual([
+      "+12 (+0.1 point de pourcentage du taux d'attaque)",
+      "+120 (+1.0 point de pourcentage du taux d'attaque)",
+      "+180 (+1.5 point de pourcentage du taux d'attaque)",
+      "+240 (+2.0 points de pourcentage du taux d'attaque)",
+      "\u22121,800 (\u221215.0 points de pourcentage du taux d'attaque)",
+      "+399 (+39900.0 points de pourcentage du taux d'attaque)",
+    ]);
+  });
+});

@@ -96,6 +96,19 @@ describe("renderMarkdown in the document's language (multi-language stage 4)", (
     expect(md).toContain(`*${t.report.renderers.diagram("C2.")}*`);
   });
 
+  it("in French, names the model's diagram once: its caption, then where the drawing is", () => {
+    const fr = catalogueFor("fr");
+    const doc: ReportDocument = {
+      version: 1, title: "T", subtitle: "S", generatedAt: "2026-11-21T00:00:00Z", language: "fr",
+      sections: [{ id: "results", heading: "H", blocks: [
+        { kind: "diagram", id: "model-diagram", caption: fr.report.structure.diagram(fr.common.run(1)), width: 10, height: 10, nodes: [], arrows: [] },
+      ] }],
+    };
+    expect(renderMarkdown(doc)).toContain(
+      "\n*Schéma du modèle (Simulation 1)\u00a0: les états par lesquels passe une personne, d'après le schéma du modèle fourni par Starsim. En pointillés\u00a0: la transmission. Les mesures telles que la vaccination et le traitement agissent sur ces flèches et ne sont pas représentées. Le schéma se trouve dans les versions HTML, Word et PDF de ce rapport.*\n",
+    );
+  });
+
   it("writes an English document as it always did, its tables of settings headed Setting and Value, with the headers named or not", () => {
     const doc = composeReport(FIXTURE, NOW, en);
     expect(renderMarkdown(doc)).toBe(recording("report.md.txt"));
