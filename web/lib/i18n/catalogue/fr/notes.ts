@@ -288,7 +288,7 @@ export const notes: Catalogue["notes"] = {
       plain: "L'intervalle est une approximation normale autour du meilleur ajustement. Il couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée.",
       widened: (df: number) =>
         `L'intervalle est une approximation normale autour du meilleur ajustement, élargie comme le fait la loi t de Student pour ${commaInt(df)} ${decomptes(df)} de plus que de valeurs ajustées. Il couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée.`,
-      notCovered: (settings: string[]) => `Il ne couvre ni le hasard propre à l'épidémie, ni le doute sur le modèle, ni ${settings.join(", ni ")}, ni les autres paramètres.`,
+      notCovered: (settings: string[]) => `Il ne couvre ni le hasard propre à l'épidémie, ni l'incertitude sur le modèle, ni ${settings.join(", ni ")}, ni les autres paramètres.`,
     },
     settings: { infectiousPeriod: "la période de contagiosité", reportingRate: "le taux de déclaration", deathShare: "la proportion des infectés qui décèdent" },
     sampler: {
@@ -303,7 +303,7 @@ export const notes: Catalogue["notes"] = {
           "L'intervalle couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée, et il est approximatif (calculé avec moins de tirages, car chaque simulation du modèle de ce scénario est lente).",
         unsettled: "L'intervalle couvre la dispersion des décomptes autour de ce modèle, la quantité de dispersion étant prise telle qu'ajustée, et il est approximatif (son échantillonneur ne s'était pas tout à fait stabilisé).",
       },
-      notCovered: (settings: string[]) => `Il ne couvre ni le doute sur le modèle lui-même, ni ${settings.join(", ni ")}, ni les autres paramètres.`,
+      notCovered: (settings: string[]) => `Il ne couvre ni l'incertitude sur le modèle lui-même, ni ${settings.join(", ni ")}, ni les autres paramètres.`,
     },
   },
 };

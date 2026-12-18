@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import { useStoredIn } from "@/components/i18n/useEnglish";
 import { fetchReport, orderFormats, saveFile } from "@/lib/client/download";
 import type { Problem } from "@/lib/client/problem";
 import type { ExportFormat } from "@/lib/enums";
@@ -96,22 +96,26 @@ export function ReportDownloads({ reportId, onExport, preferredFormat }: Downloa
 
 type Props = { report: ReportPayload | null; onExport: (format: ExportFormat) => void; preferredFormat?: ExportFormat };
 
-/** The latest report: its title and version, its sections, and the four downloads (report spec, section 10), the preferred one first. */
+/**
+ * The latest report: its title and version, its sections, and the four downloads (report spec, section 10), the preferred one
+ * first. Its title and headings are in the language it was written in, marked as such on a page in another.
+ */
 export function ReportSection({ report, onExport, preferredFormat }: Props) {
   const t = useTexts().dashboard.report;
-  const english = useEnglish();
-  const written = useWritten();
+  const storedIn = useStoredIn();
   if (!report || !report.report_id) return <p className="text-ink-faint">{t.empty}</p>;
+  const own = storedIn(report.language);
   return (
     <div className="space-y-3">
       <div>
-        <p {...written} className="font-medium">
+        <p {...own} className="font-medium">
           {report.title}
         </p>
-        <p className="text-xs text-ink-faint">{t.facts(report.version, report.sections.length, report.words)}</p>
+        <p className="text-xs text-ink-faint">
+          {report.unit === "characters" ? t.factsInCharacters(report.version, report.sections.length, report.words) : t.facts(report.version, report.sections.length, report.words)}
+        </p>
       </div>
-      {/* the report's headings are written in English (lib/report/document.ts) */}
-      <ol {...english} className="list-decimal pl-5 text-xs text-ink-soft">
+      <ol {...own} className="list-decimal pl-5 text-xs text-ink-soft">
         {report.sections.map((section) => (
           <li key={section.id}>{section.heading}</li>
         ))}

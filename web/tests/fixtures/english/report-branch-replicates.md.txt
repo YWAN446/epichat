@@ -1,0 +1,96 @@
+# Measles in Kenya, SIR model, 182 days
+
+*EpiChat report · version 1 · 9 October 2026*
+
+## Summary
+
+An epidemic over half a year, run as agents and compared run by run.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infected | Attack rate | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 1 | Day 56 (52 to 62) | 3,000 (2,400 to 3,600) | 60.0% (48.0% to 72.0%) | 40 (32 to 48) |
+| Run 2 | Day 60 (56 to 66) | 2,600 (2,080 to 3,120) | 55.0% (44.0% to 66.0%) | 35 (28 to 42) |
+| Run 3 | Day 6 (2 to 12) | 4 (3 to 5) | 0.0% | 0 |
+
+**Difference from Run 1 (no interventions)**
+
+| Run | Peak day | Peak infected | Infections | Disease deaths |
+| --- | --- | --- | --- | --- |
+| Run 2 | +4 days | −400 (−13.3%) | −1,000 (−5.0 points of attack rate) | −5 |
+
+*Warning on Run 3: the outbreak died out early.*
+
+*Run 1, Run 2 and Run 3: each number is the median over the run's replicates that took off, with the lowest and highest in brackets. The figure draws the middle replicate.*
+
+*Run 2: 2 of 4 replicates died out early and are left out of its numbers and its curve.*
+
+*Run 3: 3 of 3 replicates died out early.*
+
+*Figure: People infected over time, every run. The shaded band is the 10th to 90th percentile of Run 1's 3 replicates, Run 2's 2 replicates that took off and Run 3's 3 replicates.. The chart is in the HTML and PDF versions of this report.*
+
+## What the results mean
+
+- The measures lower the peak.
+- Deaths stay low.
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | Measles |
+| Model | SIR |
+| Country | Kenya |
+| Population | 56,400,000 |
+| Agents | 20,000 |
+| Duration | 182 days |
+| R₀ | 2.5 (approx.) |
+| Infectious period | 10 days |
+| Interventions | none |
+| Ran as | agents (simulated people) |
+
+**Data sources**
+
+| Source | Field | Value | Citation |
+| --- | --- | --- | --- |
+| UN World Population Prospects | Country population | 56,400,000 | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+| UN World Population Prospects | Birth rate | 27.4 per 1,000 per year | UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/ |
+
+## Decisions made
+
+The conversation recorded no decisions.
+
+## Limitations and assumptions
+
+Everyone mixes with everyone else at the same rate.
+
+## Suggested next steps
+
+Try the measures earlier.
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| Model | SIR | SIR | SIR |
+| Infectious period | 10 days | 10 days | 10 days |
+| Death probability | 0% | 0% | 0% |
+| Initial infections | 1% | 1% | 1% |
+| Contact network | random | random | random |
+| Contacts per day | 4 | 4 | 4 |
+| Births and deaths | not modelled | not modelled | not modelled |
+| Country | Kenya | Kenya | Kenya |
+| Agents | 20,000 | 20,000 | 20,000 |
+| Duration | 182 days | 182 days | 182 days |
+| Replicates | 3 | 4 | 3 |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 4.0.0 |
+| Report format | 1 |

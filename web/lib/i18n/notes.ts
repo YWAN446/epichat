@@ -3,7 +3,7 @@
 // (lib/i18n/review.ts). Every area has one (tests/i18n/glossary.test.ts): a new area adds its note here.
 export const NOTES: Record<string, string> = {
   common: "Words used in several parts of the screen.",
-  "common.run": "A run's name: on its card in the Dashboard's Runs section, in the charts' legends and in the comparison of runs. The number stays as it is.",
+  "common.run": "A run's name: on its card in the Dashboard's Runs section, in the charts' legends and in the comparison of runs, and in a report. The number stays as it is.",
   "common.days": "Under a chart: the name of its horizontal axis.",
   "common.loadingCurve": "In place of a run's chart while its curve is fetched.",
   "common.signOut": "The last item of the account menu, and a button on the first steps' pages for someone who will not answer now.",
@@ -89,7 +89,7 @@ export const NOTES: Record<string, string> = {
   "share.failed": "In the dialog when creating, updating or stopping a link failed.",
   "share.page": "The page a share link opens, for anyone who has the link, signed in or not: the conversation, read-only, beside the Dashboard's sections.",
   "share.page.takenOn": "Beside EpiChat's name at the top of the page; the date is the day the copy was taken.",
-  "share.page.viewReport": "A small button in the page's Report section, under the report's title: opens the report in a new tab (the report stays English).",
+  "share.page.viewReport": "A small button in the page's Report section, under the report's title: opens the report in a new tab (the report is in the language it was written in).",
   "share.page.noReport": "In the page's Report section when the conversation has no report.",
   "share.page.footer": "A small line at the foot of the page. Emory University is the institution's own name, kept as it writes it, as in signIn.tagline (glossary).",
   "share.page.unavailable": "The only line of the page, under EpiChat's name, when the link was stopped or never existed.",
@@ -101,9 +101,10 @@ export const NOTES: Record<string, string> = {
   "dashboard.showFewer": "Under a long list of the Data and Parameters sections once it is open in full; pressed, it shows the first rows only.",
   "dashboard.activityEmpty": "In the Activity section before the assistant has taken a step.",
   "dashboard.report.empty": "In the Report section before the assistant has written a report.",
-  "dashboard.report.facts": "Under the report's title in the Report section: its version, how many sections it has, and about how many words the assistant wrote. The version is a number that stays as it is; the report itself is in English.",
+  "dashboard.report.facts": "Under the report's title in the Report section: its version, how many sections it has, and about how many words the assistant wrote. The version is a number that stays as it is; the report itself is in the language of the page it was written on, which may be another than this page's.",
+  "dashboard.report.factsInCharacters": "The same line as dashboard.report.facts, for a report written mostly in Chinese, whose text is counted in characters (each Chinese character one), not in words.",
   "dashboard.report.readyLabel": "In bold at the start of the line under a reply that wrote a report.",
-  "dashboard.report.ready": "Under a reply that wrote a report, above its downloads; the words in square brackets are in bold. The title is the report's, as the assistant wrote it; the version is a number that stays as it is.",
+  "dashboard.report.ready": "Under a reply that wrote a report, above its downloads; the words in square brackets are in bold. The title is the report's, in the language the report was written in; the version is a number that stays as it is.",
   "dashboard.report.lineLabel": "Not shown: the name of the box under a reply that wrote a report, read by a screen reader.",
   "dashboard.downloads": "The buttons of a report's downloads, beside Markdown, HTML, Word and PDF (names that stay as they are), and of a run's code, under a run in the conversation and in the Runs section.",
   "dashboard.downloads.open": "Beside the four formats of a report: opens the report in a new tab.",
@@ -127,7 +128,7 @@ export const NOTES: Record<string, string> = {
   "activity.seconds": "How long a step took, under a minute: whole seconds, in the language's short unit. Under a reply, in the Activity section, and on a run's card in the Runs section.",
   "activity.minutes": "How long a step took, a minute or more: minutes with one decimal, in the language's short unit.",
 
-  quantities: "Values with their units and the words around them, in the Dashboard's sections: the literature table at the top of the Data section, the note on national figures, and some rows of the Parameters section. The report and what the assistant reads stay in English.",
+  quantities: "Values with their units and the words around them, in the Dashboard's sections: the literature table at the top of the Data section, the note on national figures, and some rows of the Parameters section. What the assistant reads stays in English; a report uses many of these too (report): in its results, What was modelled and the appendix.",
   "quantities.units": "A value in its unit, by the unit's name in EpiChat's data: \"10 days\", \"15%\", \"3.2 contacts/day\". Wherever a value is shown with its unit; the noun agrees with the number.",
   "quantities.ranges": "A range of values in the literature table, lowest to highest, the unit once: \"7–21 days\". The noun agrees with the highest number.",
   "quantities.distributions": "The name of a period's statistical distribution, as the language's textbooks write it, after the mean (quantities.distributed).",
@@ -166,7 +167,7 @@ export const NOTES: Record<string, string> = {
   "interventions.spans": "The names of the shaded stretches of a run's chart, in its tooltip and legend: the measure, then its days, which stay as they are. Short: they share a chart's width.",
   "interventions.spans.toTheEnd": "After a stretch that lasts to the end of the run.",
 
-  parameters: "The Dashboard's Scenario and Parameters sections: what is modelled, and every value the next run uses, in groups, each with a tag of where it came from. Also the list of a run's parameters on its card in the Runs section, and the line under a run's numbers in the conversation that says how it ran. The report and what the assistant reads keep the English.",
+  parameters: "The Dashboard's Scenario and Parameters sections: what is modelled, and every value the next run uses, in groups, each with a tag of where it came from. Also the list of a run's parameters on its card in the Runs section, and the line under a run's numbers in the conversation that says how it ran. What the assistant reads keeps the English; a report's What was modelled and its appendix use the rows and their values, and its results the fitted series and the periods (report).",
   "parameters.empty": "The Parameters section before any scenario is set up.",
   "parameters.notRecorded": "The Parameters section of a scenario saved before its values were kept with it.",
   "parameters.intro": "A small line at the top of the Parameters section; introWithTags when the values carry tags of where they came from.",
@@ -210,7 +211,7 @@ export const NOTES: Record<string, string> = {
   "parameters.populationAndScale": "That row's value: the people the run stands for, and in brackets the scale, the factor from the population simulated to them. On a run of agents it is the people each agent stands for; a compartmental run, which has no agents, is scaled the same way, so the words must be true of both.",
   "parameters.ranAs": "A small line under a run's numbers in the conversation: how the run was made (parameters.solvers).",
 
-  data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The report and the downloaded script keep the English. A study's title and notes, a citation and a source's own title stay as they are; a country's name is the page's (names.countries).",
+  data: "The Dashboard's Data section: the literature behind the disease, the values from sources the person chose, and each fetch of real data with its fields. The downloaded script keeps the English; a report uses the fields' names and the literature's statuses (report). A study's title and notes, a citation and a source's own title stay as they are; a country's name is the page's (names.countries).",
   "data.empty": "The Data section before the assistant has looked up any data.",
   "data.nothingFetched": "The same, under the values from sources the person chose, when nothing has been fetched yet.",
   "data.chosen": "The heading of the values the person chose in the conversation: from a study in the literature, or confirmed from a web page.",
@@ -249,7 +250,7 @@ export const NOTES: Record<string, string> = {
   "data.references.specialValues": "Under a study's title, in place of a number: an estimate the study gives in words. One not named here is shown as the study writes it, marked English.",
   "data.references.sourceTypes": "Under a study's title, after its year, country and population: the kind of study.",
 
-  charts: "A run's charts: on its card in the Dashboard's Runs section, where buttons switch between views, and on its card in the conversation, which draws the first view. Also the chart that compares runs at the top of the Runs section, the table by age, the model's diagram, and the words of the Runs section around the runs. A legend is narrow: short words. A replicate is one repetition inside a run; where the English says \"runs\" for them, write the glossary's word for a replicate, never the word for a numbered run. The report and what the assistant reads keep the English.",
+  charts: "A run's charts: on its card in the Dashboard's Runs section, where buttons switch between views, and on its card in the conversation, which draws the first view. Also the chart that compares runs at the top of the Runs section, the table by age, the model's diagram, and the words of the Runs section around the runs. A legend is narrow: short words. A replicate is one repetition inside a run; where the English says \"runs\" for them, write the glossary's word for a replicate, never the word for a numbered run. What the assistant reads keeps the English; a report uses some of these too (report): the table by age, the measures shaded, and the model's states and arrows.",
   "charts.views": "The buttons above a run's chart in the Runs section, one per view, a word or two each; also the list of views under a run's chart in the conversation (moreViews).",
   "charts.modelDiagram": "A heading on a run's card in the Runs section, in small capitals, closed until pressed; and the last of the views listed under a run's chart in the conversation.",
   "charts.compareViews": "The buttons of the chart that compares runs, at the top of the Runs section, one per view.",
@@ -277,7 +278,7 @@ export const NOTES: Record<string, string> = {
   "charts.compare.runsLabel": "Not shown: the name of the row of run buttons, read by a screen reader.",
   "charts.compare.viewsLabel": "Not shown: the name of the row of view buttons, read by a screen reader.",
   "charts.compare.figure": "Not shown: the chart's name, read by a screen reader: the view, then each line's name.",
-  "charts.compare.measureOfRun": "The comparison's legend, in the list after \"Shaded\": a measure named with its run.",
+  "charts.compare.measureOfRun": "The comparison's legend, in the list after \"Shaded\": a measure named with its run. Also in a report's figures, in the list after report.results.shaded.",
   "charts.compare.byChance": "Under the lines against the baseline, when runs as agents are compared: \"the one run drawn\" is a replicate.",
   "charts.byAge": "The table under the by-age view in the Runs section: one row per age group.",
   "charts.byAge.share": "A group's share infected in the table; also a run's attack rate on its tile and each end of its range (results.tiles, results.range).",
@@ -296,7 +297,7 @@ export const NOTES: Record<string, string> = {
   "charts.card.dataSources": "A heading on a run's card, in small capitals, closed until pressed: the real data the run used, listed in English.",
 
   results:
-    "A run's numbers: the tiles on its card in the conversation and in the Dashboard's Runs section, the notes under them, and the chart of a fit to reported counts with what was fitted. A tile is narrow (two on a row on a phone), so its words are short. \"Runs\" means three things here: a numbered run; the replicates inside one, where the English says \"runs\" for them (the glossary's word for a replicate); and the simulations behind a fit's band (\"95% of 200 runs\"), written with the word for a simulation (simulaciones, simulations, 次模拟), never the word for a replicate. The report and what the assistant reads keep the English.",
+    "A run's numbers: the tiles on its card in the conversation and in the Dashboard's Runs section, the notes under them, and the chart of a fit to reported counts with what was fitted. A tile is narrow (two on a row on a phone), so its words are short. \"Runs\" means three things here: a numbered run; the replicates inside one, where the English says \"runs\" for them (the glossary's word for a replicate); and the simulations behind a fit's band (\"95% of 200 runs\"), written with the word for a simulation (simulaciones, simulations, 次模拟), never the word for a replicate. What the assistant reads keeps the English; a report's results use some of these too (report).",
   "results.label": "Not shown: the name of a run's card in the conversation, read by a screen reader.",
   "results.tryNext": "Under the latest run's card in the conversation, before buttons with the measures to try next (suggestions.options).",
   "results.tiles": "The label of each tile, small, above its number. soFar is the same label on a run that ended before the epidemic did, whose numbers are those so far. The tile's number is written by other entries: its day as charts.day, a share as charts.byAge.share.",
@@ -311,19 +312,19 @@ export const NOTES: Record<string, string> = {
   "results.posterior": "Under the tiles of a compartmental run fitted to reported counts: what the ranges and the chart's band hold. Its \"runs\" are the simulations behind the band, never replicates or numbered runs. The level is always 95.",
   "results.posterior.of": "What the fit varied, after \"values of\" in each sentence.",
   "results.posterior.held": "The fitted values that every simulation of the band keeps as the fit found them; in the second sentence of note, and in brackets in brackets.",
-  "results.posterior.brackets": "Not on the screen: the report's note on such a run, after \"Run 3: \". The report stays English in this stage.",
+  "results.posterior.brackets": "Not on the screen: the report's note on such a run, after its name and a colon (report.results.posterior).",
   "results.fit": "The chart of a fit to reported counts, on a run's card in the conversation and in the Runs section: one chart per series (cases, deaths) with its legend, then what was fitted in a sentence, then the notes on the fit (notes.fit).",
   "results.fit.series": "A fitted series, in the legend beside the dots (perPeriod) and in the chart's name (figure).",
   "results.fit.figure": "Not shown: a chart's name, read by a screen reader.",
   "results.fit.band": "The legend, beside the shaded band around the fitted line.",
   "results.fit.sentence": "Under the charts: what was fitted (text or textAlso) as a sentence of its own.",
-  "results.fit.text": "What was fitted: the R₀ found (r0, or r0Interval with its interval), and the counts it was fitted to. Also, in English, the value of the row Calibrated to in the report.",
+  "results.fit.text": "What was fitted: the R₀ found (r0, or r0Interval with its interval), and the counts it was fitted to. Also the value of the row Calibrated to in the report (report.modelled.calibrated).",
   "results.fit.textAlso": "The same, with the other values the fit found (also), joined by the language's \"and\".",
   "results.fit.also": "Each a value the fit found besides the R₀, in a list of them.",
 
   notes:
     "The warnings and notes the tools write about a scenario, its data and its runs: in the Dashboard's Scenario section (a box of warnings under the scenario), its Data section (a note in a data step's values, a line of warnings under it) and its Runs section (a line of warnings at the foot of an opened run); and the notes under a fit's charts (fit). The assistant reads them in English and tells the person in its own words; these are what the person reads. Each sentence is an entry, and a warning of several is read as one paragraph; whole warnings are separated by a space. The parameters are named as the Parameters section names them, never by the assistant's names (seed_count, calibration.reporting_rate, delay_days), which only the English keeps. A number is written as the tool wrote it, and a source's address stays as the database gives it.",
-  "notes.sentences": "Joins the sentences of one warning, in order: by a space, or as the language runs sentences on.",
+  "notes.sentences": "Joins the sentences of one warning, in order: by a space, or as the language runs sentences on. Also the sentences of a report's caption.",
   "notes.literature":
     "A value of the scenario outside the range the literature gives for the disease, with the range and the study's address (a source, not a sentence to translate), which stands inside the brackets so that the sentence closes after it. The parameter is named as the Parameters section names it (quantities.parameterLabels), and the disease as a sentence writes it. Python wrote the value and the range: keep them as they are, \"1460–7300\" and \"0.15–0.66\" included.",
   "notes.literature.asymptomaticPercent": "The value is a share of one (0.1), the range is in percent (20–44), as the literature file gives them: the English says the same.",
@@ -470,9 +471,53 @@ export const NOTES: Record<string, string> = {
   "problems.routes.memoryFull": "When the Memory list holds as many memories as it can: the number is that most.",
   "problems.technicalDetail": "In the Dashboard's Activity section, above a failed step's detail, on a page in another language: the detail stays English, as the service wrote it.",
 
+  report:
+    "The report a person downloads from the Dashboard's Report section (Word, PDF, HTML, Markdown), written once in the language of the page it was asked from. A document for epidemiologists: formal, impersonal, whole sentences. Every word is the language's but the assistant's own (the summary, what the results mean, the limitations, the next steps, the decisions it listed), the citations and the names of data sources, Starsim's statement of a rate or duration, and a repair's error and its field names, which stay as they are. A run is named as the Runs section names it (common.run), as a name, and a list of runs is joined by list. Numbers are written as on the screen: 12,345.6 in every language.",
+  "report.list": "Joins whole names in a report's sentence, the last by the language's \"and\": \"Run 1, Run 3 and Run 5\".",
+  "report.sections": "The headings of the report's eight sections, in order: what a reader sees first of each part, the headings an epidemiologist expects in a report of this kind.",
+  "report.title":
+    "The report's title when the assistant gave none: the disease (names.diseases, or unnamed when the conversation named none), where (a country, or an area and its country as quantities.population.areaIn writes them), the model (SIR, SEIR and so on, or a model of Starsim's library) and how long the run lasted (quantities.units). A title, not a sentence: no full stop.",
+  "report.subtitle": "The line under the report's title: what wrote it, its version (a number that stays as it is) and the day it was written, as the language writes a date.",
+  "report.modelled":
+    "The section What was modelled: a table of settings, a row each, named as the Scenario section names them (parameters.scenario); then the data sources, and a paragraph when no real data was fetched. notNamed and notSet stand in a row's value; approx follows an R₀ that is approximate. userSet is where an area's population came from when the person set it, in brackets after the number: impersonal, \"the user\", as the paragraphs say it. ofRun is the value of one run among several, joined by parameters.values.parts. fitted: what a fit was asked for, what its search reached and in how many runs (the simulations of the search, 1 to 8). calibrated: what was fitted (results.fit.text) and its run, in brackets.",
+  "report.modelled.sources": "The table of data sources: each value with where it came from (a data source by its own name, which stays as it is; the literature; the web), its field, its value and its citation, which stays as it is.",
+  "report.structure":
+    "The model's drawing and its table, from Starsim's own diagram, after the run they are from: the states a person passes through and each transition, with its rate or duration in Starsim's words, which stay English. diagramBirths when the model has births and deaths from other causes, which are not drawn.",
+  "report.appendix":
+    "The appendix: every parameter each run ran with, named as the Parameters section names them; its repairs (the error and the settings changed stay as the service wrote them); the literature's values with their status (data.literature.status; ok for a value the database adopted) and their consensus source, which stays as it is; then the versions that wrote the report: EpiChat (\"web\", the build's name), Starsim, and the report's own format. seedRanAs: initial infections that ran as something else, the people asked, the agents they ran as and the people those stand for.",
+  "report.decisions": "In the section Decisions made when the conversation recorded none.",
+  "report.renderers":
+    "The words the downloads add themselves. setting and value head a table of settings in Markdown. figure and diagram stand in Markdown in place of a figure and of the model's drawing, which Markdown cannot show: the caption, a sentence of its own, and which versions of the report have the drawing.",
+  "report.results.caption": "The caption of the report's first table: each run's numbers, a row each.",
+  "report.results.columns": "The headings of that table, short. attackRate becomes perPerson when every run counts people infected more than once, and someAgain when some do. delivered: what the measures gave, a column for each kind of measure a run has.",
+  "report.results.withRange": "A cell of that table: its number and, in brackets, its lowest and highest (results.range), over the run's replicates or a fit's band.",
+  "report.results.soFar": "A cell of a run that ended before the epidemic did: its number is not final (endedEarly says so in a note below).",
+  "report.results.difference":
+    "The table of each run against the baseline (the glossary's word), a run without interventions where there is one (captionBare). A change is already written, signed with + or −; share is the change of the peak as a share of the baseline's, points the change of the attack rate in percentage points, each with one decimal, as the report has always written them (+39900.0 included).",
+  "report.results.warningOn": "A note under the tables: a check that fired on a run (report.checks), after a colon. A check the catalogue has no words for, or whose title has changed, keeps the whole note in English.",
+  "report.results.endedEarly": "A note on the runs that ended before the epidemic did, whose cells are marked soFar: the quoted words are soFar's.",
+  "report.results.olderRuns": "A note on runs stored before the date (7 December 2026, as the language writes a date), beside later ones: they counted the infectious only, the later runs everyone infected.",
+  "report.results.posterior": "A note on a compartmental run fitted to reported counts: results.posterior.brackets after the run's name.",
+  "report.results.medians":
+    "A note on the runs with replicates: their numbers are the median over the replicates that took off, the brackets the lowest and highest. mediansAndMeans also names the runs stored before the date, whose numbers are the mean over all their replicates; those runs are among the first ones (the examples name them apart).",
+  "report.results.diedOut": "A note on a run some of whose replicates died out early: they are left out of its numbers and its curve. allDiedOut: all of them did, the count written twice (\"5 of 5\").",
+  "report.results.noCurve": "A note on a run whose curve was not stored, so it is missing from the figures.",
+  "report.results.day": "The horizontal axis of every figure of the results.",
+  "report.results.infected":
+    "The figure of people infected over time, every run. alone is its caption with nothing after it, which English writes without a full stop; first is the caption before the sentences on the shaded band (band) and the measures shaded (shaded); withShaded is the caption before the measures shaded alone. axis: the vertical axis.",
+  "report.results.band":
+    "After the figure's caption: what its shaded band is. For a run's replicates, their 10th to 90th percentile, of whose (ofRun, ofRunTookOff, ofRunUncounted, in a list); replicatesOf names the runs beside a run fitted to counts. For a fit to reported counts (fit, fitUncounted, fits), the curves at values the fit allows: its \"runs\" are the simulations behind the band (simulaciones, simulations, 次模拟), never replicates or numbered runs.",
+  "report.results.cumulative": "The figure of cumulative infections, when there are two runs or more: its caption and its vertical axis.",
+  "report.results.rt": "The figure of the reproduction number over time: its caption, then missing when some runs have none; its vertical axis, and its dashed level at 1.",
+  "report.results.shaded": "After a figure's caption: the measures in place, shaded behind its curves, each charts.compare.measureOfRun.",
+  "report.results.calibration": "The caption of each figure of a fit to reported counts, one per series (parameters.calibration.series): captionBand when the fitted curve has its 95% range shaded. The first adds what was fitted (results.fit.sentence); the axis is results.fit.perPeriod and the line results.fit.model.",
+  "report.results.byAge": "The table by age group, its caption before charts.byAge.note, and the figure of new infections a day in each age group, with its vertical axis.",
+  "report.checks":
+    "The middle of report.results.warningOn: each check the simulation service gives as a warning, as its title reads after a colon, small first letter included in English. early_fadeout has two: the seeding reached no one (nobody), or the outbreak it started died out early (diedOut).",
+
   legal: "Above the parts of the first steps that stay in English: the terms of use and the consent to the study.",
 
-  names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. The report and what the assistant reads keep the English names.",
+  names: "The names of the diseases and of the countries, wherever the screen shows one: the suggestion lists of the questionnaire and of the Profile tab, the Dashboard's Scenario, Parameters and Data sections, and the line that sums up a reply's steps. A report uses them too (report); what the assistant reads keeps the English names.",
   "names.diseases": "A disease's name on its own: in a suggestion list, in the Scenario section's row, at the head of the literature table. Written as the language begins a name on its own (Sarampión, Rougeole).",
   "names.diseasesInText": "The same name inside a sentence, as the language writes it there (un brote de sarampión, une épidémie de rougeole); also after a colon, as in the line that sums up a reply's steps.",
   "names.countries": "A country's or an area's name, and the names of the United Nations' groups of countries (regions, income groups), which a simulation can be about too. A country's or an area's name is the Unicode list's, as it is (in Spanish, es-419's: Latin America's Spanish), written by a script (scripts/countryNames.mjs): a change goes to the owner rather than into the file. A group's name is by hand, after the UN's name in the language. English keeps the UN's names.",

@@ -27,9 +27,12 @@ export const dashboard = {
     /** Under the report's title: its version, how many sections, and the words the assistant wrote in it. */
     facts: (version: number, sections: number, words: number) =>
       `Version ${version} · ${commaInt(sections)} ${plural("en", sections, { one: "section", other: "sections" })} · about ${words} ${plural("en", words, { one: "word", other: "words" })} of narrative`,
+    /** The same for a report written mostly in Chinese, whose narrative is counted in characters (wordCount). */
+    factsInCharacters: (version: number, sections: number, count: number) =>
+      `Version ${version} · ${commaInt(sections)} ${plural("en", sections, { one: "section", other: "sections" })} · about ${commaInt(count)} ${plural("en", count, { one: "character", other: "characters" })} of narrative`,
     /** In bold at the start of `ready`. */
     readyLabel: "Report ready:",
-    /** `ready` is readyLabel; `title` is the report's, as the assistant wrote it. */
+    /** `ready` is readyLabel; `title` is the report's own, in the language it was written in. */
     ready: (ready: string, title: string, version: number) => `${ready} ${title}, version ${version}`,
     /** Not shown: the name of the box with `ready`. */
     lineLabel: "Report",

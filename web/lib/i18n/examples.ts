@@ -95,6 +95,7 @@ export function examplesFor(t: Catalogue): Examples {
     dashboard: {
       report: {
         facts: [...eachCount((n): [number, number, number] => [3, n, 1500]), [3, 8, 1], [3, 8, 2], [3, 8, 1_000_000]],
+        factsInCharacters: [...eachCount((n): [number, number, number] => [3, n, 1500]), ...eachCount((n): [number, number, number] => [3, 8, n])],
         ready: [
           [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 1],
           [`[${t.dashboard.report.readyLabel}]`, "Measles in Nairobi", 2],
@@ -461,6 +462,111 @@ export function examplesFor(t: Catalogue): Examples {
             start: [[14], [0]],
             deathDelay: VALUES,
           },
+        },
+      };
+    })(),
+    report: (() => {
+      const r = t.report.results;
+      const run = t.common.run;
+      const share = t.charts.byAge.share;
+      const range = t.results.range;
+      const spans = t.interventions.spans;
+      const measure = (k: number, from: number, to: number) => t.charts.compare.measureOfRun(k, spans.days(spans.names.vaccine, from, to));
+      // runs stored before 7 December 2026, as the language writes the date
+      const date = longDate(t.locale, new Date(Date.UTC(2026, 11, 7)));
+      // runs named in a list: one, two, three
+      const runs: [[string[]], ...[string[]][]] = [[[run(1)]], [[run(1), run(3)]], [[run(2), run(4), run(5)]]];
+      // a run and the names in a list of the same sentence are among each other in a report ("Run 1: … for Run 1"); the examples
+      // name them apart, as the check that each text given is written once needs
+      const measles = t.names.diseases.measles;
+      const kenya = t.names.countries.KEN;
+      const area = t.quantities.population.areaIn("Example County", kenya);
+      const units = t.quantities.units;
+      const percentage = units.percentage;
+      return {
+        // (a list of one is the name alone, in every language)
+        list: [[[run(1), run(3)]], [[run(2), run(4), run(5)]]],
+        title: {
+          in: [[measles, kenya], [measles, area], [t.names.diseases.covid19, t.names.countries.ITA]],
+          model: [[measles, "SIR", units.years(1)], [t.report.title.unnamed, "SEIR", units.days(182)]],
+          modelIn: [[measles, kenya, "SIR", units.years(1)], [measles, area, "SEIRS", units.years(2)]],
+          library: [[t.names.diseases.covid19, units.days(182)]],
+          libraryIn: [[t.names.diseases.covid19, t.names.countries.ITA, units.days(182)], [measles, area, units.years(1)]],
+        },
+        // a report's version, and the day it was written
+        subtitle: [[1, longDate(t.locale, new Date(Date.UTC(2026, 9, 9)))], [3, longDate(t.locale, new Date(Date.UTC(2026, 11, 18)))]],
+        modelled: {
+          approx: [["2.5"], ["14"]],
+          ofRun: [[run(1), units.people(500_000)], [run(3), t.report.modelled.notSet]],
+          // what was asked for, what the search reached, in its runs: 1 to 8
+          fitted: [
+            [t.quantities.fit.attack_rate(percentage(40)), percentage(39.6), 1],
+            [t.quantities.fit.attack_rate(percentage(40)), percentage(39.6), 2],
+            [t.quantities.fit.peak_day("60"), "61", 5],
+            [t.quantities.fit.peak_infections(units.people(500)), units.people(512), 8],
+          ],
+          calibrated: [[t.results.fit.text(t.results.fit.r0(1.81), 12, t.parameters.periods.weeks, t.parameters.calibration.series.cases), run(2)]],
+        },
+        structure: {
+          diagram: [[run(1)], [run(3)]],
+          diagramBirths: [[run(1)], [run(3)]],
+          table: [[run(1)], [run(3)]],
+        },
+        appendix: {
+          // initial cases that ran as something else: the agents and the people they stand for in each plural class, never the same number twice
+          seedRanAs: [
+            [units.people(20), 1, 1_170],
+            [units.people(3_000), 3, 3_510],
+            [units.people(0.4), 0, 2],
+            [units.people(7), 2, 1],
+            [units.people(50_000_000), 1_000_000, 50_000_021],
+            [units.people(40), 21, 1_000_000],
+          ],
+          version: [["4.0.0", run(1)], ["4.0.1", t.quantities.names([run(2), run(3)])]],
+        },
+        renderers: {
+          figure: [[r.infected.alone], [r.cumulative.caption]],
+          diagram: [[t.report.structure.diagram(run(2))], [t.report.structure.diagramBirths(run(1))]],
+        },
+        results: {
+          withRange: [[t.charts.day(42), range("38", "47")], ["950", range("800", "1,100")], [share("41.0"), range(share("39.0"), share("43.0"))]],
+          soFar: [[t.charts.day(40)], ["900"], [share("40.0")], [r.withRange("950", range("800", "1,100"))]],
+          difference: {
+            caption: [[run(1)], [run(5)]],
+            captionBare: [[run(1)], [run(5)]],
+            // the peak a day or more later or earlier: the same day is sameDay
+            later: [[1], [2], [5], [21], [1_000_000]],
+            earlier: [[1], [2], [5], [21], [1_000_000]],
+            share: [["−2,938", "−19.7"], ["+1,200", "+4.0"], ["+1,995", "+39900.0"]],
+            points: [["−151", "−0.3"], ["+2,000", "+4.0"]],
+          },
+          warningOn: [[run(1), t.report.checks.cfr_out_of_range], [run(6), t.report.checks.sub_person_rebound], [run(2), t.report.checks.early_fadeout.nobody]],
+          endedEarly: runs,
+          olderRuns: [[[run(1)], date], [[run(1), run(2)], date]],
+          posterior: [[run(1), t.results.posterior.brackets.plain(95, 200, t.results.posterior.of.r0)], [run(3), t.results.posterior.brackets.held(95, 50, t.results.posterior.of.r0AndSeed, t.results.posterior.held.start_day)]],
+          medians: runs,
+          mediansAndMeans: [[[run(2), run(3)], [run(1)], date], [[run(4)], [run(2), run(3)], date]],
+          // a run's replicates, three to a hundred, of which one to all but one died out
+          diedOut: [[run(1), 1, 5], [run(2), 2, 10], [run(3), 21, 100], [run(4), 99, 100]],
+          allDiedOut: [[run(1), 2], [run(2), 5], [run(3), 100]],
+          noCurve: [[run(2)]],
+          infected: { withShaded: [[r.shaded([measure(2, 20, 60)])], [r.shaded([measure(2, 20, 60), measure(3, 0, 90)])]] },
+          band: {
+            replicates: [[[r.band.ofRun(run(1), 3)]], [[r.band.ofRun(run(1), 3), r.band.ofRunTookOff(run(2), 2), r.band.ofRunUncounted(run(3))]]],
+            replicatesOf: [[[run(1)], [r.band.ofRun(run(2), 3)]], [[run(1), run(3)], [r.band.ofRun(run(2), 3), r.band.ofRunTookOff(run(4), 21)]]],
+            ofRun: [[run(1), 2], [run(2), 3], [run(3), 100]],
+            ofRunTookOff: [[run(1), 2], [run(2), 21], [run(3), 99]],
+            ofRunUncounted: [[run(1)]],
+            fit: [[run(1), 200], [run(2), 50]],
+            fitUncounted: [[run(1)]],
+            fits: [[[run(1), run(2)]], [[run(1), run(3), run(4)]]],
+          },
+          shaded: [[[measure(2, 20, 60)]], [[measure(2, 20, 60), measure(3, 0, 90)]]],
+          calibration: {
+            caption: [[run(1), t.parameters.calibration.series.cases], [run(2), t.parameters.calibration.series.deaths]],
+            captionBand: [[run(1), t.parameters.calibration.series.cases], [run(2), t.parameters.calibration.series.deaths]],
+          },
+          byAge: { caption: [[run(1)], [run(3)]], figure: [[run(1)], [run(3)]] },
         },
       };
     })(),

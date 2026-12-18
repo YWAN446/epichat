@@ -20,8 +20,9 @@ import { toolLine } from "@/lib/client/toolLine";
 import { statusText } from "@/lib/client/turn";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
-import { LOCALES, type Locale } from "@/lib/i18n/locales";
-import { SECTION_HEADINGS, type ReportDocument, type ReportPayload, type SectionId } from "@/lib/report/document";
+import { longDate } from "@/lib/i18n/dates";
+import { HTML_LANG, LOCALES, type Locale } from "@/lib/i18n/locales";
+import type { ReportDocument, ReportPayload, SectionId } from "@/lib/report/document";
 import type { CardPayload } from "@/lib/tools/types";
 import { loadRecording } from "@/lib/tutorial/recording";
 import { englishOf, englishShown, escaped, isCompact, renderIn, sameAsEnglish, withoutKeptText } from "../helpers/i18n";
@@ -36,8 +37,19 @@ const ALL_OPEN: Record<DetailsSection, boolean> = { scenario: true, data: true, 
 const result = (name: string, payload: CardPayload, ok = true): Block => ({ kind: "tool_result", id: `tu-${name}`, name, ok, payload });
 const REPORT: ReportPayload = {
   kind: "report", report_id: "rep-1", version: 2, title: "Measles in Nairobi", words: 1500,
-  sections: (Object.keys(SECTION_HEADINGS) as SectionId[]).map((id) => ({ id, heading: SECTION_HEADINGS[id] })),
+  sections: (Object.keys(en.report.sections) as SectionId[]).map((id) => ({ id, heading: en.report.sections[id] })),
 };
+/** A report written on a page in `written`, as write_report stores it there (its language only when not English), counted in characters when said. */
+const reportIn = (written: Locale, unit?: "characters"): ReportPayload => {
+  const t = catalogueFor(written);
+  return {
+    kind: "report", report_id: "rep-1", version: 2, title: t.report.title.in(t.names.diseases.measles, "Nairobi"), words: 1500,
+    sections: (Object.keys(en.report.sections) as SectionId[]).map((id) => ({ id, heading: t.report.sections[id] })),
+    ...(unit ? { unit } : {}), ...(written === "en" ? {} : { language: written }),
+  };
+};
+/** The mark of a text stored in `written` on a page in `locale`: none on a page of its own language. */
+const markOf = (locale: Locale, written: Locale) => (written === locale ? "" : ` lang="${HTML_LANG[written]}"`);
 const QUERY = "measles cases Kenya 2026";
 const PAGE = { url: "https://www.who.int/news-room/fact-sheets/detail/measles", title: "Measles fact sheet" };
 /** Every kind of step a reply takes: each tool known and one that is not, a success and a failure, the web steps, a run held back. */
@@ -88,11 +100,13 @@ function dashboard(locale: Locale): [string, ReactNode][] {
     ["the rest of a list, open", h(ShowAllButton, { open: true, controls: "rest", label: "Show all (12)", about: "ABOUT", onPress: NOTHING })],
     ["the report section, empty", h(ReportSection, { report: null, onExport: NOTHING })],
     ["the report section", h(ReportSection, { report: REPORT, onExport: NOTHING, preferredFormat: "docx" })],
+    ["the report section, a report written on this page, counted in characters", h(ReportSection, { report: reportIn(locale, "characters"), onExport: NOTHING })],
     ["the report's downloads", h(ReportDownloads, { reportId: "rep-1", onExport: NOTHING })],
     ["a download that failed, EpiChat's reason", h(DownloadProblem, { problem: ownProblem(t.dashboard.downloads.failed) })],
     ["a download that failed, the server's reason", h(DownloadProblem, { problem: ownProblem(t.problems.routes.exportsUnavailable) })],
     ["the report line", h(ReportLine, { payload: REPORT })],
     ["the report line in practice", h(ReportLine, { payload: REPORT, practice: true })],
+    ["the report line, a report written on this page", h(ReportLine, { payload: reportIn(locale) })],
     ["a run's Starsim code", h(RunCodeView, { busy: false, problem: null, onDownload: NOTHING })],
     ["a run's Starsim code, fetching", h(RunCodeView, { busy: true, problem: null, onDownload: NOTHING })],
     ["a run's Starsim code, failed", h(RunCodeView, { busy: false, problem: ownProblem(t.dashboard.downloads.failed), onDownload: NOTHING })],
@@ -157,8 +171,9 @@ describe("the Dashboard's frame in every language", () => {
     const html = renderIn(locale, h(ReportSection, { report: REPORT, onExport: NOTHING }));
     expect(html).toContain(`<p class="text-xs text-ink-faint">${escaped(t.dashboard.report.facts(2, 8, 1500))}</p>`);
     expect(t.dashboard.report.facts(2, 8, 1500)).toContain("1500");
+    // a payload stored without a language: a report written in English, before stage 4 or on a page in English
     const other = locale !== "en";
-    expect(html).toContain(`<p${other ? ' lang=""' : ""} class="font-medium">Measles in Nairobi</p>`);
+    expect(html).toContain(`<p${other ? ' lang="en"' : ""} class="font-medium">Measles in Nairobi</p>`);
     expect(html).toContain(`<ol${other ? ' lang="en"' : ""} class="list-decimal pl-5 text-xs text-ink-soft"><li>Summary</li>`);
     expect(html).toContain(`>${escaped(t.dashboard.downloads.open)}</a>`);
     for (const format of ["Markdown", "HTML", "Word", "PDF"]) expect(html).toContain(`>${format}</`);
@@ -169,8 +184,48 @@ describe("the Dashboard's frame in every language", () => {
     const t = catalogueFor(locale).dashboard.report;
     const html = plain(renderIn(locale, h(ReportLine, { payload: REPORT })));
     expect(html).toContain(`<section aria-label="${escaped(t.lineLabel)}"`);
-    const title = locale === "en" ? "Measles in Nairobi" : '<span lang="">Measles in Nairobi</span>';
+    const title = locale === "en" ? "Measles in Nairobi" : '<span lang="en">Measles in Nairobi</span>';
     expect(html).toContain(`<p class="text-sm">${escaped(t.ready(`\u0000`, `\u0001`, 2)).replace("\u0000", `<span class="font-medium">${escaped(t.readyLabel)}</span>`).replace("\u0001", title)}</p>`);
+  });
+
+  it.each(LOCALES)("in %s, marks a report's title and headings, in the section and in the line, with the language it was written in; on a page of that language, not at all", (locale) => {
+    const t = catalogueFor(locale).dashboard.report;
+    for (const written of LOCALES) {
+      const report = reportIn(written);
+      const mark = markOf(locale, written);
+      const section = renderIn(locale, h(ReportSection, { report, onExport: NOTHING }));
+      expect(section, written).toContain(`<p${mark} class="font-medium">${escaped(report.title)}</p>`);
+      expect(section, written).toContain(`<ol${mark} class="list-decimal pl-5 text-xs text-ink-soft">${report.sections.map((s) => `<li>${escaped(s.heading)}</li>`).join("")}</ol>`);
+      // the line under the conversation: the page's own words around the report's title
+      const title = mark === "" ? escaped(report.title) : `<span${mark}>${escaped(report.title)}</span>`;
+      expect(plain(renderIn(locale, h(ReportLine, { payload: report }))), written).toContain(`${escaped(t.ready(`\u0000`, `\u0001`, 2)).replace("\u0000", `<span class="font-medium">${escaped(t.readyLabel)}</span>`).replace("\u0001", title)}</p>`);
+    }
+  });
+
+  it.each(LOCALES)("in %s, counts a report written in Chinese in characters, in the page's words; one in words, in words", (locale) => {
+    const t = catalogueFor(locale).dashboard.report;
+    const characters = { en: "1,500 characters", es: "1,500 caracteres", fr: "1,500 caractères", zh: "1,500 字" }[locale];
+    expect(t.factsInCharacters(2, 8, 1500)).toContain(characters);
+    const chinese = renderIn(locale, h(ReportSection, { report: reportIn("zh", "characters"), onExport: NOTHING }));
+    expect(chinese).toContain(`<p class="text-xs text-ink-faint">${escaped(t.factsInCharacters(2, 8, 1500))}</p>`);
+    expect(chinese).not.toContain(escaped(t.facts(2, 8, 1500)));
+    const spanish = renderIn(locale, h(ReportSection, { report: reportIn("es"), onExport: NOTHING }));
+    expect(spanish).toContain(`<p class="text-xs text-ink-faint">${escaped(t.facts(2, 8, 1500))}</p>`);
+  });
+
+  it.each(LOCALES)("in %s, marks a shared report's title and line with the language it was written in; a document stored without one is English", (locale) => {
+    for (const written of LOCALES) {
+      const t = catalogueFor(written);
+      const report: ReportDocument = { version: 1, title: t.report.title.unnamed, subtitle: t.report.subtitle(2, longDate(written, new Date(TAKEN))), generatedAt: TAKEN, language: written, sections: [] };
+      const html = renderIn(locale, shared([], report));
+      const mark = markOf(locale, written);
+      expect(html, written).toContain(`<p${mark} class="font-medium">${escaped(report.title)}</p>`);
+      expect(html, written).toContain(`<p${mark} class="text-xs text-ink-faint">${escaped(report.subtitle)}</p>`);
+    }
+    const before: Partial<ReportDocument> = { ...RECORDING.report };
+    delete before.language;
+    const html = renderIn(locale, shared([], before as ReportDocument));
+    expect(html).toContain(`<p${markOf(locale, "en")} class="text-xs text-ink-faint">${escaped(RECORDING.report.subtitle)}</p>`);
   });
 
   it.each(LOCALES)("in %s, says why a download failed: EpiChat's own reason and the server's, each in the page's language", (locale) => {

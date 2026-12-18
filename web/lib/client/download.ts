@@ -11,9 +11,28 @@ export function orderFormats(preferred: ExportFormat): ExportFormat[] {
 /** A failure is the route's message, in the person's language, or EpiChat's own sentence when the route gave none. */
 export type FetchedReport = { ok: true; blob: Blob; filename: string } | { ok: false; problem: Problem };
 
-/** The file name the route chose, from Content-Disposition; the format from the URL otherwise. */
+/**
+ * The name in the title's own letters, from `filename*=UTF-8''…` (RFC 5987), percent-decoded; null when there is none,
+ * when it is not UTF-8, or when it is not a bare file name (a path separator, a control or format character, dots only).
+ */
+function extendedName(disposition: string): string | null {
+  const match = /filename\*\s*=\s*UTF-8'[^']*'([^;\s]+)/i.exec(disposition);
+  if (!match) return null;
+  let name: string;
+  try {
+    name = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+  return /[/\\\p{Cc}\p{Cf}]/u.test(name) || /^\.+$/.test(name) ? null : name;
+}
+
+/** The file name the route chose, from Content-Disposition (filename*, then filename=); the format from the URL otherwise. */
 function filenameOf(response: Response, url: string): string {
-  const match = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "");
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const extended = extendedName(disposition);
+  if (extended) return extended;
+  const match = /filename="([^"]+)"/.exec(disposition);
   if (match) return match[1];
   const format = /[?&]format=([a-z]+)/.exec(url)?.[1] ?? "bin";
   return `report.${format}`;

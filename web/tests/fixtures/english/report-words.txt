@@ -1,0 +1,77 @@
+== namedRuns(text, highest): the runs a report's text names (lib/tools/writeReport.ts)
+"Run 3 cut contacts.", highest 6: [3]
+"Runs 3 and 5 differ.", highest 6: [3, 5]
+"Runs 3, 4 and 5 agree.", highest 6: [3, 4, 5]
+"Runs 3, 4, and 5 agree.", highest 6: [3, 4, 5]
+"Runs 2 to 5 agree.", highest 6: [2, 3, 4, 5]
+"Runs 2–4 agree.", highest 6: [2, 3, 4]
+"Runs 1 to 3 and 5.", highest 6: [1, 2, 3, 5]
+"Runs 1, 3 to 5 and 6.", highest 6: [1, 3, 4, 5, 6]
+"Runs 4 to 2.", highest 6: [4, 2]
+"Run #2 is the baseline.", highest 6: [2]
+"Run\u00a04 is the baseline.", highest 6: [4]
+"Run 1 and Run 6.", highest 6: [1, 6]
+"Run 3, then Run 3 again.", highest 6: [3, 3]
+"Better than Run 5, the baseline. See Run 6.", highest 6: [5, 6]
+"Runs 10 and 12 differ.", highest 12: [10, 12]
+"run 3 and runs 4 to 5, in lower case; Rerun 5.", highest 6: []
+"Run 0 and Run 7.", highest 6: []
+"Run 151 is not a run of this conversation.", highest 6: []
+"Runs 5 to 9 agree.", highest 6: [5, 6]
+"Run 1 replicate.", highest 6: []
+"Run 20 replicates.", highest 30: []
+"Run 2days of data.", highest 6: []
+"Run 1 day more.", highest 6: []
+"Run 3 days more.", highest 6: []
+"Run 1 week more.", highest 6: []
+"Run 2 weeks more.", highest 6: []
+"Run 1 month.", highest 6: []
+"Run 6 months.", highest 6: []
+"Run 1 year.", highest 6: []
+"Run 2 years.", highest 6: []
+"Run 3 more.", highest 6: []
+"Run 5 times.", highest 6: []
+"Run 4 agents.", highest 6: []
+"Run 5 people.", highest 6: []
+"Run 6 fewer.", highest 6: []
+"Run 40% of the people.", highest 60: []
+"Run 5.5 is not a run.", highest 6: []
+"Compared with Run 5, 39,699 people.", highest 6: [5]
+"Runs 3 and 5 days.", highest 6: [3]
+"Run 6-40% cut.", highest 6: [6]
+
+== wordCount(narrative) (lib/report/document.ts)
+the report tests' narrative: 24
+bullets, bold, numbers and a numbered line: 38
+spaces, tabs and blank lines: 12
+a title and decisions, which it leaves out: 11
+symbols and punctuation: 20
+
+== slugOf(title), and the Content-Disposition of the report's Markdown (app/api/reports/[id]/route.ts)
+"Measles in Kenya, SIR model, 1 year", version 1: slugOf "measles-in-kenya-sir-model-1-year"; Content-Disposition attachment; filename="measles-in-kenya-sir-model-1-year-v1.md"
+"COVID-19 in Lombardy: three runs", version 3: slugOf "covid-19-in-lombardy-three-runs"; Content-Disposition attachment; filename="covid-19-in-lombardy-three-runs-v3.md"
+"Measles in Kenya: closing schools and a vaccination campaign from day 20 to day 60", version 1: slugOf "measles-in-kenya-closing-schools-and-a-vaccination-campaign-"; Content-Disposition attachment; filename="measles-in-kenya-closing-schools-and-a-vaccination-campaign--v1.md"
+"Influenza in a boarding school: isolation of the sick from day 3 and masks for all", version 1: slugOf "influenza-in-a-boarding-school-isolation-of-the-sick-from-da"; Content-Disposition attachment; filename="influenza-in-a-boarding-school-isolation-of-the-sick-from-da-v1.md"
+"  --Leading and trailing marks!--  ", version 1: slugOf "leading-and-trailing-marks"; Content-Disposition attachment; filename="leading-and-trailing-marks-v1.md"
+"Run 3 vs. Run 5: 90% coverage (2026)", version 12: slugOf "run-3-vs-run-5-90-coverage-2026"; Content-Disposition attachment; filename="run-3-vs-run-5-90-coverage-2026-v12.md"
+"UPPER and lower CASE,\ta tab and\na new line", version 1: slugOf "upper-and-lower-case-a-tab-and-a-new-line"; Content-Disposition attachment; filename="upper-and-lower-case-a-tab-and-a-new-line-v1.md"
+"!!! ???", version 1: slugOf "report"; Content-Disposition attachment; filename="report-v1.md"
+
+== write_report's answers (lib/tools/writeReport.ts)
+before any run: REPORT NOT READY: run the simulation before writing a report.
+no run stored: REPORT NOT READY: run the simulation before writing a report.
+a run asked for that is not the scenario's: REPORT NOT WRITTEN: run 4 is not one of this scenario's runs; its runs are 1, 2 and 3.
+two runs asked for that are not the scenario's: REPORT NOT WRITTEN: run 4 and 6 are not one of this scenario's runs; its runs are 1, 2 and 3.
+the text names a run the report does not cover: REPORT NOT WRITTEN: the text names Run 3, but this report's tables and figure cover Run 1 and 2, numbered as in the Runs section. Name the covered runs by those numbers, describe any other run in words without a number, and call write_report again.
+the text names two runs the report does not cover: REPORT NOT WRITTEN: the text names Run 2 and 3, but this report's tables and figure cover Run 1, numbered as in the Runs section. Name the covered runs by those numbers, describe any other run in words without a number, and call write_report again.
+the report cannot be stored: REPORT NOT SAVED: the report could not be stored. Say so and offer to try again.
+written, every run, its title made from the scenario: Report written: "Measles in Kenya, SIR model, 1 year", version 1, covering Run 1, 2 and 3, 8 sections, ~20 words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.
+written, one run, a title given: Report written: "Measles in Kenya: the vaccine run", version 1, covering Run 2, 8 sections, ~20 words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.
+written, two runs: Report written: "Measles in Kenya, SIR model, 1 year", version 1, covering Run 1 and 3, 8 sections, ~20 words. The participant can download it from the Dashboard's Report section as Markdown, HTML, Word, or PDF.
+
+== systemBlocks("en", ["en","es","fr","zh"]): an English page with the language menu (lib/chat/prompt.ts)
+-- block 1 of 2, {"type":"text","cache_control":{"type":"ephemeral","ttl":"1h"}}:
+(the instructions, as system.txt records them)
+-- block 2 of 2, {"type":"text"}:
+# Interface language
+The language menu is in the top bar: it shows the pages' language, "English" (a globe on a phone); its name, for a screen reader, is "Language". It lists English, Español, Français, 简体中文. Choosing one reloads the page and keeps the message being written. It changes the pages, not the language of your answers, which follow the language the person writes in.

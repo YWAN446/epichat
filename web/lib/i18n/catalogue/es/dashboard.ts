@@ -22,6 +22,8 @@ export const dashboard: Catalogue["dashboard"] = {
     empty: "Pide un informe al asistente y aparecerá aquí, con sus descargas.",
     facts: (version: number, sections: number, words: number) =>
       `Versión ${version} · ${commaInt(sections)} ${plural("es", sections, { one: "sección", many: "de secciones", other: "secciones" })} · alrededor de ${words} ${plural("es", words, { one: "palabra", many: "de palabras", other: "palabras" })} de texto`,
+    factsInCharacters: (version: number, sections: number, count: number) =>
+      `Versión ${version} · ${commaInt(sections)} ${plural("es", sections, { one: "sección", many: "de secciones", other: "secciones" })} · alrededor de ${commaInt(count)} ${plural("es", count, { one: "carácter", many: "de caracteres", other: "caracteres" })} de texto`,
     readyLabel: "Informe listo:",
     ready: (ready: string, title: string, version: number) => `${ready} ${title}, versión ${version}`,
     lineLabel: "Informe",

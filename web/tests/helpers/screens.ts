@@ -230,11 +230,17 @@ type Step = { label: string; outcome: ToolOutcome };
 /** steps: what each tool told the assistant; turns: the Nairobi conversation as the page shows it; runs: its runs as stored; report: its report; state: the Georgia conversation; library: the COVID-19 one, and its report. */
 export type Conversation = { steps: Step[]; turns: DisplayTurn[]; runs: RunRecord[]; report: ReportDocument; state: DisplayTurn[]; library: DisplayTurn[]; libraryReport: ReportDocument };
 
-/** write_report at the fixed time: the report's date is the time it is written. */
+/**
+ * write_report at the fixed time: the report's date is the time it is written. A report is written in the language of its
+ * page, its title too (stage 4): the test's titles are English, the assistant's words, so on a page in another language the
+ * assistant gives none and the report takes the title the app writes in that language. An English page's is as recorded.
+ */
 async function reportAt(chat: ReturnType<typeof recorder>, label: string, narrative: WriteReportArgs, deps: ToolDeps) {
+  const given = { ...narrative };
+  if (deps.texts.locale !== "en") delete given.title;
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) });
   try {
-    await chat.step("write_report", label, narrative, writeReport, deps);
+    await chat.step("write_report", label, given, writeReport, deps);
   } finally {
     vi.useRealTimers();
   }

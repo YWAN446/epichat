@@ -20,6 +20,7 @@ export const dashboard: Catalogue["dashboard"] = {
   report: {
     empty: "向助手请求报告后，报告及其下载链接会显示在这里。",
     facts: (version: number, sections: number, words: number) => `第 ${version} 版 · ${commaInt(sections)} 个章节 · 正文约 ${words} 词`,
+    factsInCharacters: (version: number, sections: number, count: number) => `第 ${version} 版 · ${commaInt(sections)} 个章节 · 正文约 ${commaInt(count)} 字`,
     readyLabel: "报告已就绪：",
     ready: (ready: string, title: string, version: number) => `${ready}${title}，第 ${version} 版`,
     lineLabel: "报告",

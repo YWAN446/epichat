@@ -377,8 +377,8 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      Hong Kong, Macao and the two Congos: `OWNER_DECIDES` in
      `web/scripts/countryNames.mjs`); until then they are the Unicode
      list's.
-  2. Stages 4 and 5 of the design are done, or the owner has decided not to
-     wait for them. Since stage 3 the names of diseases and countries and
+  2. Stage 5 of the design is done, or the owner has decided not to
+     wait for it. Since stage 3 the names of diseases and countries and
      the app's own sentences are in the language too: the suggestion
      buttons and the options under a run, the messages of "Use this value"
      and of attached counts, the notes and warnings of a scenario, of data,
@@ -392,17 +392,62 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      service's own words on a run's diagram, an
      option under a run whose label the app cannot rebuild, the list of
      languages offered under the profile's "Preferred language", the terms,
-     the privacy notice and the sign-in emails; until stage 4 the report's
-     headings and tables, the titles of a run's automatic checks and a
-     run's warnings in a report, and the assistant writes a report in
-     English unless the person asks for another language; until stage 5
-     the tutorial. `web/tests/i18n/pagesInLanguages.test.ts` lists each
-     with why (`KEPT`).
+     the privacy notice and the sign-in emails; until stage 5 the tutorial,
+     with the report of its recorded conversation.
+     `web/tests/i18n/pagesInLanguages.test.ts` lists each with why (`KEPT`).
+
+     Since stage 4 a report is written in the language of the page it is
+     written from, and keeps it: the report's row, its document and the
+     tool's payload record the language, so the Dashboard, a shared
+     conversation and the four downloads show it in that language whatever
+     page opens it later. The assistant is told to write the report's
+     sections, its title and its decisions in the page's language, and to
+     name a run as the pages do ("Simulación 3", "Simulation 3",
+     "第 3 次运行"): `write_report`'s check of run numbers reads a numbered
+     run in English, Spanish, French and Chinese. Inside a report in
+     another language these stay as written: EpiChat, Starsim and "web",
+     which are names; citations and the names of data sources, as in the
+     Data section; Starsim's own statement of a rate or duration, and its
+     names of states the catalogue has no words for; a repair's error and
+     its field names; a check of a run whose title the catalogue does not
+     have letter for letter, which keeps its whole note in English rather
+     than a sentence half in one language; and what the assistant wrote, as
+     it wrote it. A report stored before stage 4 stays English: its row and
+     its document say `en`, as they have for every report since the first,
+     and the tool's payload names no language.
+     `web/tests/report/reportInLanguages.test.ts` lists each with why
+     (`KEPT`, `KEPT_IN`). The report's fixed texts in Spanish, French and
+     Chinese were read once in each language by the assistant (Claude)
+     before the merge; no fluent human reader has read them yet. A download
+     is named by the report's title in its own letters (`filename*`, RFC
+     5987), with an ASCII name without accents beside it (`filename`) for a
+     browser that reads only that; a title in ASCII gives the name it always
+     did. In the Word and PDF files
+     a table of two columns takes its two headers from the document; an
+     English one keeps Setting and Value. Chinese in the figures and the
+     model's diagram, and the text of a Chinese PDF, are set in
+     `sim/fonts/NotoSansSC-Regular-subset.ttf`: a cut-down copy (about
+     2.0 MB) of Noto Sans SC Regular, under the SIL Open Font License 1.1
+     (`sim/fonts/OFL.txt`), made by `sim/fonts/make_subset.py` from the
+     upstream font at the commit `sim/fonts/README.md` names. It ships in
+     the repository because the service downloads nothing when it runs. A
+     figure keeps its Latin text in DejaVu Sans and takes from the subset
+     only what DejaVu Sans lacks; a PDF whose document holds a Chinese (CJK)
+     character, an English report with one Chinese word too, embeds the
+     subset and sets a character it lacks in DejaVu Sans, and a character in
+     neither font (a Han character outside GB 2312, say) sends the whole PDF
+     to reportlab's
+     STSong-Light, which is not embedded. The Word file names no font. When
+     the Chinese catalogue gains a character the subset lacks,
+     `sim/tests/test_report_render.py` fails and names it: make the font
+     again as the README says, and commit it.
   3. The language was tried on production with a researcher account: the
      menu, the Dashboard's tabs and sections, a conversation with a run (its
      warnings, the options under it and its charts), a fit to counts (the
      notes under its chart), a failure (its heading in the language, its
-     detail in English), a report, asking the assistant how to change the
+     detail in English), a report with its four downloads (in Chinese, the
+     figures, the diagram and the PDF show Chinese, not boxes), asking the
+     assistant how to change the
      language (it names the menu in the top bar), and a change of language
      in the middle of it.
      A change of language loses nothing being written; try each of these:

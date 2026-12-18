@@ -177,7 +177,7 @@ describe("the report's figures", () => {
       effectiveParams: i === 1 ? { ...run.effectiveParams, interventions: v2([{ ...closure, start_day: 30, end_day: 90 }]).interventions } : run.effectiveParams,
       series: { ...run.series, cum_infections: days.map((d) => d * (i + 1)), ...(i === 0 ? { rt: days.map((d) => 2.5 - d / 200) } : {}) },
     } : run));
-    const blocks = composeReport({ ...FIXTURE, runs }, NOW).sections.find((s) => s.id === "results")!.blocks;
+    const blocks = composeReport({ ...FIXTURE, runs }, NOW, en).sections.find((s) => s.id === "results")!.blocks;
     const figure = (id: string) => { const b = blocks.find((block) => block.kind === "figure" && block.id === id); if (b?.kind !== "figure") throw new Error(id); return b; };
     expect(figure("infected").spans).toEqual([expect.objectContaining({ start: 30, end: 90, label: expect.stringMatching(/^Run \d+.*: contact reduction, days 30 to 90$/) })]);
     expect(figure("infected").caption).toContain("Shaded: ");
@@ -192,7 +192,7 @@ describe("the report's figures", () => {
     expect(svg).toContain(">3<");
   });
   it("adds none of them to a report whose runs have no measures, cumulative series or Rt", () => {
-    const blocks = composeReport(FIXTURE, NOW).sections.find((s) => s.id === "results")!.blocks;
+    const blocks = composeReport(FIXTURE, NOW, en).sections.find((s) => s.id === "results")!.blocks;
     expect(blocks.filter((b) => b.kind === "figure").map((b) => (b.kind === "figure" ? b.id : ""))).toEqual(["infected"]);
     expect(blocks.find((b) => b.kind === "figure" && b.id === "infected")).not.toHaveProperty("spans");
   });

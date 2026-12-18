@@ -1,0 +1,532 @@
+{
+ "version": 1,
+ "title": "A model of many stages",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Attack rate",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 56",
+       "3,000",
+       "60.0%",
+       "40"
+      ]
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        406,
+        974,
+        1820,
+        2647,
+        3000,
+        2647,
+        1820,
+        974,
+        406,
+        132,
+        33,
+        7,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "Measles"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Population",
+       "56,400,000"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5 (approx.)"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "none"
+      ],
+      [
+       "Ran as",
+       "agents (simulated people)"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Data sources",
+     "columns": [
+      "Source",
+      "Field",
+      "Value",
+      "Citation"
+     ],
+     "rows": [
+      [
+       "UN World Population Prospects",
+       "Country population",
+       "56,400,000",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ],
+      [
+       "UN World Population Prospects",
+       "Birth rate",
+       "27.4 per 1,000 per year",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Model structure (Run 1): each transition between states, with its rate or duration as Starsim states it. Measures such as vaccination and treatment act on these and are listed above.",
+     "columns": [
+      "Transition",
+      "From",
+      "To",
+      "Rate or duration"
+     ],
+     "rows": [
+      [
+       "infection",
+       "S0",
+       "S1",
+       "2 days"
+      ],
+      [
+       "stage 1",
+       "S1",
+       "S2",
+       "2 days"
+      ],
+      [
+       "stage 2",
+       "S2",
+       "S3",
+       "2 days"
+      ],
+      [
+       "stage 3",
+       "S3",
+       "S4",
+       "2 days"
+      ],
+      [
+       "stage 4",
+       "S4",
+       "S5",
+       "2 days"
+      ],
+      [
+       "stage 5",
+       "S5",
+       "S6",
+       "2 days"
+      ],
+      [
+       "stage 6",
+       "S6",
+       "S7",
+       "2 days"
+      ],
+      [
+       "stage 7",
+       "S7",
+       "S8",
+       "2 days"
+      ],
+      [
+       "stage 8",
+       "S8",
+       "S9",
+       "2 days"
+      ],
+      [
+       "stage 9",
+       "S9",
+       "S10",
+       "2 days"
+      ],
+      [
+       "stage 10",
+       "S10",
+       "S11",
+       "2 days"
+      ],
+      [
+       "stage 11",
+       "S11",
+       "S12",
+       "2 days"
+      ],
+      [
+       "stage 12",
+       "S12",
+       "S13",
+       "2 days"
+      ],
+      [
+       "stage 13",
+       "S13",
+       "S14",
+       "2 days"
+      ],
+      [
+       "stage 14",
+       "S14",
+       "S15",
+       "2 days"
+      ],
+      [
+       "stage 15",
+       "S15",
+       "S16",
+       "2 days"
+      ],
+      [
+       "stage 16",
+       "S16",
+       "S17",
+       "2 days"
+      ],
+      [
+       "stage 17",
+       "S17",
+       "S18",
+       "2 days"
+      ],
+      [
+       "stage 18",
+       "S18",
+       "S19",
+       "2 days"
+      ],
+      [
+       "stage 19",
+       "S19",
+       "S20",
+       "2 days"
+      ],
+      [
+       "stage 20",
+       "S20",
+       "S21",
+       "2 days"
+      ],
+      [
+       "stage 21",
+       "S21",
+       "S22",
+       "2 days"
+      ],
+      [
+       "stage 22",
+       "S22",
+       "S23",
+       "2 days"
+      ],
+      [
+       "stage 23",
+       "S23",
+       "S24",
+       "2 days"
+      ],
+      [
+       "stage 24",
+       "S24",
+       "S25",
+       "2 days"
+      ],
+      [
+       "stage 25",
+       "S25",
+       "S26",
+       "2 days"
+      ],
+      [
+       "stage 26",
+       "S26",
+       "S27",
+       "2 days"
+      ],
+      [
+       "stage 27",
+       "S27",
+       "S28",
+       "2 days"
+      ],
+      [
+       "stage 28",
+       "S28",
+       "S29",
+       "2 days"
+      ],
+      [
+       "stage 29",
+       "S29",
+       "S30",
+       "2 days"
+      ],
+      [
+       "stage 30",
+       "S30",
+       "S31",
+       "2 days"
+      ],
+      [
+       "stage 31",
+       "S31",
+       "S32",
+       "2 days"
+      ],
+      [
+       "stage 32",
+       "S32",
+       "S33",
+       "2 days"
+      ],
+      [
+       "stage 33",
+       "S33",
+       "S34",
+       "2 days"
+      ],
+      [
+       "stage 34",
+       "S34",
+       "S35",
+       "2 days"
+      ],
+      [
+       "stage 35",
+       "S35",
+       "S36",
+       "2 days"
+      ],
+      [
+       "stage 36",
+       "S36",
+       "S37",
+       "2 days"
+      ],
+      [
+       "stage 37",
+       "S37",
+       "S38",
+       "2 days"
+      ],
+      [
+       "stage 38",
+       "S38",
+       "S39",
+       "2 days"
+      ],
+      [
+       "stage 39",
+       "S39",
+       "S40",
+       "2 days"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "The conversation recorded no decisions."
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "1%"
+      ],
+      [
+       "Contact network",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

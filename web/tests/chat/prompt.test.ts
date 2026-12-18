@@ -393,14 +393,34 @@ describe("the interface language block", () => {
     else expect(line).toContain(`${dashboard}, "${t.header.dashboardShort}" on a phone.`);
   });
 
-  it.each(OTHERS)("writes a report in English for now, and names a run by the language's word in a reply only (%s)", (locale) => {
+  it.each(OTHERS)("writes a report in the page's language, its title and decisions too, and names a run as the pages do in a reply and in a report (%s)", (locale) => {
     const block = told(locale);
-    expect(block).not.toContain(`Write a report in ${ENGLISH_NAMES[locale]}, every section of it`);
-    // review: it takes the place of the Report rules' own line, and is said once, not after every run
-    expect(block).toContain(`- Write a report in English, every section of it, unless the person asks for another language: its headings and tables are in English for now. This replaces "Write in the user's language." under "## Report". Say in one sentence that the report is in English the first time you offer one, and when you write one.`);
+    const language = ENGLISH_NAMES[locale];
+    // stage 4: the report follows the page (lib/report/compose.ts), and its check of run numbers reads the page's word (namedRuns)
+    expect(block).toContain(`- Write a report in ${language}, every section of it, its title and the decisions, also when the conversation is in another language: its headings, tables and figures are in ${language}. This replaces "Write in the user's language." under "## Report".`);
     expect(SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("\n## Report\n"), SYSTEM_PROMPT.indexOf("\n## Repairs\n"))).toContain("Write in the user's language.");
-    // the report's check of run numbers reads "Run 3" until stage 4
-    expect(block).toContain(`- In a reply, name a run as the pages do: "${catalogueFor(locale).common.run(3)}". In a report, in any language, a run is "Run 3".`);
+    expect(block).toContain(`- Name a run as the pages do, in a reply and in a report: "${catalogueFor(locale).common.run(3)}".`);
+    // stage 2's two lines are gone: no report in English, no sentence saying so, no "Run 3" in a report
+    for (const old of ["in English for now", "Write a report in English", "the report is in English", "In a report, in any language", '"Run 3"']) expect(block).not.toContain(old);
+  });
+
+  it.each(OTHERS)("knows the app's messages in the app's other languages, from a page shown in one of them earlier (%s)", (locale) => {
+    const others = LOCALES.filter((code) => code !== "en" && code !== locale).map((code) => LOCALE_NAMES[code]);
+    expect(others).toHaveLength(2);
+    expect(told(locale)).toContain(`\n- A conversation may also hold the app's messages in ${others.join(" or ")}, from a page shown in that language earlier; such a message is the app's too, and means what the same message means in ${ENGLISH_NAMES[locale]}.\n`);
+    // with the lines on the app's messages, before what to do with one of "Use this value"
+    const lines = told(locale).split("\n");
+    const at = lines.findIndex((line) => line.startsWith("- A conversation may also hold the app's messages"));
+    expect(lines[at - 1].startsWith("  Each means what its English form means")).toBe(true);
+    expect(lines[at + 1].startsWith("- For a message of ")).toBe(true);
+  });
+
+  it("tells an English page with the menu what Task 1 recorded, and nothing of the report or the other languages' messages", () => {
+    const recording = readFileSync(new URL("../fixtures/english/report-words.txt", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    const marker = `== systemBlocks("en", ${JSON.stringify(LOCALES)}): an English page with the language menu (lib/chat/prompt.ts)\n`;
+    const recorded = recording.slice(recording.indexOf(marker)).split('-- block 2 of 2, {"type":"text"}:\n')[1].split("\n\n==")[0];
+    expect(languageBlock("en", LOCALES)).toBe(recorded);
+    expect(systemBlocks("en", LOCALES)).toEqual([systemBlocks("en", ["en"])[0], { type: "text", text: recorded }]);
   });
 
   it("says which part is meant where two parts of the screen have the same name in a language", () => {

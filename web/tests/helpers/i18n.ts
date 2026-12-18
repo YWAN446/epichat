@@ -67,6 +67,13 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "names.diseases.dengue", // "Dengue" is also the Spanish name
     "names.diseases.tuberculosis", // "Tuberculosis" is also the Spanish name
     "names.diseases.mpox", // "Mpox": the name WHO gives in Spanish too
+    "report.results.withRange", // "Día 42 (38 a 47)": a report's number and its range in brackets, no word of its own
+    "report.results.posterior", // "Simulación 1: los paréntesis …": a run's name and a sentence after a colon, no word of its own
+    "report.results.rt.level", // "Rt = 1": the figure's dashed level, a symbol and its value, no word of its own
+    "report.modelled.ofRun", // "Simulación 1: 500,000 personas": a run's name and its value after a colon, no word of its own
+    "report.modelled.calibrated", // "R₀ 1.81 ajustado a … (Simulación 2)": a fit and its run in brackets, no word of its own
+    "report.appendix.version", // "4.0.0 (Simulación 1)": a version and its runs in brackets, no word of its own
+    "report.appendix.repairs.columns.error", // "Error" is also the Spanish word
     ...countriesAsInEnglish("es"), // the Unicode list's Spanish name, as it is (scripts/countryNames.mjs)
   ],
   fr: [
@@ -104,6 +111,14 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "quantities.population.areaIn", // "Example County, Kenya": an area and its country, no word of its own
     "names.diseases.dengue", // "Dengue" is also the French name
     "names.diseases.mpox", // "Mpox": the name WHO gives in French too
+    "report.results.withRange", // "Jour 42 (38 à 47)": a report's number and its range in brackets, no word of its own
+    "report.results.difference.columns.infections", // "Infections" is also the French word, the one fr.ts uses throughout
+    "report.results.rt.level", // "Rt = 1": the figure's dashed level, a symbol and its value, no word of its own
+    "report.modelled.approx", // "2.5 (approx.)": "approx." is also the French abbreviation of "approximativement", as parameters.rows.r0 writes it
+    "report.modelled.calibrated", // "R₀ 1.81 ajusté sur … (Simulation 2)": a fit and its run in brackets, no word of its own
+    "report.modelled.sources.columns.source", // "Source" is also the French word, the one the glossary gives
+    "report.structure.columns.transition", // "Transition" is also the French word for a passage from one state to another
+    "report.appendix.version", // "4.0.0 (Simulation 1)": a version and its runs in brackets, no word of its own
     ...countriesAsInEnglish("fr"), // the Unicode list's French name, as it is (scripts/countryNames.mjs)
   ],
   zh: [
@@ -114,6 +129,7 @@ export const SAME_AS_ENGLISH: Partial<Record<Locale, readonly string[]>> = {
     "charts.card.withCoverage", // "疫苗接种 80%": a measure and its coverage side by side, no word of its own
     "results.fit.r0", // "R₀ 1.81": the symbol and its value, no word of its own
     "suggestions.counts.line", // "cases: 12, 30, 75": a column's name and its values after a colon, as the file's own name stands, no word of its own
+    "report.results.rt.level", // "Rt = 1": the figure's dashed level, a symbol and its value, no word of its own
   ],
 };
 
@@ -148,10 +164,12 @@ export const BARE_NUMBERS: ByPlace<string> = {
     1: "the longest message, bare as English writes it today: a message holds 6000",
   },
   "activity.summary.wroteVersion": { 0: "a report's version is named by its number, as the report writes it: version 12345" },
+  "report.subtitle": { 0: "a report's version is named by its number, as the report writes it: version 12345" },
   "dashboard.report.facts": {
     0: "a report's version is named by its number, as the report writes it: Version 12345",
     2: "the report's words, bare as English writes them today: about 1500 words of narrative",
   },
+  "dashboard.report.factsInCharacters": { 0: "a report's version is named by its number, as the report writes it: Version 12345" },
   "dashboard.report.ready": { 2: "a report's version is named by its number, as the report writes it: version 12345" },
   "interventions.spans.days": {
     1: "a day of the run on a chart's shaded stretch, bare as English writes it today: days 12345 to 182",
@@ -202,6 +220,7 @@ export const BARE_NUMBERS: ByPlace<string> = {
  */
 export const WRITTEN_TWICE: ByPlace<string> = {
   "results.scale": { 0: "the people an agent stands for are also the steps a count moves in: 1 agent = 12,345 people, so counts move in steps of 12,345" },
+  "report.results.allDiedOut": { 1: "every replicate of the run died out: those that died out are all its replicates, 5 of 5" },
 };
 
 /**
@@ -280,6 +299,7 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "results.posterior.brackets.held": { 0: FIT_LEVEL, 1: FIT_DRAWS },
   "results.posterior.brackets.approximateHeld": { 0: FIT_LEVEL, 1: FIT_DRAWS },
   "results.fit.r0": { 0: R0 },
+  "report.modelled.fitted": { 2: "the runs of a fit's search, 1 to 8 (MAX_RUNS in sim/fit.py): never none, never a million" },
   "results.fit.r0Interval": { 0: R0, 1: R0, 2: R0 },
   "results.fit.text": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
   "results.fit.textAlso": { 1: "a calibration's counts, 4 to 400 of them (CALIBRATION_POINTS): never one, never a million" },
@@ -307,6 +327,11 @@ export const NARROW_COUNTS: ByPlace<string> = {
   "notes.fit.startSearchCut.counted": { 0: "the days the search for the start day fitted, two or more (epichat/sim/calibrate.py _best_start), never near a million" },
   "notes.fit.immune.plain": { 0: R0, 1: R0 },
   "notes.fit.immune.withInterval": { 0: R0, 1: R0, 2: R0, 3: R0 },
+  "report.results.diedOut": { 1: "the replicates that died out, one to all but one of a run's, 1 to 99: never a million", 2: "a run's replicates, two to a hundred, more than those that died out: never one, never a million" },
+  "report.results.allDiedOut": { 1: REPLICATES },
+  "report.results.band.ofRun": { 1: REPLICATES },
+  "report.results.band.ofRunTookOff": { 1: "the replicates that took off, two or more (with one, the band is ofRunUncounted's), at most 99: never one, never a million" },
+  "report.results.band.fit": { 1: FIT_DRAWS },
 };
 
 /** Every entry of a catalogue or of some of its areas, by its dotted key. A catalogue's `locale` is not an entry. */
@@ -367,11 +392,13 @@ const SAME_WORDS: Partial<Record<Locale, readonly string[]>> = {
     "protection", // "protection de 180 jours": the French word, which English writes before a vaccine's days of protection (interventions.vaccination.protection)
     "agents)", // "(500 agents)": the glossary's French word for simulated people, as English writes it before the bracket (data.fit.peopleAndAgents)
     "sources", // "11 sources": the French word, the glossary's, which English writes after the count of a parameter's studies (data.references.count)
-    "Version", // "Version 2 · 8 sections · …": the French word for a report's version (dashboard.report.facts)
+    "Version", // "Version 2 · 8 sections · …": the French word for a report's version (dashboard.report.facts, factsInCharacters)
     "1 agent =", // "1 agent = 5,864 personnes": "agent" is also the French word, the glossary's (results.scale)
     // "environ 70 infections au cours de la première semaine": the French word, the glossary's ("infections initiales"), which
     // English writes alone between a count and the period it falls in (notes.seedAbove.makes)
     "infections",
+    "Doses", // "Doses administrées": the French word, which English writes alone as a report's column (report.results.columns.delivered.vaccine)
+    "Tests", // "Tests réalisés": the French word, which English writes alone as a report's column (report.results.columns.delivered.testing)
   ],
   zh: [
     "DTP3", // the indicators' names in brackets after the vaccines' Chinese names, as WHO writes them
@@ -486,7 +513,7 @@ function englishExamples(key: string): unknown[][] {
 }
 
 /** The English of the entries `locale` may write as in English (SAME_AS_ENGLISH): a text, or what a function writes with its English examples. */
-const keptAsEnglish = (locale: Locale): string[] =>
+export const keptAsEnglish = (locale: Locale): string[] =>
   leaves(en)
     .filter(([key]) => SAME_AS_ENGLISH[locale]?.includes(key))
     .flatMap(([key, value]) => (typeof value === "string" ? [value] : typeof value === "function" ? englishExamples(key).map((args) => (value as (...args: unknown[]) => string)(...args)) : []));

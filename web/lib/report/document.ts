@@ -1,22 +1,11 @@
 /** The report as one structured document (report spec, section 4). Every renderer reads this; nothing else. */
 import { thinPoints } from "@/lib/client/chart";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locales";
 
 export const DOCUMENT_VERSION = 1 as const;
 export const MAX_FIGURE_POINTS = 400;
 
 export type SectionId = "summary" | "results" | "meaning" | "modelled" | "decisions" | "limitations" | "next_steps" | "appendix";
-
-/** Reader order. */
-export const SECTION_HEADINGS: Record<SectionId, string> = {
-  summary: "Summary",
-  results: "Key results",
-  meaning: "What the results mean",
-  modelled: "What was modelled",
-  decisions: "Decisions made",
-  limitations: "Limitations and assumptions",
-  next_steps: "Suggested next steps",
-  appendix: "Appendix",
-};
 
 /** `band`: a replicate run's 10th and 90th percentiles on the same days as the line, drawn as shading under it. */
 export type FigureLine = { label: string; x: number[]; y: number[]; band?: { lower: number[]; upper: number[] } };
@@ -40,7 +29,7 @@ export type ReportBlock =
   | { kind: "paragraph"; text: string; runs?: TextRun[] }
   | { kind: "bullets"; items: string[]; itemRuns?: TextRun[][] }
   | { kind: "table"; caption?: string; columns: string[]; rows: string[][] }
-  | { kind: "keyValues"; items: [string, string][] }
+  | { kind: "keyValues"; items: [string, string][]; /** Its two columns' headers, in a report not in English (report.renderers); a renderer without them takes its language's. */ columns?: [string, string] }
   | { kind: "figure"; id: string; caption: string; xLabel: string; yLabel: string; lines: FigureLine[]; spans?: FigureSpan[]; level?: { value: number; label: string } }
   | { kind: "diagram"; id: string; caption: string; width: number; height: number; nodes: DiagramNode[]; arrows: DiagramArrow[] }
   | { kind: "note"; text: string };
@@ -52,15 +41,34 @@ export type ReportDocument = {
   title: string;
   subtitle: string;
   generatedAt: string;
+  /** The language it was written in, a code of LOCALES; a document stored before stage 4 says "en" (languageOf). */
   language: string;
   sections: ReportSection[];
 };
 
+/** The language of a stored document: its own when it names one of LOCALES, English when it names none or another. */
+export function languageOf(doc: { language?: string }): Locale {
+  return isLocale(doc.language) ? doc.language : DEFAULT_LOCALE;
+}
+
 /** The model's part, validated by the tool's schema. */
 export type ReportNarrative = { title?: string; decisions?: string[]; summary: string; meaning: string; limitations: string; next_steps: string };
 
-/** The stored tool result: enough for the panel; the document lives in the reports table. */
-export type ReportPayload = { kind: "report"; report_id: string | null; version: number; title: string; sections: { id: SectionId; heading: string }[]; words: number };
+/**
+ * The stored tool result: enough for the panel; the document lives in the reports table. `title` and the headings are in the
+ * report's language: `language`, absent for English (every report written before stage 4 of the languages, or on a page in
+ * English). `words` is the narrative's count (wordCount), in characters when `unit` says so, else in words.
+ */
+export type ReportPayload = {
+  kind: "report";
+  report_id: string | null;
+  version: number;
+  title: string;
+  sections: { id: SectionId; heading: string }[];
+  words: number;
+  unit?: "characters";
+  language?: Locale;
+};
 
 const BULLET = /^\s*[-*]\s+/;
 
@@ -143,6 +151,20 @@ export function figureLine(label: string, x: number[], y: number[], band?: { low
   return line;
 }
 
-export function wordCount(narrative: ReportNarrative): number {
-  return [narrative.summary, narrative.meaning, narrative.limitations, narrative.next_steps].reduce((n, text) => n + (text.match(/\S+/g)?.length ?? 0), 0);
+/** A Han character, or a run of other letters or digits (a combining mark stays with its letter). */
+const COUNTED = /\p{Script=Han}|(?:(?!\p{Script=Han})[\p{L}\p{M}\p{N}])+/gu;
+const HAN = /^\p{Script=Han}$/u;
+
+/**
+ * How long the assistant's part of a report is: the four sections, not the title or the decisions. A text written mostly in
+ * Chinese has no spaces between its words, so when more than half of what it counts is Han the count is in characters (each
+ * Han character one, each run of other letters or digits one, punctuation none); else it is in words, counted by spaces as it
+ * always was.
+ */
+export function wordCount(narrative: ReportNarrative): { count: number; unit: "words" | "characters" } {
+  const texts = [narrative.summary, narrative.meaning, narrative.limitations, narrative.next_steps];
+  const counted = texts.flatMap((text) => text.match(COUNTED) ?? []);
+  const han = counted.filter((piece) => HAN.test(piece)).length;
+  if (han * 2 > counted.length) return { count: counted.length, unit: "characters" };
+  return { count: texts.reduce((n, text) => n + (text.match(/\S+/g)?.length ?? 0), 0), unit: "words" };
 }

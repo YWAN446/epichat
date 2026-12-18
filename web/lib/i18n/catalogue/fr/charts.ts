@@ -110,7 +110,7 @@ export const charts: Catalogue["charts"] = {
     },
     share: (share: string) => `${share} %`,
     note: {
-      people: "Les personnes sont celles de chaque classe d'âge au début de la simulation ; les infections ne comprennent pas les personnes infectées pour lancer la flambée.",
+      people: "Les personnes sont celles de chaque classe d'âge au début de la simulation ; les infections ne comprennent pas les infections initiales.",
       overHundred: (note: string) =>
         `${note} Une part supérieure à 100 % : pendant la simulation, des personnes vieillissent ou naissent dans une classe d'âge, qui compte alors plus d'infections que de personnes au début.`,
       ofShownReplicate: (note: string) => `De la seule répétition affichée, et non de la médiane des répétitions. ${note}`,
@@ -145,7 +145,7 @@ export const charts: Catalogue["charts"] = {
     statesLabel: (states: string) => `États du modèle : ${states}`,
     caption: "Les états par lesquels passe une personne, d'après le schéma de ce modèle fourni par Starsim. En pointillés : la transmission. La vaccination, le traitement et les autres mesures agissent sur ces flèches et ne sont pas représentés.",
     captionWithBackground:
-      "Les états par lesquels passe une personne, d'après le schéma de ce modèle fourni par Starsim. En pointillés : la transmission. La vaccination, le traitement et les autres mesures agissent sur ces flèches et ne sont pas représentés ; les naissances et les décès dus à d'autres causes, que comporte chaque état, ne le sont pas non plus.",
+      "Les états par lesquels passe une personne, d'après le schéma de ce modèle fourni par Starsim. En pointillés : la transmission. La vaccination, le traitement et les autres mesures agissent sur ces flèches et ne sont pas représentés ; les naissances et les décès dus à d'autres causes, qui concernent tous les états, ne le sont pas non plus.",
     rates: "Taux et durées",
     transition: (name: string, from: string, to: string, detail: string) => `${name} (${from} → ${to}) : ${detail}`,
   },

@@ -1,0 +1,558 @@
+{
+ "version": 1,
+ "title": "Measles in Kenya, SIR model, 182 days",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Infections per person",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 70",
+       "5,000",
+       "1.50",
+       "60"
+      ],
+      [
+       "Run 2",
+       "Day 77",
+       "4,000",
+       "1.30",
+       "50"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Difference from Run 1",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Infections",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 2",
+       "+7 days",
+       "−1,000 (−20.0%)",
+       "−4,000",
+       "−10"
+      ]
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run Shaded: Run 1: vaccination, days 10 to 182 (to the end); Run 2: transmission reduction, days 30 to 182 (to the end).",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        220,
+        677,
+        1623,
+        3033,
+        4412,
+        5000,
+        4412,
+        3033,
+        1623,
+        677,
+        220,
+        56,
+        11,
+        2
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        91,
+        318,
+        865,
+        1831,
+        3019,
+        3877,
+        3877,
+        3019,
+        1831,
+        865,
+        318,
+        91,
+        20,
+        4
+       ]
+      }
+     ],
+     "spans": [
+      {
+       "start": 10,
+       "end": 182,
+       "label": "Run 1: vaccination, days 10 to 182 (to the end)"
+      },
+      {
+       "start": 30,
+       "end": 182,
+       "label": "Run 2: transmission reduction, days 30 to 182 (to the end)"
+      }
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "cumulative",
+     "caption": "Cumulative infections by run. Between two runs of the same population and model, the gap between their lines on a day is the infections averted by then. Shaded: Run 1: vaccination, days 10 to 182 (to the end); Run 2: transmission reduction, days 30 to 182 (to the end).",
+     "xLabel": "Day",
+     "yLabel": "Cumulative infections",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        220,
+        897,
+        2520,
+        5553,
+        9965,
+        14965,
+        19377,
+        22410,
+        24033,
+        24710,
+        24930,
+        24986,
+        24997,
+        24999
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        99,
+        444,
+        1381,
+        3365,
+        6636,
+        10836,
+        15036,
+        18307,
+        20291,
+        21228,
+        21573,
+        21672,
+        21694,
+        21698
+       ]
+      }
+     ],
+     "spans": [
+      {
+       "start": 10,
+       "end": 182,
+       "label": "Run 1: vaccination, days 10 to 182 (to the end)"
+      },
+      {
+       "start": 30,
+       "end": 182,
+       "label": "Run 2: transmission reduction, days 30 to 182 (to the end)"
+      }
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "rt",
+     "xLabel": "Day",
+     "yLabel": "Reproduction number (Rt)",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2.4,
+        1.96,
+        1.61,
+        1.32,
+        1.08,
+        0.88,
+        0.72,
+        0.59,
+        0.48,
+        0.4,
+        0.32,
+        0.27,
+        0.22,
+        0.18
+       ]
+      },
+      {
+       "label": "Run 2",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2.4,
+        1.96,
+        1.61,
+        1.32,
+        1.08,
+        0.88,
+        0.72,
+        0.59,
+        0.48,
+        0.4,
+        0.32,
+        0.27,
+        0.22,
+        0.18
+       ]
+      }
+     ],
+     "spans": [
+      {
+       "start": 10,
+       "end": 182,
+       "label": "Run 1: vaccination, days 10 to 182 (to the end)"
+      },
+      {
+       "start": 30,
+       "end": 182,
+       "label": "Run 2: transmission reduction, days 30 to 182 (to the end)"
+      }
+     ],
+     "level": {
+      "value": 1,
+      "label": "Rt = 1"
+     },
+     "caption": "The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it. Shaded: Run 1: vaccination, days 10 to 182 (to the end); Run 2: transmission reduction, days 30 to 182 (to the end)."
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "Measles"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Population",
+       "56,400,000"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "Run 1: Vaccination campaign: 40% coverage from day 10; Run 2: Vaccination campaign: 40% coverage from day 10; Transmission reduced by 30% from day 30"
+      ],
+      [
+       "Ran as",
+       "a compartmental model"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Data sources",
+     "columns": [
+      "Source",
+      "Field",
+      "Value",
+      "Citation"
+     ],
+     "rows": [
+      [
+       "UN World Population Prospects",
+       "Country population",
+       "56,400,000",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ],
+      [
+       "UN World Population Prospects",
+       "Birth rate",
+       "27.4 per 1,000 per year",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "Vaccinated 40% of people from day 10 in every run"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1",
+      "Run 2"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "1%",
+       "1%"
+      ],
+      [
+       "Contact network",
+       "random",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "Kenya",
+       "Kenya"
+      ],
+      [
+       "Interventions",
+       "Vaccination campaign: 40% coverage from day 10",
+       "Vaccination campaign: 40% coverage from day 10; Transmission reduced by 30% from day 30"
+      ],
+      [
+       "Agents",
+       "20,000",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days",
+       "182 days"
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

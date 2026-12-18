@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useLocale, useTexts } from "@/components/i18n/TextsContext";
-import { useEnglish, useWritten } from "@/components/i18n/useEnglish";
+import { useStoredIn, useWritten } from "@/components/i18n/useEnglish";
 import { deriveArtifacts } from "@/lib/client/artifacts";
 import { longDate } from "@/lib/i18n/dates";
 import type { Locale } from "@/lib/i18n/locales";
+import { languageOf } from "@/lib/report/document";
 import type { ShareSnapshot } from "@/lib/share/snapshot";
 import { Brand } from "./Brand";
 import { LanguageMenu } from "./LanguageMenu";
@@ -38,12 +39,14 @@ export function SharedConversation({ snapshot, token, takenAt, languages = [] }:
   const locale = useLocale();
   const t = texts.share.page;
   const sections = texts.dashboard.sections;
-  const english = useEnglish();
   const written = useWritten();
+  const storedIn = useStoredIn();
   const [open, setOpen] = useState<Open>({ scenario: true, data: false, parameters: false, runs: true, report: true, activity: false });
   const artifacts = deriveArtifacts(snapshot.turns);
   const toggle = (key: keyof Open) => (next: boolean) => setOpen((state) => ({ ...state, [key]: next }));
   const report = snapshot.report;
+  // the report's title and its own line are in the language it was written in: English for one stored before stage 4
+  const reportLanguage = report ? storedIn(languageOf(report)) : {};
 
   return (
     <div className="min-h-dvh bg-paper">
@@ -85,11 +88,11 @@ export function SharedConversation({ snapshot, token, takenAt, languages = [] }:
           <Section id="shared-report" title={sections.report} open={open.report} onToggle={toggle("report")}>
             {report ? (
               <div className="space-y-2">
-                <p {...written} className="font-medium">
+                <p {...reportLanguage} className="font-medium">
                   {report.title}
                 </p>
-                {/* "EpiChat report · version 2 · 9 October 2026": the report's own line, which stays English with the report */}
-                <p {...english} className="text-xs text-ink-faint">
+                {/* "EpiChat report · version 2 · 9 October 2026": the report's own line, in the report's language */}
+                <p {...reportLanguage} className="text-xs text-ink-faint">
                   {report.subtitle}
                 </p>
                 <a href={`/s/${token}/report`} target="_blank" rel="noreferrer" className={LINK}>

@@ -94,7 +94,7 @@ export const charts: Catalogue["charts"] = {
   },
   byAge: {
     columns: {
-      age: "年龄",
+      age: "年龄（岁）",
       people: "人数",
       infections: "感染数",
       attackRate: "罹患率",
@@ -136,7 +136,7 @@ export const charts: Catalogue["charts"] = {
     },
     statesLabel: (states: string) => `模型的状态：${states}`,
     caption: "一个人所经历的各个状态，取自 Starsim 为该模型给出的图。虚线：传播。疫苗接种、治疗等措施作用于这些箭头，图中未画出。",
-    captionWithBackground: "一个人所经历的各个状态，取自 Starsim 为该模型给出的图。虚线：传播。疫苗接种、治疗等措施作用于这些箭头，图中未画出；每个状态都有的出生和其他原因死亡也未画出。",
+    captionWithBackground: "一个人所经历的各个状态，取自 Starsim 为该模型给出的图。虚线：传播。疫苗接种、治疗等措施作用于这些箭头，图中未画出；出生以及每个状态都会发生的其他原因死亡也未画出。",
     rates: "速率与持续时间",
     transition: (name: string, from: string, to: string, detail: string) => `${name}（${from} → ${to}）：${detail}`,
   },

@@ -1,0 +1,372 @@
+{
+ "version": 1,
+ "title": "Measles in Kenya, SIR model, 182 days",
+ "subtitle": "EpiChat report · version 1 · 9 October 2026",
+ "generatedAt": "2026-10-09T15:00:00.000Z",
+ "language": "en",
+ "sections": [
+  {
+   "id": "summary",
+   "heading": "Summary",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "An epidemic over half a year, run as agents and compared run by run."
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "heading": "Key results",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Results by run",
+     "columns": [
+      "Run",
+      "Peak day",
+      "Peak infected",
+      "Attack rate",
+      "Disease deaths"
+     ],
+     "rows": [
+      [
+       "Run 1",
+       "Day 56",
+       "3,000",
+       "60.0%",
+       "40"
+      ]
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "infected",
+     "caption": "People infected over time, every run",
+     "xLabel": "Day",
+     "yLabel": "People infected",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        406,
+        974,
+        1820,
+        2647,
+        3000,
+        2647,
+        1820,
+        974,
+        406,
+        132,
+        33,
+        7,
+        1,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "figure",
+     "id": "rt",
+     "xLabel": "Day",
+     "yLabel": "Reproduction number (Rt)",
+     "lines": [
+      {
+       "label": "Run 1",
+       "x": [
+        0,
+        14,
+        28,
+        42,
+        56,
+        70,
+        84,
+        98,
+        112,
+        126,
+        140,
+        154,
+        168,
+        182
+       ],
+       "y": [
+        2.4,
+        1.96,
+        1.61,
+        1.32,
+        1.08,
+        0.88,
+        0.72,
+        0.59,
+        0.48,
+        0.4,
+        0.32,
+        0.27,
+        0.22,
+        0.18
+       ]
+      }
+     ],
+     "level": {
+      "value": 1,
+      "label": "Rt = 1"
+     },
+     "caption": "The effective reproduction number over time (Starsim's Rt): how many people one case infects on that day, given the measures in place and the share still susceptible. Infections rise while it is above 1 and fall below it."
+    }
+   ]
+  },
+  {
+   "id": "meaning",
+   "heading": "What the results mean",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "The measures lower the peak.",
+      "Deaths stay low."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modelled",
+   "heading": "What was modelled",
+   "blocks": [
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "Disease",
+       "Measles"
+      ],
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Population",
+       "56,400,000"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ],
+      [
+       "R₀",
+       "2.5 (approx.)"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Interventions",
+       "none"
+      ],
+      [
+       "Ran as",
+       "agents (simulated people)"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Data sources",
+     "columns": [
+      "Source",
+      "Field",
+      "Value",
+      "Citation"
+     ],
+     "rows": [
+      [
+       "UN World Population Prospects",
+       "Country population",
+       "56,400,000",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ],
+      [
+       "UN World Population Prospects",
+       "Birth rate",
+       "27.4 per 1,000 per year",
+       "UN WPP 2024, Kenya (KEN), 2024. https://population.un.org/dataportal/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "decisions",
+   "heading": "Decisions made",
+   "blocks": [
+    {
+     "kind": "bullets",
+     "items": [
+      "Measles in Kenya, SIR model, 182 days",
+      "UN demographics applied"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "limitations",
+   "heading": "Limitations and assumptions",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Everyone mixes with everyone else at the same rate."
+    }
+   ]
+  },
+  {
+   "id": "next_steps",
+   "heading": "Suggested next steps",
+   "blocks": [
+    {
+     "kind": "paragraph",
+     "text": "Try the measures earlier."
+    }
+   ]
+  },
+  {
+   "id": "appendix",
+   "heading": "Appendix",
+   "blocks": [
+    {
+     "kind": "table",
+     "caption": "Effective parameters",
+     "columns": [
+      "Parameter",
+      "Run 1"
+     ],
+     "rows": [
+      [
+       "Model",
+       "SIR"
+      ],
+      [
+       "Infectious period",
+       "10 days"
+      ],
+      [
+       "Death probability",
+       "0%"
+      ],
+      [
+       "Initial infections",
+       "1%"
+      ],
+      [
+       "Contact network",
+       "random"
+      ],
+      [
+       "Contacts per day",
+       "4"
+      ],
+      [
+       "Births and deaths",
+       "not modelled"
+      ],
+      [
+       "Country",
+       "Kenya"
+      ],
+      [
+       "Agents",
+       "20,000"
+      ],
+      [
+       "Duration",
+       "182 days"
+      ]
+     ]
+    },
+    {
+     "kind": "table",
+     "caption": "Literature parameters",
+     "columns": [
+      "Parameter",
+      "Typical",
+      "Range",
+      "Status",
+      "Consensus source"
+     ],
+     "rows": [
+      [
+       "R₀",
+       "15",
+       "12–18",
+       "ok",
+       "https://pubmed.ncbi.nlm.nih.gov/28757186/"
+      ],
+      [
+       "Incubation period",
+       "—",
+       "10–14 days",
+       "under review",
+       "https://example.org/incubation"
+      ],
+      [
+       "Infectious period",
+       "8 days",
+       "—",
+       "estimates only",
+       "—"
+      ],
+      [
+       "Case fatality",
+       "—",
+       "—",
+       "no source",
+       "—"
+      ]
+     ]
+    },
+    {
+     "kind": "keyValues",
+     "items": [
+      [
+       "EpiChat",
+       "web"
+      ],
+      [
+       "Starsim",
+       "4.0.0"
+      ],
+      [
+       "Report format",
+       "1"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

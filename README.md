@@ -760,7 +760,8 @@ background.
 ## Licence
 
 EpiChat's code is released under the MIT licence; see [LICENSE](LICENSE). The data
-sources EpiChat reads keep their own terms.
+sources EpiChat reads keep their own terms. The font in `sim/fonts/` is Noto Sans SC,
+under the SIL Open Font License 1.1; see [sim/fonts/OFL.txt](sim/fonts/OFL.txt).
 
 ---
 

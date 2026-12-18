@@ -5,6 +5,7 @@ import type { Catalogue } from "./en";
 import { activity } from "./zh/activity";
 import { charts } from "./zh/charts";
 import { results } from "./zh/results";
+import { report } from "./zh/report";
 import { profile } from "./zh/profile";
 import { firstSteps } from "./zh/firstSteps";
 import { chat } from "./zh/chat";
@@ -47,6 +48,7 @@ export const zh: Catalogue = {
   data,
   charts,
   results,
+  report,
   notes,
   problems,
   profile,

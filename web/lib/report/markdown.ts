@@ -1,5 +1,10 @@
-/** The report as Markdown: headings, paragraphs, bullets, GitHub tables; figures become a one-line note (report spec, section 11). */
-import type { ReportBlock, ReportDocument, TextRun } from "./document";
+/**
+ * The report as Markdown: headings, paragraphs, bullets, GitHub tables; figures become a one-line note (report spec, section 11).
+ * The few words it writes itself are the catalogue's, in the document's language (report.renderers).
+ */
+import { catalogueFor } from "@/lib/i18n/catalogue";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { languageOf, type ReportBlock, type ReportDocument, type TextRun } from "./document";
 
 /** Markdown-significant characters become literal text. */
 function plain(text: string): string {
@@ -23,7 +28,8 @@ function table(columns: string[], rows: string[][], caption?: string): string {
   return `${caption ? `**${plain(caption)}**\n\n` : ""}${head}\n${body}`;
 }
 
-function block(b: ReportBlock): string {
+function block(t: Catalogue, b: ReportBlock): string {
+  const own = t.report.renderers;
   switch (b.kind) {
     case "paragraph":
       return rich(b.text, b.runs);
@@ -32,17 +38,19 @@ function block(b: ReportBlock): string {
     case "note":
       return `*${plain(b.text)}*`;
     case "keyValues":
-      return table(["Setting", "Value"], b.items.map(([key, value]) => [key, value]));
+      // a document stored before its tables of settings named their columns takes its language's
+      return table(b.columns ?? [own.setting, own.value], b.items.map(([key, value]) => [key, value]));
     case "table":
       return table(b.columns, b.rows, b.caption);
     case "figure":
-      return `*Figure: ${plain(b.caption)}. The chart is in the HTML and PDF versions of this report.*`;
+      return `*${plain(own.figure(b.caption))}*`;
     case "diagram":
-      return `*Diagram: ${plain(b.caption)} The drawing is in the HTML, Word and PDF versions of this report.*`;
+      return `*${plain(own.diagram(b.caption))}*`;
   }
 }
 
 export function renderMarkdown(doc: ReportDocument): string {
-  const sections = doc.sections.map((section) => `## ${plain(section.heading)}\n\n${section.blocks.map(block).join("\n\n")}`).join("\n\n");
+  const t = catalogueFor(languageOf(doc));
+  const sections = doc.sections.map((section) => `## ${plain(section.heading)}\n\n${section.blocks.map((b) => block(t, b)).join("\n\n")}`).join("\n\n");
   return `# ${plain(doc.title)}\n\n*${plain(doc.subtitle)}*\n\n${sections}\n`;
 }

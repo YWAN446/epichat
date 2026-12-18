@@ -1,19 +1,36 @@
 """Render a ReportDocument (web/lib/report/document.ts, format 1) to Word or PDF.
 
-Figures are drawn with matplotlib (shipped with Starsim). The PDF uses DejaVu
+Figures are drawn with matplotlib (shipped with Starsim), in DejaVu Sans with
+Noto Sans SC for the characters DejaVu lacks (sim/fonts/README.md). The PDF uses DejaVu
 Sans from matplotlib's own data (Latin, Greek, Cyrillic, Vietnamese and more,
-so a narrative in the user's language survives), or reportlab's built-in CJK
-font when the text needs it (the helpers in epichat.exporter).
+so a narrative in the user's language survives); a Chinese report's PDF embeds
+Noto Sans SC, with DejaVu Sans for what it lacks, or takes reportlab's built-in
+CJK font (the helpers in epichat.exporter) where neither has a character (PdfFonts).
 """
 from __future__ import annotations
 
+import functools
 import io
+import itertools
 import json
+import re
+import threading
+import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from epichat.exporter import _has_cjk, _replace_special, _rl_register_cjk
 
+# Chinese: in a figure or diagram Latin text stays DejaVu Sans and a character it lacks falls to Noto Sans SC; a Chinese
+# report's PDF text is set in Noto Sans SC, embedded, with DejaVu Sans for a character it lacks (PdfFonts)
+CJK_FONT = Path(__file__).resolve().parent / "fonts" / "NotoSansSC-Regular-subset.ttf"
+FIGURE_FAMILY = ["DejaVu Sans", "Noto Sans SC"]
+NOTO, DEJAVU, DEJAVU_BOLD = "NotoSansSC", "DejaVuSans", "DejaVuSans-Bold"      # their names for reportlab
+_figure_rc: dict | None = None      # the figures' rcParams, once the font is added (figure_fonts)
+_DRAWING = threading.Lock()         # one picture at a time (_in_figure_fonts)
+_NOTO_PDF: dict = {}                # "chars": what Noto Sans SC has once registered with reportlab, None if it cannot be
+_PDF_FONTS = threading.Lock()       # ... registered once (_register_noto)
 _DEJAVU_REGISTERED = False
 # DejaVu has the subscripts, but the exporter's convention (R₀ → R0) keeps every export alike.
 _SUBSCRIPTS = {"R₀": "R0", "₀": "0", "₂": "2"}
@@ -29,20 +46,115 @@ def _register_dejavu() -> tuple[str, str]:
         import matplotlib
 
         folder = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
-        pdfmetrics.registerFont(TTFont("DejaVuSans", str(folder / "DejaVuSans.ttf")))
-        pdfmetrics.registerFont(TTFont("DejaVuSans-Bold", str(folder / "DejaVuSans-Bold.ttf")))
+        pdfmetrics.registerFont(TTFont(DEJAVU, str(folder / "DejaVuSans.ttf")))
+        pdfmetrics.registerFont(TTFont(DEJAVU_BOLD, str(folder / "DejaVuSans-Bold.ttf")))
         _DEJAVU_REGISTERED = True
-    return "DejaVuSans", "DejaVuSans-Bold"
+    return DEJAVU, DEJAVU_BOLD
 
 
-def pdf_text(text: str, cjk: bool) -> str:
-    """What the PDF prints. The CJK font lacks the exporter's special characters, so that path maps
-    them all; DejaVu only needs the subscripts mapped. Nothing else is lost on either path."""
-    if cjk:
-        return _replace_special(text)
+def _register_noto() -> frozenset[int] | None:
+    """Noto Sans SC registered with reportlab once a process, to be embedded in a Chinese report's PDF: the characters it has.
+    None where the file is missing or reportlab cannot read it."""
+    with _PDF_FONTS:
+        if "chars" not in _NOTO_PDF:
+            chars = None
+            try:
+                from reportlab.pdfbase import pdfmetrics
+                from reportlab.pdfbase.ttfonts import TTFont
+
+                if CJK_FONT.is_file():
+                    font = TTFont(NOTO, str(CJK_FONT))
+                    pdfmetrics.registerFont(font)
+                    chars = frozenset(font.face.charToGlyph)
+            except Exception:                        # a font reportlab cannot read: the built-in CJK font instead
+                chars = None
+            _NOTO_PDF["chars"] = chars
+        return _NOTO_PDF["chars"]
+
+
+def _latin_letter(char: str) -> bool:
+    return char.isalpha() and unicodedata.name(char, "").startswith("LATIN")
+
+
+def pdf_text(text: str, mode: str) -> str:
+    """What the PDF prints, in a PdfFonts mode. STSong-Light lacks the exporter's special characters and the minus sign, so
+    that path maps them (a sign is never lost); DejaVu Sans and Noto Sans SC print them, and only the subscripts are mapped,
+    the exporter's convention (R₀ → R0) that keeps every export alike."""
+    if mode == "stsong":
+        return _replace_special(text).replace("\u2212", "-")
     for char, repl in _SUBSCRIPTS.items():
         text = text.replace(char, repl)
     return text
+
+
+@dataclass(frozen=True)
+class PdfFonts:
+    """What a PDF's text is set in, by mode. "dejavu": DejaVu Sans, for a report without Chinese. "noto": Noto Sans SC,
+    embedded (regular and bold the same face), with DejaVu Sans for a character it lacks. "stsong": reportlab's built-in
+    STSong-Light, as before, for a Chinese report with a character neither font has, or where Noto Sans SC cannot be loaded."""
+    mode: str
+    regular: str
+    bold: str
+    noto: frozenset = frozenset()       # the characters Noto Sans SC has ("noto")
+
+    def text(self, value: str) -> str:
+        return pdf_text(value, self.mode)
+
+    def _in_noto(self, text: str, i: int) -> bool:
+        char = text[i]
+        if char == "\u2019" and 0 < i < len(text) - 1 and _latin_letter(text[i - 1]) and _latin_letter(text[i + 1]):
+            return False                # Noto draws it as a full-width Chinese quotation mark: in a Latin word, DejaVu's apostrophe
+        return ord(char) in self.noto or char.isspace()
+
+    def markup(self, value: str) -> str:
+        """A text as reportlab paragraph markup, the one way every text of the PDF goes in: escaped, font-safe, and on the
+        "noto" path each run of characters Noto Sans SC lacks set in DejaVu Sans (escaped inside its tag)."""
+        text = self.text(value)
+        if self.mode != "noto":
+            return _escape(text)
+        parts = []
+        for in_noto, places in itertools.groupby(range(len(text)), key=lambda i: self._in_noto(text, i)):
+            run = _escape("".join(text[i] for i in places))
+            parts.append(run if in_noto else f'<font name="{DEJAVU}">{run}</font>')
+        return "".join(parts)
+
+
+def _printed(doc: dict) -> Iterator[str]:
+    """Every text of a document its PDF can print: all but the words of its figures and diagrams, which matplotlib draws."""
+    def walk(value: Any) -> Iterator[str]:
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, list):
+            for item in value:
+                yield from walk(item)
+        elif isinstance(value, dict):
+            if value.get("kind") in ("figure", "diagram"):
+                yield from walk(value.get("caption"))
+            else:
+                for item in value.values():
+                    yield from walk(item)
+    return walk(doc)
+
+
+def pdf_fonts(doc: dict) -> PdfFonts:
+    """The fonts of a document's PDF (PdfFonts): DejaVu Sans without Chinese; with Chinese, Noto Sans SC embedded if it or
+    DejaVu Sans has every character the PDF prints, else STSong-Light. Never fails over a font."""
+    if not _has_cjk(json.dumps(doc, ensure_ascii=False)):
+        return PdfFonts("dejavu", *_register_dejavu())
+    try:
+        noto = _register_noto()
+        if noto is not None:
+            _register_dejavu()
+            from reportlab.pdfbase import pdfmetrics
+
+            dejavu = pdfmetrics.getFont(DEJAVU).face.charToGlyph
+            fonts = PdfFonts("noto", NOTO, NOTO, noto)
+            if all(ord(char) in noto or ord(char) in dejavu or char.isspace() for value in _printed(doc) for char in fonts.text(value)):
+                return fonts
+    except Exception:                                # any trouble with the fonts: the built-in CJK font, as before
+        pass
+    name = _rl_register_cjk()
+    return PdfFonts("stsong", name, name)
 
 MEDIA = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -72,12 +184,12 @@ def _runs_of(text: str, runs: list[dict] | None) -> list[dict]:
     return runs if runs else [{"text": text}]
 
 
-def pdf_markup(text: str, runs: list[dict] | None, cjk: bool, bold_font: str) -> str:
-    """ReportLab paragraph markup: every run escaped and font-safe, the bold ones in the bold face."""
+def pdf_markup(text: str, runs: list[dict] | None, fonts: PdfFonts) -> str:
+    """ReportLab paragraph markup: every run escaped and font-safe (PdfFonts.markup), the bold ones in the bold face."""
     parts = []
     for run in _runs_of(text, runs):
-        safe = _escape(pdf_text(run["text"], cjk))
-        parts.append(f'<font name="{bold_font}">{safe}</font>' if run.get("bold") else safe)
+        safe = fonts.markup(run["text"])
+        parts.append(f'<font name="{fonts.bold}">{safe}</font>' if run.get("bold") else safe)
     return "".join(parts)
 
 
@@ -144,6 +256,9 @@ def validate_document(doc: Any) -> list[str]:
                     problems.append(f"{where}: itemRuns must hold one list of runs per item")
             if kind == "keyValues" and not all(isinstance(i, list) and len(i) == 2 for i in block.get("items", [])):
                 problems.append(f"{where}: items must be pairs")
+            if kind == "keyValues" and "columns" in block and not (
+                    isinstance(block["columns"], list) and len(block["columns"]) == 2 and all(isinstance(c, str) for c in block["columns"])):
+                problems.append(f"{where}: columns must be two strings")
             if kind == "table":
                 cols = block.get("columns")
                 if not isinstance(cols, list) or not all(isinstance(r, list) and len(r) == len(cols) for r in block.get("rows", [])):
@@ -174,6 +289,45 @@ def validate_document(doc: Any) -> list[str]:
     return problems
 
 
+def figure_fonts() -> dict:
+    """The rcParams of the figures and diagrams: the family list, once Noto Sans SC is added to matplotlib's font manager (once
+    a process). Empty where the font file is missing or matplotlib is older than 3.6, the first to fall back from one font of a
+    list to the next: a picture is then drawn as before, Chinese as empty boxes, and never fails."""
+    global _figure_rc
+    if _figure_rc is None:
+        rc: dict = {}
+        try:
+            import matplotlib
+            from matplotlib import font_manager
+
+            version = re.match(r"(\d+)\.(\d+)", matplotlib.__version__)
+            if version and (int(version[1]), int(version[2])) >= (3, 6) and CJK_FONT.is_file():
+                font_manager.fontManager.addfont(str(CJK_FONT))
+                rc = {"font.family": FIGURE_FAMILY}
+        except Exception:                            # a font matplotlib cannot read: drawn as before
+            rc = {}
+        _figure_rc = rc
+    return _figure_rc
+
+
+def _in_figure_fonts(draw):
+    """Draws in the figures' fonts (figure_fonts), which reach no other plot of the process, one picture at a time: the export
+    route runs in a thread pool, rc_context restores a snapshot of the process's rcParams, and pyplot is not thread-safe."""
+    @functools.wraps(draw)
+    def drawn(*args, **kwargs):
+        import matplotlib
+        with _DRAWING:
+            with matplotlib.rc_context(figure_fonts()):
+                return draw(*args, **kwargs)
+    return drawn
+
+
+def _label_width(label: str) -> int:
+    """A label's width in characters, a wide one (a Chinese character, a full-width mark) counted as two."""
+    return sum(2 if unicodedata.east_asian_width(char) in ("W", "F") else 1 for char in label)
+
+
+@_in_figure_fonts
 def figure_png(figure: dict) -> bytes:
     """The figure at 1600x700 px, one line per entry, with a legend and axis labels; a line's replicate band is shaded under it, the
     spans (measures in place) are shaded behind everything, and the level is a dashed line across."""
@@ -210,6 +364,7 @@ def figure_png(figure: dict) -> bytes:
     return out.getvalue()
 
 
+@_in_figure_fonts
 def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
     """A diagram of boxes and arrows at its own size (80 of its units to the inch): the web's drawing of the model's states
     (web/lib/report/svg.ts diagramSvg), with y running down."""
@@ -247,8 +402,8 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
     for node in diagram["nodes"]:
         ax.add_patch(FancyBboxPatch((node["x"] - node["w"] / 2, node["y"] - node["h"] / 2), node["w"], node["h"], boxstyle="round,pad=0,rounding_size=8",
                                     facecolor="white", edgecolor=faint, linewidth=1.0 * points, zorder=2))
-        # (DejaVu is wider than the web's font: a long name is set smaller so that it stays inside its box)
-        size = min(10.5, (node["w"] - 12) / (0.6 * max(1, len(node["label"]))))
+        # (DejaVu is wider than the web's font: a long name is set smaller so that it stays inside its box; a Chinese one sooner)
+        size = min(10.5, (node["w"] - 12) / (0.6 * max(1, _label_width(node["label"]))))
         ax.text(node["x"], node["y"], node["label"], ha="center", va="center", fontsize=size * points, color=ink, zorder=3, parse_math=False)
     halo = [patheffects.withStroke(linewidth=3 * points, foreground="white")]
     align = {"start": "left", "middle": "center", "end": "right"}
@@ -264,7 +419,8 @@ def diagram_png(diagram: dict, dpi: int = 200) -> bytes:
 def _table_rows(block: dict) -> tuple[list[str], list[list[str]], str | None]:
     if block["kind"] == "table":
         return block["columns"], block["rows"], block.get("caption")
-    return ["Setting", "Value"], block["items"], None
+    # a report not in English names its settings' columns; an English one, and one stored before they were named, does not
+    return block.get("columns") or ["Setting", "Value"], block["items"], None
 
 
 def _docx_runs(paragraph: Any, text: str, runs: list[dict] | None) -> None:
@@ -330,17 +486,11 @@ def render_pdf(doc: dict) -> bytes:
     from reportlab.platypus import (Image, KeepTogether, ListFlowable, ListItem, Paragraph, SimpleDocTemplate,
                                     Spacer, Table, TableStyle)
 
-    cjk = _has_cjk(json.dumps(doc, ensure_ascii=False))
-    if cjk:
-        font = bold = _rl_register_cjk()
-    else:
-        font, bold = _register_dejavu()
-
-    def fix(value: Any) -> str:
-        return pdf_text(str(value), cjk)
+    fonts = pdf_fonts(doc)
+    font, bold = fonts.regular, fonts.bold
 
     def text(value: Any) -> str:
-        return _escape(fix(value))
+        return fonts.markup(str(value))
 
     styles = {
         "title": ParagraphStyle("title", fontName=bold, fontSize=18, leading=22, spaceAfter=4),
@@ -376,12 +526,12 @@ def render_pdf(doc: dict) -> bytes:
         for block in section["blocks"]:
             kind = block["kind"]
             if kind == "paragraph":
-                story.append(Paragraph(pdf_markup(block["text"], block.get("runs"), cjk, bold), styles["body"]))
+                story.append(Paragraph(pdf_markup(block["text"], block.get("runs"), fonts), styles["body"]))
             elif kind == "note":
                 story.append(Paragraph(text(block["text"]), styles["note"]))
             elif kind == "bullets":
                 item_runs = block.get("itemRuns")
-                items = [ListItem(Paragraph(pdf_markup(item, item_runs[i] if item_runs else None, cjk, bold), styles["body"]))
+                items = [ListItem(Paragraph(pdf_markup(item, item_runs[i] if item_runs else None, fonts), styles["body"]))
                          for i, item in enumerate(block["items"])]
                 story.append(ListFlowable(items, bulletType="bullet", bulletFontName=font))
             elif kind in ("table", "keyValues"):
@@ -397,5 +547,5 @@ def render_pdf(doc: dict) -> bytes:
                 story.append(KeepTogether([image, Paragraph(text(block["caption"]), styles["note"])]))
     out = io.BytesIO()
     SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=18 * mm,
-                      title=fix(doc["title"])).build(story)
+                      title=fonts.text(doc["title"])).build(story)
     return out.getvalue()

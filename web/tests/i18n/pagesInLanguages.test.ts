@@ -10,6 +10,7 @@ import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
 import { HTML_LANG, LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 import { englishIn } from "@/lib/i18n/textLanguage";
+import { languageOf, type ReportDocument } from "@/lib/report/document";
 import { fmtValue } from "@/lib/sim/pyformat";
 import type { CardPayload } from "@/lib/tools/types";
 import { loadRecording } from "@/lib/tutorial/recording";
@@ -20,9 +21,9 @@ import { CONVERSATIONS, MEMORIES, SERVICE_OPTION, conversation, screens, stepScr
 // English (lang="en") and what a person or the assistant wrote (lang="") is taken out, and what is left must be the
 // language's own. The conversations are made on a page in that language (stage 3), as a person there makes them: their
 // warnings, a fit's notes, an option under a run that the page rebuilds (the last run of chat-every-step), the notices and
-// the failures are written in it; those stored before some of their parts stay English's. What stays English is listed in KEPT, each with why, and nothing else may. The
-// checks of each area (tests/i18n/frame.test.ts, dashboard.test.ts, tests/client/*Render.test.ts) cover the states a
-// screen does not reach.
+// the failures are written in it, and so are their reports, titled by the app (stage 4); those stored before some of their
+// parts stay English's. What stays English is listed in KEPT, each with why, and nothing else may. The checks of each area
+// (tests/i18n/frame.test.ts, dashboard.test.ts, tests/client/*Render.test.ts) cover the states a screen does not reach.
 
 const OTHERS = ["es", "fr", "zh"] as const;
 type Other = (typeof OTHERS)[number];
@@ -160,10 +161,14 @@ function stringsUnder(value: unknown, pick: (key: string) => boolean, key = ""):
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, item]) => stringsUnder(item, pick, name)) : [];
 }
 
-/** What the screens are made of, for KEPT: what the tools returned, the reports, and the words of the person and of the assistant. Filled before the checks. */
+/**
+ * What the screens are made of, for KEPT: what the tools returned, the reports written in English (`englishReport`: their
+ * headings, their lines and the titles the app wrote; `givenTitles`: the titles the assistant gave them), and the words of the
+ * person and of the assistant. Filled before the checks.
+ */
 const BEHIND = {
-  sources: [] as string[], fields: new Set<string>(), details: new Set<string>(), repairs: new Set<string>(), service: new Set<string>(), options: new Set<string>(), report: new Set<string>(),
-  storedNotes: [] as string[], person: new Set<string>(), assistant: new Set<string>(),
+  sources: [] as string[], fields: new Set<string>(), details: new Set<string>(), repairs: new Set<string>(), service: new Set<string>(), options: new Set<string>(),
+  englishReport: new Set<string>(), givenTitles: new Set<string>(), storedNotes: [] as string[], person: new Set<string>(), assistant: new Set<string>(),
 };
 /** The screens of what was stored in English: before this stage or from an English page, and the tutorial's recorded conversation. */
 const STORED_SCREENS = /^(?:details-panel-stored|run-stored-\d+|chat-recorded-conversation|shared-conversation)$/;
@@ -174,7 +179,7 @@ async function gather(): Promise<void> {
   const payloadsOf = (turns: DisplayTurn[]) => turns.flatMap((turn) => turn.blocks.flatMap((block) => (block.kind === "tool_result" ? [block.payload] : [])));
   const turns: DisplayTurn[] = [...recording.turns, ...stored(english.turns)];
   const payloads: CardPayload[] = [];
-  const reports: unknown[] = [recording.report];
+  const reports: ReportDocument[] = [recording.report];
   for (const locale of LOCALES) {
     const made = await conversation(locale);
     turns.push(...made.turns, ...made.state, ...made.library);
@@ -190,14 +195,18 @@ async function gather(): Promise<void> {
   BEHIND.repairs = new Set(runs.flatMap((run) => run.repairs.flatMap((repair) => [repair.error, ...(repair.changes?.length ? [`→ ${repair.changes.map((change) => `${change.field}: ${fmtValue(change.from)} → ${fmtValue(change.to)}`).join("; ")}`] : [])])));
   BEHIND.service = new Set(stringsUnder(runs.map((run) => run.stats.diagram), (key) => key === "detail"));
   BEHIND.options = new Set(stringsUnder(runs.map((run) => run.diagnostics ?? []), (key) => key === "label"));
-  BEHIND.report = new Set(stringsUnder([...reports, ...payloads.filter((payload) => payload.kind === "report")], (key) => key === "heading" || key === "subtitle"));
+  // the reports written in English: the tutorial's recorded one and those of the conversation held on an English page (each
+  // as a stored document and as its payload, which says no language); a report written on a page in another language is in it
+  const englishReports = [...reports.filter((report) => languageOf(report) === "en"), ...payloads.filter((payload) => payload.kind === "report" && payload.language === undefined)];
+  const given = new Set(turns.flatMap((turn) => turn.blocks.flatMap((block) => (block.kind === "tool_use" && block.name === "write_report" ? stringsUnder(block.input, (key) => key === "title") : []))));
+  const titles = stringsUnder(englishReports, (key) => key === "title");
+  BEHIND.givenTitles = new Set(titles.filter((title) => given.has(title)));
+  BEHIND.englishReport = new Set([...stringsUnder(englishReports, (key) => key === "heading" || key === "subtitle"), ...titles.filter((title) => !given.has(title))]);
   const storedEnglish = [...english.steps.flatMap(({ outcome }) => (outcome.payload ? [outcome.payload] : [])), ...payloadsOf([...recording.turns, ...stored(english.turns)])];
   BEHIND.storedNotes = stringsUnder(storedEnglish, (key) => key === "warnings" || key.endsWith("_note"));
   BEHIND.person = new Set([...turns.map((turn) => turn.userText), ...CONVERSATIONS.map((item) => item.title), ...MEMORIES.map((memory) => memory.text)].map((words) => words.trim()));
   const assistant = [
     recording.title,
-    ...stringsUnder(reports, (key) => key === "title"),
-    ...stringsUnder(payloads.filter((payload) => payload.kind === "report"), (key) => key === "title"),
     ...turns.flatMap((turn) => turn.blocks.flatMap((block) => (["text", "suggestions", "recap", "web_search", "web_fetch"].includes(block.kind) ? stringsUnder(block, (key) => key !== "kind") : []))),
   ];
   // each whole, and each text of it as its Markdown shows it: a paragraph, an item, a word in bold
@@ -238,7 +247,11 @@ const KEPT: Kept[] = [
   { why: "A run's repairs: the simulation service's error, and the values that were changed.", marked: ["en"], takes: (text) => BEHIND.repairs.has(text) },
   { why: "The simulation service's own words on the arrows of a run's diagram: a rate or a duration, as Starsim's diagram writes it.", marked: ["en"], takes: (text) => BEHIND.service.has(text) },
   { why: "An option under a run whose label the app cannot rebuild, letter for letter, from its intervention: the service's English sentence, whole, which the button sends.", marked: ["en"], takes: (text) => BEHIND.options.has(text) },
-  { why: "A report's headings and its line (\"EpiChat report · version 1 · …\"): English until stage 4. Its title is the assistant's words.", marked: ["en"], takes: (text) => BEHIND.report.has(text) },
+  {
+    why: "A report written in English, before stage 4 or on a page in English, and the tutorial's recorded report (stage 5): its headings, its line (\"EpiChat report · version 1 · …\") and a title the app wrote, as written, marked English (a stored report is not rewritten). Only on the screens of what was stored in English: a report written on a page in another language is in that language.",
+    marked: ["en"],
+    takes: (text, screen) => STORED_SCREENS.test(screen) && BEHIND.englishReport.has(text),
+  },
   {
     why: "A note or a warning stored in English, before this stage or from a page in English, and those of the tutorial's recorded conversation: shown as stored, marked English (stored rows are not rewritten).",
     marked: ["en"],
@@ -246,13 +259,16 @@ const KEPT: Kept[] = [
   },
   { why: "The person's words: their messages, the titles of their conversations and the memories (the test's data, in English), each whole.", marked: [""], takes: (text) => BEHIND.person.has(text) },
   {
-    why: "The assistant's words: its replies, suggestions and recaps, a report's title, what it searched for and the titles of the pages it read (the test's data, in English; the tutorial's recorded conversation too), each whole or a whole text of its Markdown.",
+    why: "The assistant's words: its replies, suggestions and recaps, what it searched for and the titles of the pages it read (the test's data, in English; the tutorial's recorded conversation too), each whole or a whole text of its Markdown.",
     marked: [""],
     takes: (text) => BEHIND.assistant.has(text),
   },
+  {
+    why: "The assistant's words in a report written in English: the title it gave the report (the test's data; the tutorial's recorded report too), marked English with the report it heads, on the screens of what was stored in English. A report's title is marked with the report's language, never as someone's words.",
+    marked: ["en"],
+    takes: (text, screen) => STORED_SCREENS.test(screen) && BEHIND.givenTitles.has(text),
+  },
   // English, and no screen here shows it
-  { why: "The titles of a run's automatic checks: English until stage 4; only the report shows them.", marked: null, takes: null },
-  { why: "A run's warnings in a report: English until stage 4 (the stored run keeps its warnings in English; the page shows those of its payload).", marked: null, takes: null },
   {
     why: "The unit of an asymptomatic share in a literature warning (notes.literature.asymptomaticInUnit): the database's own English word (\"per 100 infections\") inside the translated sentence. No disease of today's database reaches it.",
     marked: null,

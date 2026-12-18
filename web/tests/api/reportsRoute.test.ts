@@ -4,9 +4,10 @@ vi.mock("@/lib/participant.server", () => ({ requireParticipant: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: vi.fn() }));
 vi.mock("@/lib/sim/client", () => ({ createSimClient: vi.fn() }));
 
-import { GET, slugOf } from "@/app/api/reports/[id]/route";
+import { GET } from "@/app/api/reports/[id]/route";
 import { loadSettings } from "@/lib/config";
 import { requireParticipant } from "@/lib/participant.server";
+import { slugOf } from "@/lib/report/fileName";
 import { createSimClient } from "@/lib/sim/client";
 import { adminClient } from "@/lib/supabase/admin";
 import { fakeAdmin } from "../helpers/fakeAdmin";
@@ -77,6 +78,16 @@ describe("GET /api/reports/[id]", () => {
     expect((await get(REPORT, "?format=md")).status).toBe(500);
     vi.mocked(requireParticipant).mockResolvedValue({ ok: false, response: new Response(null, { status: 401 }) });
     expect((await get(REPORT, "?format=md")).status).toBe(401);
+  });
+
+  it("names the file of a title in another script in its own letters too, beside an ASCII name", async () => {
+    const titled = (title: string, version: number) => vi.mocked(adminClient).mockImplementation(() => fakeAdmin({ reports: [{ data: { ...ROW, title, version, document: { ...DOC, title, language: "es" } } }] }).client);
+    titled("Sarampión en Kenia", 2);
+    expect((await get(REPORT, "?format=md")).headers.get("content-disposition")).toBe(`attachment; filename="sarampion-en-kenia-v2.md"; filename*=UTF-8''sarampi%C3%B3n-en-kenia-v2.md`);
+    expect((await get(REPORT, "?format=html")).headers.get("content-disposition")).toBe("inline");
+    titled("肯尼亚麻疹疫情", 1);
+    expect((await get(REPORT, "?format=pdf")).headers.get("content-disposition")).toBe(`attachment; filename="report-v1.pdf"; filename*=UTF-8''%E8%82%AF%E5%B0%BC%E4%BA%9A%E9%BA%BB%E7%96%B9%E7%96%AB%E6%83%85-v1.pdf`);
+    expect((await get(REPORT, "?format=html&download=1")).headers.get("content-disposition")).toBe(`attachment; filename="report-v1.html"; filename*=UTF-8''%E8%82%AF%E5%B0%BC%E4%BA%9A%E9%BA%BB%E7%96%B9%E7%96%AB%E6%83%85-v1.html`);
   });
 
   it("slugs titles for file names", () => {
