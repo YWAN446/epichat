@@ -392,8 +392,9 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      service's own words on a run's diagram, an
      option under a run whose label the app cannot rebuild, the list of
      languages offered under the profile's "Preferred language", the terms,
-     the privacy notice and the sign-in emails; until stage 5 the tutorial,
-     with the report of its recorded conversation.
+     the privacy notice and the sign-in emails; and the tutorial's practice
+     conversation, in a language that has no recording of its own (see
+     stage 5 below).
      `web/tests/i18n/pagesInLanguages.test.ts` lists each with why (`KEPT`).
 
      Since stage 4 a report is written in the language of the page it is
@@ -441,6 +442,30 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      the Chinese catalogue gains a character the subset lacks,
      `sim/tests/test_report_render.py` fails and names it: make the font
      again as the README says, and commit it.
+
+     Since stage 5 the tutorial's cards, top bar, list column and Dashboard
+     follow the page's language, and its practice conversation follows the
+     recording that is played. A language plays its own recording when
+     there is one and it still matches the page's buttons; a language
+     without one plays the English conversation inside the translated
+     tutorial, under a line above the top bar that says the practice
+     conversation is in English for now. Nothing needs a migration or a new
+     setting. The tutorial has no language menu: a person reaches it in
+     their language, and a language changed elsewhere takes effect on
+     reload, which puts them back on the same step. A recording is a real
+     conversation made on the live site in that language under a researcher
+     account and exported with `web/scripts/export-recording.mjs`;
+     `web/data/tutorial/NOTES.md` is the authority on which buttons to
+     press, the command, what the export changes, and what to do when a
+     wording change breaks a recording. The export reads the live database
+     with the secret key, so run it only with the owner's yes, and never
+     edit a recording by hand. Today only English has a recording in the
+     repository (`web/data/tutorial/recording.json`). The Spanish, French
+     and Chinese conversations are made on the live site and wait for the
+     owner's yes to be exported; each then arrives by adding its file and
+     one line (`RECORDINGS` in `web/lib/tutorial/recordings.ts`, `RECORDED`
+     in `web/lib/tutorial/recorded.ts`), after which the assistant is no
+     longer told that language's tutorial is English.
   3. The language was tried on production with a researcher account: the
      menu, the Dashboard's tabs and sections, a conversation with a run (its
      warnings, the options under it and its charts), a fit to counts (the
