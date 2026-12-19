@@ -1,0 +1,72 @@
+step 0.0 target: centre
+step 0.0 text: A 5-minute practice run. You'll set up a small outbreak, run it, and find the results. Nothing here is sent or saved.
+step 0.1 target: column-list
+step 0.1 text: Your conversations are listed here. Each one keeps its own scenario, runs and report.
+step 0.1 folded target: menu-button
+step 0.1 folded text: Behind this button: your conversations are listed here. Each one keeps its own scenario, runs and report.
+step 0.2 target: column-conversation
+step 0.2 text: This is where you talk to the assistant: ask in plain words, or press a suggested reply.
+step 0.3 target: column-dashboard
+step 0.3 text: The Dashboard keeps the record of this conversation: the scenario, its data, every run and the report. Profile holds your own settings.
+step 0.3 folded target: dashboard-button
+step 0.3 folded text: Behind this button: the Dashboard keeps the record of this conversation: the scenario, its data, every run and the report. Profile holds your own settings.
+step 1.0 target: example
+step 1.0 text: Start by asking. Examples like this one are a quick way in; later you can type anything.
+step 1.1 target: answer
+step 1.1 text: The assistant proposes a setup and asks before going on. Suggested replies are below the answer.
+step 2.0 target: panel-scenario
+step 2.0 text: The conversation is where you ask; the Dashboard keeps the record. Open Scenario to see the setup the assistant just proposed.
+step 2.1 target: panel-scenario-section
+step 2.1 text: The setup so far: disease, place, and what will be simulated.
+step 3.0 target: reply
+step 3.0 text: The assistant asks before it looks anything up. Press this reply to fetch real data for Kenya.
+step 3.1 target: answer
+step 3.1 text: The assistant fetched the data and says what it found.
+step 3.2 target: panel-data
+step 3.2 text: Every number has a source. Open Data to see where the population, birth rate and vaccine coverage came from.
+step 3.3 target: panel-data-section
+step 3.3 text: Each figure with its source and year.
+step 4.0 target: reply
+step 4.0 text: Suggested replies save typing. Press this one to run the simulation.
+step 4.1 target: answer
+step 4.1 text: The run is done. The answer gives the headline numbers.
+step 4.2 target: panel-runs
+step 4.2 text: The run is in the Dashboard too. Open Runs.
+step 4.3 target: panel-runs-section
+step 4.3 text: Each run's key numbers, and a chart of the outbreak.
+step 5.0 target: view-incidence
+step 5.0 text: The same run, seen another way. Switch the chart to Incidence.
+step 5.1 target: chart
+step 5.1 text: New cases per day. The other buttons show the same run in other ways.
+step 6.0 target: option
+step 6.0 text: Try a what-if. This adds a vaccination campaign and runs again.
+step 6.1 target: panel-runs-section
+step 6.1 text: Both runs are here now, one above the other, so you can compare them.
+step 7.0 target: panel-parameters
+step 7.0 text: Open Parameters to see the exact values the runs used.
+step 7.1 target: panel-parameters-section
+step 7.1 text: The exact values the runs used are here, with where each came from.
+step 8.0 target: reply
+step 8.0 text: Ask for a report when you're done.
+step 8.1 target: answer
+step 8.1 text: The assistant wrote the report.
+step 8.2 target: panel-report
+step 8.2 text: Your report and its downloads live in the Dashboard. Open Report.
+step 8.3 target: practice-report
+step 8.3 text: Open the practice report as HTML or Markdown if you like, then press Next.
+step 9.0 target: tab-profile
+step 9.0 text: Your profile shapes how the assistant answers. Open Profile.
+step 9.1 target: panel-profile
+step 9.1 text: Your answers from sign-up. Change them here and the assistant adapts.
+step 10.0 target: centre
+step 10.0 text: That's the tour. The Dashboard will fill in as you go.
+open the dashboard: Press Dashboard to open it.
+
+the workspace's own texts
+answering: The assistant is answering…
+placeholder: Typing is off in the practice run.
+list title: Practice run
+list note: A recorded example. Your own conversations will be listed here.
+report before there is one: Ask the assistant for a report and it appears here, with downloads.
+practice report, a wrong format: The practice report is available as HTML or Markdown.
+buttons: Start | Skip the tutorial | Next | Start my own conversation | End tutorial | Skip step

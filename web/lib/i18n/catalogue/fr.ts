@@ -8,6 +8,7 @@ import { results } from "./fr/results";
 import { report } from "./fr/report";
 import { profile } from "./fr/profile";
 import { firstSteps } from "./fr/firstSteps";
+import { tutorial } from "./fr/tutorial";
 import { chat } from "./fr/chat";
 import { suggestions } from "./fr/suggestions";
 import { data } from "./fr/data";
@@ -53,6 +54,7 @@ export const fr: Catalogue = {
   problems,
   profile,
   firstSteps,
+  tutorial,
   signIn: {
     tagline: "Posez une question d'épidémiologie en langage courant et obtenez une simulation Starsim validée, fondée sur des données réelles. Un prototype de recherche d'Emory University.",
     googleDidNotFinish: "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre adresse e-mail.",

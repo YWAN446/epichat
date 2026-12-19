@@ -41,6 +41,7 @@ export const data: Catalogue["data"] = {
     hiv_prevalence: "艾滋病病毒感染率",
     diabetes_prevalence: "糖尿病患病率",
     hepb_prevalence: "乙型肝炎患病率",
+    age_distribution_pct: "年龄分布（百分比）",
     household_size_kept: "保留的家庭户规模",
     contact_matrix_note: "接触矩阵说明",
     r0_unreachable_on_new_network: "新网络下无法达到的 R₀",

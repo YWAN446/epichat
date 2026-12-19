@@ -1,16 +1,12 @@
 import { redirect } from "next/navigation";
-import { EnTexts } from "@/components/i18n/EnTexts";
 import { SessionProvider } from "@/components/SessionProvider";
 import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import { TUTORIAL_ENTRIES, type TutorialEntry } from "@/lib/enums";
-import { catalogueFor } from "@/lib/i18n/catalogue";
-import { HTML_LANG } from "@/lib/i18n/locales";
 import { requestLocale } from "@/lib/i18n/server";
-import { englishIn } from "@/lib/i18n/textLanguage";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { supabaseProfileStore } from "@/lib/profiles";
-import { loadRecording } from "@/lib/tutorial/recording";
+import { recordingFor } from "@/lib/tutorial/recordings";
 import { tutorialStartedBefore } from "@/lib/tutorial/seen";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -18,8 +14,11 @@ export const dynamic = "force-dynamic";
 
 /**
  * The first-use tutorial: a recorded practice conversation on the real workspace. Nothing here reaches the assistant.
- * It stays English inside until its own stage (its steps and the recording are English), with no language menu; on a
- * page in another language one line above it says so, in that language.
+ * It is in the page's language. It plays the practice conversation recorded in that language, or the English one where
+ * the language has none (or where its recording no longer matches its buttons): then the conversation column is English,
+ * marked so, and one line above the top bar says so in the page's language. It has no language menu: the dimming covers
+ * the top bar for the whole tutorial, so a menu there could be seen but never pressed. A person arrives already in their
+ * language, and a language changed elsewhere takes effect here on reload.
  */
 export default async function TutorialPage({ searchParams }: { searchParams: Promise<{ entry?: string | string[] }> }) {
   const participant = await loadParticipant();
@@ -27,8 +26,9 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
   if (destination || !participant.user) redirect(destination ?? "/sign-in");
 
   // A recording the steps cannot play must never strand a participant: the chat is always there.
-  const recording = loadRecording();
-  if (!recording) redirect("/chat?from=tutorial");
+  const locale = await requestLocale();
+  const played = recordingFor(locale);
+  if (!played) redirect("/chat?from=tutorial");
 
   // Seen from the moment the page opens, recorded here rather than by the browser, so leaving can never lead back in.
   // A replay is someone who has started it before; a declined offer is not a start.
@@ -40,29 +40,19 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
 
   const { entry: asked } = await searchParams;
   const entry: TutorialEntry = (TUTORIAL_ENTRIES as readonly string[]).includes(String(asked)) ? (asked as TutorialEntry) : "menu";
-  const locale = await requestLocale();
-  const notice = locale !== "en" && (
-    <p lang={HTML_LANG[locale]} className="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">
-      {catalogueFor(locale).firstSteps.tutorialInEnglish}
-    </p>
-  );
 
-  const workspace = (
-    <TutorialWorkspace
-      recording={recording}
-      profile={participant.profile?.fields ?? EMPTY_PROFILE}
-      replay={replay}
-      entry={entry}
-      contactEmail={participant.settings.contactEmail}
-      languages={[]}
-      notice={notice}
-    />
-  );
-
+  // The page's texts are the layout's (app/layout.tsx), from the same requestLocale().
   return (
     <SessionProvider>
-      {/* an English page renders the workspace as it always did: the element that marks it English is for another language's page */}
-      <EnTexts>{locale === "en" ? workspace : <div {...englishIn(locale)} className="contents">{workspace}</div>}</EnTexts>
+      <TutorialWorkspace
+        recording={played.recording}
+        spoken={played.language}
+        profile={participant.profile?.fields ?? EMPTY_PROFILE}
+        replay={replay}
+        entry={entry}
+        contactEmail={participant.settings.contactEmail}
+        languages={[]}
+      />
     </SessionProvider>
   );
 }

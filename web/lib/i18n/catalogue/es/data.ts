@@ -47,6 +47,7 @@ export const data: Catalogue["data"] = {
     hiv_prevalence: "Prevalencia del VIH",
     diabetes_prevalence: "Prevalencia de diabetes",
     hepb_prevalence: "Prevalencia de hepatitis B",
+    age_distribution_pct: "Distribución por edad, en porcentaje",
     household_size_kept: "Tamaño del hogar mantenido",
     contact_matrix_note: "Nota sobre la matriz de contactos",
     r0_unreachable_on_new_network: "R₀ inalcanzable con la nueva red",

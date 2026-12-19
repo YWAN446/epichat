@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type Ref } from "react";
+import { useTexts } from "@/components/i18n/TextsContext";
 import { TUTORIAL_LAST_STEP } from "@/lib/enums";
 import { CARD_WIDTH } from "@/lib/tutorial/spotlight";
 
@@ -8,7 +9,7 @@ export type StepCardProps = {
   /** Skip step: does the step for the participant. Absent on the first and last cards. */
   onSkip?: () => void;
   onEnd: () => void;
-  /** The way out's wording; "End tutorial" unless the card says otherwise. */
+  /** The way out's wording; "End tutorial" (tutorial.buttons.end) unless the card says otherwise. */
   endLabel?: string;
   /** The card's own button: Start, Next when a target cannot be found, Start my own conversation. */
   primary?: { label: string; onPress: () => void };
@@ -18,14 +19,16 @@ const OUTLINE = "rounded-full border border-accent px-3 py-1 text-xs font-semibo
 const WAY_OUT = "rounded-full px-2.5 py-1 text-xs font-medium text-accent underline-offset-2 hover:text-accent-deep hover:underline";
 
 /** One tutorial card: a coloured band with the step count, what to do, and always a way out. */
-export function StepCard({ step, text, onSkip, onEnd, endLabel = "End tutorial", primary, style, cardRef }: StepCardProps & { style?: CSSProperties; cardRef?: Ref<HTMLDivElement> }) {
+export function StepCard({ step, text, onSkip, onEnd, endLabel, primary, style, cardRef }: StepCardProps & { style?: CSSProperties; cardRef?: Ref<HTMLDivElement> }) {
   const textId = useId();
-  const band = step === 0 ? "Practice run" : step < TUTORIAL_LAST_STEP ? `Step ${step} of ${TUTORIAL_LAST_STEP}` : "Finished";
+  const t = useTexts().tutorial;
+  // in capitals by the band's style, not by its text
+  const band = step === 0 ? t.band.practice : step < TUTORIAL_LAST_STEP ? t.band.step(step, TUTORIAL_LAST_STEP) : t.band.finished;
   return (
     <div
       ref={cardRef}
       role="dialog"
-      aria-label="Tutorial"
+      aria-label={t.name}
       aria-describedby={textId}
       tabIndex={-1}
       style={{ width: CARD_WIDTH, maxWidth: "calc(100vw - 16px)", ...style }}
@@ -43,11 +46,11 @@ export function StepCard({ step, text, onSkip, onEnd, endLabel = "End tutorial",
         )}
         {onSkip && (
           <button type="button" onClick={onSkip} className={OUTLINE}>
-            Skip step
+            {t.buttons.skipStep}
           </button>
         )}
         <button type="button" onClick={onEnd} className={WAY_OUT}>
-          {endLabel}
+          {endLabel ?? t.buttons.end}
         </button>
       </div>
     </div>

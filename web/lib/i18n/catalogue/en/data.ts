@@ -51,6 +51,7 @@ export const data = {
     diabetes_prevalence: "Diabetes prevalence",
     hepb_prevalence: "Hepatitis B prevalence",
     // named as English showed them before they were named here, by their keys in words (the owner may reword them)
+    age_distribution_pct: "Age distribution pct",
     household_size_kept: "Household size kept",
     contact_matrix_note: "Contact matrix note",
     r0_unreachable_on_new_network: "R0 unreachable on new network",

@@ -27,7 +27,8 @@ describe("the ways into the tutorial", () => {
     expect(tutorialEntry(null, 3, { fromTutorial: true })).toBe("none");
     expect(tutorialEntry(null, 3, { playable: false })).toBe("none");
     const page = read("app/chat/page.tsx");
-    for (const piece of ["searchParams", 'from === "tutorial"', "loadRecording()"]) expect(page).toContain(piece);
+    // playable in the page's language: its own recording, or the English one it falls back to (tests/tutorial/recording.test.ts)
+    for (const piece of ["searchParams", 'from === "tutorial"', "const locale = await requestLocale();", "playable: recordingFor(locale) !== null"]) expect(page).toContain(piece);
     const tutorial = read("app/tutorial/page.tsx");
     for (const piece of ["markTutorialSeen(", "tutorialStartedBefore("]) expect(tutorial).toContain(piece);
     expect(tutorial.indexOf("markTutorialSeen(")).toBeLessThan(tutorial.indexOf("<TutorialWorkspace"));

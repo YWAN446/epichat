@@ -1,11 +1,13 @@
 /**
- * The first-use tutorial's steps (tutorial spec, "The steps"; polish spec): what each card says, what it points at,
- * and what completes it. A press part is completed by the participant's own action on the target; a look part
+ * The first-use tutorial's steps (tutorial spec, "The steps"; polish spec): which card each shows (its text, a key of the
+ * catalogue's tutorial cards), what it points at, and what completes it. A press part is completed by the participant's own action on the target; a look part
  * highlights what just changed and waits for Next.
  */
 import type { DetailsSection } from "@/components/panel/DetailsPanel";
 import type { PanelTab } from "@/components/panel/PanelTabs";
 import type { ChartView } from "@/lib/client/chart";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Recording } from "./recording";
 
 /** Something the participant did on the practice screen. */
 export type TutorialAction =
@@ -47,117 +49,145 @@ export type Target =
   | "view-incidence"
   | "chart";
 
+/** A card's text: a key of the catalogue's tutorial cards, read in the page's language by cardText. */
+export type CardText = keyof Catalogue["tutorial"]["cards"];
+
+/** Which of the recording's chip texts a part presses: one of its named presses, or the reply to one of its questions (counted from 0). */
+export type Press = "example" | "dataReply" | "runReply" | "option" | "reportReply" | { question: number };
+
 export type Part = {
   target: Target;
-  text: string;
+  text: CardText;
   /** The action that completes the part. */
   completes: TutorialAction;
   /** Turns of the recording on show once the part is complete; absent: unchanged. */
   showTurns?: number;
   /** Which of the recording's chip texts this part presses. */
-  press?: "example" | "dataReply" | "runReply" | "option" | "reportReply";
+  press?: Press;
   /** The tour: what the card points at and says while that column is folded behind its button. */
-  folded?: { column: "list" | "dashboard"; target: Target; text: string };
+  folded?: { column: "list" | "dashboard"; target: Target; text: CardText };
 };
 
 export type Step = { number: number; parts: Part[] };
 
 const open = (section: DetailsSection): TutorialAction => ({ type: "section", section, open: true });
-const look = (target: Target, text: string): Part => ({ target, text, completes: { type: "next" } });
+const look = (target: Target, text: CardText): Part => ({ target, text, completes: { type: "next" } });
 
 /** A look highlights something and waits for Next; every other part waits for the participant's own press. */
 export function isLook(part: Part): boolean {
   return part.completes.type === "next";
 }
 
-const LIST_TEXT = "Your conversations are listed here. Each one keeps its own scenario, runs and report.";
-const DASHBOARD_TEXT = "The Dashboard keeps the record of this conversation: the scenario, its data, every run and the report. Profile holds your own settings.";
-const behind = (text: string) => `Behind this button: ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
-
-export const STEPS: Step[] = [
+/** The steps of a recording with no question before the run. */
+const BASE: Step[] = [
   {
     number: 0,
     parts: [
-      { target: "centre", text: "A 5-minute practice run. You'll set up a small outbreak, run it, and find the results. Nothing here is sent or saved.", completes: { type: "start" } },
-      { ...look("column-list", LIST_TEXT), folded: { column: "list", target: "menu-button", text: behind(LIST_TEXT) } },
-      look("column-conversation", "This is where you talk to the assistant: ask in plain words, or press a suggested reply."),
-      { ...look("column-dashboard", DASHBOARD_TEXT), folded: { column: "dashboard", target: "dashboard-button", text: behind(DASHBOARD_TEXT) } },
+      { target: "centre", text: "start", completes: { type: "start" } },
+      { ...look("column-list", "list"), folded: { column: "list", target: "menu-button", text: "listFolded" } },
+      look("column-conversation", "conversation"),
+      { ...look("column-dashboard", "dashboard"), folded: { column: "dashboard", target: "dashboard-button", text: "dashboardFolded" } },
     ],
   },
   {
     number: 1,
     parts: [
-      { target: "example", text: "Start by asking. Examples like this one are a quick way in; later you can type anything.", completes: { type: "example" }, showTurns: 1, press: "example" },
-      look("answer", "The assistant proposes a setup and asks before going on. Suggested replies are below the answer."),
+      { target: "example", text: "example", completes: { type: "example" }, showTurns: 1, press: "example" },
+      look("answer", "proposal"),
     ],
   },
   {
     number: 2,
     parts: [
-      { target: "panel-scenario", text: "The conversation is where you ask; the Dashboard keeps the record. Open Scenario to see the setup the assistant just proposed.", completes: open("scenario") },
-      look("panel-scenario-section", "The setup so far: disease, place, and what will be simulated."),
+      { target: "panel-scenario", text: "openScenario", completes: open("scenario") },
+      look("panel-scenario-section", "scenario"),
     ],
   },
   {
     number: 3,
     parts: [
-      { target: "reply", text: "The assistant asks before it looks anything up. Press this reply to fetch real data for Kenya.", completes: { type: "reply" }, showTurns: 2, press: "dataReply" },
-      look("answer", "The assistant fetched the data and says what it found."),
-      { target: "panel-data", text: "Every number has a source. Open Data to see where the population, birth rate and vaccine coverage came from.", completes: open("data") },
-      look("panel-data-section", "Each figure with its source and year."),
+      { target: "reply", text: "dataReply", completes: { type: "reply" }, showTurns: 2, press: "dataReply" },
+      look("answer", "dataFetched"),
+      { target: "panel-data", text: "openData", completes: open("data") },
+      look("panel-data-section", "data"),
     ],
   },
   {
     number: 4,
     parts: [
-      { target: "reply", text: "Suggested replies save typing. Press this one to run the simulation.", completes: { type: "reply" }, showTurns: 3, press: "runReply" },
-      look("answer", "The run is done. The answer gives the headline numbers."),
-      { target: "panel-runs", text: "The run is in the Dashboard too. Open Runs.", completes: open("runs") },
-      look("panel-runs-section", "Each run's key numbers, and a chart of the outbreak."),
+      { target: "reply", text: "runReply", completes: { type: "reply" }, showTurns: 3, press: "runReply" },
+      look("answer", "runDone"),
+      { target: "panel-runs", text: "openRuns", completes: open("runs") },
+      look("panel-runs-section", "runs"),
     ],
   },
   {
     number: 5,
     parts: [
-      { target: "view-incidence", text: "The same run, seen another way. Switch the chart to Incidence.", completes: { type: "view", view: "incidence" } },
-      look("chart", "New cases per day. The other buttons show the same run in other ways."),
+      { target: "view-incidence", text: "incidence", completes: { type: "view", view: "incidence" } },
+      look("chart", "chart"),
     ],
   },
   {
     number: 6,
     parts: [
-      { target: "option", text: "Try a what-if. This adds a vaccination campaign and runs again.", completes: { type: "option" }, showTurns: 4, press: "option" },
-      look("panel-runs-section", "Both runs are here now, one above the other, so you can compare them."),
+      { target: "option", text: "option", completes: { type: "option" }, showTurns: 4, press: "option" },
+      look("panel-runs-section", "bothRuns"),
     ],
   },
   {
     number: 7,
     parts: [
-      { target: "panel-parameters", text: "Open Parameters to see the exact values the runs used.", completes: open("parameters") },
-      look("panel-parameters-section", "The exact values the runs used are here, with where each came from."),
+      { target: "panel-parameters", text: "openParameters", completes: open("parameters") },
+      look("panel-parameters-section", "parameters"),
     ],
   },
   {
     number: 8,
     parts: [
-      { target: "reply", text: "Ask for a report when you're done.", completes: { type: "reply" }, showTurns: 5, press: "reportReply" },
-      look("answer", "The assistant wrote the report."),
-      { target: "panel-report", text: "Your report and its downloads live in the Dashboard. Open Report.", completes: open("report") },
-      look("practice-report", "Open the practice report as HTML or Markdown if you like, then press Next."),
+      { target: "reply", text: "reportReply", completes: { type: "reply" }, showTurns: 5, press: "reportReply" },
+      look("answer", "reportWritten"),
+      { target: "panel-report", text: "openReport", completes: open("report") },
+      look("practice-report", "downloads"),
     ],
   },
   {
     number: 9,
     parts: [
-      { target: "tab-profile", text: "Your profile shapes how the assistant answers. Open Profile.", completes: { type: "tab", tab: "profile" } },
-      look("panel-profile", "Your answers from sign-up. Change them here and the assistant adapts."),
+      { target: "tab-profile", text: "openProfile", completes: { type: "tab", tab: "profile" } },
+      look("panel-profile", "profile"),
     ],
   },
   {
     number: 10,
-    parts: [{ target: "centre", text: "That's the tour. The Dashboard will fill in as you go.", completes: { type: "finish" } }],
+    parts: [{ target: "centre", text: "finish", completes: { type: "finish" } }],
   },
 ];
+
+/** The step whose first press is the reply that runs: a recording's questions are answered at its start. */
+const RUN_STEP = 4;
+
+/**
+ * The steps for a recording with `questions` replies between the data and the run: at the start of step 4, one press
+ * per question, each showing its turn; every turn after them shows that many turns later. The steps keep their
+ * numbers, so the step events do not change.
+ */
+export function stepsFor(questions: number): Step[] {
+  const question = (i: number): Part => ({ target: "reply", text: "question", completes: { type: "reply" }, showTurns: 3 + i, press: { question: i } });
+  return BASE.map((step) => {
+    if (step.number < RUN_STEP) return step;
+    const parts = step.parts.map((part) => (part.showTurns === undefined ? part : { ...part, showTurns: part.showTurns + questions }));
+    return { ...step, parts: step.number === RUN_STEP ? [...Array.from({ length: questions }, (_, i) => question(i)), ...parts] : parts };
+  });
+}
+
+/** The steps of a recording with no question before the run, as the English one is. */
+export const STEPS: Step[] = stepsFor(0);
+
+/** The chip text a part presses, from the recording it plays. */
+export function pressText(recording: Recording, press: Press): string {
+  return typeof press === "string" ? recording.press[press] : (recording.press.questions?.[press.question] ?? "");
+}
 
 /** The targets that live in the Dashboard, hidden behind its button below 1024 px. */
 export const DASHBOARD_TARGETS: ReadonlySet<Target> = new Set<Target>([
@@ -165,7 +195,34 @@ export const DASHBOARD_TARGETS: ReadonlySet<Target> = new Set<Target>([
   "panel-report", "practice-report", "view-incidence", "chart", "tab-profile", "panel-profile",
 ]);
 
-export const OPEN_DASHBOARD_TEXT = "Press Dashboard to open it.";
+type Cards = Catalogue["tutorial"]["cards"];
+/** The cards that name a part of the screen, each with that part's label from the same catalogue, in the order the entry takes them. */
+type Labels = { [K in CardText as Cards[K] extends string ? never : K]: (t: Catalogue) => Cards[K] extends (...args: infer A) => string ? A : never };
+
+/**
+ * Where each card that names a part of the screen finds its label: the entry the screen itself shows it by, so that a card
+ * names a button by the words on the button, in every language and after a reader changes the label.
+ */
+export const CARD_LABELS: Labels = {
+  dashboard: (t) => [t.header.dashboard, t.dashboard.tabs.profile],
+  dashboardFolded: (t) => [t.header.dashboard, t.dashboard.tabs.profile],
+  openScenario: (t) => [t.header.dashboard, t.dashboard.sections.scenario],
+  openData: (t) => [t.dashboard.sections.data],
+  openRuns: (t) => [t.header.dashboard, t.dashboard.sections.runs],
+  incidence: (t) => [t.charts.views.incidence],
+  openParameters: (t) => [t.dashboard.sections.parameters],
+  openReport: (t) => [t.header.dashboard, t.dashboard.sections.report],
+  downloads: (t) => [t.tutorial.buttons.next],
+  openProfile: (t) => [t.dashboard.tabs.profile],
+  finish: (t) => [t.header.dashboard],
+  openDashboard: (t) => [t.header.dashboard],
+};
+
+/** A card's text in the language of `t`, with the labels of the parts of the screen it names. */
+export function cardText(t: Catalogue, key: CardText): string {
+  const entry: string | ((...labels: string[]) => string) = t.tutorial.cards[key];
+  return typeof entry === "string" ? entry : entry(...CARD_LABELS[key as keyof Labels](t));
+}
 
 /** The part as the card shows it: a tour card whose column is folded away points at the button that opens it. */
 export function shownPart(part: Part, columns: { listFolded: boolean; dashboardFolded: boolean }): Part {

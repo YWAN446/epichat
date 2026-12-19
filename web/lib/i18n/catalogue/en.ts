@@ -18,6 +18,7 @@ import { results } from "./en/results";
 import { report } from "./en/report";
 import { profile } from "./en/profile";
 import { firstSteps } from "./en/firstSteps";
+import { tutorial } from "./en/tutorial";
 import { chat } from "./en/chat";
 import { suggestions } from "./en/suggestions";
 import { data } from "./en/data";
@@ -66,6 +67,7 @@ export const en = {
   problems,
   profile,
   firstSteps,
+  tutorial,
   signIn: {
     tagline: "Ask an epidemiological question in plain language and get a validated Starsim simulation, grounded in real data. A research prototype from Emory University.",
     googleDidNotFinish: "Google sign-in did not finish. Try again, or use your email address.",

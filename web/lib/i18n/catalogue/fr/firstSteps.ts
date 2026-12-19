@@ -6,5 +6,4 @@ export const firstSteps: Catalogue["firstSteps"] = {
   signedInAs: (email: string) => `Session ouverte avec l'adresse ${email}.`,
   studyHeading: "Étude d'utilisabilité",
   backToChat: "Retour à la conversation",
-  tutorialInEnglish: "Le tutoriel est en anglais pour le moment.",
 };

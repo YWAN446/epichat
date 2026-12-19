@@ -1,0 +1,133 @@
+# Measles in Kenya: unmitigated outbreak vs. reactive vaccination campaign (SEIR, agent-based, 1 year)
+
+*EpiChat report · version 1 · 22 November 2026*
+
+## Summary
+
+This scenario models a national measles outbreak in Kenya with literature-consensus parameters (R0 15, 12-day latent period, 8-day infectious period, 1.5% case fatality ratio), UN population data, Kenya's Prem 2021 contact matrix, and WHO/UNICEF 2025 first-dose coverage (80%) treated as immunity at the start. With R0 near 15, 80% immunity is well below the herd-immunity threshold of about 93%, so the effective reproduction number at the start is about 3. Without a response, nearly all of the remaining susceptible people are infected within the year (Run 1). A reactive campaign from day 30 to day 60 (Run 2: 70% coverage, 90% efficacy, both illustrative) cuts infections and deaths by about two thirds and ends the epidemic about a month earlier. The campaign was offered to everyone regardless of vaccination status, so most doses went to people who were already immune; targeting by age or place is the obvious way to get more effect per dose. Both runs overstate absolute numbers because immunity is spread evenly across ages and the whole country mixes as one population. Read the relative effect of the campaign as the more robust result. These are illustrative scenarios, not forecasts.
+
+## Key results
+
+**Results by run**
+
+| Run | Peak day | Peak infections | Attack rate | Disease deaths | Doses |
+| --- | --- | --- | --- | --- | --- |
+| Run 1 | Day 94 | 1,741,501 | 19.3% | 170,046 | — |
+| Run 2, vaccine coverage 70% | Day 65 | 504,273 | 7.2% | 58,636 | 41,649,443 |
+
+*Figure: People infected over time, every run. The chart is in the HTML and PDF versions of this report.*
+
+## What the results mean
+
+Run 1 (baseline, no response) shows the immunity gap in Kenya. With R0 around 15 and 80% immune at the start, the effective reproduction number is about 3, and the outbreak runs until it has used up nearly all the susceptible people, as the final-size equation predicts. Deaths follow directly from the assumed 1.5% case fatality ratio, so they scale with the CFR across the review's 0.5–6% range.
+
+Run 2 adds a reactive mass campaign starting on day 30, when about 1% of agents had been infected. Compared with Run 1:
+
+- The epidemic turns around earlier, because the campaign pushes the effective reproduction number below 1 while the curve is still rising. The earlier peak reflects a truncated rise, not faster spread.
+- Total infections and deaths fall by about two thirds, and the peak falls by more than two thirds.
+- Most of the infections that remain happened before or during the campaign window, while protection was building. The start date is therefore the main lever on how much the campaign can avert.
+- The campaign was untargeted, so with 80% already immune only about one dose in five reached a susceptible person. Restricting it by age or place would likely keep most of the benefit with a much smaller campaign.
+
+The recorded R0 (about 15) is approximate, as in any run as agents. It is the baseline value: the run does not report the effective reproduction number after vaccination.
+
+## What was modelled
+
+| Setting | Value |
+| --- | --- |
+| Disease | Measles |
+| Model | SEIR |
+| Country | Kenya |
+| Population | 58,636,412 |
+| Agents | 10,000 |
+| Duration | 1 year |
+| R₀ (approx.) | 15.0 |
+| Infectious period | 8 days |
+| Exposed period | 12 days |
+| Interventions | Run 1: none; Run 2: vaccine |
+| Ran as | agents (simulated people) |
+
+**Data sources**
+
+| Source | Field | Value | Citation |
+| --- | --- | --- | --- |
+| UN World Population Prospects | Birth rate | 27.11 per 1,000 per year | UN WPP 2024, Kenya (KEN), 2023 |
+| UN World Population Prospects | Death rate | 7.211 per 1,000 per year | UN WPP 2024, Kenya (KEN), 2023 |
+| UN World Population Prospects | Country population | 58,636,412 | UN WPP 2024, Kenya (KEN), 2026 |
+| Source | Age distribution pct | 65+: 3, 0-17: 43.9, 18-64: 53.1 | UN World Population Prospects 2024, population by single year of age, medium variant (bundled table) |
+| Source | Household size | 3.75 people | UN DESA Population Division, Household Size and Composition 2026 (bundled table) |
+| Source | Contact matrix | Prem 2021, Kenya | Prem, van Zandvoort et al. 2021, synthetic contact matrices for 177 countries, all locations (bundled table) |
+| WHO/UNICEF immunization estimates | Measles, first dose (MCV1) coverage | 80% | WHO/UNICEF estimates, KEN, 2025 |
+| WHO/UNICEF immunization estimates | Measles, second dose (MCV2) coverage | 81% | WHO/UNICEF estimates, KEN, 2025 |
+
+## Decisions made
+
+- Measles in Kenya, SEIR, 1 year, whole country, run as agents
+- Database values: R0 15, latent 12 d, infectious 8 d, CFR 1.5%
+- UN WPP 2024 demographics; Prem 2021 Kenya contacts; MCV1 80% as day-0 immunity
+- Run 1: no interventions; ~all non-immune infected
+- Run 2: + campaign 70% coverage, 90% efficacy, days 30–60 (illustrative); infections −63%
+- User exploring intervention scenarios
+
+## Limitations and assumptions
+
+- Immunity at the start: WHO/UNICEF MCV1 coverage (80%) was applied as immunity at day 0, spread evenly across all ages, and assumed fully protective. In reality most adults are immune through past infection, susceptible people are concentrated in young children and low-coverage communities, and one-dose efficacy is below 100%. This puts too many susceptible people among adults and inflates the outbreak.
+- Data quality: the 2025 estimates show MCV2 (81%) above MCV1 (80%), which is implausible and suggests problems with administrative denominators.
+- Mixing: the population mixes by age through a national contact matrix but is otherwise homogeneous, with no geography, counties, urban/rural structure, refugee camps or travel. Real Kenyan outbreaks are local and much smaller.
+- Seeding: the default seeding (0.05% of agents, tens of thousands of people nationally on day 0) is far from a realistic introduction. It brings the epidemic forward in time, though it hardly changes the final size.
+- Single pathogen. No behaviour change in response to the epidemic, no case isolation, contact tracing or routine catch-up during the year, and no reduced transmission from hospital care.
+- Fatality: one case fatality ratio (1.5%, database typical) applied to all ages. The literature spans 0.5–6%, and measles CFR is much higher in infants, malnourished children and crisis settings. Fatality by age was not modelled.
+- Illustrative assumptions: the campaign's coverage (70%), efficacy (90%, leaky) and timing (days 30–60) are illustrative, not from the database. The default latent-period spread (gamma, sd 3.5 days) and infectious-period spread (gamma, sd 2.4 days) are model defaults.
+- Run size and uncertainty: 10,000 agents (about 5,900 people per agent), one replicate each, so no uncertainty bands. Runs are illustrative scenarios, not forecasts.
+
+## Suggested next steps
+
+- Make the baseline realistic: restrict to a high-risk county (e.g. an ASAL county or Nairobi informal settlements) with its own population and a small realistic seed (e.g. 10 cases).
+- Add variation in susceptibility between people (rel\_sus\_cv) as an illustrative brake, or fit it to an observed attack rate from a recent Kenyan outbreak while keeping R0 fixed.
+- Targeting: compare an under-18 (or under-5) campaign with the mass campaign, using delivered doses as the measure of cost.
+- Timing: rerun with campaign start days 10, 30 and 60 to show the cost of delay.
+- Sensitivity: R0 12 vs 18 and CFR 0.5% vs 6%; add replicates (within the 500,000 agent-year cap) to get uncertainty bands.
+- Longer horizon: a multi-year run to see susceptible people building up through births at current coverage and when outbreaks recur.
+- Data to check: subnational MCV1/MCV2 coverage and serosurveys for Kenya, recent outbreak line lists (KEMRI, MoH, WHO AFRO), and the dates and coverage of past supplementary immunisation activities (SIAs).
+
+## Appendix
+
+**Effective parameters**
+
+| Parameter | Run 1 | Run 2, vaccine coverage 70% |
+| --- | --- | --- |
+| Model | SEIR | SEIR |
+| Transmission rate (β) | 43.97 | 43.97 |
+| Infectious period | 8 days, gamma (sd 2.4) | 8 days, gamma (sd 2.4) |
+| Exposed period | 12 days, gamma (sd 3.5) | 12 days, gamma (sd 3.5) |
+| Death probability | 1.5% | 1.5% |
+| Initial infections | 0.05% | 0.05% |
+| Initially immune | 80% | 80% |
+| Contact network | age-structured | age-structured |
+| Contact matrix | Prem 2021, Kenya: children 10.19 / 4.441 / 2.357, adults 6.075 / 10.08 / 4.465, elderly 0.4702 / 0.559 / 0.6649 a day with children / adults / elderly | Prem 2021, Kenya: children 10.19 / 4.441 / 2.357, adults 6.075 / 10.08 / 4.465, elderly 0.4702 / 0.559 / 0.6649 a day with children / adults / elderly |
+| Births and deaths | 27.11 and 7.211 per 1,000 per year | 27.11 and 7.211 per 1,000 per year |
+| Age structure | 0–17: 44%, 18–64: 53%, 65+: 3% | 0–17: 44%, 18–64: 53%, 65+: 3% |
+| Country | Kenya | Kenya |
+| Demographics source | UN WPP 2024 — KEN (2022) | UN WPP 2024 — KEN (2022) |
+| Age source | UN WPP 2024 pyramid | UN WPP 2024 pyramid |
+| Interventions | none | Vaccination campaign: 70% coverage, days 30–60, efficacy 90% |
+| Agents | 10,000 | 10,000 |
+| Duration | 1 year | 1 year |
+| Run as | agents (simulated people) | agents (simulated people) |
+
+**Literature parameters**
+
+| Parameter | Typical | Range | Status | Consensus source |
+| --- | --- | --- | --- | --- |
+| R₀ | 15 | 12–18 | ok | https://pubmed.ncbi.nlm.nih.gov/28757186/ |
+| Incubation period | 12 days | 7–21 days | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC5930806/ |
+| Infectious period | 8 days | 8 days | ok | https://www.cdc.gov/measles/hcp/clinical-overview/index.html |
+| Case fatality | 1.5% | 0.5–6% | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC6418190/\#ceab10 |
+| Contacts per day | 6 contacts/day | 0–20 contacts/day | ok | https://pmc.ncbi.nlm.nih.gov/articles/PMC4438575/ |
+| Immunity duration | — | — | estimates only | https://www.cdc.gov/measles/vaccines/index.html |
+| Asymptomatic share | — | — | estimates only | https://www.msdmanuals.com/professional/pediatrics/common-viral-infections-in-infants-and-children/measles |
+
+| Setting | Value |
+| --- | --- |
+| EpiChat | web |
+| Starsim | 4.0.0rc5 |
+| Report format | 1 |

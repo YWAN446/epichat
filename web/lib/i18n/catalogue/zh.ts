@@ -8,6 +8,7 @@ import { results } from "./zh/results";
 import { report } from "./zh/report";
 import { profile } from "./zh/profile";
 import { firstSteps } from "./zh/firstSteps";
+import { tutorial } from "./zh/tutorial";
 import { chat } from "./zh/chat";
 import { suggestions } from "./zh/suggestions";
 import { data } from "./zh/data";
@@ -53,6 +54,7 @@ export const zh: Catalogue = {
   problems,
   profile,
   firstSteps,
+  tutorial,
   signIn: {
     tagline: "用日常语言提出流行病学问题，获得经过验证、基于真实数据的 Starsim 模拟。这是 Emory University 的研究原型。",
     googleDidNotFinish: "Google 登录未完成。请重试，或使用您的邮箱地址。",

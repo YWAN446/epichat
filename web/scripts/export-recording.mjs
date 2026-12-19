@@ -1,19 +1,34 @@
-// Remake the tutorial's recording from one conversation (tutorial spec, "Making the recording").
+// Remake the tutorial's recording in one language from one conversation (tutorial spec, "Making the recording").
 //
-//   node scripts/export-recording.mjs <conversation id> <owner email> [folder holding .env.local]
+//   node scripts/export-recording.mjs <conversation id> <owner email> [language] [folder holding .env.local]
 //
-// Read-only: three selects with the secret key from .env.local. Prints row counts only, never a key or a row.
+// `language` is the page's language the conversation was made in, a code of the app's languages, English when none is
+// given: English's recording is data/tutorial/recording.json, another language's recording.<code>.json (recordingLib.mjs,
+// recordingFileName). Read-only: three selects with the secret key from .env.local. Prints row counts only, never a key or a row.
 // The chip texts the tutorial presses are the conversation's own messages, in order: the example, the reply that
-// fetches data, the reply that runs, the Try next option, and the reply that asks for the report.
+// fetches data, a reply to each question the assistant asked before the run (none in the English conversation), the
+// reply that runs, the Try next option, and the reply that asks for the report (recordingLib.mjs, pressOf). Nothing is
+// written when the conversation's report has no document, when it is not written in `language` (recordingLib.mjs,
+// checkReportLanguage: a language left out can never put another language's conversation in recording.json), or when the
+// assistant used the remember tool in it (recordingLib.mjs, MEMORY_TOOL). The file is public: read it before committing it
+// (data/tutorial/NOTES.md).
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
-import { toRecording } from "./recordingLib.mjs";
+import { recordingFileName, toRecording } from "./recordingLib.mjs";
 
-const [conversationId, email, envDir = process.cwd()] = process.argv.slice(2);
+const USAGE = "usage: node scripts/export-recording.mjs <conversation id> <owner email> [language] [folder holding .env.local]";
+const [conversationId, email, language = "en", envDir = process.cwd()] = process.argv.slice(2);
 if (!conversationId || !email) {
-  console.error("usage: node scripts/export-recording.mjs <conversation id> <owner email> [folder holding .env.local]");
+  console.error(USAGE);
+  process.exit(1);
+}
+let file;
+try {
+  file = recordingFileName(language);
+} catch (error) {
+  console.error(`${error.message}\n${USAGE}`);
   process.exit(1);
 }
 nextEnv.loadEnvConfig(envDir, false, { info: () => {}, error: () => {} });
@@ -46,20 +61,19 @@ const runIds = turns.flatMap((turn) => turn.blocks.filter((b) => b.kind === "too
 const runRows = runIds.length > 0 ? await rows(admin.from("runs").select("id, series").in("id", runIds), "runs") : [];
 const reportRows = await rows(admin.from("reports").select("title, document, version").eq("conversation_id", conversationId).order("version", { ascending: false }).limit(1), "reports");
 console.log(`turns: ${turns.length}, runs: ${runRows.length}, reports: ${reportRows.length}`);
-if (turns.length !== 5 || reportRows.length !== 1) {
-  console.error("expected five turns (example, fetch data, run, Try next option, report) and one report");
+if (turns.length < 5 || reportRows.length !== 1) {
+  console.error("expected five turns or more (example, fetch data, a reply to each question, run, Try next option, report) and one report");
   process.exit(1);
 }
 
-const [example, dataReply, runReply, option, reportReply] = turns.map((turn) => turn.userText);
 const recording = toRecording({
   title: reportRows[0].title,
   turns,
   series: Object.fromEntries(runRows.map((row) => [row.id, row.series])),
   report: reportRows[0].document,
-  press: { example, dataReply, runReply, option, reportReply },
+  language,
   forbidden: [email, email.split("@")[0]],
 });
-const out = path.join(process.cwd(), "data", "tutorial", "recording.json");
+const out = path.join(process.cwd(), "data", "tutorial", file);
 writeFileSync(out, `${JSON.stringify(recording, null, 1)}\n`);
-console.log("wrote data/tutorial/recording.json");
+console.log(`wrote data/tutorial/${file}`);

@@ -3,7 +3,6 @@ import { createElement as h, type ReactNode } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Markdown } from "@/components/Markdown";
 import type { DisplayTurn } from "@/components/Turn";
-import { EnTexts } from "@/components/i18n/EnTexts";
 import { toolDetail } from "@/lib/client/toolLine";
 import { UNITS_TITLE, US_STATES_TITLE } from "@/lib/data/adminUnits";
 import { SHARED, catalogueFor } from "@/lib/i18n/catalogue";
@@ -33,26 +32,25 @@ type Other = (typeof OTHERS)[number];
  * page, so the checks below see its mark, and find the agreement if the page stops marking it.
  */
 const AGREEMENT_PAGES = ["consent-page-first-steps", "consent-page-member", "consent-page-not-member", "consent-page-terms-changed"];
-/** The agreement (the consent form) and the tutorial, rendered without their pages: they stay English in this stage. */
+/** The agreement (the consent form), rendered without its page: it stays English. */
 const CONSENT_FORMS = [
   "consent-form-no-terms-study-member", "consent-form-no-terms-study-not-member", "consent-form-terms-changed", "consent-form-terms-no-study-member",
   "consent-form-terms-no-study-not-member", "consent-form-terms-study-member", "consent-form-terms-study-not-member",
 ];
+/**
+ * The tutorial's first step, as app/tutorial/page.tsx renders it in the page's language: playing the English recording, as a
+ * page in every language does until its language has one of its own, it marks its conversation column English itself.
+ */
 const TUTORIAL = "tutorial-first-step";
 /**
  * The screens this file places as their pages place them (onItsPage): for them the mark is this file's own, so it proves
- * nothing about it. The consent page's own is seen in AGREEMENT_PAGES; the tutorial page's by tests/app/pages.test.ts
- * ("the tutorial stays English inside"), which fails if app/tutorial/page.tsx stops wrapping the workspace in it.
+ * nothing about it. The consent page's own is seen in AGREEMENT_PAGES.
  */
-const PLACED = [...CONSENT_FORMS, TUTORIAL];
+const PLACED = [...CONSENT_FORMS];
 
-/**
- * A screen as its page places it. The consent form is the agreement, which app/consent/page.tsx puts inside an element
- * marked English; the tutorial is English inside, in English's texts, as app/tutorial/page.tsx places it.
- */
+/** A screen as its page places it. The consent form is the agreement, which app/consent/page.tsx puts inside an element marked English. */
 function onItsPage(name: string, locale: Locale, node: ReactNode): ReactNode {
   if (CONSENT_FORMS.includes(name)) return h("div", englishIn(locale), node);
-  if (name === TUTORIAL) return h(EnTexts, null, h("div", { ...englishIn(locale), className: "contents" }, node));
   return node;
 }
 
@@ -231,7 +229,11 @@ type Kept = {
  */
 const KEPT: Kept[] = [
   { why: "The agreement of /consent: its consent text and its links to the terms and the privacy notice stay English; the page says so in its language.", marked: ["en"], takes: (_, screen) => [...AGREEMENT_PAGES, ...CONSENT_FORMS].includes(screen) },
-  { why: "The tutorial: its steps and its practice conversation stay English until stage 5; the page says so in its language.", marked: ["en"], takes: (_, screen) => screen === TUTORIAL },
+  {
+    why: "The tutorial's practice conversation, in a language with no recording of its own: the conversation column plays the English recording (its welcome and examples, its turns and replies), marked English; a line above the top bar says so in the page's language.",
+    marked: ["en"],
+    takes: (_, screen) => screen === TUTORIAL,
+  },
   { why: "Each language's name in the language menu, written in that language: English among them.", marked: ["en", "its own"], takes: (text) => Object.values(LOCALE_NAMES).includes(text) },
   {
     why: "The sources: a citation, the stored title and address of a data source, a study's title as published, and a run's data sources (each field by its code name, its value and its citation).",
@@ -291,8 +293,8 @@ describe("each screen in each language, as a reader of that language sees it", (
   it("renders every screen that has an English recording, and names each that stays English", () => {
     const recorded = readdirSync(new URL("../fixtures/english/", import.meta.url)).filter((file) => file.startsWith("screen-")).map((file) => file.slice("screen-".length, -".html".length));
     expect(NAMES.filter((name) => !STEP_SCREENS.includes(name)).sort()).toEqual(recorded.sort());
-    expect([...AGREEMENT_PAGES, ...PLACED].filter((name) => !NAMES.includes(name))).toEqual([]);
-    expect(NAMES.filter((name) => /^(consent|tutorial)-/.test(name) && ![...AGREEMENT_PAGES, ...PLACED].includes(name))).toEqual([]);
+    expect([...AGREEMENT_PAGES, ...PLACED, TUTORIAL].filter((name) => !NAMES.includes(name))).toEqual([]);
+    expect(NAMES.filter((name) => /^(consent|tutorial)-/.test(name) && ![...AGREEMENT_PAGES, ...PLACED, TUTORIAL].includes(name))).toEqual([]);
   });
 
   it.each(OTHERS)("in %s, each screen shows text, a fair share of it outside the parts marked as in another language; the page /consent marks its agreement English", (locale) => {

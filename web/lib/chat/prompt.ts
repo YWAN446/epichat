@@ -12,6 +12,7 @@ import { parameterLabel } from "@/lib/client/format";
 import { introQuestions } from "@/lib/client/welcome";
 import { PARAMETERS, knownDiseases } from "@/lib/disease/db";
 import { catalogueFor, type Catalogue } from "@/lib/i18n/catalogue";
+import { RECORDED } from "@/lib/tutorial/recorded";
 import { ENGLISH_NAMES, LOCALES, LOCALE_NAMES, menuChoices, type Locale } from "@/lib/i18n/locales";
 
 const PYTHON_SYSTEM = (promptFile as { system: string }).system;
@@ -242,11 +243,11 @@ function screenNames(t: Catalogue): string[] {
  * The tool results give these in English, and the screen shows the names and the notes in the person's language and the rest in
  * English: keep these lines in step with what the pages translate. A disease outside the database is kept and shown as passed.
  */
-const translatedOnScreen = (language: string) => [
+export const translatedOnScreen = (language: string, recorded: boolean) => [
   `- The database's diseases and the countries are named in ${language} on the Dashboard: write names in the language of your reply, and pass the tools a database disease's key (measles), a disease outside the database as the person named it, and the country's ISO3 code (KEN).`,
   `- The app's notes and warnings are shown in ${language}, with the numbers of the tool result. You read them in English: say what one says in your own words, in the language of your reply, and never quote its English as the words on the screen.`,
-  // the tutorial until stage 5; a report has its own line below
-  "- Still in English on the screen: the tutorial; the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.",
+  // the tutorial's cards are in the page's language; its practice conversation is, where the language has a recording of its own (RECORDED)
+  `- Still in English on the screen: ${recorded ? "" : "the tutorial's practice conversation; "}the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.`,
 ];
 
 /** Where the menu is and what it does, as components/LanguageMenu.tsx and the chat's top bar (ChatHeader) draw it. */
@@ -305,7 +306,7 @@ export function languageBlock(locale: Locale, offered: readonly Locale[]): strin
     ...menu,
     "These instructions and the tool results name the parts of the screen in English. The person sees the names below: use those when you name a part of the screen.",
     ...screenNames(t),
-    ...translatedOnScreen(language),
+    ...translatedOnScreen(language, RECORDED.includes(locale)),
     `- The app's buttons send these messages in ${language}: ${quotedMessages(t)}. A conversation may hold them in English, from a page in English or from before: ${quotedMessages(EN)}. A message that is one of these word for word, in either language (in a first message, the text after the date and the About block), is the app's, and so are a lever's label from under a run and the messages of "${EN.data.references.use}" and of attached counts, in the forms below and in those these instructions give. Anything else is the person's own writing and shows their language; in a message with counts, the person's own words, when there are any, decide.`,
     `- The app writes these messages in ${language} where these instructions give their English form, which follows each in brackets; a number is an example, and a word in angle brackets stands for what the message holds there:`,
     ...appForms(t),

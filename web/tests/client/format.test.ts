@@ -571,7 +571,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     calibration: { cases: "12 counts", deaths: "12 counts", period_days: 7, reporting_rate: 0.3, fit_seed: true, fit_start: false },
     interventions: [{ type: "contact_reduction", layer: "school" }, { type: "vaccine", layer: "all" }], remove_interventions: ["contact_reduction:work", "isolation"],
     tb_incidence: 233, malaria_incidence: 80.2, hiv_prevalence: 4.2, diabetes_prevalence: 4.5, hepb_prevalence: 6.1,
-    household_size_kept: 4.5, contact_matrix_note: NOTE, r0_unreachable_on_new_network: 14.9, area_cleared: true, vaccine_efficacy_not_applied: 0.97, pab_coverage: 85,
+    age_distribution_pct: { "0-14": 40, "65+": 3 }, household_size_kept: 4.5, contact_matrix_note: NOTE, r0_unreachable_on_new_network: 14.9, area_cleared: true, vaccine_efficacy_not_applied: 0.97, pab_coverage: 85,
   };
   /** The English the Data section wrote before the languages, word for word: it must not change. */
   const ENGLISH: Record<FieldKey, [string, string]> = {
@@ -600,6 +600,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     hiv_prevalence: ["HIV prevalence", "4.2"],
     diabetes_prevalence: ["Diabetes prevalence", "4.5% of adults"],
     hepb_prevalence: ["Hepatitis B prevalence", "6.1%"],
+    age_distribution_pct: ["Age distribution pct", "0-14: 40, 65+: 3"],
     household_size_kept: ["Household size kept", "4.5"],
     contact_matrix_note: ["Contact matrix note", NOTE],
     r0_unreachable_on_new_network: ["R0 unreachable on new network", "14.9"],
@@ -608,7 +609,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
     pab_coverage: ["Tetanus, protected at birth (PAB) coverage", "85%"],
   };
   /** The fields named since the languages came; English wrote each before, its key in words (a vaccine's coverage for PAB). */
-  const ADDED: FieldKey[] = ["household_size_kept", "contact_matrix_note", "r0_unreachable_on_new_network", "area_cleared", "vaccine_efficacy_not_applied", "pab_coverage"];
+  const ADDED: FieldKey[] = ["age_distribution_pct", "household_size_kept", "contact_matrix_note", "r0_unreachable_on_new_network", "area_cleared", "vaccine_efficacy_not_applied", "pab_coverage"];
   /** Values a tool stores in English, which every page shows as they are, marked English: a tool's note. */
   const KEPT: FieldKey[] = ["contact_matrix_note"];
   const AREAS = { data: en.data, quantities: en.quantities, parameters: en.parameters, interventions: en.interventions };
@@ -618,7 +619,7 @@ describe("the Data section's fields in every language (multi-language stage 2)",
   const SAME_VALUES: FieldKey[] = ["contact_matrix"];
 
   it("writes every field in English as before", () => {
-    expect(FIELD_KEYS).toHaveLength(31);
+    expect(FIELD_KEYS).toHaveLength(32);
     for (const key of FIELD_KEYS) {
       const { label, value } = describeField(en, key, SAMPLE[key]);
       expect({ label, value }, key).toEqual({ label: ENGLISH[key][0], value: ENGLISH[key][1] });

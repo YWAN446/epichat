@@ -6,5 +6,4 @@ export const firstSteps: Catalogue["firstSteps"] = {
   signedInAs: (email: string) => `当前登录账号：${email}。`,
   studyHeading: "可用性研究",
   backToChat: "返回对话",
-  tutorialInEnglish: "教程目前只有英文版。",
 };

@@ -23,6 +23,7 @@ vi.mock("@/lib/i18n/server", () => ({ requestLocale: async () => page.locale }))
 
 import ConsentPage from "@/app/consent/page";
 import ProfilePage from "@/app/profile/page";
+import { GET as practiceReport } from "@/app/tutorial/report/route";
 import { Chart } from "@/components/Chart";
 import { Chat } from "@/components/Chat";
 import { Composer } from "@/components/Composer";
@@ -36,6 +37,9 @@ import { DetailsPanel, type DetailsSection } from "@/components/panel/DetailsPan
 import { MemoryItem, Preferences, ProfilePanel } from "@/components/panel/ProfilePanel";
 import { ReportSection } from "@/components/panel/ReportSection";
 import { RunsSection } from "@/components/panel/RunsSection";
+import { ProfileSummary } from "@/components/tutorial/ProfileSummary";
+import { PracticeReport } from "@/components/panel/ReportSection";
+import { StepCard, type StepCardProps } from "@/components/tutorial/StepCard";
 import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import type { Block } from "@/lib/chat/events";
 import { deriveArtifacts } from "@/lib/client/artifacts";
@@ -49,7 +53,7 @@ import { unLocationId } from "@/lib/data/unWpp";
 import type { ReportRun } from "@/lib/db/runs";
 import { CHART_VIEWS, MEMORY_KINDS } from "@/lib/enums";
 import { catalogueFor } from "@/lib/i18n/catalogue";
-import type { Catalogue } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Locale } from "@/lib/i18n/locales";
 import type { Participant } from "@/lib/participant.server";
 import type { Memory } from "@/lib/profile/about";
@@ -70,6 +74,7 @@ import { runSimulation } from "@/lib/tools/runSimulation";
 import type { CardPayload, RunPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
 import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
+import { STEPS, cardText } from "@/lib/tutorial/steps";
 import { renderIn } from "./i18n";
 import { makeDeps, rf, type FakeDeps } from "../tools/helpers";
 
@@ -967,7 +972,8 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
   out["profile-memories"] = h("ul", null, MEMORIES.map((memory) => h(MemoryItem, { key: memory.id, memory, busy: false, onSave: PRESSED, onRemove: NOTHING })));
   out["share-dialog-new"] = h(ShareDialog, { open: true, conversationId: "c-1", share: null, onChange: NOTHING, onClose: NOTHING });
   out["share-dialog-link"] = h(ShareDialog, { open: true, conversationId: "c-1", share: SHARE, onChange: NOTHING, onClose: NOTHING });
-  out["tutorial-first-step"] = h(TutorialWorkspace, { recording, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
+  // the English recording, which a page in every language plays until its language has one of its own
+  out["tutorial-first-step"] = h(TutorialWorkspace, { recording, spoken: "en", profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
   return out;
 }
 
@@ -997,4 +1003,61 @@ export async function stepScreens(locale: Locale): Promise<Record<string, ReactN
     blocks: [...blocks, { kind: "notice", message: t.problems.notices.time_limit, code: "time_limit", ...language }],
   };
   return { "chat-every-step": chat({ initial: { id: "c-1", title: "Measles in Nairobi", turns: [turn] } }), "details-panel-every-step": details([turn]) };
+}
+
+/* The tutorial, as an English page shows it */
+
+/** What app/tutorial/report/route.ts answers a person whose page is in English, for `format`. */
+async function practiceReportIn(format: string): Promise<Response> {
+  page.locale = "en";
+  return practiceReport(new Request(`http://localhost/tutorial/report?format=${format}`));
+}
+
+/**
+ * Every card of the tutorial, one line per text, then the texts the workspace holds itself: each card's text and every
+ * other word read from the English catalogue, as an English page shows them, and what the practice report's route answers
+ * in English for a format it does not have.
+ */
+export async function tutorialCardsText(): Promise<string> {
+  const notFound = (await (await practiceReportIn("docx")).json()) as { message: string };
+  const t = en.tutorial;
+  const lines: string[] = [];
+  for (const step of STEPS) {
+    step.parts.forEach((part, index) => {
+      lines.push(`step ${step.number}.${index} target: ${part.target}`, `step ${step.number}.${index} text: ${cardText(en, part.text)}`);
+      if (part.folded) lines.push(`step ${step.number}.${index} folded target: ${part.folded.target}`, `step ${step.number}.${index} folded text: ${cardText(en, part.folded.text)}`);
+    });
+  }
+  lines.push(`open the dashboard: ${cardText(en, "openDashboard")}`);
+  const b = t.buttons;
+  return [
+    lines.join("\n"),
+    ["the workspace's own texts", `answering: ${t.answering}`, `placeholder: ${t.placeholder}`, `list title: ${t.list.title}`, `list note: ${t.list.note}`, `report before there is one: ${t.noReportYet}`, `practice report, a wrong format: ${notFound.message}`, `buttons: ${[b.start, b.skipTutorial, b.next, b.ownConversation, b.end, b.skipStep].join(" | ")}`].join("\n"),
+  ].join("\n\n");
+}
+
+/** The kinds of card the workspace builds, as TutorialWorkspace and Spotlight give StepCard its props. */
+export function tutorialCardScreens(): Record<string, ReactNode> {
+  const card = (props: Partial<StepCardProps> & Pick<StepCardProps, "step" | "text">) => h(StepCard, { onEnd: NOTHING, ...props });
+  const text = (number: number, index: number) => cardText(en, STEPS[number].parts[index].text);
+  const b = en.tutorial.buttons;
+  const out: Record<string, ReactNode> = {
+    "tutorial-card-first": card({ step: 0, text: text(0, 0), endLabel: b.skipTutorial, primary: { label: b.start, onPress: NOTHING } }),
+    "tutorial-card-press": card({ step: 1, text: text(1, 0), onSkip: NOTHING }),
+    "tutorial-card-look": card({ step: 1, text: text(1, 1), primary: { label: b.next, onPress: NOTHING } }),
+    "tutorial-card-answering": card({ step: 1, text: en.tutorial.answering }),
+    // a press card whose target is not on the screen: Spotlight adds Next
+    "tutorial-card-missing": card({ step: 1, text: text(1, 0), onSkip: NOTHING, primary: { label: b.next, onPress: NOTHING } }),
+    "tutorial-card-last": card({ step: 10, text: text(10, 0), primary: { label: b.ownConversation, onPress: NOTHING } }),
+    "tutorial-profile-summary-empty": h(ProfileSummary, { profile: EMPTY_PROFILE }),
+    "tutorial-profile-summary-full": h(ProfileSummary, { profile: FULL_PROFILE }),
+  };
+  const recording = loadRecording()!;
+  out["tutorial-practice-report"] = h(PracticeReport, { title: recording.report.title, subtitle: recording.report.subtitle, language: "en" });
+  return out;
+}
+
+/** The practice report as app/tutorial/report/route.ts renders it from the recording, for a person whose page is in English. */
+export async function tutorialReportRendered(): Promise<{ md: string; html: string }> {
+  return { md: await (await practiceReportIn("md")).text(), html: await (await practiceReportIn("html")).text() };
 }
