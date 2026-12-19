@@ -160,8 +160,19 @@ describe.each(LOCALES)("the tutorial's own words in %s", (locale) => {
     expect(tu.band.step(3, TUTORIAL_LAST_STEP)).toMatch(/(?<!\d)10(?!\d)/);
   });
 
-  it("are the practice report's line under its downloads", () => {
-    expect(renderIn(locale, h(PracticeReport, { title: "A title", subtitle: "A line" }))).toContain(`>${escaped(tu.practiceReport)}<`);
+  it("are the practice report's line under its downloads; the report's own title and line are marked with the recording's language on a page in another", () => {
+    // a report recorded in the page's language: nothing marked
+    const own = renderIn(locale, h(PracticeReport, { title: "A title", subtitle: "A line", language: locale }));
+    expect(own).toContain(`>${escaped(tu.practiceReport)}<`);
+    expect(own).not.toContain(" lang=");
+    // English's, on a page in another language: its title and line are marked English, the page's own line is not
+    const english = renderIn(locale, h(PracticeReport, { title: "A title", subtitle: "A line", language: "en" }));
+    expect(english).toContain(`>${escaped(tu.practiceReport)}<`);
+    if (locale === "en") expect(english).toBe(own);
+    else {
+      expect(english).toContain('<div lang="en"><p class="font-medium">A title</p><p class="text-xs text-ink-faint">A line</p></div>');
+      expect(english.split(" lang=")).toHaveLength(2);
+    }
   });
 
   it("are the practice Profile tab's: the questionnaire's labels where they are the same in English, the answers as the questionnaire names them", () => {

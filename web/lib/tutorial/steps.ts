@@ -6,7 +6,7 @@
 import type { DetailsSection } from "@/components/panel/DetailsPanel";
 import type { PanelTab } from "@/components/panel/PanelTabs";
 import type { ChartView } from "@/lib/client/chart";
-import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
+import type { Catalogue } from "@/lib/i18n/catalogue/en";
 import type { Recording } from "./recording";
 
 /** Something the participant did on the practice screen. */
@@ -223,9 +223,6 @@ export function cardText(t: Catalogue, key: CardText): string {
   const entry: string | ((...labels: string[]) => string) = t.tutorial.cards[key];
   return typeof entry === "string" ? entry : entry(...CARD_LABELS[key as keyof Labels](t));
 }
-
-/** What the practice report route answers for a format it does not have: in English, as the tutorial's page is for now. */
-export const PRACTICE_REPORT_NOT_FOUND = { code: "not_found", message: en.tutorial.reportNotFound };
 
 /** The part as the card shows it: a tour card whose column is folded away points at the button that opens it. */
 export function shownPart(part: Part, columns: { listFolded: boolean; dashboardFolded: boolean }): Part {

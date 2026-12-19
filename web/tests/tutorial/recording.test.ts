@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -10,13 +10,19 @@ import { deriveArtifacts } from "@/lib/client/artifacts";
 import { chipsFor, draftsOf } from "@/lib/client/drafts";
 import { tryNextLabels } from "@/lib/client/tryNext";
 import { lastStage, lastSuggestions } from "@/lib/client/turn";
+import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
+import { LOCALES } from "@/lib/i18n/locales";
 import { renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { INITIAL, advance, completedStep, currentPart } from "@/lib/tutorial/machine";
-import { loadRecording, readRecording, type Recording } from "@/lib/tutorial/recording";
+import { tutorialEntry } from "@/lib/tutorial/entry";
+import { RECORDED } from "@/lib/tutorial/recorded";
+import { loadRecording, readRecording, recordingProblem, type Recording } from "@/lib/tutorial/recording";
+import { RECORDINGS, recordingFor } from "@/lib/tutorial/recordings";
 import { STEPS, pressText, stepsFor } from "@/lib/tutorial/steps";
-import { toRecording } from "../../scripts/recordingLib.mjs";
+import { LANGUAGES, recordingFileName, toRecording } from "../../scripts/recordingLib.mjs";
+import { recordedIn, withOption } from "../helpers/recordings";
 
 const FILE = "data/tutorial/recording.json";
 const raw = (): Recording => JSON.parse(readFileSync(FILE, "utf8")) as Recording;
@@ -122,7 +128,7 @@ describe("the tutorial's recording", () => {
 
   it("refuses a recording the steps cannot play", () => {
     const good = raw();
-    expect(readRecording(good)).not.toBeNull();
+    expect(readRecording(good, en)).not.toBeNull();
     const broken: unknown[] = [
       null,
       {},
@@ -135,14 +141,14 @@ describe("the tutorial's recording", () => {
       { ...good, turns: good.turns.map((turn) => ({ ...turn, blocks: turn.blocks.filter((block) => !(block.kind === "tool_result" && block.payload.kind === "report")) })) },
       { ...good, turns: good.turns.map((turn) => ({ ...turn, blocks: turn.blocks.map((block) => (block.kind === "tool_result" && block.payload.kind === "run" ? { ...block, payload: { ...block.payload, series: undefined } } : block)) })) },
     ];
-    for (const value of broken) expect(readRecording(value)).toBeNull();
+    for (const value of broken) expect(readRecording(value, en)).toBeNull();
   });
 
   it("is built from database rows: ids removed, each run's series embedded, leftovers refused", () => {
     const good = raw();
     const input = rowsOf(good);
     const made = toRecording(input) as Recording;
-    expect(readRecording(made)).not.toBeNull();
+    expect(readRecording(made, en)).not.toBeNull();
     expect(JSON.stringify(made)).not.toMatch(/11111111-|22222222-|33333333-/);
     expect(made.turns.map((turn) => turn.id)).toEqual(["practice-1", "practice-2", "practice-3", "practice-4", "practice-5"]);
     expect(() => toRecording({ ...input, title: "Asked by Owner@Example.org" })).toThrow(/owner@example.org/);
@@ -162,7 +168,7 @@ describe("the tutorial's recording", () => {
     expect(made.press).toEqual({ example: one.press.example, dataReply: one.press.dataReply, questions: [ANSWERS[0]], runReply: one.press.runReply, option: one.press.option, reportReply: one.press.reportReply });
     expect(Object.keys(made.press)).toEqual(["example", "dataReply", "questions", "runReply", "option", "reportReply"]);
     expect(made.turns).toHaveLength(6);
-    expect(readRecording(made)).not.toBeNull();
+    expect(readRecording(made, en)).not.toBeNull();
     expect((toRecording(rowsOf(withQuestions(raw(), 2))) as Recording).press.questions).toEqual(ANSWERS);
     const rows = rowsOf(raw());
     expect(() => toRecording({ ...rows, turns: rows.turns.slice(0, 4) })).toThrow(/five turns/);
@@ -176,7 +182,7 @@ describe("the tutorial's recording", () => {
 
 describe("a recording with questions before the run", () => {
   it.each([1, 2])("with %i question(s), reads and plays from the first card to the last by its presses alone", (n) => {
-    const recording = readRecording(withQuestions(raw(), n))!;
+    const recording = readRecording(withQuestions(raw(), n), en)!;
     expect(recording).not.toBeNull();
     const steps = stepsFor(recording.press.questions?.length ?? 0);
     let state = INITIAL;
@@ -214,13 +220,13 @@ describe("a recording with questions before the run", () => {
     };
     expect(lastSuggestions(drafted.turns.slice(0, 3))).toEqual([]);
     expect(chipsAfter(drafted.turns.slice(0, 3))).toContain(draft);
-    expect(readRecording(drafted)).not.toBeNull();
+    expect(readRecording(drafted, en)).not.toBeNull();
   });
 
   it("refuses one whose questions the steps cannot play", () => {
     const one = withQuestions(raw(), 1);
-    expect(readRecording(one)).not.toBeNull();
-    expect(readRecording({ ...raw(), press: { ...raw().press, questions: [] } })).not.toBeNull(); // none, written as an empty list
+    expect(readRecording(one, en)).not.toBeNull();
+    expect(readRecording({ ...raw(), press: { ...raw().press, questions: [] } }, en)).not.toBeNull(); // none, written as an empty list
     const nobody = "A reply nobody suggested";
     const firstRun = one.turns[3].blocks.find(isRun)!;
     const broken: unknown[] = [
@@ -236,6 +242,89 @@ describe("a recording with questions before the run", () => {
       { ...withQuestions(raw(), 2), press: one.press },
       { ...one, press: { ...one.press, questions: [""] } },
     ];
-    for (const value of broken) expect(readRecording(value)).toBeNull();
+    for (const value of broken) expect(readRecording(value, en)).toBeNull();
+  });
+});
+
+describe("a recording per language", () => {
+  const es = catalogueFor("es");
+  const spanish = () => recordedIn("es", raw());
+
+  it("reads against the catalogue of the language it is recorded in, and not against another", () => {
+    expect(readRecording(spanish(), es)).not.toBeNull();
+    expect(readRecording(spanish(), en)).toBeNull();
+    expect(readRecording(raw(), es)).toBeNull();
+    // English's buttons, and a report written in English, against the Spanish catalogue
+    expect(recordingProblem(raw(), es)).toBe('its report is written in "en", not in "es"');
+    expect(recordingProblem({ ...raw(), report: spanish().report }, es)).toBe(`the example "${raw().press.example}" is not one the welcome shows`);
+    expect(recordingProblem(spanish(), en)).toBe('its report is written in "es", not in "en"');
+  });
+
+  it("is the page's own language's when there is one, else English's", () => {
+    const files = { en: raw(), es: spanish() };
+    expect(recordingFor("es", files)).toEqual({ recording: spanish(), language: "es" });
+    expect(recordingFor("fr", files)).toEqual({ recording: raw(), language: "en" });
+    expect(recordingFor("zh", files)).toEqual({ recording: raw(), language: "en" });
+    expect(recordingFor("en", files)).toEqual({ recording: raw(), language: "en" });
+    // what the repository holds: English's only, for every language, until each language's own is exported
+    for (const locale of LOCALES) expect(recordingFor(locale)).toEqual({ recording: loadRecording(), language: "en" });
+  });
+
+  it("falls back to English when one of its buttons no longer reads as the page shows it, and names that text", () => {
+    const changed = withOption(spanish(), "Vacuna al 70 % de la población y vuelve a simular");
+    expect(readRecording(changed, es)).toBeNull();
+    expect(recordingProblem(changed, es)).toBe('the option "Vacuna al 70 % de la población y vuelve a simular" is not among those shown under the first run');
+    expect(recordingFor("es", { en: raw(), es: changed })).toEqual({ recording: raw(), language: "en" });
+    // and the welcome's example, as after a reader corrects it in the catalogue
+    const example = { ...spanish(), press: { ...spanish().press, example: "Modela un brote de sarampión en Kenia, por favor" } };
+    example.turns = example.turns.map((turn, index) => (index === 0 ? { ...turn, userText: example.press.example } : turn));
+    expect(recordingProblem(example, es)).toBe('the example "Modela un brote de sarampión en Kenia, por favor" is not one the welcome shows');
+    expect(recordingFor("es", { en: raw(), es: example })).toEqual({ recording: raw(), language: "en" });
+    // the chat's start page still sends a newcomer in: the tutorial plays English's
+    expect(tutorialEntry(null, 0, { playable: recordingFor("es", { en: raw(), es: changed }) !== null })).toBe("redirect");
+  });
+
+  it("gives none when neither the language's own nor English's can be played", () => {
+    expect(recordingFor("es", { en: {}, es: {} })).toBeNull();
+    expect(recordingFor("fr", {})).toBeNull();
+    expect(recordingFor("en", { es: spanish() })).toBeNull();
+  });
+
+  it("is one file of data/tutorial per language of RECORDINGS and RECORDED, each read against its own language's catalogue", () => {
+    expect([...RECORDED].sort()).toEqual(Object.keys(RECORDINGS).sort());
+    const files = readdirSync("data/tutorial").filter((file) => /^recording(\..+)?\.json$/.test(file)).sort();
+    expect(files).toEqual(Object.keys(RECORDINGS).map((language) => recordingFileName(language)).sort());
+    for (const [language, recording] of Object.entries(RECORDINGS)) {
+      const file = `data/tutorial/${recordingFileName(language)}`;
+      expect(recording, file).toEqual(JSON.parse(readFileSync(file, "utf8")));
+      // a wording change that breaks a recording names it here, and what no longer matches: record it again, never edit it
+      expect(recordingProblem(recording, catalogueFor(language as (typeof LOCALES)[number])), file).toBeNull();
+    }
+  });
+});
+
+describe("the export, per language", () => {
+  it("writes English's recording to recording.json and another language's to its own file", () => {
+    expect([...LANGUAGES]).toEqual([...LOCALES]);
+    expect(recordingFileName("en")).toBe("recording.json");
+    expect(recordingFileName("es")).toBe("recording.es.json");
+    expect(recordingFileName("fr")).toBe("recording.fr.json");
+    expect(recordingFileName("zh")).toBe("recording.zh.json");
+  });
+
+  it("refuses a code that is not one of the app's languages", () => {
+    for (const code of ["de", "EN", "", "es-MX", "zh-Hans", "../es", ".env.local", undefined]) expect(() => recordingFileName(code as string), String(code)).toThrow(/is not a language of the app/);
+  });
+
+  it("takes the language after the conversation and the owner, English when none is given, and writes the file it names", () => {
+    const script = readFileSync("scripts/export-recording.mjs", "utf8");
+    for (const piece of [
+      "node scripts/export-recording.mjs <conversation id> <owner email> [language] [folder holding .env.local]",
+      'const [conversationId, email, language = "en", envDir = process.cwd()] = process.argv.slice(2);',
+      "recordingFileName(language)",
+      'path.join(process.cwd(), "data", "tutorial", file)',
+    ]) expect(script).toContain(piece);
+    // the language is checked before anything is read
+    expect(script.indexOf("recordingFileName(language)")).toBeLessThan(script.indexOf("loadEnvConfig("));
   });
 });

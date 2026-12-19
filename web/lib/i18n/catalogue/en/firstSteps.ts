@@ -1,6 +1,6 @@
 // The pages a person passes on the way into the chat, and back to from the account menu: their frame, around what stays
 // English. On /consent the agreement itself (the terms, the boxes, the study, its buttons) stays English, under
-// legal.englishOnly; /profile holds the questionnaire (the profile area); the tutorial stays English until its own stage.
+// legal.englishOnly; /profile holds the questionnaire (the profile area). The tutorial's words are its own area (tutorial).
 export const firstSteps = {
   /** The heading of /consent for someone who still owes the first steps. */
   heading: "Before you start",
@@ -11,6 +11,4 @@ export const firstSteps = {
   /** The heading of /consent for someone past the first steps, opened from the account menu's "Usability study". */
   studyHeading: "Usability study",
   backToChat: "Back to the chat",
-  /** Above the tutorial, on a page that is not in English. */
-  tutorialInEnglish: "The tutorial is in English for now.",
 };

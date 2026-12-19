@@ -3,6 +3,20 @@
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
+/** The app's languages, as lib/i18n/locales.ts lists them (LOCALES; a test holds the two equal). */
+export const LANGUAGES = ["en", "es", "fr", "zh"];
+
+/**
+ * The file in data/tutorial that holds the recording of a conversation made on a page in `language`: recording.json for
+ * English, recording.<code>.json for another language. Throws for anything that is not a code of LANGUAGES.
+ *
+ * @param {string} language
+ */
+export function recordingFileName(language) {
+  if (!LANGUAGES.includes(language)) throw new Error(`"${language}" is not a language of the app: give one of ${LANGUAGES.join(", ")}`);
+  return language === "en" ? "recording.json" : `recording.${language}.json`;
+}
+
 /** Every string in a JSON value, rewritten. */
 function mapStrings(value, fn) {
   if (typeof value === "string") return fn(value);

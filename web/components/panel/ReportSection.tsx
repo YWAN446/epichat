@@ -6,6 +6,7 @@ import { useStoredIn } from "@/components/i18n/useEnglish";
 import { fetchReport, orderFormats, saveFile } from "@/lib/client/download";
 import type { Problem } from "@/lib/client/problem";
 import type { ExportFormat } from "@/lib/enums";
+import type { Locale } from "@/lib/i18n/locales";
 import type { ReportPayload } from "@/lib/report/document";
 
 const LINK = "rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent hover:border-accent hover:bg-accent-wash disabled:opacity-50";
@@ -127,13 +128,15 @@ export function ReportSection({ report, onExport, preferredFormat }: Props) {
 
 /**
  * The tutorial's report block: the recorded report's title and the four formats. Markdown and HTML open the recorded
- * report from the practice route; Word and PDF need the simulation service, which a practice run never calls.
+ * report from the practice route; Word and PDF need the simulation service, which a practice run never calls. The title
+ * and its line are in `language`, the recording's, marked as such on a page in another; the rest is the page's.
  */
-export function PracticeReport({ title, subtitle }: { title: string; subtitle: string }) {
+export function PracticeReport({ title, subtitle, language }: { title: string; subtitle: string; language: Locale }) {
   const t = useTexts().tutorial;
+  const storedIn = useStoredIn();
   return (
     <div data-tutorial="practice-report" className="space-y-3">
-      <div>
+      <div {...storedIn(language)}>
         <p className="font-medium">{title}</p>
         <p className="text-xs text-ink-faint">{subtitle}</p>
       </div>

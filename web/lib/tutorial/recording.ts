@@ -7,7 +7,7 @@ import { deriveArtifacts } from "@/lib/client/artifacts";
 import { chipsFor, draftsOf } from "@/lib/client/drafts";
 import { tryNextLabels } from "@/lib/client/tryNext";
 import { lastStage, lastSuggestions } from "@/lib/client/turn";
-import { en } from "@/lib/i18n/catalogue/en";
+import { en, type Catalogue } from "@/lib/i18n/catalogue/en";
 import type { ReportDocument } from "@/lib/report/document";
 
 export type Recording = {
@@ -42,40 +42,53 @@ function lastRun(turn: DisplayTurn) {
   return payload && payload.kind === "run" ? payload : null;
 }
 
-/** The chips the practice page shows above the message box once `turns` are on show, as TutorialWorkspace computes them. */
-function chipsAfter(turns: DisplayTurn[]): string[] {
-  return chipsFor(en, lastStage(turns), lastSuggestions(turns)).items;
+/**
+ * Why the steps cannot play the recording from start to finish on a conversation drawn with the texts `texts`, or null
+ * when they can. Its buttons (the welcome's example, the suggested replies, the option under the first run) must be the
+ * ones those texts show, and its report must be written in their language. Each reason names the text that does not
+ * match, for the test that reads every recording of the repository (tests/tutorial/recording.test.ts).
+ */
+export function recordingProblem(raw: unknown, texts: Catalogue): string | null {
+  const parsed = Shape.safeParse(raw);
+  if (!parsed.success) return "its shape is not a recording's: version 1, a title, the presses, five turns or more, and a report";
+  const { press, turns, report } = raw as Recording;
+  if (report.language !== texts.locale) return `its report is written in "${report.language}", not in "${texts.locale}"`;
+  const questions = press.questions ?? [];
+  const messages = [press.example, press.dataReply, ...questions, press.runReply, press.option, press.reportReply];
+  if (turns.length !== messages.length) return `it has ${turns.length} turns for ${messages.length} presses`;
+  const unlike = turns.findIndex((turn, index) => turn.userText !== messages[index]);
+  if (unlike >= 0) return `turn ${unlike + 1} says "${turns[unlike].userText}" where its press is "${messages[unlike]}"`;
+  if (!draftsOf(texts).understand.includes(press.example)) return `the example "${press.example}" is not one the welcome shows`;
+  // The data reply, each question's reply and the run reply: each is a chip the page shows after the turns before it.
+  // The chips are those the practice page shows above the message box, as TutorialWorkspace computes them.
+  const chipsAfter = (shown: DisplayTurn[]) => chipsFor(texts, lastStage(shown), lastSuggestions(shown)).items;
+  const runTurn = 2 + questions.length;
+  for (let index = 1; index <= runTurn; index++) {
+    if (!chipsAfter(turns.slice(0, index)).includes(messages[index])) return `the reply "${messages[index]}" is not among the replies shown after turn ${index}`;
+  }
+  const early = turns.slice(0, runTurn).findIndex((turn) => lastRun(turn)); // the first run is the run reply's
+  if (early >= 0) return `turn ${early + 1} holds a run, before the reply that runs`;
+  const firstRun = lastRun(turns[runTurn]);
+  if (!firstRun) return `turn ${runTurn + 1}, the reply that runs, holds no run`;
+  if (!tryNextLabels(texts, firstRun).some((option) => option.label === press.option)) return `the option "${press.option}" is not among those shown under the first run`;
+  if (!chipsAfter(turns.slice(0, runTurn + 2)).includes(press.reportReply)) return `the reply "${press.reportReply}" is not among the replies shown after turn ${runTurn + 2}`;
+
+  const artifacts = deriveArtifacts(turns);
+  if (!artifacts.config || artifacts.data.length === 0 || artifacts.runs.length !== 2 || !artifacts.report?.report_id) return "it does not hold a scenario, its data, two runs and a report";
+  if (deriveArtifacts(turns.slice(0, 2)).data.length === 0) return "its data is not fetched in the first two turns"; // the Data step comes before the first run
+  if (artifacts.runs.some((run) => !run.payload.series || run.payload.run_id)) return "a run has no chart series, or keeps its run id";
+  return null;
 }
 
 /**
- * The recording, or null when it is not one the tutorial's steps can play from start to finish. The tutorial is English on a
- * page in any language (app/tutorial/page.tsx gives it the English texts), so its buttons are compared with the English ones.
+ * The recording, or null when it is not one the tutorial's steps can play from start to finish with the texts `texts`: the
+ * texts of the language it is recorded in, with which the practice page draws its conversation (app/tutorial/page.tsx).
  */
-export function readRecording(raw: unknown): Recording | null {
-  const parsed = Shape.safeParse(raw);
-  if (!parsed.success) return null;
-  const recording = raw as Recording;
-  const { press, turns } = recording;
-  const questions = press.questions ?? [];
-  const messages = [press.example, press.dataReply, ...questions, press.runReply, press.option, press.reportReply];
-  if (turns.length !== messages.length || turns.some((turn, index) => turn.userText !== messages[index])) return null;
-  if (!draftsOf(en).understand.includes(press.example)) return null;
-  // The data reply, each question's reply and the run reply: each is a chip the page shows after the turns before it.
-  const runTurn = 2 + questions.length;
-  for (let index = 1; index <= runTurn; index++) if (!chipsAfter(turns.slice(0, index)).includes(messages[index])) return null;
-  if (turns.slice(0, runTurn).some((turn) => lastRun(turn))) return null; // the first run is the run reply's
-  const firstRun = lastRun(turns[runTurn]);
-  if (!firstRun || !tryNextLabels(en, firstRun).some((option) => option.label === press.option)) return null;
-  if (!chipsAfter(turns.slice(0, runTurn + 2)).includes(press.reportReply)) return null;
-
-  const artifacts = deriveArtifacts(turns);
-  if (!artifacts.config || artifacts.data.length === 0 || artifacts.runs.length !== 2 || !artifacts.report?.report_id) return null;
-  if (deriveArtifacts(turns.slice(0, 2)).data.length === 0) return null; // the Data step comes before the first run
-  if (artifacts.runs.some((run) => !run.payload.series || run.payload.run_id)) return null;
-  return recording;
+export function readRecording(raw: unknown, texts: Catalogue): Recording | null {
+  return recordingProblem(raw, texts) === null ? (raw as Recording) : null;
 }
 
-/** The recording kept in the repository. */
+/** The English recording kept in the repository. */
 export function loadRecording(): Recording | null {
-  return readRecording(recordingFile);
+  return readRecording(recordingFile, en);
 }

@@ -1,8 +1,10 @@
-// Remake the tutorial's recording from one conversation (tutorial spec, "Making the recording").
+// Remake the tutorial's recording in one language from one conversation (tutorial spec, "Making the recording").
 //
-//   node scripts/export-recording.mjs <conversation id> <owner email> [folder holding .env.local]
+//   node scripts/export-recording.mjs <conversation id> <owner email> [language] [folder holding .env.local]
 //
-// Read-only: three selects with the secret key from .env.local. Prints row counts only, never a key or a row.
+// `language` is the page's language the conversation was made in, a code of the app's languages, English when none is
+// given: English's recording is data/tutorial/recording.json, another language's recording.<code>.json (recordingLib.mjs,
+// recordingFileName). Read-only: three selects with the secret key from .env.local. Prints row counts only, never a key or a row.
 // The chip texts the tutorial presses are the conversation's own messages, in order: the example, the reply that
 // fetches data, a reply to each question the assistant asked before the run (none in the English conversation), the
 // reply that runs, the Try next option, and the reply that asks for the report (recordingLib.mjs, pressOf).
@@ -10,11 +12,19 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
-import { toRecording } from "./recordingLib.mjs";
+import { recordingFileName, toRecording } from "./recordingLib.mjs";
 
-const [conversationId, email, envDir = process.cwd()] = process.argv.slice(2);
+const USAGE = "usage: node scripts/export-recording.mjs <conversation id> <owner email> [language] [folder holding .env.local]";
+const [conversationId, email, language = "en", envDir = process.cwd()] = process.argv.slice(2);
 if (!conversationId || !email) {
-  console.error("usage: node scripts/export-recording.mjs <conversation id> <owner email> [folder holding .env.local]");
+  console.error(USAGE);
+  process.exit(1);
+}
+let file;
+try {
+  file = recordingFileName(language);
+} catch (error) {
+  console.error(`${error.message}\n${USAGE}`);
   process.exit(1);
 }
 nextEnv.loadEnvConfig(envDir, false, { info: () => {}, error: () => {} });
@@ -59,6 +69,6 @@ const recording = toRecording({
   report: reportRows[0].document,
   forbidden: [email, email.split("@")[0]],
 });
-const out = path.join(process.cwd(), "data", "tutorial", "recording.json");
+const out = path.join(process.cwd(), "data", "tutorial", file);
 writeFileSync(out, `${JSON.stringify(recording, null, 1)}\n`);
-console.log("wrote data/tutorial/recording.json");
+console.log(`wrote data/tutorial/${file}`);

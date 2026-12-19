@@ -555,9 +555,9 @@ describe("what English says today, word for word", () => {
 
   it.each(Object.keys(SCREENS))("the page reads the same: %s", (name) => recorded(`screen-${name}.html`, markup(SCREENS[name])));
 
-  it("the tutorial's cards read the same", () => recorded("tutorial-cards.txt", tutorialCardsText()));
-  it("the practice report reads the same", () => {
-    const { md, html } = tutorialReportRendered();
+  it("the tutorial's cards read the same", async () => recorded("tutorial-cards.txt", await tutorialCardsText()));
+  it("the practice report reads the same", async () => {
+    const { md, html } = await tutorialReportRendered();
     recorded("tutorial-report.md.txt", md);
     recorded("tutorial-report.html.txt", html);
   });

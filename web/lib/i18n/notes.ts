@@ -7,10 +7,10 @@ export const NOTES: Record<string, string> = {
   "common.days": "Under a chart: the name of its horizontal axis.",
   "common.loadingCurve": "In place of a run's chart while its curve is fetched.",
   "common.signOut": "The last item of the account menu, and a button on the first steps' pages for someone who will not answer now.",
-  "common.working": "Inside the empty message box while a reply is being written; and in the tutorial, which stays English for now, on the line of a reply on its way.",
+  "common.working": "Inside the empty message box while a reply is being written; and in the tutorial, on the line of a recorded reply on its way, in the language of its practice conversation.",
   "common.close": "The button at the foot of the Share dialog; and, not shown, the name of the dimmed page behind an open list or Dashboard on a narrow screen, read by a screen reader.",
 
-  languageMenu: "The language menu, at the top of the sign-in page, the agreement page, the questionnaire's page and a shared conversation's page, and in the chat's top bar.",
+  languageMenu: "The language menu, at the top of the sign-in page, the agreement page, the questionnaire's page and a shared conversation's page, and in the top bar of the chat and of the tutorial.",
   "languageMenu.label": "Not shown: the menu's name, read by a screen reader.",
   "languageMenu.unsavedProfile": "A question in the browser's own small window, with its OK and Cancel buttons, when the language is changed in the chat while something in the Dashboard's Profile tab is not saved yet: the profile's answers, a preference on its way to being saved, a memory being written or edited. \"Profile\" is the tab, the Memory section included. Cancel keeps the page as it is.",
 
@@ -409,13 +409,12 @@ export const NOTES: Record<string, string> = {
   "profile.memory.addedByAssistant": "A small line under a memory the assistant added; the date is the day it was added.",
   "profile.memory.addedByYou": "A small line under a memory the person added; the date is the day it was added.",
 
-  firstSteps: "The pages before the chat, around what stays English: the agreement page (/consent), which is also where the account menu's \"Usability study\" leads, the questionnaire's page (/profile), and the tutorial. The agreement itself (the terms, the boxes, the study and its buttons) stays English, under the line of legal.",
+  firstSteps: "The pages before the chat, around what stays English: the agreement page (/consent), which is also where the account menu's \"Usability study\" leads, and the questionnaire's page (/profile). The agreement itself (the terms, the boxes, the study and its buttons) stays English, under the line of legal.",
   "firstSteps.heading": "The heading of the agreement page, for someone who has not yet agreed to the terms or answered about the study.",
   "firstSteps.signedInNotYou": "Under that heading; the address is the person's, the words in square brackets a button that signs them out. Said of the session, not of the person, where the language would give the person a gender (\"Session ouverte avec l'adresse …\").",
   "firstSteps.signedInAs": "At the top of the questionnaire's page; the address is the person's.",
   "firstSteps.studyHeading": "The heading of the same page for someone past the first steps, opened from the account menu's \"Usability study\".",
   "firstSteps.backToChat": "A button at the foot of the questionnaire, for someone who came back to change their answers, and of the agreement page opened from the account menu.",
-  "firstSteps.tutorialInEnglish": "A line above the tutorial, which stays English until its own stage, on a page that is not in English.",
 
   tutorial:
     "The tutorial (/tutorial): a practice run on a recorded conversation, on the chat's own screen with the rest dimmed. One card at a time, with a coloured band at its top, points at a part of the screen and says what to do there or what it shows. Addressed to the person: short, plain and friendly. Nothing in it is sent or saved.",

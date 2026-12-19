@@ -23,6 +23,7 @@ vi.mock("@/lib/i18n/server", () => ({ requestLocale: async () => page.locale }))
 
 import ConsentPage from "@/app/consent/page";
 import ProfilePage from "@/app/profile/page";
+import { GET as practiceReport } from "@/app/tutorial/report/route";
 import { Chart } from "@/components/Chart";
 import { Chat } from "@/components/Chat";
 import { Composer } from "@/components/Composer";
@@ -73,9 +74,7 @@ import { runSimulation } from "@/lib/tools/runSimulation";
 import type { CardPayload, RunPayload, RunRecord, ToolDeps, ToolOutcome } from "@/lib/tools/types";
 import { writeReport, type WriteReportArgs } from "@/lib/tools/writeReport";
 import { loadRecording } from "@/lib/tutorial/recording";
-import { PRACTICE_REPORT_NOT_FOUND as NOT_FOUND, STEPS, cardText } from "@/lib/tutorial/steps";
-import { renderHtml } from "@/lib/report/html";
-import { renderMarkdown } from "@/lib/report/markdown";
+import { STEPS, cardText } from "@/lib/tutorial/steps";
 import { renderIn } from "./i18n";
 import { makeDeps, rf, type FakeDeps } from "../tools/helpers";
 
@@ -973,7 +972,8 @@ export async function screens(locale: Locale): Promise<Record<string, ReactNode>
   out["profile-memories"] = h("ul", null, MEMORIES.map((memory) => h(MemoryItem, { key: memory.id, memory, busy: false, onSave: PRESSED, onRemove: NOTHING })));
   out["share-dialog-new"] = h(ShareDialog, { open: true, conversationId: "c-1", share: null, onChange: NOTHING, onClose: NOTHING });
   out["share-dialog-link"] = h(ShareDialog, { open: true, conversationId: "c-1", share: SHARE, onChange: NOTHING, onClose: NOTHING });
-  out["tutorial-first-step"] = h(TutorialWorkspace, { recording, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
+  // the English recording, which a page in every language plays until its language has one of its own
+  out["tutorial-first-step"] = h(TutorialWorkspace, { recording, spoken: "en", profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: CONTACT, languages: [...LANGUAGES] });
   return out;
 }
 
@@ -1007,11 +1007,19 @@ export async function stepScreens(locale: Locale): Promise<Record<string, ReactN
 
 /* The tutorial, as an English page shows it */
 
+/** What app/tutorial/report/route.ts answers a person whose page is in English, for `format`. */
+async function practiceReportIn(format: string): Promise<Response> {
+  page.locale = "en";
+  return practiceReport(new Request(`http://localhost/tutorial/report?format=${format}`));
+}
+
 /**
  * Every card of the tutorial, one line per text, then the texts the workspace holds itself: each card's text and every
- * other word read from the English catalogue, as an English page shows them.
+ * other word read from the English catalogue, as an English page shows them, and what the practice report's route answers
+ * in English for a format it does not have.
  */
-export function tutorialCardsText(): string {
+export async function tutorialCardsText(): Promise<string> {
+  const notFound = (await (await practiceReportIn("docx")).json()) as { message: string };
   const t = en.tutorial;
   const lines: string[] = [];
   for (const step of STEPS) {
@@ -1024,7 +1032,7 @@ export function tutorialCardsText(): string {
   const b = t.buttons;
   return [
     lines.join("\n"),
-    ["the workspace's own texts", `answering: ${t.answering}`, `placeholder: ${t.placeholder}`, `list title: ${t.list.title}`, `list note: ${t.list.note}`, `report before there is one: ${t.noReportYet}`, `practice report, a wrong format: ${NOT_FOUND.message}`, `buttons: ${[b.start, b.skipTutorial, b.next, b.ownConversation, b.end, b.skipStep].join(" | ")}`].join("\n"),
+    ["the workspace's own texts", `answering: ${t.answering}`, `placeholder: ${t.placeholder}`, `list title: ${t.list.title}`, `list note: ${t.list.note}`, `report before there is one: ${t.noReportYet}`, `practice report, a wrong format: ${notFound.message}`, `buttons: ${[b.start, b.skipTutorial, b.next, b.ownConversation, b.end, b.skipStep].join(" | ")}`].join("\n"),
   ].join("\n\n");
 }
 
@@ -1045,12 +1053,11 @@ export function tutorialCardScreens(): Record<string, ReactNode> {
     "tutorial-profile-summary-full": h(ProfileSummary, { profile: FULL_PROFILE }),
   };
   const recording = loadRecording()!;
-  out["tutorial-practice-report"] = h(PracticeReport, { title: recording.report.title, subtitle: recording.report.subtitle });
+  out["tutorial-practice-report"] = h(PracticeReport, { title: recording.report.title, subtitle: recording.report.subtitle, language: "en" });
   return out;
 }
 
-/** The practice report as app/tutorial/report/route.ts renders it from the recording. */
-export function tutorialReportRendered(): { md: string; html: string } {
-  const recording = loadRecording()!;
-  return { md: renderMarkdown(recording.report), html: renderHtml(recording.report) };
+/** The practice report as app/tutorial/report/route.ts renders it from the recording, for a person whose page is in English. */
+export async function tutorialReportRendered(): Promise<{ md: string; html: string }> {
+  return { md: await (await practiceReportIn("md")).text(), html: await (await practiceReportIn("html")).text() };
 }

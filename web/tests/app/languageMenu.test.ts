@@ -89,9 +89,8 @@ describe("the language menu", () => {
     expect(chat).toContain("const busy = live !== null || attaching;");
     expect(chat).toContain("busy={busy || leaving}");
     expect(chat).toContain("onBeforeReload={startLeaving}");
-    for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
-    // the tutorial stays English until its own stage: no menu there (tests/app/pages.test.ts renders it)
-    expect(readFileSync("app/tutorial/page.tsx", "utf8")).toContain("languages={[]}");
+    // the tutorial's top bar offers what the chat's does; its progress, kept for the tab, survives the reload (tests/tutorial/boot.test.ts)
+    for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx", "app/tutorial/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("offeredLocales(participant.settings.offeredLanguages, isResearcher(");
     // a shared conversation's reader has no account: the public's languages only
     expect(readFileSync("app/s/[token]/page.tsx", "utf8")).toContain("offeredLocales(loadSettings().offeredLanguages, false)");
     const signIn = readFileSync("app/sign-in/page.tsx", "utf8");

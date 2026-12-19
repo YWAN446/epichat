@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 const page = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "fr" | "zh", participant: null as unknown }));
@@ -13,12 +14,21 @@ vi.mock("@/lib/participant.server", () => ({ loadParticipant: async () => page.p
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => ({}) }));
 vi.mock("@/lib/tutorial/seen", () => ({ tutorialStartedBefore: async () => false }));
 vi.mock("@/lib/profiles", () => ({ supabaseProfileStore: () => ({ markTutorialSeen: async () => {} }) }));
+// Next's build gives a client component the app router's next/dynamic, with which Texts loads a language's texts; vitest
+// would otherwise load the pages one (tests/i18n/texts.test.ts).
+vi.mock("next/dynamic", async () => {
+  const loaded = (await import("next/dist/shared/lib/app-dynamic")) as { default?: unknown };
+  return { default: loaded.default ?? loaded };
+});
 
 const { default: TutorialPage } = await import("@/app/tutorial/page");
 const { loadSettings } = await import("@/lib/config");
 const { catalogueFor } = await import("@/lib/i18n/catalogue");
+const { en } = await import("@/lib/i18n/catalogue/en");
 const { EMPTY_PROFILE } = await import("@/lib/profile/schema");
-const { renderIn } = await import("../helpers/i18n");
+const { cardText } = await import("@/lib/tutorial/steps");
+const { escaped, inLanguage } = await import("../helpers/i18n");
+const { prerender } = await import("react-dom/static");
 type Locale = "en" | "es" | "fr" | "zh";
 
 describe("protected pages", () => {
@@ -67,33 +77,40 @@ describe("protected pages", () => {
 
   it("the tutorial page is for enrolled participants and falls back to the chat without a recording", () => {
     const source = readFileSync("app/tutorial/page.tsx", "utf8");
-    for (const piece of ["loadParticipant()", "redirectFor(", "loadRecording()", 'redirect("/chat?from=tutorial")', "tutorialSeenAt", "<TutorialWorkspace", "searchParams", "TUTORIAL_ENTRIES"]) expect(source).toContain(piece);
-    expect(source.indexOf("redirectFor(")).toBeLessThan(source.indexOf("loadRecording()"));
+    for (const piece of ["loadParticipant()", "redirectFor(", "recordingFor(locale)", 'redirect("/chat?from=tutorial")', "tutorialSeenAt", "<TutorialWorkspace", "searchParams", "TUTORIAL_ENTRIES"]) expect(source).toContain(piece);
+    expect(source.indexOf("redirectFor(")).toBeLessThan(source.indexOf("recordingFor(locale)"));
+    expect(source.indexOf("recordingFor(locale)")).toBeLessThan(source.indexOf('redirect("/chat?from=tutorial")'));
     const route = readFileSync("app/tutorial/report/route.ts", "utf8");
-    for (const piece of ["requireParticipant()", "renderHtml(", "renderMarkdown(", "loadRecording()"]) expect(route).toContain(piece);
+    for (const piece of ["requireParticipant()", "renderHtml(", "renderMarkdown(", "recordingFor(locale)"]) expect(route).toContain(piece);
   });
 
-  it("the tutorial stays English inside, with no language menu, and says so above it in the page's language", async () => {
+  it("the tutorial is in the page's language with the chat's language menu, and plays the English conversation, marked English and said so, where the language has none", async () => {
     const tutorial = async (locale: Locale, env: Record<string, string> = {}) => {
       page.locale = locale;
       page.participant = { status: "ok", user: { id: "u-1", email: "student@example.org" }, settings: loadSettings({ CONTACT_EMAIL: "team@example.org", ...env }), consent: null, profile: { fields: EMPTY_PROFILE, tutorialSeenAt: "2026-10-01T12:00:00.000Z" } };
-      return renderIn(locale, await TutorialPage({ searchParams: Promise.resolve({ entry: "first_visit" }) })).replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_");
+      // rendered as a stream renders it, inside the layout's texts: the page gives its own texts with Texts, which loads each language's
+      const { prelude } = await prerender(inLanguage(locale)(await TutorialPage({ searchParams: Promise.resolve({ entry: "first_visit" }) })) as ReactElement);
+      return (await new Response(prelude).text()).replace(/<!--[\s\S]*?-->/g, "").replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_");
     };
-    // a researcher, offered every language: the tutorial still has no menu
-    const english = await tutorial("en", { RESEARCHER_EMAILS: "student@example.org" });
+    // offered English only: no menu, no line, nothing marked
+    const english = await tutorial("en");
     expect(english).not.toMatch(/\slang="/);
     expect(english).not.toContain('aria-label="Language"');
-    expect(english).not.toContain(catalogueFor("en").firstSteps.tutorialInEnglish);
+    expect(english).not.toContain(en.tutorial.conversationInEnglish);
+    // the menu offers what the chat's offers: the languages of the setting, every one to a researcher
+    expect(await tutorial("en", { OFFERED_LANGUAGES: "en,fr" })).toMatch(/<select aria-label="Language"[^>]*><option value="en" lang="en" selected="">English<\/option><option value="fr" lang="fr">Français<\/option><\/select>/);
+    expect((await tutorial("en", { RESEARCHER_EMAILS: "student@example.org" })).match(/<option /g)).toHaveLength(4);
     for (const locale of ["es", "fr", "zh"] as const) {
+      const t = catalogueFor(locale);
       const html = await tutorial(locale, { RESEARCHER_EMAILS: "student@example.org" });
-      const line = `<p lang="${locale === "zh" ? "zh-Hans" : locale}" class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${catalogueFor(locale).firstSteps.tutorialInEnglish.replaceAll("'", "&#x27;")}</p>`;
-      expect(html).toContain(line);
-      // the workspace is the English one, whole, inside one element marked English that only a page in another
-      // language has: the same markup once the line is taken away and that element unwrapped (React puts the
-      // pictures' preload links first, outside it)
-      const unwrapped = html.replace(line, "").replace('<div lang="en" class="contents">', "");
-      expect(unwrapped.endsWith("</div>")).toBe(true);
-      expect(unwrapped.slice(0, -"</div>".length)).toBe(english);
+      // the line, in the page's language, and the rest of the tutorial in it: the first card, the top bar and its menu
+      expect(html).toContain(`<p class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${escaped(t.tutorial.conversationInEnglish)}</p>`);
+      for (const text of [cardText(t, "start"), t.tutorial.buttons.start, t.tutorial.list.title]) expect(html).toContain(`>${escaped(text)}<`);
+      expect(html).toContain(`aria-label="${escaped(t.languageMenu.label)}"`);
+      // the English conversation inside one element marked English, its welcome English
+      expect(html.split('<div lang="en" class="contents">')).toHaveLength(2);
+      expect(html.slice(html.indexOf('<div lang="en" class="contents">'))).toContain(`>${escaped(en.chat.welcome.heading)}<`);
+      expect(html).not.toContain(`>${escaped(t.chat.welcome.heading)}<`);
     }
   });
 
