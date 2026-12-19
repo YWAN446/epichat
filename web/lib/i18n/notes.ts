@@ -217,6 +217,7 @@ export const NOTES: Record<string, string> = {
   "data.chosen": "The heading of the values the person chose in the conversation: from a study in the literature, or confirmed from a web page.",
   "data.sources": "Above each fetch of data, the name of the source it came from, then the country (\"UN World Population Prospects · Kenya\").",
   "data.fields": "The name of each value a fetch applied, in the left column of the fetch's list; its value, in its unit, is on the right.",
+  "data.fields.age_distribution_pct": "The age shares a source gave for the place, in the Data sources table of a report; the value is the shares. English names this field by its key in words, as it did before it was named; age_structure_pct is the same shares as the fetch applied them.",
   "data.fields.household_size_kept": "The household size the person set, kept in place of the country's own; the value is the size. English names this field and the next four by their keys in words, as it did before they were named.",
   "data.fields.contact_matrix_note": "A note when no contact matrix exists for the place: the value is a sentence the tool writes in English, which every page shows as it is.",
   "data.fields.r0_unreachable_on_new_network": "The R₀ the scenario had, which the new contact network cannot reach; the value is that R₀.",

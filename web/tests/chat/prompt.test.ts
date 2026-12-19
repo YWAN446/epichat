@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks } from "@/lib/chat/prompt";
+import { SYSTEM_PROMPT, firstUserMessage, languageBlock, systemBlocks, translatedOnScreen } from "@/lib/chat/prompt";
 import { draftsOf } from "@/lib/client/drafts";
 import { parameterLabel } from "@/lib/client/format";
 import { introQuestions } from "@/lib/client/welcome";
@@ -362,10 +362,18 @@ describe("the interface language block", () => {
     for (const parameter of PARAMETERS) expect(block).toContain(`"${parameterLabel(t, parameter)}" is ${parameter}`);
   });
 
+  it("calls the tutorial English only for a language with no recording of its own", () => {
+    const rest = "the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.";
+    const line = (recorded: boolean) => translatedOnScreen("Spanish", recorded).find((l) => l.startsWith("- Still in English"));
+    expect(line(false)).toBe(`- Still in English on the screen: the tutorial's practice conversation; ${rest}`);
+    expect(line(true)).toBe(`- Still in English on the screen: ${rest}`);
+    expect(line(true)).not.toContain("tutorial");
+  });
+
   it.each(OTHERS)("says what is still English on the screen, and quotes it as it reads there (%s)", (locale) => {
     const block = told(locale);
     // review: the Data section heads each source in the page's language; only its citation is English
-    expect(block).toContain("- Still in English on the screen: the tutorial; the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.");
+    expect(block).toContain("- Still in English on the screen: the tutorial's practice conversation; the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.");
     // stage 3 translated the welcome's suggestions, the options under a run, a fit's notes and the warnings: no line calls them English
     for (const translated of ["the welcome's suggestions", "Name or quote those in English", "a fit's notes, the warnings", "fit's notes, the warnings and the sources", "the sources, with"]) expect(block).not.toContain(translated);
     // review: the English instructions forbid pointing to the options under a run; the line must not invite it

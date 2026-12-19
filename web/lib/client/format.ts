@@ -363,6 +363,7 @@ const FIELDS: Record<FieldKey, FieldSpec> = {
   diabetes_prevalence: { unit: "own" },
   hepb_prevalence: { unit: "percentage" },
   // English shows these as before they were named: plain numbers, True or False, the note as stored
+  age_distribution_pct: {},
   household_size_kept: {},
   contact_matrix_note: { kind: "note" },
   r0_unreachable_on_new_network: {},
