@@ -30,7 +30,7 @@ function open(recording: Recording, spoken: Locale): void {
   function Reader() {
     effects.keeping = true;
     try {
-      TutorialWorkspace({ recording, spoken, profile: EMPTY_PROFILE, replay: false, entry: "menu", contactEmail: "", languages: ["en", "es"] });
+      TutorialWorkspace({ recording, spoken, profile: EMPTY_PROFILE, replay: false, entry: "menu", contactEmail: "", languages: [] });
     } finally {
       effects.keeping = false;
     }
@@ -62,7 +62,7 @@ describe("the workspace on opening", () => {
     expect(JSON.parse(store.get(KEY)!)).toEqual({ state: INITIAL, replay: false, shape: progressShape("es", spanish) });
   });
 
-  it("with progress saved under another language's recording, as after the language menu's reload, resumes it and counts no second start", () => {
+  it("with progress saved under another language's recording, as after a reload once the language was changed elsewhere, resumes it and counts no second start", () => {
     const store = stubStorage();
     const english = loadRecording()!;
     const saved = advance(STEPS, advance(STEPS, INITIAL, { type: "start" }, false), { type: "example" }, false);

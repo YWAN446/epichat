@@ -2,9 +2,7 @@ import { redirect } from "next/navigation";
 import { Texts } from "@/components/i18n/Texts";
 import { SessionProvider } from "@/components/SessionProvider";
 import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
-import { isResearcher } from "@/lib/config";
 import { TUTORIAL_ENTRIES, type TutorialEntry } from "@/lib/enums";
-import { offeredLocales } from "@/lib/i18n/locales";
 import { requestLocale } from "@/lib/i18n/server";
 import { loadParticipant, redirectFor } from "@/lib/participant.server";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
@@ -17,9 +15,11 @@ export const dynamic = "force-dynamic";
 
 /**
  * The first-use tutorial: a recorded practice conversation on the real workspace. Nothing here reaches the assistant.
- * It is in the page's language, with the language menu the chat has. It plays the practice conversation recorded in that
- * language, or the English one where the language has none (or where its recording no longer matches its buttons): then
- * the conversation column is English, marked so, and one line above the top bar says so in the page's language.
+ * It is in the page's language. It plays the practice conversation recorded in that language, or the English one where
+ * the language has none (or where its recording no longer matches its buttons): then the conversation column is English,
+ * marked so, and one line above the top bar says so in the page's language. It has no language menu: the dimming covers
+ * the top bar for the whole tutorial, so a menu there could be seen but never pressed. A person arrives already in their
+ * language, and a language changed elsewhere takes effect here on reload.
  */
 export default async function TutorialPage({ searchParams }: { searchParams: Promise<{ entry?: string | string[] }> }) {
   const participant = await loadParticipant();
@@ -52,7 +52,7 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
           replay={replay}
           entry={entry}
           contactEmail={participant.settings.contactEmail}
-          languages={offeredLocales(participant.settings.offeredLanguages, isResearcher(participant.settings, participant.user.email))}
+          languages={[]}
         />
       </Texts>
     </SessionProvider>

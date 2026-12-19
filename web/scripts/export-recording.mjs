@@ -7,7 +7,9 @@
 // recordingFileName). Read-only: three selects with the secret key from .env.local. Prints row counts only, never a key or a row.
 // The chip texts the tutorial presses are the conversation's own messages, in order: the example, the reply that
 // fetches data, a reply to each question the assistant asked before the run (none in the English conversation), the
-// reply that runs, the Try next option, and the reply that asks for the report (recordingLib.mjs, pressOf).
+// reply that runs, the Try next option, and the reply that asks for the report (recordingLib.mjs, pressOf). Nothing is
+// written when the conversation's report is not written in `language` (recordingLib.mjs, checkReportLanguage): a language
+// left out can never put another language's conversation in recording.json.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import nextEnv from "@next/env";
@@ -67,6 +69,7 @@ const recording = toRecording({
   turns,
   series: Object.fromEntries(runRows.map((row) => [row.id, row.series])),
   report: reportRows[0].document,
+  language,
   forbidden: [email, email.split("@")[0]],
 });
 const out = path.join(process.cwd(), "data", "tutorial", file);

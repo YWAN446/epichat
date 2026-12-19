@@ -42,10 +42,12 @@ Not exported yet. The conversation exists on the live site (2026-12-18, under th
 4. `npx vitest run tests/tutorial`. The test reads every recording against its own language's catalogue and names any text that does not match. The export reads the chip texts from the turns by position (`scripts/recordingLib.mjs`, `pressOf`), and the steps give each question before the run a card of its own (`lib/tutorial/steps.ts`, `stepsFor`): nothing is changed by hand.
 5. Fill in the language's section above: the date, the Starsim version, and the messages in order.
 
-What the export changes: turn ids become `practice-N`; each run carries its chart series and no run id, so nothing is fetched; every other database id becomes `practice`; the report document is attached. The export refuses to write a file that still contains the owner's email address.
+What the export changes: turn ids become `practice-N`; each run carries its chart series and no run id, so nothing is fetched; every other database id becomes `practice`; the report document is attached. The export refuses to write a file that still contains the owner's email address, or one whose report is not written in the language given.
 
 ## When a wording change breaks a recording
 
-A recording presses the buttons as its language's catalogue wrote them on the day it was made: the welcome's example, and the option under the first run. When a reader changes one of those texts, the recording no longer matches, and pages in that language play the English recording until it is made again; the tutorial never stops working. `tests/tutorial/recording.test.ts` fails and names the recording and the text that no longer matches.
+A recording presses the buttons as its language's catalogue wrote them on the day it was made: the welcome's example, the option under the first run, and any suggested reply that was one of the catalogue's own draft chips (shown at a stage where the assistant suggested none; the assistant's own suggestions are its words, which no reader changes). When a reader changes one of those texts, the recording no longer matches, and pages in that language play the English recording until it is made again; the tutorial never stops working. `tests/tutorial/recording.test.ts` fails and names the recording and the text that no longer matches.
+
+A recording also needs its report written in its own language: the report document's `language` must be the recording's language code, or the file is not played and the test names both codes. The export refuses to write a conversation whose report is written in another language than the one it was given (a document that names none counts as English), so a language left out of the command cannot put another language's conversation in `recording.json`.
 
 Record it again as above. Never edit a recording by hand, in any language: no text, number, source, parameter or chart value.

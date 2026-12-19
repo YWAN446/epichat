@@ -14,7 +14,7 @@ import { tryNextKey } from "@/lib/client/tryNext";
 import { introQuestions } from "@/lib/client/welcome";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
-import { HTML_LANG, LOCALES, type Locale } from "@/lib/i18n/locales";
+import { HTML_LANG, type Locale } from "@/lib/i18n/locales";
 import { EMPTY_PROFILE } from "@/lib/profile/schema";
 import { INITIAL, advance, currentPart } from "@/lib/tutorial/machine";
 import { loadRecording, type Recording } from "@/lib/tutorial/recording";
@@ -68,9 +68,9 @@ describe("the practice page", () => {
 
 describe("the practice page in the page's language, its conversation in the recording's (stage 5)", () => {
   const english = () => loadRecording()!;
-  /** The workspace as app/tutorial/page.tsx renders it on a page in `page`, playing `recording`, recorded in `spoken`. */
-  const render = (page: Locale, recording: Recording, spoken: Locale, languages: Locale[] = [...LOCALES]) =>
-    renderToStaticMarkup(inLanguage(page)(createElement(TutorialWorkspace, { recording, spoken, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: "team@example.org", languages })));
+  /** The workspace as app/tutorial/page.tsx renders it on a page in `page`, playing `recording`, recorded in `spoken`: with no language menu. */
+  const render = (page: Locale, recording: Recording, spoken: Locale) =>
+    renderToStaticMarkup(inLanguage(page)(createElement(TutorialWorkspace, { recording, spoken, profile: EMPTY_PROFILE, replay: false, entry: "first_visit", contactEmail: "team@example.org", languages: [] })));
   /** The language each text is shown in: the lang of the nearest element that gives one, or null for the page's. */
   const langsOf = (html: string, text: string) => textsWithLang(html).filter((shown) => shown.text.trim() === text).map((shown) => shown.lang);
   const LINE_CLASS = "border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft";
@@ -85,8 +85,10 @@ describe("the practice page in the page's language, its conversation in the reco
       expect(langsOf(html, text), text).not.toEqual([]);
       expect(new Set(langsOf(html, text)), text).toEqual(new Set([null]));
     }
-    // the top bar: its buttons named in the page's language, and the language menu the chat has
-    for (const label of [t.header.conversations, t.header.dashboard, t.languageMenu.label]) expect(html).toContain(`aria-label="${escaped(label)}"`);
+    // the top bar: its buttons named in the page's language, and no language menu (the dimming covers the top bar for the whole tutorial)
+    for (const label of [t.header.conversations, t.header.dashboard]) expect(html).toContain(`aria-label="${escaped(label)}"`);
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain(`aria-label="${escaped(t.languageMenu.label)}"`);
     // the line, above the top bar, in the element and classes the line had before
     const line = `<p class="${LINE_CLASS}">${escaped(t.tutorial.conversationInEnglish)}</p>`;
     expect(html).toContain(line);
@@ -106,7 +108,7 @@ describe("the practice page in the page's language, its conversation in the reco
   });
 
   it("on an English page: no line and nothing marked; the screen is the one recorded in screen-tutorial-first-step.html (tests/i18n/englishUnchanged.test.ts)", () => {
-    const html = render("en", english(), "en", ["en"]);
+    const html = render("en", english(), "en");
     expect(html).not.toMatch(/\slang="/);
     expect(html).not.toContain(en.tutorial.conversationInEnglish);
   });
@@ -114,7 +116,7 @@ describe("the practice page in the page's language, its conversation in the reco
   it("in es with a Spanish recording: no line and nothing marked, the Spanish welcome with the recording's own example as the target", () => {
     const es = catalogueFor("es");
     const spanish = recordedIn("es", english());
-    const html = render("es", spanish, "es", ["es"]);
+    const html = render("es", spanish, "es");
     expect(html).not.toMatch(/\slang="/);
     expect(html).not.toContain(es.tutorial.conversationInEnglish);
     for (const text of [es.chat.welcome.heading, ...draftsOf(es).understand]) expect(html).toContain(`>${escaped(text)}<`);

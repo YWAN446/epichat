@@ -84,7 +84,7 @@ describe("protected pages", () => {
     for (const piece of ["requireParticipant()", "renderHtml(", "renderMarkdown(", "recordingFor(locale)"]) expect(route).toContain(piece);
   });
 
-  it("the tutorial is in the page's language with the chat's language menu, and plays the English conversation, marked English and said so, where the language has none", async () => {
+  it("the tutorial is in the page's language with no language menu, and plays the English conversation, marked English and said so, where the language has none", async () => {
     const tutorial = async (locale: Locale, env: Record<string, string> = {}) => {
       page.locale = locale;
       page.participant = { status: "ok", user: { id: "u-1", email: "student@example.org" }, settings: loadSettings({ CONTACT_EMAIL: "team@example.org", ...env }), consent: null, profile: { fields: EMPTY_PROFILE, tutorialSeenAt: "2026-10-01T12:00:00.000Z" } };
@@ -92,21 +92,20 @@ describe("protected pages", () => {
       const { prelude } = await prerender(inLanguage(locale)(await TutorialPage({ searchParams: Promise.resolve({ entry: "first_visit" }) })) as ReactElement);
       return (await new Response(prelude).text()).replace(/<!--[\s\S]*?-->/g, "").replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_");
     };
-    // offered English only: no menu, no line, nothing marked
-    const english = await tutorial("en");
+    // a researcher, offered every language: still no menu (the dimming covers the top bar for the whole tutorial), no line,
+    // nothing marked
+    const english = await tutorial("en", { RESEARCHER_EMAILS: "student@example.org" });
     expect(english).not.toMatch(/\slang="/);
-    expect(english).not.toContain('aria-label="Language"');
+    expect(english).not.toContain("<select");
     expect(english).not.toContain(en.tutorial.conversationInEnglish);
-    // the menu offers what the chat's offers: the languages of the setting, every one to a researcher
-    expect(await tutorial("en", { OFFERED_LANGUAGES: "en,fr" })).toMatch(/<select aria-label="Language"[^>]*><option value="en" lang="en" selected="">English<\/option><option value="fr" lang="fr">Français<\/option><\/select>/);
-    expect((await tutorial("en", { RESEARCHER_EMAILS: "student@example.org" })).match(/<option /g)).toHaveLength(4);
     for (const locale of ["es", "fr", "zh"] as const) {
       const t = catalogueFor(locale);
       const html = await tutorial(locale, { RESEARCHER_EMAILS: "student@example.org" });
-      // the line, in the page's language, and the rest of the tutorial in it: the first card, the top bar and its menu
+      // the line, in the page's language, and the rest of the tutorial in it: the first card and the list of steps; no menu
       expect(html).toContain(`<p class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${escaped(t.tutorial.conversationInEnglish)}</p>`);
       for (const text of [cardText(t, "start"), t.tutorial.buttons.start, t.tutorial.list.title]) expect(html).toContain(`>${escaped(text)}<`);
-      expect(html).toContain(`aria-label="${escaped(t.languageMenu.label)}"`);
+      expect(html).not.toContain("<select");
+      expect(html).not.toContain(`aria-label="${escaped(t.languageMenu.label)}"`);
       // the English conversation inside one element marked English, its welcome English
       expect(html.split('<div lang="en" class="contents">')).toHaveLength(2);
       expect(html.slice(html.indexOf('<div lang="en" class="contents">'))).toContain(`>${escaped(en.chat.welcome.heading)}<`);

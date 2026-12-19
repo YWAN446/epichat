@@ -21,7 +21,7 @@ import { RECORDED } from "@/lib/tutorial/recorded";
 import { loadRecording, readRecording, recordingProblem, type Recording } from "@/lib/tutorial/recording";
 import { RECORDINGS, recordingFor } from "@/lib/tutorial/recordings";
 import { STEPS, pressText, stepsFor } from "@/lib/tutorial/steps";
-import { LANGUAGES, recordingFileName, toRecording } from "../../scripts/recordingLib.mjs";
+import { LANGUAGES, checkReportLanguage, recordingFileName, toRecording } from "../../scripts/recordingLib.mjs";
 import { recordedIn, withOption } from "../helpers/recordings";
 
 const FILE = "data/tutorial/recording.json";
@@ -51,7 +51,8 @@ function withQuestions(good: Recording, n: number): Recording {
 }
 
 /** The rows the export reads for a recording: each run without its series and with an id, the report with an id. */
-function rowsOf(recording: Recording) {
+/** The export's input for a conversation that gave `recording`: its rows, and `language`, the language the export is given. */
+function rowsOf(recording: Recording, language = "en") {
   const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
   const series: Record<string, unknown> = {};
   let n = 0;
@@ -67,7 +68,7 @@ function rowsOf(recording: Recording) {
       return block;
     }),
   }));
-  return { title: recording.title, turns, series, report: recording.report, forbidden: ["owner@example.org", "owner"] };
+  return { title: recording.title, turns, series, report: recording.report, language, forbidden: ["owner@example.org", "owner"] };
 }
 
 const panel = (turns: Recording["turns"]) =>
@@ -326,5 +327,37 @@ describe("the export, per language", () => {
     ]) expect(script).toContain(piece);
     // the language is checked before anything is read
     expect(script.indexOf("recordingFileName(language)")).toBeLessThan(script.indexOf("loadEnvConfig("));
+  });
+
+  it("refuses a conversation whose report is written in another language than the one given, naming the two codes and nothing of the conversation", () => {
+    const english = raw();
+    const spanish = recordedIn("es", english);
+    const refusal = (written: string, given: string) => `the report is written in "${written}", not in "${given}": give the language of the page the conversation was made on`;
+    // a Spanish conversation with the language left out: nothing for recording.json
+    expect(() => toRecording(rowsOf(spanish))).toThrow(refusal("es", "en"));
+    expect(() => toRecording(rowsOf(english, "es"))).toThrow(refusal("en", "es"));
+    expect(() => toRecording(rowsOf(english, "fr"))).toThrow(refusal("en", "fr"));
+    // given its language, the Spanish conversation is Spanish's recording
+    expect(readRecording(toRecording(rowsOf(spanish, "es")), catalogueFor("es"))).not.toBeNull();
+    // a document that names no language counts as English
+    const unnamed: Record<string, unknown> = { ...english.report };
+    delete unnamed.language;
+    expect(() => toRecording({ ...rowsOf(english), report: unnamed })).not.toThrow();
+    expect(() => toRecording({ ...rowsOf(english, "zh"), report: unnamed })).toThrow(refusal("en", "zh"));
+    // the message holds the two codes only: never a message of the conversation, its title or the report's words
+    let message = "";
+    try {
+      toRecording(rowsOf(spanish));
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toBe(refusal("es", "en"));
+    for (const text of [spanish.title, spanish.report.title, ...spanish.turns.map((turn) => turn.userText)]) expect(message).not.toContain(text);
+    expect(() => checkReportLanguage({ language: spanish.report.title }, "en")).toThrow(refusal("(not a language code)", "en"));
+    expect(() => checkReportLanguage({ language: 3 }, "en")).toThrow(refusal("(not a language code)", "en"));
+    // the script passes the language it was given, and writes only once the recording is made
+    const script = readFileSync("scripts/export-recording.mjs", "utf8");
+    expect(script).toMatch(/report: reportRows\[0\]\.document,\s+language,\s+forbidden:/);
+    expect(script.indexOf("toRecording({")).toBeLessThan(script.indexOf("writeFileSync(out"));
   });
 });

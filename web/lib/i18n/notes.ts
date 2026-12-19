@@ -10,7 +10,7 @@ export const NOTES: Record<string, string> = {
   "common.working": "Inside the empty message box while a reply is being written; and in the tutorial, on the line of a recorded reply on its way, in the language of its practice conversation.",
   "common.close": "The button at the foot of the Share dialog; and, not shown, the name of the dimmed page behind an open list or Dashboard on a narrow screen, read by a screen reader.",
 
-  languageMenu: "The language menu, at the top of the sign-in page, the agreement page, the questionnaire's page and a shared conversation's page, and in the top bar of the chat and of the tutorial.",
+  languageMenu: "The language menu, at the top of the sign-in page, the agreement page, the questionnaire's page and a shared conversation's page, and in the chat's top bar. The tutorial has none: its dimming covers the top bar from start to end, so the menu could not be pressed there.",
   "languageMenu.label": "Not shown: the menu's name, read by a screen reader.",
   "languageMenu.unsavedProfile": "A question in the browser's own small window, with its OK and Cancel buttons, when the language is changed in the chat while something in the Dashboard's Profile tab is not saved yet: the profile's answers, a preference on its way to being saved, a memory being written or edited. \"Profile\" is the tab, the Memory section included. Cancel keeps the page as it is.",
 

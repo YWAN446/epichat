@@ -17,6 +17,23 @@ export function recordingFileName(language) {
   return language === "en" ? "recording.json" : `recording.${language}.json`;
 }
 
+/**
+ * Refuses a report written in another language than `language`, the one the export was given: a conversation made on a
+ * page in one language must never be written to another language's file (above all recording.json, by a forgotten
+ * language). A document that names no language counts as English, as one stored before stage 4 of the languages does.
+ * The message names the two codes and nothing else of the conversation.
+ *
+ * @param {Record<string, unknown> | null | undefined} report
+ * @param {string} language
+ */
+export function checkReportLanguage(report, language) {
+  const written = report?.language ?? "en";
+  if (written !== language) {
+    const code = typeof written === "string" && written.length <= 16 ? written : "(not a language code)";
+    throw new Error(`the report is written in "${code}", not in "${language}": give the language of the page the conversation was made on`);
+  }
+}
+
 /** Every string in a JSON value, rewritten. */
 function mapStrings(value, fn) {
   if (typeof value === "string") return fn(value);
@@ -45,13 +62,15 @@ export function pressOf(turns) {
  * From rows to a recording: the chip texts are read from the turns (pressOf), refused when the first run is not in the
  * turn read as the reply that runs (a confirmation after the Try next run, say), turn ids become "practice-N", each run
  * carries its chart series and no run id (so nothing is fetched), every other database id becomes "practice", and the
- * report document is attached. Throws when one of the forbidden strings (the owner's email, its local part) is left
- * anywhere in the text.
+ * report document is attached. Throws, before anything else, when the report is not written in `language`, the language
+ * the export was given (checkReportLanguage), and when one of the forbidden strings (the owner's email, its local part) is
+ * left anywhere in the text.
  *
- * @param {{ title: string, turns: { userText: string, blocks: any[] }[], series: Record<string, unknown>, report: unknown,
- *           forbidden: string[] }} input
+ * @param {{ title: string, turns: { userText: string, blocks: any[] }[], series: Record<string, unknown>,
+ *           report: Record<string, unknown> | null, language: string, forbidden: string[] }} input
  */
-export function toRecording({ title, turns, series, report, forbidden }) {
+export function toRecording({ title, turns, series, report, language, forbidden }) {
+  checkReportLanguage(report, language);
   const press = pressOf(turns);
   // Read by position, the third turn from the last is the reply that runs: the first run must be there, and in no turn before it.
   const holdsRun = (turn) => turn.blocks.some((block) => block.kind === "tool_result" && block.payload?.kind === "run");

@@ -44,7 +44,7 @@ type Props = {
   replay: boolean;
   entry: TutorialEntry;
   contactEmail: string;
-  /** The languages of the top bar's menu: those the account is offered, as in the chat. */
+  /** The languages of the top bar's menu: none on the tutorial's page, where the dimming covers the top bar for the whole tutorial. */
   languages: Locale[];
 };
 
