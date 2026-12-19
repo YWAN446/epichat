@@ -129,12 +129,20 @@ export function restore(steps: Step[], saved: unknown): TutorialState | null {
 
 /**
  * A state saved while another recording played (another language, or another number of questions), read back with
- * `steps`: at the first card of the same step, with the turns `steps` show before that step, and the open sections,
- * view, tab and sheet as saved; the sheet is closed when that card points at the conversation, as `advance` closes it.
- * Null unless the rest is a state this machine could have produced.
+ * `steps`: at the first card of the same step, with the turns `steps` show before that step. The sections that step's
+ * own cards open are closed again, so that its cards can open them: a section's button asks to close an open one,
+ * which no card waits for. The other sections, the view, the tab and the sheet are as saved, but the sheet is closed
+ * when that first card points at the conversation, as `advance` closes it. Null unless the rest is a state this
+ * machine could have produced.
  */
 export function restoreAtStepStart(steps: Step[], saved: unknown): TutorialState | null {
   if (!isRecord(saved) || !isCount(saved.step, steps.length - 1)) return null;
   const state = restore(steps, { ...saved, part: 0, turnsShown: turnsShownBy(steps, saved.step) });
-  return state && state.sheetOpen && !DASHBOARD_TARGETS.has(ownPart(steps, state).target) ? { ...state, sheetOpen: false } : state;
+  if (!state) return null;
+  const opensHere = steps[state.step].parts.flatMap((part) => (part.completes.type === "section" ? [part.completes.section] : []));
+  return {
+    ...state,
+    open: { ...state.open, ...Object.fromEntries(opensHere.map((section) => [section, false])) },
+    sheetOpen: state.sheetOpen && DASHBOARD_TARGETS.has(ownPart(steps, state).target),
+  };
 }

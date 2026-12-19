@@ -166,6 +166,11 @@ describe("the tutorial's recording", () => {
     expect((toRecording(rowsOf(withQuestions(raw(), 2))) as Recording).press.questions).toEqual(ANSWERS);
     const rows = rowsOf(raw());
     expect(() => toRecording({ ...rows, turns: rows.turns.slice(0, 4) })).toThrow(/five turns/);
+    // a confirmation after the Try next run: by position the run reply would be a question's, so the export refuses it
+    const confirmed = [...rows.turns.slice(0, 4), { userText: "Yes, go ahead", blocks: [{ kind: "text", text: "Done." }] }, rows.turns[4]];
+    expect(() => toRecording({ ...rows, turns: confirmed })).toThrow(/first run/);
+    // no run in the reply that runs
+    expect(() => toRecording({ ...rows, turns: rows.turns.map((turn, i) => (i === 2 ? { ...turn, blocks: turn.blocks.filter((block) => !isRun(block as Block)) } : turn)) })).toThrow(/first run/);
   });
 });
 

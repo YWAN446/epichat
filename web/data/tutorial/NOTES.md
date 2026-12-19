@@ -9,8 +9,8 @@
 
 ## Remaking it
 
-1. On the live site, press the example "Model a measles outbreak in Kenya", then the replies that fetch the data and run, then a Try next option that is a vaccination campaign, then a reply that asks for a report. Exactly five turns.
+1. On the live site, press the example "Model a measles outbreak in Kenya", then the replies that fetch the data and run, then a Try next option that is a vaccination campaign, then a reply that asks for a report. Five turns; if the assistant asks a question between the data and the run, answer it with one of its suggested replies, one more turn per question. Nothing else: no confirmation after the run.
 2. In `web/`: `node scripts/export-recording.mjs <conversation id> <owner email> [folder holding .env.local]`.
-3. `npx vitest run tests/tutorial`. If a chip text changed, the steps in `lib/tutorial/steps.ts` still fit as long as the five turns are in the same order; if the conversation needed more or fewer confirmations, change the steps' parts and `showTurns` to match.
+3. `npx vitest run tests/tutorial`. The export reads the chip texts from the turns by position (`scripts/recordingLib.mjs`, `pressOf`), and the steps give each question before the run a card of its own (`lib/tutorial/steps.ts`, `stepsFor`): nothing is changed by hand.
 
 Hand edits are allowed only to trim extra suggested replies or shorten the assistant's prose, and each must be listed here. No number, source, parameter or chart value may be edited.

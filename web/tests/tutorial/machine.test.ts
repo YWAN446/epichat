@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { en } from "@/lib/i18n/catalogue/en";
 import { INITIAL, advance, completedStep, currentPart, restore, restoreAtStepStart, skip, skipPart, type TutorialState } from "@/lib/tutorial/machine";
-import { DASHBOARD_TARGETS, STEPS, cardText, isLook, shownPart, stepsFor, type Step, type TutorialAction } from "@/lib/tutorial/steps";
+import { DASHBOARD_TARGETS, STEPS, cardText, isLook, shownPart, stepsFor, type Part, type Step, type TutorialAction } from "@/lib/tutorial/steps";
 
 /** The completing action of every part of `steps`, in order. */
 const walkOf = (steps: Step[]): TutorialAction[] => steps.flatMap((step) => step.parts.map((part) => part.completes));
@@ -16,6 +16,27 @@ const before = (step: number, part = 0) => beforeIn(STEPS, step, part);
 const atIn = (steps: Step[], step: number, part = 0, narrow = false) => runIn(steps, walkOf(steps).slice(0, beforeIn(steps, step, part)), narrow);
 const at = (step: number, part = 0, narrow = false) => atIn(STEPS, step, part, narrow);
 const openSection = (section: "scenario" | "data"): TutorialAction => ({ type: "section", section, open: true });
+
+/**
+ * What pressing the target of the card sends, as the practice screen sends it: a section's button asks for the
+ * opposite of what the section shows (Section's onToggle), every other target sends the card's own action.
+ */
+const pressing = (state: TutorialState, part: Part): TutorialAction =>
+  part.completes.type === "section" ? { type: "section", section: part.completes.section, open: !state.open[part.completes.section] } : part.completes;
+
+/** Pressing what each card points at, from `state` to the next step: where it ends, the steps completed on the way, and whether a press did nothing. */
+function pressThroughStep(steps: Step[], state: TutorialState, narrow = false) {
+  const completed: number[] = [];
+  let now = state;
+  for (let i = 0; i < 30 && now.step === state.step && !now.finished; i++) {
+    const next = advance(steps, now, pressing(now, currentPart(steps, now, narrow)), narrow);
+    if (next === now) return { state: now, completed, stuck: true };
+    const step = completedStep(steps, now, next);
+    if (step !== null) completed.push(step);
+    now = next;
+  }
+  return { state: now, completed, stuck: false };
+}
 
 describe("the tutorial's steps", () => {
   it("are numbered 0 to 10: a tour of the screen first, then a look after every press (polish spec)", () => {
@@ -159,7 +180,54 @@ describe("the tutorial's steps for a recording with questions before the run", (
     expect(restoreAtStepStart(stepsFor(1), runsLook)).toMatchObject({ step: 6, part: 0, sheetOpen: false }); // the option is in the conversation
     const parametersLook = narrowAt(7, 1);
     expect(parametersLook.sheetOpen).toBe(true);
-    expect(restoreAtStepStart(stepsFor(1), parametersLook)).toMatchObject({ step: 7, part: 0, sheetOpen: true });
+    expect(restoreAtStepStart(stepsFor(1), parametersLook)).toMatchObject({ step: 7, part: 0, sheetOpen: true, open: { parameters: false } });
+  });
+
+  it("let the cards of a step read back under another recording be done by pressing what they point at: the sections the step opens are closed again", () => {
+    // the five steps that open a section, each read back from the look after that press, both ways between a recording with no question and one with one
+    const SECTION_STEPS = [[2, "scenario"], [3, "data"], [4, "runs"], [7, "parameters"], [8, "report"]] as const;
+    for (const [from, to] of [[STEPS, stepsFor(1)], [stepsFor(1), STEPS]]) {
+      for (const [step, section] of SECTION_STEPS) {
+        const part = from[step].parts.findIndex((p) => p.completes.type === "section") + 1;
+        const saved = atIn(from, step, part);
+        expect(saved.open[section], `step ${step}`).toBe(true);
+        const restored = restoreAtStepStart(to, saved)!;
+        expect(restored).toMatchObject({ step, part: 0 });
+        expect(restored.open).toEqual({ ...saved.open, [section]: false }); // the sections earlier steps opened stay open
+        const done = pressThroughStep(to, restored);
+        expect(done.stuck, `step ${step}`).toBe(false);
+        expect(done.completed).toEqual([step]);
+        expect(done.state).toEqual(atIn(to, step + 1));
+      }
+    }
+  });
+
+  it("on a narrow screen too, with the Dashboard button pressed where a section is behind it", () => {
+    for (const [step, section] of [[2, "scenario"], [3, "data"], [4, "runs"], [7, "parameters"], [8, "report"]] as const) {
+      let saved = INITIAL;
+      const part = STEPS[step].parts.findIndex((p) => p.completes.type === "section") + 1;
+      for (let i = 0; i < 200 && !(saved.step === step && saved.part === part && saved.sheetOpen); i++) saved = skipPart(STEPS, saved, true);
+      expect(saved).toMatchObject({ step, part, sheetOpen: true, open: { [section]: true } });
+      const restored = restoreAtStepStart(stepsFor(1), saved)!;
+      expect(restored.open[section]).toBe(false);
+      const done = pressThroughStep(stepsFor(1), restored, true);
+      expect(done.stuck, `step ${step}`).toBe(false);
+      expect(done.completed).toEqual([step]);
+    }
+  });
+
+  it("keep the chart's view and the tab as saved, whose buttons send their press again", () => {
+    const es = stepsFor(1);
+    for (const [step, kept] of [[5, { view: "incidence" }], [9, { tab: "profile" }]] as const) {
+      const saved = at(step, 1);
+      expect(saved).toMatchObject(kept);
+      const restored = restoreAtStepStart(es, saved)!;
+      expect(restored).toMatchObject({ step, part: 0, ...kept });
+      const done = pressThroughStep(es, restored);
+      expect(done.stuck, `step ${step}`).toBe(false);
+      expect(done.completed).toEqual([step]);
+      expect(done.state).toEqual(atIn(es, step + 1));
+    }
   });
 });
 

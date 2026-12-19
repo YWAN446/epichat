@@ -28,7 +28,8 @@ export function pressOf(turns) {
 }
 
 /**
- * From rows to a recording: the chip texts are read from the turns (pressOf), turn ids become "practice-N", each run
+ * From rows to a recording: the chip texts are read from the turns (pressOf), refused when the first run is not in the
+ * turn read as the reply that runs (a confirmation after the Try next run, say), turn ids become "practice-N", each run
  * carries its chart series and no run id (so nothing is fetched), every other database id becomes "practice", and the
  * report document is attached. Throws when one of the forbidden strings (the owner's email, its local part) is left
  * anywhere in the text.
@@ -38,6 +39,12 @@ export function pressOf(turns) {
  */
 export function toRecording({ title, turns, series, report, forbidden }) {
   const press = pressOf(turns);
+  // Read by position, the third turn from the last is the reply that runs: the first run must be there, and in no turn before it.
+  const holdsRun = (turn) => turn.blocks.some((block) => block.kind === "tool_result" && block.payload?.kind === "run");
+  const runTurn = turns.length - 3;
+  if (!holdsRun(turns[runTurn]) || turns.slice(0, runTurn).some(holdsRun)) {
+    throw new Error("the first run is not in the third turn from the last: the turns are not the example, the data, a reply to each question, the run, the Try next option and the report");
+  }
   const cleanTurns = turns.map((turn, index) => ({
     id: `practice-${index + 1}`,
     userText: turn.userText,
