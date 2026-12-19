@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-16-multi-language-design.md`: "The tutorial" under "What a person sees", stage 5 in the list of stages, and the "Stage 5" items of "Found by stage 0's review" and "Decided in stage 3" and "Decided in stage 4". The owner asked for this stage on 2026-12-18 ("start stage 5").
 
+> **Reversed in the build:** the tutorial has no language menu. The plan below (its decision "The tutorial gets the language menu", Task 4 and Review Focus 3) gives it one; the build took it away after Task 4's review, because the tutorial dims the top bar from the first card to the last, so a menu there could be seen but not pressed. A person reaches the tutorial in their language, and a language changed elsewhere takes effect on reload. The design's "Decided in stage 5" has the decision as built; the plan is kept as it was written.
+
 ## Global Constraints
 
 - English is unchanged, byte for byte: every card's text, every screen of the tutorial on an English page, the practice report's Markdown and HTML, `systemBlocks` for an account that is offered one language and for an English page with the menu, and every recording of `web/tests/fixtures/english/`. No exception is planned: a change to an English recording is a defect unless this plan names it.

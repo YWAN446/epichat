@@ -34,6 +34,38 @@ export function checkReportLanguage(report, language) {
   }
 }
 
+/**
+ * The tool with which the assistant remembers something about the person for later conversations (lib/tools/index.ts).
+ * What it remembers is about the account the conversation was made under, so a conversation that used it is never made
+ * into a recording, which every newcomer in that language is shown.
+ */
+export const MEMORY_TOOL = "remember";
+
+/**
+ * Refuses a report that is missing: a report row with no document. The message names nothing of the conversation.
+ *
+ * @param {unknown} report
+ */
+function checkReportPresent(report) {
+  if (!report || typeof report !== "object" || Array.isArray(report)) {
+    throw new Error("the conversation's report has no document: ask for the report again in the conversation, or make the conversation again");
+  }
+}
+
+/**
+ * Refuses turns in which the assistant called MEMORY_TOOL, or that hold what it returned. The message names the tool and
+ * nothing of the conversation.
+ *
+ * @param {{ blocks: any[] }[]} turns
+ */
+function checkNoMemory(turns) {
+  const remembers = (block) =>
+    ((block.kind === "tool_use" || block.kind === "tool_result") && block.name === MEMORY_TOOL) || (block.kind === "tool_result" && block.payload?.kind === "memory");
+  if (turns.some((turn) => turn.blocks.some(remembers))) {
+    throw new Error(`the assistant used the ${MEMORY_TOOL} tool in this conversation, and what it remembered is about the account: make the conversation again, with no use of that tool`);
+  }
+}
+
 /** Every string in a JSON value, rewritten. */
 function mapStrings(value, fn) {
   if (typeof value === "string") return fn(value);
@@ -62,15 +94,19 @@ export function pressOf(turns) {
  * From rows to a recording: the chip texts are read from the turns (pressOf), refused when the first run is not in the
  * turn read as the reply that runs (a confirmation after the Try next run, say), turn ids become "practice-N", each run
  * carries its chart series and no run id (so nothing is fetched), every other database id becomes "practice", and the
- * report document is attached. Throws, before anything else, when the report is not written in `language`, the language
- * the export was given (checkReportLanguage), and when one of the forbidden strings (the owner's email, its local part) is
- * left anywhere in the text.
+ * report document is attached. Throws, before anything else, when the report has no document, when it is not written in
+ * `language`, the language the export was given (checkReportLanguage), and when the assistant used the remember tool
+ * (MEMORY_TOOL); and, after, when one of the forbidden strings (the owner's email, its local part) is left anywhere in the
+ * text. No check can see what the assistant's own text says about the person: read the file before committing it
+ * (data/tutorial/NOTES.md).
  *
  * @param {{ title: string, turns: { userText: string, blocks: any[] }[], series: Record<string, unknown>,
  *           report: Record<string, unknown> | null, language: string, forbidden: string[] }} input
  */
 export function toRecording({ title, turns, series, report, language, forbidden }) {
+  checkReportPresent(report);
   checkReportLanguage(report, language);
+  checkNoMemory(turns);
   const press = pressOf(turns);
   // Read by position, the third turn from the last is the reply that runs: the first run must be there, and in no turn before it.
   const holdsRun = (turn) => turn.blocks.some((block) => block.kind === "tool_result" && block.payload?.kind === "run");

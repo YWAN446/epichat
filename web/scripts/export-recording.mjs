@@ -8,8 +8,10 @@
 // The chip texts the tutorial presses are the conversation's own messages, in order: the example, the reply that
 // fetches data, a reply to each question the assistant asked before the run (none in the English conversation), the
 // reply that runs, the Try next option, and the reply that asks for the report (recordingLib.mjs, pressOf). Nothing is
-// written when the conversation's report is not written in `language` (recordingLib.mjs, checkReportLanguage): a language
-// left out can never put another language's conversation in recording.json.
+// written when the conversation's report has no document, when it is not written in `language` (recordingLib.mjs,
+// checkReportLanguage: a language left out can never put another language's conversation in recording.json), or when the
+// assistant used the remember tool in it (recordingLib.mjs, MEMORY_TOOL). The file is public: read it before committing it
+// (data/tutorial/NOTES.md).
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import nextEnv from "@next/env";

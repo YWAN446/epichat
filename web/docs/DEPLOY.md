@@ -456,15 +456,22 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      conversation made on the live site in that language under a researcher
      account and exported with `web/scripts/export-recording.mjs`;
      `web/data/tutorial/NOTES.md` is the authority on which buttons to
-     press, the command, what the export changes, and what to do when a
-     wording change breaks a recording. The export reads the live database
-     with the secret key, so run it only with the owner's yes, and never
-     edit a recording by hand. Today only English has a recording in the
+     press, the command, what the export changes, what to read in the
+     file before committing it, and what to do when a wording change
+     breaks a recording. The export reads the live database with the
+     secret key, so run it only with the owner's yes, and never edit a
+     recording by hand. The file is public and shown to every newcomer in
+     that language: the export refuses a conversation in which the
+     assistant used the remember tool, and the assistant's own text and
+     every tool result are read for anything about a person before the
+     file is committed. Today only English has a recording in the
      repository (`web/data/tutorial/recording.json`). The Spanish, French
      and Chinese conversations are made on the live site and wait for the
-     owner's yes to be exported; each then arrives by adding its file and
-     one line (`RECORDINGS` in `web/lib/tutorial/recordings.ts`, `RECORDED`
-     in `web/lib/tutorial/recorded.ts`), after which the assistant is no
+     owner's yes to be exported. Each then arrives as its exported file,
+     an import of that file and its entry in `RECORDINGS`
+     (`web/lib/tutorial/recordings.ts`), and its code in `RECORDED`
+     (`web/lib/tutorial/recorded.ts`); no test is changed, and the whole
+     web suite is run (NOTES.md, steps 4 and 5). The assistant is then no
      longer told that language's tutorial is English.
   3. The language was tried on production with a researcher account: the
      menu, the Dashboard's tabs and sections, a conversation with a run (its

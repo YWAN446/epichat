@@ -73,6 +73,17 @@ describe("the catalogue in the browser", () => {
     expect(reached).not.toContain("lib/disease/db.ts");
   });
 
+  it("keeps the tutorial's recordings on the server: the page hands the workspace the one it plays", () => {
+    const clients = [...sources("components"), ...sources("app")].filter((file) => isClient(readWeb(file) ?? ""));
+    expect(clients).toContain("components/tutorial/TutorialWorkspace.tsx");
+    const reached = new Set(clients.flatMap((file) => follow(file, readWeb).reached));
+    // the workspace takes the recording's type only; recording.ts imports English's file and catalogue alone, which the
+    // first test would not notice in the browser
+    expect(reached).toContain("lib/tutorial/steps.ts");
+    expect(reached).not.toContain("lib/tutorial/recording.ts");
+    expect(reached).not.toContain("lib/tutorial/recordings.ts");
+  });
+
   it("tells a value import from a type import, and a client file after a comment", () => {
     const source = [
       "/**",

@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Texts } from "@/components/i18n/Texts";
 import { SessionProvider } from "@/components/SessionProvider";
 import { TutorialWorkspace } from "@/components/tutorial/TutorialWorkspace";
 import { TUTORIAL_ENTRIES, type TutorialEntry } from "@/lib/enums";
@@ -42,19 +41,18 @@ export default async function TutorialPage({ searchParams }: { searchParams: Pro
   const { entry: asked } = await searchParams;
   const entry: TutorialEntry = (TUTORIAL_ENTRIES as readonly string[]).includes(String(asked)) ? (asked as TutorialEntry) : "menu";
 
+  // The page's texts are the layout's (app/layout.tsx), from the same requestLocale().
   return (
     <SessionProvider>
-      <Texts locale={locale}>
-        <TutorialWorkspace
-          recording={played.recording}
-          spoken={played.language}
-          profile={participant.profile?.fields ?? EMPTY_PROFILE}
-          replay={replay}
-          entry={entry}
-          contactEmail={participant.settings.contactEmail}
-          languages={[]}
-        />
-      </Texts>
+      <TutorialWorkspace
+        recording={played.recording}
+        spoken={played.language}
+        profile={participant.profile?.fields ?? EMPTY_PROFILE}
+        replay={replay}
+        entry={entry}
+        contactEmail={participant.settings.contactEmail}
+        languages={[]}
+      />
     </SessionProvider>
   );
 }

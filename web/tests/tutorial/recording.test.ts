@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -12,8 +12,8 @@ import { tryNextLabels } from "@/lib/client/tryNext";
 import { lastStage, lastSuggestions } from "@/lib/client/turn";
 import { catalogueFor } from "@/lib/i18n/catalogue";
 import { en } from "@/lib/i18n/catalogue/en";
-import { LOCALES } from "@/lib/i18n/locales";
-import { renderHtml } from "@/lib/report/html";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
+import { escapeHtml, renderHtml } from "@/lib/report/html";
 import { renderMarkdown } from "@/lib/report/markdown";
 import { INITIAL, advance, completedStep, currentPart } from "@/lib/tutorial/machine";
 import { tutorialEntry } from "@/lib/tutorial/entry";
@@ -21,7 +21,9 @@ import { RECORDED } from "@/lib/tutorial/recorded";
 import { loadRecording, readRecording, recordingProblem, type Recording } from "@/lib/tutorial/recording";
 import { RECORDINGS, recordingFor } from "@/lib/tutorial/recordings";
 import { STEPS, pressText, stepsFor } from "@/lib/tutorial/steps";
-import { LANGUAGES, checkReportLanguage, recordingFileName, toRecording } from "../../scripts/recordingLib.mjs";
+import { TOOLS } from "@/lib/tools";
+import { LANGUAGES, MEMORY_TOOL, checkReportLanguage, recordingFileName, toRecording } from "../../scripts/recordingLib.mjs";
+import { escaped, inLanguage } from "../helpers/i18n";
 import { recordedIn, withOption } from "../helpers/recordings";
 
 const FILE = "data/tutorial/recording.json";
@@ -77,16 +79,25 @@ const panel = (turns: Recording["turns"]) =>
     practice: { open: ALL_OPEN, onToggle: () => {}, report: null },
   });
 
-describe("the tutorial's recording", () => {
+/**
+ * Every recording file of the repository, each in its own language: English's today, and each language's own from the day
+ * its file is added to RECORDINGS. The checks run on the committed file, in CI, whoever made it.
+ */
+describe.each(Object.keys(RECORDINGS) as Locale[])("the tutorial's recording in %s, as its file holds it", (language) => {
+  const file = `data/tutorial/${recordingFileName(language)}`;
+  const t = catalogueFor(language);
+  /** Drawn as the practice page draws a conversation recorded in `language`: with that language's texts. */
+  const drawn = (node: ReactElement) => renderToStaticMarkup(inLanguage(language)(node) as ReactElement);
+
   it("can be played by today's components, turn by turn", () => {
-    const recording = loadRecording();
-    expect(recording).not.toBeNull();
+    const recording = readRecording(RECORDINGS[language], t);
+    expect(recording, file).not.toBeNull();
     for (let shown = 1; shown <= recording!.turns.length; shown++) {
       const turns = recording!.turns.slice(0, shown);
-      const conversation = renderToStaticMarkup(createElement("div", null, turns.map((turn) => createElement(Turn, { key: turn.id, turn, status: null, practice: true }))));
-      expect(conversation).toContain(turns[shown - 1].userText.replace(/&/g, "&amp;"));
+      const conversation = drawn(createElement("div", null, turns.map((turn) => createElement(Turn, { key: turn.id, turn, status: null, practice: true }))));
+      expect(conversation).toContain(escaped(turns[shown - 1].userText));
       expect(conversation).not.toContain("/api/");
-      expect(renderToStaticMarkup(panel(turns))).toContain("Scenario");
+      expect(drawn(panel(turns))).toContain(t.dashboard.sections.scenario);
     }
     const artifacts = deriveArtifacts(recording!.turns);
     expect(artifacts.config).not.toBeNull();
@@ -94,13 +105,39 @@ describe("the tutorial's recording", () => {
     expect(artifacts.runs).toHaveLength(2);
     expect(artifacts.params).not.toBeNull();
     expect(artifacts.report).not.toBeNull();
-    const dashboard = renderToStaticMarkup(panel(recording!.turns));
-    for (const piece of ["Kenya", "Run 1", "Run 2", "Currently infected", "<svg"]) expect(dashboard).toContain(piece);
-    expect(dashboard).not.toContain("Loading the curve");
-    expect(renderHtml(recording!.report)).toContain("<h2>Summary</h2>");
-    expect(renderMarkdown(recording!.report)).toContain("## Summary");
+    const dashboard = drawn(panel(recording!.turns));
+    // the measles outbreak in Kenya (data/tutorial/NOTES.md), its two runs and their charts, as the page names them
+    for (const piece of [t.names.countries.KEN, t.common.run(1), t.common.run(2), t.charts.views.infected, "<svg"]) expect(dashboard).toContain(piece);
+    expect(dashboard).not.toContain(t.common.loadingCurve);
+    const summary = recording!.report.sections.find((section) => section.id === "summary");
+    expect(summary, file).toBeDefined();
+    // in English, the words this test has always looked for
+    if (language === "en") {
+      expect([t.dashboard.sections.scenario, t.names.countries.KEN, t.common.run(1), t.common.run(2), t.charts.views.infected, t.common.loadingCurve, summary!.heading]).toEqual(["Scenario", "Kenya", "Run 1", "Run 2", "Currently infected", "Loading the curve…", "Summary"]);
+    }
+    expect(renderHtml(recording!.report)).toContain(`<h2>${escapeHtml(summary!.heading)}</h2>`);
+    expect(renderMarkdown(recording!.report)).toContain(`## ${summary!.heading}`);
   });
 
+  it("holds no database id, no email address, nothing the assistant remembered and no run that would be fetched", () => {
+    const text = readFileSync(file, "utf8");
+    expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+    for (const turn of (JSON.parse(text) as Recording).turns) {
+      for (const block of turn.blocks) {
+        if (block.kind === "tool_result" && block.payload.kind === "run") {
+          expect(block.payload.run_id).toBeNull();
+          expect(block.payload.series).toBeTruthy();
+        }
+        // the remember tool's call and what it returned are about the account the conversation was made under
+        if (block.kind === "tool_use" || block.kind === "tool_result") expect(block.name, file).not.toBe(MEMORY_TOOL);
+        if (block.kind === "tool_result") expect(block.payload.kind, file).not.toBe("memory");
+      }
+    }
+  });
+});
+
+describe("the tutorial's recording", () => {
   it("offers, at each step, the chip the step asks the participant to press", () => {
     const recording = loadRecording()!;
     const keys = STEPS.flatMap((step) => step.parts).map((part) => part.press).filter(Boolean);
@@ -111,20 +148,6 @@ describe("the tutorial's recording", () => {
     expect(lastSuggestions(recording.turns.slice(0, 4))).toContain(recording.press.reportReply);
     const shown = STEPS.flatMap((step) => step.parts).map((part) => part.showTurns).filter((n) => n !== undefined);
     expect(shown).toEqual([1, 2, 3, 4, 5]);
-  });
-
-  it("holds no database id, no email address and no run that would be fetched", () => {
-    const text = readFileSync(FILE, "utf8");
-    expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
-    for (const turn of raw().turns) {
-      for (const block of turn.blocks) {
-        if (block.kind === "tool_result" && block.payload.kind === "run") {
-          expect(block.payload.run_id).toBeNull();
-          expect(block.payload.series).toBeTruthy();
-        }
-      }
-    }
   });
 
   it("refuses a recording the steps cannot play", () => {
@@ -267,8 +290,13 @@ describe("a recording per language", () => {
     expect(recordingFor("fr", files)).toEqual({ recording: raw(), language: "en" });
     expect(recordingFor("zh", files)).toEqual({ recording: raw(), language: "en" });
     expect(recordingFor("en", files)).toEqual({ recording: raw(), language: "en" });
-    // what the repository holds: English's only, for every language, until each language's own is exported
-    for (const locale of LOCALES) expect(recordingFor(locale)).toEqual({ recording: loadRecording(), language: "en" });
+    // what the repository holds: a language's own where RECORDED lists it (English's, and each language's once exported),
+    // English's for every other
+    expect(RECORDED).toContain("en");
+    for (const locale of LOCALES) {
+      const expected = RECORDED.includes(locale) ? { recording: RECORDINGS[locale], language: locale } : { recording: loadRecording(), language: "en" };
+      expect(recordingFor(locale), locale).toEqual(expected);
+    }
   });
 
   it("falls back to English when one of its buttons no longer reads as the page shows it, and names that text", () => {
@@ -359,5 +387,45 @@ describe("the export, per language", () => {
     const script = readFileSync("scripts/export-recording.mjs", "utf8");
     expect(script).toMatch(/report: reportRows\[0\]\.document,\s+language,\s+forbidden:/);
     expect(script.indexOf("toRecording({")).toBeLessThan(script.indexOf("writeFileSync(out"));
+  });
+
+  it("refuses a conversation in which the assistant used the remember tool, naming the tool and nothing of the conversation", () => {
+    // the name the chat gives the tool (lib/tools/index.ts)
+    expect(TOOLS.map((tool) => tool.name)).toContain(MEMORY_TOOL);
+    const rows = rowsOf(raw());
+    const remembered = "Leads the county's measles response and decides on school closures";
+    const use = { kind: "tool_use", id: "toolu_remember", name: MEMORY_TOOL, input: { kind: "role", text: remembered } };
+    const result = { kind: "tool_result", id: "toolu_remember", name: MEMORY_TOOL, ok: true, payload: { kind: "memory", memory_id: "44444444-4444-4444-8444-444444444444", memory_kind: "role", text: remembered, replaced: false } };
+    const refusal = "the assistant used the remember tool in this conversation, and what it remembered is about the account: make the conversation again, with no use of that tool";
+    // the call and its result, the call alone, the result alone, in any turn
+    for (const [index, blocks] of [[1, [use, result]], [0, [use]], [4, [result]]] as const) {
+      const turns = rows.turns.map((turn, i) => (i === index ? { ...turn, blocks: [...turn.blocks, ...blocks] } : turn));
+      let message = "";
+      try {
+        toRecording({ ...rows, turns });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toBe(refusal);
+      for (const text of [remembered, rows.title, ...rows.turns.map((turn) => turn.userText)]) expect(message).not.toContain(text);
+    }
+    // the English conversation used other tools only, so its export is the file as it is (above)
+    expect(() => toRecording(rows)).not.toThrow();
+  });
+
+  it("refuses a conversation whose report has no document, naming nothing of the conversation", () => {
+    const rows = rowsOf(raw());
+    const refusal = "the conversation's report has no document: ask for the report again in the conversation, or make the conversation again";
+    for (const report of [null, undefined, "", []]) expect(() => toRecording({ ...rows, report: report as unknown as null }), String(report)).toThrow(refusal);
+    // checked before the language: a missing report is not called English
+    expect(() => toRecording({ ...rowsOf(raw(), "es"), report: null })).toThrow(refusal);
+    let message = "";
+    try {
+      toRecording({ ...rows, report: null });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toBe(refusal);
+    for (const text of [rows.title, ...rows.turns.map((turn) => turn.userText)]) expect(message).not.toContain(text);
   });
 });

@@ -440,7 +440,7 @@ export const NOTES: Record<string, string> = {
   "tutorial.cards.openRuns": "Points at the Runs section, still closed. The values are the Dashboard's name and the section's title (dashboard.sections.runs).",
   "tutorial.cards.runs": "Points at the Runs section, now open: the run's card with its numbers and its chart.",
   "tutorial.cards.incidence": "Points at the button of the run's chart that shows new infections per day; the value is that button's label (charts.views.incidence).",
-  "tutorial.cards.chart": "Points at the chart, now showing new cases per day.",
+  "tutorial.cards.chart": "Points at the chart, now showing new infections per day. Its first words name what the chart shows: English says \"New cases per day\"; the other languages say what the chart's own title says, new infections per day.",
   "tutorial.cards.option": "Points at an option under the run, after \"Try next\" (suggestions.options): a vaccination campaign, run again. A what-if is a change to try.",
   "tutorial.cards.bothRuns": "Points at the Runs section, which now holds both runs.",
   "tutorial.cards.openParameters": "Points at the Parameters section, still closed; the value is its title (dashboard.sections.parameters).",

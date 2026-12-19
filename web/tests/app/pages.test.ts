@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-const page = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "fr" | "zh", participant: null as unknown }));
+const page = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "fr" | "zh", participant: null as unknown, files: {} as Record<string, unknown> }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {} }),
   redirect: (to: string) => {
@@ -14,11 +15,11 @@ vi.mock("@/lib/participant.server", () => ({ loadParticipant: async () => page.p
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => ({}) }));
 vi.mock("@/lib/tutorial/seen", () => ({ tutorialStartedBefore: async () => false }));
 vi.mock("@/lib/profiles", () => ({ supabaseProfileStore: () => ({ markTutorialSeen: async () => {} }) }));
-// Next's build gives a client component the app router's next/dynamic, with which Texts loads a language's texts; vitest
-// would otherwise load the pages one (tests/i18n/texts.test.ts).
-vi.mock("next/dynamic", async () => {
-  const loaded = (await import("next/dist/shared/lib/app-dynamic")) as { default?: unknown };
-  return { default: loaded.default ?? loaded };
+// The recordings the tutorial page plays: the repository's, or others put in their place by a test (tests/tutorial/report.test.ts).
+vi.mock("@/lib/tutorial/recordings", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/tutorial/recordings")>();
+  page.files = { ...real.RECORDINGS };
+  return { ...real, recordingFor: (locale: Parameters<typeof real.recordingFor>[0]) => real.recordingFor(locale, page.files) };
 });
 
 const { default: TutorialPage } = await import("@/app/tutorial/page");
@@ -27,9 +28,11 @@ const { catalogueFor } = await import("@/lib/i18n/catalogue");
 const { en } = await import("@/lib/i18n/catalogue/en");
 const { EMPTY_PROFILE } = await import("@/lib/profile/schema");
 const { cardText } = await import("@/lib/tutorial/steps");
+const { RECORDED } = await import("@/lib/tutorial/recorded");
 const { escaped, inLanguage } = await import("../helpers/i18n");
-const { prerender } = await import("react-dom/static");
+const { recordedIn } = await import("../helpers/recordings");
 type Locale = "en" | "es" | "fr" | "zh";
+type Recording = import("@/lib/tutorial/recording").Recording;
 
 describe("protected pages", () => {
   for (const page of ["app/chat/page.tsx", "app/chat/[id]/page.tsx", "app/admin/page.tsx", "app/consent/page.tsx", "app/profile/page.tsx"]) {
@@ -84,33 +87,69 @@ describe("protected pages", () => {
     for (const piece of ["requireParticipant()", "renderHtml(", "renderMarkdown(", "recordingFor(locale)"]) expect(route).toContain(piece);
   });
 
-  it("the tutorial is in the page's language with no language menu, and plays the English conversation, marked English and said so, where the language has none", async () => {
-    const tutorial = async (locale: Locale, env: Record<string, string> = {}) => {
+  describe("the tutorial page in each language", () => {
+    const OTHERS = ["es", "fr", "zh"] as const;
+    /** The first card of the tutorial on a page in `locale`, as a researcher offered every language sees it, inside the layout's texts. */
+    const tutorial = async (locale: Locale) => {
       page.locale = locale;
-      page.participant = { status: "ok", user: { id: "u-1", email: "student@example.org" }, settings: loadSettings({ CONTACT_EMAIL: "team@example.org", ...env }), consent: null, profile: { fields: EMPTY_PROFILE, tutorialSeenAt: "2026-10-01T12:00:00.000Z" } };
-      // rendered as a stream renders it, inside the layout's texts: the page gives its own texts with Texts, which loads each language's
-      const { prelude } = await prerender(inLanguage(locale)(await TutorialPage({ searchParams: Promise.resolve({ entry: "first_visit" }) })) as ReactElement);
-      return (await new Response(prelude).text()).replace(/<!--[\s\S]*?-->/g, "").replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_");
+      page.participant = { status: "ok", user: { id: "u-1", email: "student@example.org" }, settings: loadSettings({ CONTACT_EMAIL: "team@example.org", RESEARCHER_EMAILS: "student@example.org" }), consent: null, profile: { fields: EMPTY_PROFILE, tutorialSeenAt: "2026-10-01T12:00:00.000Z" } };
+      return renderToStaticMarkup(inLanguage(locale)(await TutorialPage({ searchParams: Promise.resolve({ entry: "first_visit" }) })) as ReactElement);
     };
-    // a researcher, offered every language: still no menu (the dimming covers the top bar for the whole tutorial), no line,
-    // nothing marked
-    const english = await tutorial("en", { RESEARCHER_EMAILS: "student@example.org" });
-    expect(english).not.toMatch(/\slang="/);
-    expect(english).not.toContain("<select");
-    expect(english).not.toContain(en.tutorial.conversationInEnglish);
-    for (const locale of ["es", "fr", "zh"] as const) {
+    /** The tutorial in the page's language: the first card and the list of steps; no menu (the dimming covers the top bar for the whole tutorial). */
+    const inPageLanguage = (locale: Locale, html: string) => {
       const t = catalogueFor(locale);
-      const html = await tutorial(locale, { RESEARCHER_EMAILS: "student@example.org" });
-      // the line, in the page's language, and the rest of the tutorial in it: the first card and the list of steps; no menu
-      expect(html).toContain(`<p class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${escaped(t.tutorial.conversationInEnglish)}</p>`);
-      for (const text of [cardText(t, "start"), t.tutorial.buttons.start, t.tutorial.list.title]) expect(html).toContain(`>${escaped(text)}<`);
-      expect(html).not.toContain("<select");
-      expect(html).not.toContain(`aria-label="${escaped(t.languageMenu.label)}"`);
-      // the English conversation inside one element marked English, its welcome English
-      expect(html.split('<div lang="en" class="contents">')).toHaveLength(2);
-      expect(html.slice(html.indexOf('<div lang="en" class="contents">'))).toContain(`>${escaped(en.chat.welcome.heading)}<`);
-      expect(html).not.toContain(`>${escaped(t.chat.welcome.heading)}<`);
-    }
+      for (const text of [cardText(t, "start"), t.tutorial.buttons.start, t.tutorial.list.title]) expect(html, locale).toContain(`>${escaped(text)}<`);
+      expect(html, locale).not.toContain("<select");
+      expect(html, locale).not.toContain(`aria-label="${escaped(t.languageMenu.label)}"`);
+    };
+    /** Playing the conversation recorded in the page's language: its welcome, nothing marked, no line. */
+    const ownConversation = (locale: Locale, html: string) => {
+      const t = catalogueFor(locale);
+      inPageLanguage(locale, html);
+      expect(html, locale).not.toMatch(/\slang="/);
+      expect(html, locale).not.toContain(escaped(t.tutorial.conversationInEnglish));
+      expect(html, locale).toContain(`>${escaped(t.chat.welcome.heading)}<`);
+      if (locale !== "en") expect(html, locale).not.toContain(`>${escaped(en.chat.welcome.heading)}<`);
+    };
+    /** Playing the English conversation on a page in another language: inside one element marked English, under the line that says so. */
+    const englishConversation = (locale: Locale, html: string) => {
+      const t = catalogueFor(locale);
+      inPageLanguage(locale, html);
+      expect(html, locale).toContain(`<p class="border-b border-line bg-paper-2 px-4 py-1.5 text-center text-xs text-ink-soft">${escaped(t.tutorial.conversationInEnglish)}</p>`);
+      expect(html.split('<div lang="en" class="contents">'), locale).toHaveLength(2);
+      expect(html.slice(html.indexOf('<div lang="en" class="contents">')), locale).toContain(`>${escaped(en.chat.welcome.heading)}<`);
+      expect(html, locale).not.toContain(`>${escaped(t.chat.welcome.heading)}<`);
+    };
+    /** The tutorial page playing `files` instead of the repository's recordings. */
+    const playing = async (files: Record<string, unknown>, check: () => Promise<void>) => {
+      const kept = page.files;
+      page.files = files;
+      try {
+        await check();
+      } finally {
+        page.files = kept;
+      }
+    };
+
+    it("plays the repository's recordings: a language's own where RECORDED lists it, English's, marked English and said so, elsewhere", async () => {
+      expect(RECORDED).toContain("en");
+      for (const locale of ["en", ...OTHERS] as const) (RECORDED.includes(locale) ? ownConversation : englishConversation)(locale, await tutorial(locale));
+    });
+
+    it("plays the English conversation, marked English and said so, in a language with no recording of its own", async () => {
+      await playing({ en: page.files.en }, async () => {
+        for (const locale of OTHERS) englishConversation(locale, await tutorial(locale));
+      });
+    });
+
+    it("plays a language's own conversation where it has one, unmarked and with no line", async () => {
+      const spanish = recordedIn("es", page.files.en as Recording);
+      await playing({ en: page.files.en, es: spanish }, async () => {
+        ownConversation("es", await tutorial("es"));
+        englishConversation("fr", await tutorial("fr"));
+        ownConversation("en", await tutorial("en"));
+      });
+    });
   });
 
   it("the home page sends a signed-in user to the chat and everyone else to sign in", () => {

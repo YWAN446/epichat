@@ -12,6 +12,7 @@ import { fr } from "@/lib/i18n/catalogue/fr";
 import { zh } from "@/lib/i18n/catalogue/zh";
 import { ENGLISH_NAMES, LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/locales";
 import { TOOLS } from "@/lib/tools";
+import { RECORDED } from "@/lib/tutorial/recorded";
 import promptFile from "@/data/system_prompt.json";
 
 describe("system prompt", () => {
@@ -372,8 +373,13 @@ describe("the interface language block", () => {
 
   it.each(OTHERS)("says what is still English on the screen, and quotes it as it reads there (%s)", (locale) => {
     const block = told(locale);
-    // review: the Data section heads each source in the page's language; only its citation is English
-    expect(block).toContain("- Still in English on the screen: the tutorial's practice conversation; the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.");
+    // review: the Data section heads each source in the page's language; only its citation is English. The tutorial's
+    // practice conversation is English where the language has no recording of its own (RECORDED; both forms above).
+    const tutorial = RECORDED.includes(locale) ? "" : "the tutorial's practice conversation; ";
+    expect(block).toContain(`- Still in English on the screen: ${tutorial}the citations of the sources, and the literature's titles, notes and populations; the technical detail of a failure or a repair (CONFIG ERROR, FETCH ERROR, SIMULATION ERROR); and the website, with the terms and the privacy notice. Where you name one, quote its English words exactly, and say what they mean in the language of your reply.`);
+    const line = block.split("\n").find((text) => text.startsWith("- Still in English on the screen: ")) ?? "";
+    if (RECORDED.includes(locale)) expect(line).not.toContain("tutorial");
+    else expect(line).toContain("the tutorial's practice conversation");
     // stage 3 translated the welcome's suggestions, the options under a run, a fit's notes and the warnings: no line calls them English
     for (const translated of ["the welcome's suggestions", "Name or quote those in English", "a fit's notes, the warnings", "fit's notes, the warnings and the sources", "the sources, with"]) expect(block).not.toContain(translated);
     // review: the English instructions forbid pointing to the options under a run; the line must not invite it
