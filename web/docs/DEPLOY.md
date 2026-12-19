@@ -464,10 +464,11 @@ On the live address, with the settings of sections 1.3 and 1.8 done.
      that language: the export refuses a conversation in which the
      assistant used the remember tool, and the assistant's own text and
      every tool result are read for anything about a person before the
-     file is committed. Today only English has a recording in the
-     repository (`web/data/tutorial/recording.json`). The Spanish, French
-     and Chinese conversations are made on the live site and wait for the
-     owner's yes to be exported. Each then arrives as its exported file,
+     file is committed. All four languages have a recording in the repository
+     (`web/data/tutorial/recording.json` for English,
+     `recording.<code>.json` for Spanish, French and Chinese, exported on
+     2026-12-18). A recording made again, or one for a new language,
+     arrives as its exported file,
      an import of that file and its entry in `RECORDINGS`
      (`web/lib/tutorial/recordings.ts`), and its code in `RECORDED`
      (`web/lib/tutorial/recorded.ts`); no test is changed, and the whole

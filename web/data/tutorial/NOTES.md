@@ -12,15 +12,24 @@ A page plays its own language's recording when there is one and it still matches
 
 ## Spanish: `recording.es.json`
 
-Not exported yet. The conversation exists on the live site (2026-12-18, under the owner's account); until it is exported, a page in Spanish plays the English recording.
+- **Recorded:** 2026-12-18 on the live site (Starsim 4.0.0), under the owner's account, on a page in Spanish.
+- **Conversation:** "Modela un brote de sarampión en Kenia", six turns: the example; "Sí, obtén los datos"; one question before the run (how many people aged 40 and over are immune), answered "Supón que ninguno es inmune"; "Simula como modelo compartimental (recomendado)"; the Try next option "Vacuna al 70 % de la población en una campaña del día 93 al día 123 y vuelve a simular"; "Crea un informe".
+- **Hand edits:** none.
+- **Read before committing** (step 3 below): the assistant's text of every turn and the strings of every tool result and of the report; nothing about a person.
 
 ## French: `recording.fr.json`
 
-Not exported yet. The conversation exists on the live site (2026-12-18, under the owner's account); until it is exported, a page in French plays the English recording.
+- **Recorded:** 2026-12-18 on the live site (Starsim 4.0.0), under the owner's account, on a page in French.
+- **Conversation:** "Modélisez une flambée de rougeole au Kenya", six turns: the example; "Oui, récupérez les données"; one question before the run (how many people aged 40 and over are immune), answered "Supposez qu'aucun d'eux n'est immunisé"; "Lancez en modèle à compartiments (recommandé)"; the Try next option "Vaccinez 70 % de la population lors d'une campagne du jour 93 au jour 123 et relancez"; "Rédigez un rapport".
+- **Hand edits:** none. The assistant's text holds two English words ("La spread est gamma", "les deux runs"): they are its own and stay as it wrote them.
+- **Read before committing** (step 3 below): the assistant's text of every turn and the strings of every tool result and of the report; nothing about a person.
 
 ## Simplified Chinese: `recording.zh.json`
 
-Not exported yet. The conversation exists on the live site (2026-12-18, under the owner's account); until it is exported, a page in Chinese plays the English recording.
+- **Recorded:** 2026-12-18 on the live site (Starsim 4.0.0), under the owner's account, on a page in Simplified Chinese.
+- **Conversation:** "模拟肯尼亚的麻疹暴发", six turns: the example; "好的，获取数据"; one question before the run (how many people aged 40 and over are immune), answered "假设他们都不免疫"; "以仓室模型运行（推荐）"; the Try next option "在第 93 天至第 123 天开展集中接种，接种率 70%，然后重新运行"; "生成报告".
+- **Hand edits:** none. The assistant addresses the person as 你 where the app's own texts say 您: its own words, kept as it wrote them.
+- **Read before committing** (step 3 below): the assistant's text of every turn and the strings of every tool result and of the report; nothing about a person.
 
 ## Making a language's recording
 
