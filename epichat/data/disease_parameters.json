@@ -3161,10 +3161,10 @@
             "r0": {
             "unit": "dimensionless",
               "consensus": {
-                "min": 1.03,
-                "max": ,
-                "typical": ,
-                "notes": ""
+                "min": 0.90,
+                "max": 1.64,
+                "typical": 1.22,
+                "notes": "Typical based on second estimate."
               },
 
       "estimates": [
@@ -4880,113 +4880,4 @@
         }
 
       }
-
-
-
-
-
-
-
-
-
-  "cholera": {
-    "aliases": ["vibrio cholerae"],
-    "r0":{
-      "min": 0.8,
-      "max": 7.3,
-      "typical": 2.1,
-      "note": "waterborne; environmental reservoir",
-      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7360044/"
-    },
-
-    "incubation_days": {
-      "min": 0.5,
-      "max": 5,
-      "typical": 2,
-      "source": "https://www.who.int/news-room/fact-sheets/detail/cholera"
-    },
-
-    "infectious_days": {
-      "min": 1,
-      "max": 10,
-      "typical": 5,
-      "source": "https://www.who.int/news-room/fact-sheets/detail/cholera"
     }
-  },
-
-  "polio": {
-    "aliases": ["poliomyelitis", "poliovirus"],
-    "r0":{
-      "min": 5,
-      "max": 7,
-      "typical": 6,
-      "note": "High asymptomatic fraction (~72%).",
-      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7785280/"
-    },
-
-    "incubation_days":{
-      "min": 4,
-      "max": 35,
-      "typical": 8,
-      "source": "https://www.who.int/health-topics/poliomyelitis#tab=tab_2"
-    },
-
-    "infectious_days": {
-      "min": 2,
-      "max": 10,
-      "typical": 6,
-      "source": "https://www.who.int/health-topics/poliomyelitis#tab=tab_2"
-    }
-  },
-
-  "tuberculosis": {
-    "aliases": ["tb", "mycobacterium tuberculosis"],
-    "r0":{
-      "min": 0.24,
-      "max": 4.3,
-      "typical": 2.1,
-      "note": "Latent TB complicates R₀.",
-      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6092233/#sec4"
-    },
-
-    "incubation_days":{
-      "min": 14,
-      "max": 730,
-      "typical": 180,
-      "source": "https://www.healthline.com/health/incubation-period-of-tuberculosis-disease#how-long-is-it-contagious"
-    },
-
-    "infectious_days": {
-      "min": 14,
-      "max": 365,
-      "typical": 14,
-      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC80198/"
-    }
-  },
-
-    "mpox": {
-      "aliases":["monkeypox"],
-      "r0":{
-        "min": 1.37,
-        "max": 3.677,
-        "typical": 2.52,
-        "note": "Network-dependent.",
-        "source": "https://royalsocietypublishing.org/rsif/article/21/216/20230637/90596/Quantifying-the-basic-reproduction-number-and"
-      },
-
-      "incubation_days": {
-        "min": 3,
-        "max": 17,
-        "typical": 10,
-        "source": "https://www.cdc.gov/monkeypox/hcp/clinical-signs/index.html"
-      },
-
-      "infectious_days":{
-        "min": 1,
-        "max": 28,
-        "typical": 21,
-        "source": "https://www.nfid.org/infectious-disease/mpox/"
-      }
-  }
-
-}
